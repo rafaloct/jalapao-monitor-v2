@@ -18,4 +18,14 @@ class AppConfig {
     'PB_URL',
     defaultValue: 'http://localhost:8090',
   );
+
+  /// Base da API TREK (backend + hub do monitor). Usada somente quando o
+  /// SyncService é instanciado via `SyncService.trek` — o caminho PocketBase
+  /// continua o padrão enquanto a migração não é decidida por ADR.
+  ///
+  ///   flutter run --dart-define=TREK_URL=http://10.0.2.2:3001
+  static const String trekUrl = String.fromEnvironment(
+    'TREK_URL',
+    defaultValue: 'http://localhost:3001',
+  );
 }

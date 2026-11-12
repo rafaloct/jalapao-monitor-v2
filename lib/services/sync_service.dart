@@ -4,6 +4,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:hive/hive.dart';
 import 'package:pocketbase/pocketbase.dart';
 import '../config/app_config.dart';
+import 'monitor_backend.dart';
 import '../models/visit.dart';
 import '../models/place.dart';
 import '../models/place_visit.dart';
@@ -11,6 +12,10 @@ import '../models/reservation.dart';
 
 class SyncService {
   final PocketBase _pb = PocketBase(AppConfig.pbUrl);
+
+  /// Destino de escrita das linhas locais. PocketBase por padrão (comportamento
+  /// atual); `SyncService.trek()` injeta o backend TREK (PUT idempotente).
+  late final MonitorBackend _backend;
 
   /// Callback acionado quando um erro de sync ocorre.
   /// Permite que Providers exibam o erro na UI sem acoplamento.
@@ -29,17 +34,42 @@ class SyncService {
     Box<PlaceVisit>? placeVisitsBox,
     Box<Reservation>? reservationsBox,
     this.onError,
+    MonitorBackend? backend,
   }) : _visitsBox = visitsBox,
        _placesBox = placesBox,
        _placeVisitsBox = placeVisitsBox,
-       _reservationsBox = reservationsBox;
+       _reservationsBox = reservationsBox {
+    _backend = backend ?? PocketBaseMonitorBackend(_pb);
+  }
+
+  /// Variante que escreve no TREK (`PUT /api/monitor/<col>/<id>`), com a
+  /// sessão JWT vinda de [session]. O restante — fila Hive, flag isSynced,
+  /// timer de 30s — é idêntico.
+  SyncService.trek({
+    required TrekAuthSession session,
+    Box<Visit>? visitsBox,
+    Box<Place>? placesBox,
+    Box<PlaceVisit>? placeVisitsBox,
+    Box<Reservation>? reservationsBox,
+    this.onError,
+  }) : _visitsBox = visitsBox,
+       _placesBox = placesBox,
+       _placeVisitsBox = placeVisitsBox,
+       _reservationsBox = reservationsBox {
+    _backend = TrekMonitorBackend(
+      Uri.parse(AppConfig.trekUrl),
+      tokenProvider: session.tokenProvider,
+    );
+  }
 
   /// Backwards compatibility constructor
   SyncService.legacy(Box<Visit> visitsBox, {this.onError})
     : _visitsBox = visitsBox,
       _placesBox = null,
       _placeVisitsBox = null,
-      _reservationsBox = null;
+      _reservationsBox = null {
+    _backend = PocketBaseMonitorBackend(_pb);
+  }
 
   void startPeriodicSync() {
     _timer?.cancel();
@@ -122,16 +152,9 @@ class SyncService {
           await visit.save();
         }
 
-        // Try to update existing record first, create if not found
-        try {
-          await _pb.collection('visits').update(visit.id, body: visit.toJson());
-        } on ClientException catch (e) {
-          if (e.statusCode == 404) {
-            await _pb.collection('visits').create(body: visit.toJson());
-          } else {
-            rethrow;
-          }
-        }
+        // Upsert idempotente por id — update→create no PocketBase, um PUT
+        // único no TREK. Retry seguro nos dois.
+        await _backend.upsert('visits', visit.id, visit.toJson());
         visit.isSynced = true;
         await visit.save();
       } catch (e) {
@@ -149,16 +172,7 @@ class SyncService {
 
     for (var place in unsyncedPlaces) {
       try {
-        // Try to update existing record first, create if not found
-        try {
-          await _pb.collection('places').update(place.id, body: place.toJson());
-        } on ClientException catch (e) {
-          if (e.statusCode == 404) {
-            await _pb.collection('places').create(body: place.toJson());
-          } else {
-            rethrow;
-          }
-        }
+        await _backend.upsert('places', place.id, place.toJson());
         place.isSynced = true;
         await place.save();
       } catch (e) {
@@ -180,18 +194,7 @@ class SyncService {
 
     for (var visit in unsyncedVisits) {
       try {
-        // Try to update existing record first, create if not found
-        try {
-          await _pb
-              .collection('place_visits')
-              .update(visit.id, body: visit.toJson());
-        } on ClientException catch (e) {
-          if (e.statusCode == 404) {
-            await _pb.collection('place_visits').create(body: visit.toJson());
-          } else {
-            rethrow;
-          }
-        }
+        await _backend.upsert('place_visits', visit.id, visit.toJson());
         visit.isSynced = true;
         await visit.save();
       } catch (e) {
@@ -211,19 +214,11 @@ class SyncService {
 
     for (var reservation in unsynced) {
       try {
-        try {
-          await _pb
-              .collection('reservations')
-              .update(reservation.id, body: reservation.toJson());
-        } on ClientException catch (e) {
-          if (e.statusCode == 404) {
-            await _pb
-                .collection('reservations')
-                .create(body: reservation.toJson());
-          } else {
-            rethrow;
-          }
-        }
+        await _backend.upsert(
+          'reservations',
+          reservation.id,
+          reservation.toJson(),
+        );
         reservation.isSynced = true;
         await reservation.save();
       } catch (e) {
