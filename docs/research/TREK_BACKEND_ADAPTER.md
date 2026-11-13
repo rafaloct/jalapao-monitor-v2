@@ -64,27 +64,44 @@ não atrapalha.
 - `SyncService.trek` é opt-in: o caminho default continua PocketBase, e o
   A/B convive no mesmo binário por dart-define + construtor.
 
+## Leitura (sync-down do catálogo)
+
+`MonitorBackend.listPlaces({status})` cobre o download de places ativos
+que os tablets de operador fazem a cada 60s (`syncDownActivePlaces`). No
+PocketBase é o `getFullList(filter: 'status = "active"', sort: 'name')` de
+sempre; no TREK é `GET /api/monitor/places?status=active` com Bearer —
+mesma resposta `{'id', ...campos}` que o app consome hoje.
+`PlaceProvider.trek(session: ...)` injeta o backend nos dois sentidos.
+
 ## Limitações conhecidas do protótipo
 
 - `dart:io` `HttpClient` sem `http`/`dio` — proposital, para não mexer em
   pubspec; a versão de produção deve trocar por `http` com timeout/retry.
 - Sem backoff: o ciclo de 30s já é o retry; falha mantém a linha
   não-sincronizada, como hoje.
-- `PlaceProvider` ainda lê PocketBase direto — este protótipo cobre
-  apenas a **escrita** (o fluxo crítico do campo). Leitura/catálogo de
-  atrativos é a próxima fatia.
+- Aprovação/rejeição de places (`AuthService.approvePlace`/`rejectPlace`/
+  `upsertPlace`/`fetchPendingPlaces`) segue no PocketBase + login próprio —
+  migrar essas operações depende da decisão de autorização na ADR (o TREK
+  tem `PUT /places/:id`, então o fluxo vira um upsert com o status final,
+  mas o gate por papel precisa existir no servidor antes).
 - Multi-tablet no mesmo atrativo: a janela de duplicidade de 30s existe
   nos dois backends — a recomendação operacional não muda.
-- Sem testes ainda (ideação): os testes de `SyncService` atuais devem
-  passar injetando `PocketBaseMonitorBackend`, e um `HttpClient` fake via
-  `clientFactory` cobre o caminho TREK.
 
 ## Verificação local
 
 ```bash
-flutter analyze lib/services/monitor_backend.dart lib/services/sync_service.dart
-flutter test test/models   # sem regressão esperada (Hive intacto)
+flutter analyze          # 0 erros; 23 achados info/warning ≤ baseline 112
+flutter test test/services test/models   # 64 testes — verde
 ```
+
+Cobertura dos testes novos (`test/services/monitor_backend_test.dart` +
+`test/services/sync_service_test.dart`, servidor HTTP falso em localhost
+no padrão de `auth_service_test.dart`): rota e Bearer do PUT, mapeamento
+`place_visits` → `place-visits`, encoding de ids, retry idempotente, 5xx
+mantém a fila, 401 exige novo login, coleção desconhecida, `listPlaces`
+com e sem filtro, login do `TrekAuthSession` alimentando o backend, e a
+semântica Hive do SyncService (`isSynced` só após confirmação, `onError`
+em falha).
 
 Smoke de integração sintético: `TREK_URL=http://10.0.2.2:3001` apontando
 para o TREK dev (porta 3001), login por `TrekAuthSession`, upsert de um

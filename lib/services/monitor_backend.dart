@@ -20,11 +20,16 @@ abstract class MonitorBackend {
   ///
   /// Lança quando o servidor rejeita (4xx/5xx) ou a rede falha — o chamador
   /// mantém a linha como não-sincronizada e tenta de novo no próximo ciclo.
-  Future<void> upsert(
-    String collection,
-    String id,
-    Map<String, dynamic> body,
-  );
+  Future<void> upsert(String collection, String id, Map<String, dynamic> body);
+
+  /// Lista places, opcionalmente filtrados por [status] (ex.: `active`).
+  /// Retorna mapas `{'id': ..., ...campos}` — o mesmo formato que
+  /// `record.data` + id do PocketBase entrega hoje.
+  ///
+  /// Cobre o sync-down do catálogo (tablets veem places aprovados pelo
+  /// gestor). Consultas mais ricas ficam para quando o caminho TREK virar
+  /// padrão — por ora o verbo é só o que o app usa.
+  Future<List<Map<String, dynamic>>> listPlaces({String? status});
 }
 
 /// Backend atual: PocketBase via SDK, com o update-then-create de sempre.
@@ -48,6 +53,19 @@ class PocketBaseMonitorBackend implements MonitorBackend {
         rethrow;
       }
     }
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> listPlaces({String? status}) async {
+    final records = await _pb
+        .collection('places')
+        .getFullList(
+          filter: status == null ? null : 'status = "$status"',
+          sort: 'name',
+        );
+    return records
+        .map((r) => <String, dynamic>{'id': r.id, ...r.data})
+        .toList();
   }
 }
 
@@ -86,17 +104,23 @@ class TrekMonitorBackend implements MonitorBackend {
   ) async {
     final segment = _routes[collection];
     if (segment == null) {
-      throw ArgumentError('Coleção desconhecida para o backend TREK: $collection');
+      throw ArgumentError(
+        'Coleção desconhecida para o backend TREK: $collection',
+      );
     }
     final token = await tokenProvider();
     if (token == null || token.isEmpty) {
-      throw StateError('Sem sessão TREK — login do gestor é pré-requisito do sync');
+      throw StateError(
+        'Sem sessão TREK — login do gestor é pré-requisito do sync',
+      );
     }
 
     final client = (_clientFactory ?? HttpClient.new)();
     try {
       final req = await client
-          .putUrl(baseUri.resolve('/api/monitor/$segment/${Uri.encodeComponent(id)}'))
+          .putUrl(
+            baseUri.resolve('/api/monitor/$segment/${Uri.encodeComponent(id)}'),
+          )
           .timeout(timeout);
       req.headers
         ..contentType = ContentType.json
@@ -107,7 +131,9 @@ class TrekMonitorBackend implements MonitorBackend {
       await res.drain<void>();
       if (res.statusCode == 401 || res.statusCode == 403) {
         // Token revogado ou expirado: o próximo login do gestor renova.
-        throw StateError('Sessão TREK recusada (${res.statusCode}) — refaça o login');
+        throw StateError(
+          'Sessão TREK recusada (${res.statusCode}) — refaça o login',
+        );
       }
       if (res.statusCode < 200 || res.statusCode >= 300) {
         throw HttpException(
@@ -115,6 +141,46 @@ class TrekMonitorBackend implements MonitorBackend {
           uri: req.uri,
         );
       }
+    } finally {
+      client.close();
+    }
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> listPlaces({String? status}) async {
+    final token = await tokenProvider();
+    if (token == null || token.isEmpty) {
+      throw StateError('Sem sessão TREK — login do gestor é pré-requisito');
+    }
+
+    final client = (_clientFactory ?? HttpClient.new)();
+    try {
+      final uri = baseUri
+          .resolve('/api/monitor/places')
+          .replace(
+            queryParameters: status == null
+                ? null
+                : <String, String>{'status': status},
+          );
+      final req = await client.getUrl(uri).timeout(timeout);
+      req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+
+      final res = await req.close().timeout(timeout);
+      final text = await utf8.decoder.bind(res).join();
+      if (res.statusCode != 200) {
+        throw HttpException(
+          'TREK recusou a listagem de places (${res.statusCode})',
+          uri: uri,
+        );
+      }
+      final body =
+          (text.isEmpty ? const <String, dynamic>{} : jsonDecode(text))
+              as Map<String, dynamic>;
+      final places = body['places'];
+      if (places is! List) {
+        throw const HttpException('Resposta de places sem lista');
+      }
+      return places.whereType<Map<String, dynamic>>().toList();
     } finally {
       client.close();
     }
@@ -149,12 +215,16 @@ class TrekAuthSession {
       req.write(jsonEncode({'username': username, 'password': password}));
 
       final res = await req.close().timeout(timeout);
-      final text = await res.transform(utf8.decoder).join();
-      final body = text.isEmpty ? const <String, dynamic>{} : jsonDecode(text) as Map<String, dynamic>;
+      final text = await utf8.decoder.bind(res).join();
+      final body = text.isEmpty
+          ? const <String, dynamic>{}
+          : jsonDecode(text) as Map<String, dynamic>;
 
       if (res.statusCode != 200) {
         final error = body['error'];
-        throw HttpException(error is String ? error : 'Login recusado (${res.statusCode})');
+        throw HttpException(
+          error is String ? error : 'Login recusado (${res.statusCode})',
+        );
       }
       final token = body['token'];
       if (token is! String || token.isEmpty) {

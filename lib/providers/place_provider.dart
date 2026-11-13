@@ -8,6 +8,7 @@ import '../models/place.dart';
 import '../models/place_visit.dart';
 import '../models/reservation.dart';
 import '../services/auth_service.dart';
+import '../services/monitor_backend.dart';
 import '../services/sync_service.dart';
 
 class PlaceProvider extends ChangeNotifier {
@@ -16,6 +17,7 @@ class PlaceProvider extends ChangeNotifier {
   final Box<Reservation> _reservationsBox;
   final Box _configBox; // tabletId e outras configurações locais
   late final SyncService _syncService;
+  late final MonitorBackend _backend;
   final PocketBase _pb = PocketBase(AppConfig.pbUrl);
   Timer? _syncDownTimer;
 
@@ -26,18 +28,47 @@ class PlaceProvider extends ChangeNotifier {
     this._placesBox,
     this._placeVisitsBox,
     this._reservationsBox,
-    this._configBox,
-  ) {
+    this._configBox, {
+    MonitorBackend? backend,
+  }) {
+    _backend = backend ?? PocketBaseMonitorBackend(_pb);
     _syncService = SyncService(
       placesBox: _placesBox,
       placeVisitsBox: _placeVisitsBox,
       reservationsBox: _reservationsBox,
       onError: _handleSyncError,
+      backend: _backend,
     );
     _syncService.startPeriodicSync();
     // Reset de sessão se for um novo dia (fiscal deve reconfirmar local toda manhã)
     _clearStaleSession();
-    // Sync-down: baixa places ativos do PocketBase periodicamente
+    // Sync-down: baixa places ativos do backend periodicamente
+    _startSyncDownTimer();
+  }
+
+  /// Variante TREK: sync-up e sync-down pelo `TrekMonitorBackend` com a
+  /// sessão JWT de [session]. PocketBase continua o padrão no construtor
+  /// principal — ver docs/research/TREK_BACKEND_ADAPTER.md.
+  PlaceProvider.trek(
+    this._placesBox,
+    this._placeVisitsBox,
+    this._reservationsBox,
+    this._configBox, {
+    required TrekAuthSession session,
+  }) {
+    _backend = TrekMonitorBackend(
+      Uri.parse(AppConfig.trekUrl),
+      tokenProvider: session.tokenProvider,
+    );
+    _syncService = SyncService(
+      placesBox: _placesBox,
+      placeVisitsBox: _placeVisitsBox,
+      reservationsBox: _reservationsBox,
+      onError: _handleSyncError,
+      backend: _backend,
+    );
+    _syncService.startPeriodicSync();
+    _clearStaleSession();
     _startSyncDownTimer();
   }
 
@@ -107,28 +138,26 @@ class PlaceProvider extends ChangeNotifier {
 
   // ── Sync-Down: Baixa places ativos do PocketBase ──────
 
-  /// Baixa todos os places com status=active do PocketBase e salva no Hive local.
+  /// Baixa todos os places com status=active do backend e salva no Hive local.
   /// Permite que tablets de operadores vejam places aprovados pelo gestor.
   Future<void> syncDownActivePlaces() async {
     try {
-      final records = await _pb
-          .collection('places')
-          .getFullList(filter: 'status = "active"', sort: 'name');
+      final records = await _backend.listPlaces(status: 'active');
 
       bool changed = false;
       for (final record in records) {
-        final existing = _placesBox.get(record.id);
-        final incomingData = <String, dynamic>{'id': record.id, ...record.data};
+        final placeId = record['id'] as String;
+        final existing = _placesBox.get(placeId);
 
         if (existing == null) {
           // Novo place ativo — adicionar ao Hive
-          final place = Place.fromJson(incomingData).copyWith(isSynced: true);
-          await _placesBox.put(record.id, place);
+          final place = Place.fromJson(record).copyWith(isSynced: true);
+          await _placesBox.put(placeId, place);
           changed = true;
         } else if (existing.status != 'active') {
           // Place que foi aprovado remotamente — atualizar localmente
           final updated = existing.copyWith(status: 'active', isSynced: true);
-          await _placesBox.put(record.id, updated);
+          await _placesBox.put(placeId, updated);
           changed = true;
         }
       }
