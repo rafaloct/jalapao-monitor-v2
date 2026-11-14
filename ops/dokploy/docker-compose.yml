@@ -1,0 +1,55 @@
+# Jalapão Monitor — stack PocketBase + Hub para Dokploy (PROTÓTIPO)
+#
+# Sobe os dois serviços do sistema como docker-compose gerenciado pelo Dokploy.
+# NÃO é um deploy em produção: ver docs/proposals/MONETIZATION_PRODUCTIZATION.md
+# e os limites de PRODUCTION_ALLOWED=NO em AGENTS.md.
+#
+# Uso no Dokploy: criar um serviço "Compose" no projeto TrioVia (ou projeto novo
+# jalapao-monitor), apontar para este repositório/branch e este diretório
+# (ops/dokploy). Definir as variáveis de .env.example no painel.
+
+services:
+  pocketbase:
+    build:
+      context: ../..
+      dockerfile: ops/dokploy/pocketbase.Dockerfile
+    container_name: jalapao-pocketbase
+    restart: unless-stopped
+    ports:
+      - "8090:8090"
+    volumes:
+      # Dados persistentes do PocketBase (SQLite + uploads + migrations aplicadas)
+      - pb_data:/pb/pb_data
+    environment:
+      # Bind em todas as interfaces dentro do container; o Traefik/Dokploy
+      # faz o roteamento. Ajuste se quiser restringir.
+      - POCKETBASE_HTTP=0.0.0.0:8090
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8090/api/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  hub:
+    build:
+      context: ../../hub
+      dockerfile: ../ops/dokploy/hub.Dockerfile
+      args:
+        # NEXT_PUBLIC_* é embutido no bundle em tempo de BUILD — precisa estar
+        # presente aqui. Aponte para o serviço pocketbase deste compose.
+        NEXT_PUBLIC_PB_URL: ${NEXT_PUBLIC_PB_URL:-http://localhost:8090}
+    container_name: jalapao-hub
+    restart: unless-stopped
+    depends_on:
+      pocketbase:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - HOSTNAME=0.0.0.0
+      - PORT=3000
+      - NEXT_PUBLIC_PB_URL=${NEXT_PUBLIC_PB_URL:-http://localhost:8090}
+
+volumes:
+  pb_data:
