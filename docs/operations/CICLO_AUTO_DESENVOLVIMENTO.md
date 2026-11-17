@@ -53,10 +53,14 @@ Se a ferramenta não existir no ambiente (`NOT_RUN`), registrar explicitamente
 2. Commit em `develop` com mensagem descritiva → `git push origin develop`.
 3. Manter um PR `develop → main` aberto e atualizado (criar com
    `gh pr create` se não existir).
-4. **Merge autônomo:** quando o PR acumular commits, aguardar CI
-   (`gh pr checks`) — se **todos** os checks verdes, `gh pr merge --merge`.
-   Se CI falhar: corrigir em `develop` ou reverter o commit problemático;
-   NUNCA mergear com check vermelho, NUNCA `--admin`/bypass.
+4. **Merge:** quando o PR acumular commits, aguardar CI (`gh pr checks`).
+   - Se **todos** os checks verdes, tentar `gh pr merge --merge`.
+   - O ruleset `main-human-review` exige **1 aprovação humana**: se o merge
+     for bloqueado por revisão/policy, isso é o comportamento esperado —
+     deixar o PR aberto, registrar "aguardando aprovação humana" no resumo
+     do ciclo e **não** tentar novamente. O mantenedor aprova/mergeia.
+   - Se CI falhar: corrigir em `develop` ou reverter o commit problemático;
+     NUNCA mergear com check vermelho, NUNCA `--admin`/bypass.
 5. Marcar a tarefa `- [x]` na fila com ` → commit <sha-curto>` e commitar a
    própria marcação em `develop`.
 

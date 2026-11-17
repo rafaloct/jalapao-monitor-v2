@@ -120,9 +120,11 @@ Desenvolve TO. Aplica-se enquanto `FILA-AUTO-DESENVOLVIMENTO.md` declarar
 - **Branch de integração:** `develop`. Cada ciclo commita a tarefa concluída
   diretamente em `develop` e faz push. `main` só recebe código via PR
   `develop → main`.
-- **Merge autônomo:** o loop pode mergear o PR `develop → main` quando TODOS
-  os checks do CI estiverem verdes e os gates locais do protocolo
-  (`docs/operations/CICLO_AUTO_DESENVOLVIMENTO.md`) passarem. Proibido
+- **Merge:** o loop tenta mergear o PR `develop → main` quando TODOS os
+  checks do CI estiverem verdes e os gates locais do protocolo
+  (`docs/operations/CICLO_AUTO_DESENVOLVIMENTO.md`) passarem. O ruleset
+  `main-human-review` pode exigir 1 aprovação humana — nesse caso o PR fica
+  aberto aguardando o mantenedor, sem retry e sem contorno. Proibido
   `--admin`, bypass de proteção, force-push ou merge sem CI verde.
 - **Deploy:** merge em `main` pode disparar deploy via integração Git do
   Dokploy. O agente não executa deploy manual de produção; deploy de staging

@@ -90,7 +90,9 @@ REGRAS DESTE CICLO:
 - Stage cirurgico: 'git add' APENAS dos arquivos da tarefa + o arquivo da fila. PROIBIDO 'git add -A' ou 'git add .' (ha arquivos nao relacionados no working tree).
 - Nunca commitar: .env*, chaves, tokens, segredos, dados pessoais.
 - Verificacao conforme protocolo secao 3 (flutter analyze/test, hub build, ou validacao doc/config). Registre comandos e exit codes; use NOT_RUN/BLOCKED quando nao executar — nunca declare PASS sem evidencia.
-- Fluxo de entrega: commit em develop → git push origin develop → garantir PR develop→main aberto (gh pr create se necessario) → aguardar checks (gh pr checks) → se TODOS verdes, 'gh pr merge --merge'. Se CI falhar, corrija em develop ou reverta o commit; NUNCA mergear com check vermelho, NUNCA usar --admin ou bypass.
+- Fluxo de entrega: commit em develop → git push origin develop → garantir PR develop→main aberto (gh pr create se necessario) → aguardar checks (gh pr checks).
+- MERGE: se TODOS os checks verdes, tente 'gh pr merge --merge'. ATENCAO: o ruleset 'main-human-review' exige 1 aprovacao humana — se o merge for bloqueado por review/policy, isso e o comportamento ESPERADO: deixe o PR aberto, registre 'aguardando aprovacao humana (ruleset)' no resumo e NAO tente de novo, NAO use --admin, NAO contorne. O merge sera feito pelo mantenedor ou por auto-merge quando aprovacao existir.
+- Se CI falhar: corrija em develop ou reverta o commit; NUNCA mergear com check vermelho, NUNCA usar --admin ou bypass.
 - O merge em main pode disparar deploy Dokploy — e o comportamento desejado; nao faca deploy manual.
 - Se encontrar contradicao entre issue/ADR/codigo, registre a divergencia e execute apenas a parte independente permitida.
 - Ao final imprima o resumo do ciclo conforme protocolo secao 6 (frente, arquivos, testes, PR/merge, proxima tarefa).
