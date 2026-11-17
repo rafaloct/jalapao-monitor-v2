@@ -184,11 +184,15 @@ jobs:
           # ~731dp) causava RenderFlex overflow no dashboard_screen
           profile: Nexus 10
           disable-animations: true
-          # -memory 1280: default do profile e 2048MB → qemu chega a ~3.4GB RSS e,
+          # ram-size 1280: default do profile e 2048MB → qemu chega a ~3.4GB RSS e,
           # com Gradle/java + runner na EC2 de 7.6GB sem swap, o OOM killer matava
           # o qemu (derrubava o servico do runner inteiro). -no-snapshot evita o
           # pico de RAM/IO do quickboot no shutdown.
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 1280
+          ram-size: 1280
+          # disk-size: default do AVD (~800MB) enche na instalacao do APK debug —
+          # adb install falhava com NPE em freeStorage (StorageManagerService).
+          disk-size: 4G
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           emulator-boot-timeout: 1500
           # NOTA: android-emulator-runner executa UMA linha por sh -c — sem continuação "\".
           # O comando flutter test precisa ficar inteiro numa única linha.
