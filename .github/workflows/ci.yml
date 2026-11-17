@@ -184,11 +184,12 @@ jobs:
           # ~731dp) causava RenderFlex overflow no dashboard_screen
           profile: Nexus 10
           disable-animations: true
-          # ram-size 1280: default do profile e 2048MB → qemu chega a ~3.4GB RSS e,
-          # com Gradle/java + runner na EC2 de 7.6GB sem swap, o OOM killer matava
-          # o qemu (derrubava o servico do runner inteiro). -no-snapshot evita o
-          # pico de RAM/IO do quickboot no shutdown.
-          ram-size: 1280
+          # ram-size: 2048 (default do profile) → qemu ~3.4GB RSS e, com
+          # Gradle/java + runner na EC2 de 7.6GB sem swap, o OOM killer matava o
+          # qemu (derrubava o servico do runner). 1280 provou apertado p/ o guest:
+          # PackageManager morria ("Can't find service: package"). 1792 meio-termo;
+          # -no-snapshot evita o pico de RAM/IO do quickboot no shutdown.
+          ram-size: 1792
           # disk-size: default do AVD (~800MB) enche na instalacao do APK debug —
           # adb install falhava com NPE em freeStorage (StorageManagerService).
           disk-size: 4G
@@ -197,6 +198,10 @@ jobs:
           # NOTA: android-emulator-runner executa UMA linha por sh -c — sem continuação "\".
           # O comando flutter test precisa ficar inteiro numa única linha.
           script: |
+            # settle: TCG torna o pós-boot lento (dexopt); sem espera o
+            # PackageManager ainda está subindo e o install falha com
+            # "Can't find service: package"
+            sleep 90
             # estado limpo: remove pacote staging remanescente (Hive/secure-storage)
             adb uninstall br.gov.to.jalapao.jalapao_monitor.staging || true
             flutter test integration_test/baseline_operational_walkthrough_test.dart -d emulator-5554 --flavor staging --dart-define=PB_URL=http://10.0.2.2:8090 --dart-define=TEST_GESTOR_EMAIL=gestor-e2e@example.invalid --dart-define=TEST_GESTOR_PASSWORD=e2e-gestor-sintetico
