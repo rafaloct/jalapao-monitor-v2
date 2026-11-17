@@ -166,6 +166,14 @@ jobs:
           fi
           LIB="$SYS/root/usr/lib/x86_64-linux-gnu"
           echo "LD_LIBRARY_PATH=$LIB:$LIB/pulseaudio" >> "$GITHUB_ENV"
+      # Pico de RAM do e2e: qemu + daemon Gradle (assembleDebug no flutter test).
+      # Runner tem 7.6GB e zero swap — limita o heap do daemon via properties
+      # no nivel do usuario (nao altera o repo; persiste entre runs).
+      - name: heap do Gradle contido (runner sem swap)
+        run: |
+          mkdir -p "$HOME/.gradle"
+          grep -q '^org.gradle.jvmargs=' "$HOME/.gradle/gradle.properties" 2>/dev/null || \
+            echo 'org.gradle.jvmargs=-Xmx768m -Dfile.encoding=UTF-8' >> "$HOME/.gradle/gradle.properties"
       - name: baseline walkthrough em emulador
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -176,7 +184,11 @@ jobs:
           # ~731dp) causava RenderFlex overflow no dashboard_screen
           profile: Nexus 10
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          # -memory 1280: default do profile e 2048MB → qemu chega a ~3.4GB RSS e,
+          # com Gradle/java + runner na EC2 de 7.6GB sem swap, o OOM killer matava
+          # o qemu (derrubava o servico do runner inteiro). -no-snapshot evita o
+          # pico de RAM/IO do quickboot no shutdown.
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 1280
           emulator-boot-timeout: 1500
           # NOTA: android-emulator-runner executa UMA linha por sh -c — sem continuação "\".
           # O comando flutter test precisa ficar inteiro numa única linha.
