@@ -11,7 +11,7 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # NEXT_PUBLIC_* é resolvido em build-time pelo Next — precisa chegar aqui.
-ARG NEXT_PUBLIC_PB_URL
+ARG NEXT_PUBLIC_PB_URL=http://localhost:8090
 ENV NEXT_PUBLIC_PB_URL=${NEXT_PUBLIC_PB_URL}
 RUN npm run build
 

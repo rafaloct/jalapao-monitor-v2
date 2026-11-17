@@ -51,6 +51,46 @@ apontando para `46.202.150.132`; TLS terminado pelo Traefik/Dokploy
 - **Segurança:** nunca expor `/_` (admin PocketBase) sem Cloudflare Access
   ou autenticação — ver `docs/operations/CLOUDFLARE_BACKEND.md` §4.
 
+## Wiring do Hub — `NEXT_PUBLIC_PB_URL` (validado 2026-11-17)
+
+Cadeia completa, ponta a ponta:
+
+```
+Dokploy env (por ambiente)
+  → compose build.args.NEXT_PUBLIC_PB_URL   (docker-compose.yml)
+  → Dockerfile ARG/ENV                        (hub.Dockerfile)
+  → next build inline no bundle cliente       (NEXT_PUBLIC_* é build-time)
+  → src/lib/pb.ts → new PocketBase(PB_URL)
+```
+
+- `places-service.ts` consome o singleton `pb` — não lê env própria.
+- `next.config.mjs` não precisa de configuração: `NEXT_PUBLIC_*` é resolvido
+  automaticamente pelo Next.
+- Todo o acesso ao PocketBase no hub é client-side (`app/page.tsx` é
+  `'use client'`); não há API routes nem middleware — a URL precisa estar
+  correta **no build**, valor em runtime não surte efeito no bundle.
+
+Divergências encontradas e correções aplicadas neste ciclo:
+
+- `hub.Dockerfile`: `ARG` sem default — build direto sem `--build-arg`
+  produzia `ENV` vazio e `PocketBase('')`. Agora tem default
+  `http://localhost:8090` (paridade com o compose e com `pb.ts`).
+- `hub/src/lib/pb.ts`: `??` → `||` para tratar `NEXT_PUBLIC_PB_URL=""`
+  como ausente (string vazia não é URL válida e `??` não a captura).
+- `docker-compose.yml` mantém `environment.NEXT_PUBLIC_PB_URL` em runtime —
+  redundante para `NEXT_PUBLIC_*` (já embutido no bundle), mantido como
+  documentação/defesa para eventual código server-side futuro.
+
+Riscos residuais (registrados, fora do escopo desta tarefa):
+
+- Sem `NEXT_PUBLIC_PB_URL` configurada no ambiente, o hub sobe apontando
+  para `localhost:8090` e as telas ficam vazias — todas as queries fazem
+  `catch → []` silencioso. O build não falha: conferir o valor no Dokploy.
+- Nenhum job de CI compila o hub (`ci.yml` cobre Flutter/docs/secrets);
+  typecheck do TypeScript só ocorre no `next build` do deploy.
+- `hub/.env.example` usa `127.0.0.1` e o fallback do código usa `localhost`
+  — ambos loopback, divergência cosmética.
+
 ## Validação local (antes do Dokploy)
 
 ```bash
