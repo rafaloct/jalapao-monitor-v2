@@ -124,6 +124,10 @@ jobs:
           else
             echo 'Sem /dev/kvm (self-hosted EC2): emulador usara aceleracao por software (TCG).'
           fi
+      # /opt/android-sdk é provisionado como ubuntu:dev 755 — o runner nao
+      # consegue escrever o install-properties e o sdkmanager aborta (exit 1).
+      - name: permissao de escrita no Android SDK (runner self-hosted)
+        run: sudo chown -R "$(id -un):$(id -gn)" /opt/android-sdk
       - name: PocketBase efêmero (schema real + seed sintético)
         run: |
           curl -sLO https://github.com/pocketbase/pocketbase/releases/download/v0.36.2/pocketbase_0.36.2_linux_amd64.zip
