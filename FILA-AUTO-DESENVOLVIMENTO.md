@@ -24,7 +24,7 @@
 - [x] Hub — Validar wiring `NEXT_PUBLIC_PB_URL` (build-time) em `hub/src/lib/pb.ts`, `places-service.ts` e `next.config.mjs` contra `https://pb-jalapao-staging.ipexdesenvolvimento.cloud`; documentar divergências e corrigir o que estiver no escopo #P1 #hub #infra → commit ad6eceb
 - [x] Docs — Atualizar `docs/operations/ENVIRONMENTS.md` com os domínios reais `pb-jalapao[-staging].ipexdesenvolvimento.cloud` e `jalapao[-staging].ipexdesenvolvimento.cloud`, o fluxo `--dart-define-from-file=env/*.local.json` e o mapa staging/produção #P1 #docs → commit 114e3b8
 - [x] Tooling — Criar `tooling/ci/smoke_staging.sh`: valida `GET /api/health` do PocketBase staging e produção via HTTPS + HTTP 200 do hub; saída clara PASS/FAIL por endpoint #P2 #infra → commit 57476ed
-- [ ] PocketBase — Auditar `ops/pocketbase/pb_migrations` vs schema esperado em `docs/POCKETBASE_SCHEMA.md`; documentar drift e propor migration de reconciliação se houver gap real #P1 #backend
+- [x] PocketBase — Auditar `ops/pocketbase/pb_migrations` vs schema esperado em `docs/POCKETBASE_SCHEMA.md`; documentar drift e propor migration de reconciliação se houver gap real #P1 #backend → commit fe0e980
 - [ ] App — Revisar `lib/config/app_config.dart` e `android/app/build.gradle*` para garantir flavors `staging`/`production` funcionando com `--dart-define-from-file`; corrigir o que estiver quebrado no escopo #P2 #app
 - [ ] Docs — Escrever `docs/operations/DOKPLOY_RUNBOOK.md`: deploy via `ops/dokploy`, volumes, domínios, backup de `pb_data`, rollback e procedimento de migração entre VPS #P1 #docs #infra
 - [ ] Ideação — Revisar epics #6–#15 e issues abertas e propor decomposição em tarefas `agent:ready` de escopo pequeno; registrar propostas como comentário nas issues ou draft PR de docs #P2 #docs
