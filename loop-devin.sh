@@ -52,7 +52,7 @@ next_task() {
 }
 
 task_line_no() {
-  grep -nF "$1" "$FILA" | head -1 | cut -d: -f1
+  grep -nF -e "$1" "$FILA" | head -1 | cut -d: -f1
 }
 
 log "Loop Devin iniciado. Modelo: $MODEL. $(count_pending) tarefa(s) pendente(s). Protocolo: $PROTOCOL"
@@ -98,9 +98,14 @@ REGRAS DESTE CICLO:
 - Ao final imprima o resumo do ciclo conforme protocolo secao 6 (frente, arquivos, testes, PR/merge, proxima tarefa).
 PROMPT_EOF
 
-  "$DEVIN_BIN" -p "$(cat "$PROMPT_FILE")" \
+# NOTA: --permission-mode NAO se propaga ao processo filho ACP no Windows;
+# DEVIN_PERMISSION_MODE=dangerous no ambiente e o que efetivamente aprova
+# todas as tools em modo print (-p). Sem isso, tool calls que exigem
+# confirmacao sao rejeitadas e a sessao morre apos ~10s.
+export DEVIN_PERMISSION_MODE=dangerous
+
+"$DEVIN_BIN" -p "$(cat "$PROMPT_FILE")" \
     --model "$MODEL" \
-    --permission-mode dangerous \
     --respect-workspace-trust false \
     >> "$LOG" 2>&1
   RC=$?
