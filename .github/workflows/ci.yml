@@ -88,6 +88,10 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           fetch-depth: 0
+      # runner self-hosted é persistente: /tmp/gitleaks.tmp e /tmp/gitleaks-*
+      # de runs anteriores fazem o action falhar ("already exists")
+      - name: limpar artefatos stale do gitleaks em /tmp
+        run: rm -f /tmp/gitleaks.tmp && rm -rf /tmp/gitleaks-* || true
       - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -123,7 +127,7 @@ jobs:
       - name: PocketBase efêmero (schema real + seed sintético)
         run: |
           curl -sLO https://github.com/pocketbase/pocketbase/releases/download/v0.36.2/pocketbase_0.36.2_linux_amd64.zip
-          unzip -q pocketbase_0.36.2_linux_amd64.zip -d /tmp/pb-bin
+          unzip -oq pocketbase_0.36.2_linux_amd64.zip -d /tmp/pb-bin
           PB_BIN=/tmp/pb-bin/pocketbase ./ops/pocketbase/seed_ci.sh
       - name: flutter pub get
         run: flutter pub get
