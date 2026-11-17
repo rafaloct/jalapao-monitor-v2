@@ -27,7 +27,7 @@
 - [x] PocketBase — Auditar `ops/pocketbase/pb_migrations` vs schema esperado em `docs/POCKETBASE_SCHEMA.md`; documentar drift e propor migration de reconciliação se houver gap real #P1 #backend → commit fe0e980
 - [x] App — Revisar `lib/config/app_config.dart` e `android/app/build.gradle*` para garantir flavors `staging`/`production` funcionando com `--dart-define-from-file`; corrigir o que estiver quebrado no escopo #P2 #app → commit 58410db
 - [x] Docs — Escrever `docs/operations/DOKPLOY_RUNBOOK.md`: deploy via `ops/dokploy`, volumes, domínios, backup de `pb_data`, rollback e procedimento de migração entre VPS #P1 #docs #infra → commit 3a910e8
-- [ ] Ideação — Revisar epics #6–#15 e issues abertas e propor decomposição em tarefas `agent:ready` de escopo pequeno; registrar propostas como comentário nas issues ou draft PR de docs #P2 #docs
+- [x] Ideação — Revisar epics #6–#15 e issues abertas e propor decomposição em tarefas `agent:ready` de escopo pequeno; registrar propostas como comentário nas issues ou draft PR de docs #P2 #docs → commit d85ff6f
 
 ## Bloqueadas — exigem humano
 
