@@ -144,6 +144,28 @@ jobs:
           PB_BIN=/tmp/pb-bin/pocketbase ./ops/pocketbase/seed_ci.sh
       - name: flutter pub get
         run: flutter pub get
+      # qemu-system-x86_64 (emulator 37.x) tem NEEDED libpulse.so.0: sem ela o
+      # processo morre silencioso apos "Found systemPath" e o adb nunca ve o
+      # dispositivo (-noaudio nao ajuda — e dependencia de link-time). O runner
+      # nao tem o pacote instalado e sudo exige senha, entao baixamos os .debs
+      # com apt-get download (sem root) e extraimos em $HOME/emulator-syslibs,
+      # que persiste entre runs neste self-hosted.
+      - name: libs do qemu (libpulse) sem sudo
+        run: |
+          SYS="$HOME/emulator-syslibs"
+          if [ ! -f "$SYS/.ok" ]; then
+            rm -rf "$SYS" "$SYS.tmp"
+            mkdir -p "$SYS.tmp/root"
+            cd "$SYS.tmp"
+            apt-get download libpulse0 libsndfile1 libx11-xcb1 libasyncns0 \
+              libflac12t64 libvorbis0a libvorbisenc2 libopus0 libogg0 \
+              libmpg123-0t64 libmp3lame0
+            for d in ./*.deb; do dpkg -x "$d" root; done
+            touch root/.ok
+            mv "$SYS.tmp" "$SYS"
+          fi
+          LIB="$SYS/root/usr/lib/x86_64-linux-gnu"
+          echo "LD_LIBRARY_PATH=$LIB:$LIB/pulseaudio" >> "$GITHUB_ENV"
       - name: baseline walkthrough em emulador
         uses: reactivecircus/android-emulator-runner@v2
         with:
