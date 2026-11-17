@@ -25,7 +25,7 @@ concurrency:
 jobs:
   flutter-unit:
     name: ci/flutter-unit
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -41,7 +41,7 @@ jobs:
 
   flutter-analyze:
     name: ci/flutter-analyze
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -56,7 +56,7 @@ jobs:
 
   dart-format:
     name: ci/dart-format
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -71,7 +71,7 @@ jobs:
 
   docs-integrity:
     name: ci/docs-integrity
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -82,7 +82,7 @@ jobs:
 
   secrets-scan:
     name: ci/secrets-scan
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -99,8 +99,8 @@ jobs:
   # remove a dependência de tablet físico para a walkthrough operacional.
   e2e-emulator:
     name: ci/e2e-emulator
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
+    runs-on: self-hosted
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
@@ -114,8 +114,12 @@ jobs:
           cache: true
       - name: KVM
         run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          if [ -e /dev/kvm ]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          else
+            echo 'Sem /dev/kvm (self-hosted EC2): emulador usara aceleracao por software (TCG).'
+          fi
       - name: PocketBase efêmero (schema real + seed sintético)
         run: |
           curl -sLO https://github.com/pocketbase/pocketbase/releases/download/v0.36.2/pocketbase_0.36.2_linux_amd64.zip
@@ -133,7 +137,8 @@ jobs:
           # ~731dp) causava RenderFlex overflow no dashboard_screen
           profile: Nexus 10
           disable-animations: true
-          emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          emulator-boot-timeout: 1500
           # NOTA: android-emulator-runner executa UMA linha por sh -c — sem continuação "\".
           # O comando flutter test precisa ficar inteiro numa única linha.
           script: |
