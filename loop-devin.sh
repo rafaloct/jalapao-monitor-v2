@@ -91,7 +91,7 @@ REGRAS DESTE CICLO:
 - Nunca commitar: .env*, chaves, tokens, segredos, dados pessoais.
 - Verificacao conforme protocolo secao 3 (flutter analyze/test, hub build, ou validacao doc/config). Registre comandos e exit codes; use NOT_RUN/BLOCKED quando nao executar — nunca declare PASS sem evidencia.
 - Fluxo de entrega: commit em develop → git push origin develop → garantir PR develop→main aberto (gh pr create se necessario) → aguardar checks (gh pr checks).
-- MERGE: se TODOS os checks verdes, tente 'gh pr merge --merge'. ATENCAO: o ruleset 'main-human-review' exige 1 aprovacao humana — se o merge for bloqueado por review/policy, isso e o comportamento ESPERADO: deixe o PR aberto, registre 'aguardando aprovacao humana (ruleset)' no resumo e NAO tente de novo, NAO use --admin, NAO contorne. O merge sera feito pelo mantenedor ou por auto-merge quando aprovacao existir.
+- MERGE: se TODOS os checks verdes, execute 'gh pr merge --merge'. O ruleset 'main-human-review' foi DESATIVADO pelo mantenedor (2026-11-18): o merge em main e autonomo como no Desenvolve TO. Se ainda assim o merge for bloqueado por policy, deixe o PR aberto, registre o motivo e NAO tente de novo, NAO use --admin, NAO contorne.
 - Se CI falhar: corrija em develop ou reverta o commit; NUNCA mergear com check vermelho, NUNCA usar --admin ou bypass.
 - O merge em main pode disparar deploy Dokploy — e o comportamento desejado; nao faca deploy manual.
 - Se encontrar contradicao entre issue/ADR/codigo, registre a divergencia e execute apenas a parte independente permitida.
