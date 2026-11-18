@@ -26,10 +26,10 @@
 11-18 22:34:23.697  2169  2169 I NotificationService: Cannot find enqueued record for key: 0|com.amazon.aatp.aatpdevicemanager|1096041633|null|10248
 11-18 22:34:23.749  2169  2298 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=0.0
 11-18 22:34:24.066 18437 19012 I SCS@AiSearch user 0: (BaseCollector::AOSP_MP) doesDataKeepChanging: postpone count: 0 - source count: very first = 36, previous = 36, current = 36
-11-18 22:34:24.066 18437 19012 I SCS@AiSearch user 0: (BaseCollector::AOSP_MP) [AOSP_MP-0] entering in collectChanges():  
+11-18 22:34:24.066 18437 19012 I SCS@AiSearch user 0: (BaseCollector::AOSP_MP) [AOSP_MP-0] entering in collectChanges():
 11-18 22:34:24.086 18437 19012 I SCS@AiSearch user 0: (BaseCollector::AOSP_MP) fetchInternal values : maxSyncId: 39 indexCount: 33 sourceCount: 33
 11-18 22:34:24.100  2169  2298 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=0.0
-11-18 22:34:24.113 18437 19012 I SCS@AiSearch user 0: (IndexManager) [AOSP_MP-0] entering in addIndex():  
+11-18 22:34:24.113 18437 19012 I SCS@AiSearch user 0: (IndexManager) [AOSP_MP-0] entering in addIndex():
 11-18 22:34:24.115 18437 19012 I SCS@AiSearch user 0: (BaseCollector::AOSP_MP) fetch: fetching took  41 ms
 11-18 22:34:24.115 18437 19012 I SCS@AiSearch user 0: (BaseCollector::AOSP_MP) fetchChanges: applied 0 items
 11-18 22:34:24.115 18437 19012 I SCS@AiSearch user 0: (BaseCollector::AOSP_MP) Collect finished. Result: true
@@ -38,10 +38,10 @@
 11-18 22:34:24.118 18437 19012 I SCS@AiSearch user 0: (BaseCollector::AOSP_MP) enqueue ObserverWorker name: com.sec.android.app.myfiles, policy: APPEND_OR_REPLACE
 11-18 22:34:24.135  2169  3023 D PackageManager: setEnabledSetting : userId = 0 packageName = com.samsung.android.scs cmp = androidx.work.impl.background.systemalarm.RescheduleReceiver newState = 1 callingPackage = 10089/com.samsung.android.scs
 11-18 22:34:24.159  2169  2184 D PackageManager: setEnabledSetting : userId = 0 packageName = com.samsung.android.scs cmp = androidx.work.impl.background.systemalarm.RescheduleReceiver newState = 1 callingPackage = 10089/com.samsung.android.scs
-11-18 22:34:24.171 18437 18437 I SCS@AiSearch user 0: (ObserverWorker::DOCUMENTS) [main] entering in startWork():  
-11-18 22:34:24.173 18437 18437 I SCS@AiSearch user 0: (BaseCollector::DOCUMENTS) [main] entering in onChange():  
-11-18 22:34:24.173 18437 19014 I SCS@AiSearch user 0: (BaseCollector::DOCUMENTS) [DOCUMENTS-0] entering in collectChanges():  
-11-18 22:34:24.174 18437 19014 E SCS@AiSearch user 0: (BaseCollector::DOCUMENTS) canSkipCurrentList: 
+11-18 22:34:24.171 18437 18437 I SCS@AiSearch user 0: (ObserverWorker::DOCUMENTS) [main] entering in startWork():
+11-18 22:34:24.173 18437 18437 I SCS@AiSearch user 0: (BaseCollector::DOCUMENTS) [main] entering in onChange():
+11-18 22:34:24.173 18437 19014 I SCS@AiSearch user 0: (BaseCollector::DOCUMENTS) [DOCUMENTS-0] entering in collectChanges():
+11-18 22:34:24.174 18437 19014 E SCS@AiSearch user 0: (BaseCollector::DOCUMENTS) canSkipCurrentList:
 11-18 22:34:24.175 18437 19014 I SCS@AiSearch user 0: (BaseCollector::DOCUMENTS) fetch: fetching took  1 ms
 11-18 22:34:24.175 18437 19014 I SCS@AiSearch user 0: (BaseCollector::DOCUMENTS) fetchChanges: applied 0 items
 11-18 22:34:24.175 18437 19014 I SCS@AiSearch user 0: (BaseCollector::DOCUMENTS) Collect finished. Result: true
@@ -97,8 +97,8 @@
 11-18 22:34:25.241  2874  2874 D DeviceState: getDeviceResolutionPixelSize - currentDensity = 340 deviceDensity = 340 initialDisplaySizeFactor = 1600 currentDisplaySizeFactor = 1600 initialDisplayDensity = 340 proportionalDensity = 340 proportionalPixel = 0
 11-18 22:34:25.241  2874  2874 D DeviceState: getDeviceResolutionPixelSize - currentDensity = 340 deviceDensity = 340 initialDisplaySizeFactor = 1600 currentDisplaySizeFactor = 1600 initialDisplayDensity = 340 proportionalDensity = 340 proportionalPixel = 0
 11-18 22:34:25.241  2874  2874 D DeviceState: getDeviceResolutionPixelSize - currentDensity = 340 deviceDensity = 340 initialDisplaySizeFactor = 1600 currentDisplaySizeFactor = 1600 initialDisplayDensity = 340 proportionalDensity = 340 proportionalPixel = 0
-11-18 22:34:25.242  2874  2874 D PrivacyDotViewController: scheduleUpdate: 
-11-18 22:34:25.242  2874  3603 D PrivacyDotViewController: processNextViewState: 
+11-18 22:34:25.242  2874  2874 D PrivacyDotViewController: scheduleUpdate:
+11-18 22:34:25.242  2874  3603 D PrivacyDotViewController: processNextViewState:
 11-18 22:34:25.242  2874  3603 D PrivacyDotViewController: resolveState ViewState(viewInitialized=true, havingInset=false, isEdgeActive=false, dotTopMargin=32, systemPrivacyEventIsActive=false, shadeExpanded=false, qsExpanded=false, portraitRect=Rect(0, 0 - 1591, 51), landscapeRect=Rect(0, 0 - 2551, 51), upsideDownRect=Rect(0, 0 - 1591, 51), seascapeRect=Rect(0, 0 - 2551, 51), layoutRtl=false, rotation=0, height=51, cornerIndex=1, designatedCorner=android.widget.FrameLayout{f2d9a75 I.E...... ......ID 1565,32-1574,83 #7f0b06a6 app:id/privacy_dot_right_container})
 11-18 22:34:25.242  2874  3603 D PrivacyDotViewController: resolveState: skipping
 11-18 22:34:25.248  4051  5564 D WM-SystemJobScheduler: Scheduling work ID b1c4e07b-cc23-4213-87ab-fa189b4c8aadJob ID 121028
@@ -129,18 +129,18 @@
 11-18 22:34:25.274  2874  2874 D DeviceState: getDeviceResolutionPixelSize - currentDensity = 340 deviceDensity = 340 initialDisplaySizeFactor = 1600 currentDisplaySizeFactor = 1600 initialDisplayDensity = 340 proportionalDensity = 340 proportionalPixel = 0
 11-18 22:34:25.274  2874  2874 D DeviceState: getDeviceResolutionPixelSize - currentDensity = 340 deviceDensity = 340 initialDisplaySizeFactor = 1600 currentDisplaySizeFactor = 1600 initialDisplayDensity = 340 proportionalDensity = 340 proportionalPixel = 0
 11-18 22:34:25.274 31245 31248 I MediaCodec: setCodecState state(1), called in 6
-11-18 22:34:25.274  2874  2874 D PrivacyDotViewController: scheduleUpdate: 
+11-18 22:34:25.274  2874  2874 D PrivacyDotViewController: scheduleUpdate:
 11-18 22:34:25.275  2169  4971 V ResourceManagerHelper-JNI: JNIMediaResourceHelper::notify eventType : 3, ext1 : 0, ext2 : 0
 11-18 22:34:25.275  2169  4971 V ResourceManagerHelper-JNI: notify eventType : 3, ext1 : 0, ext2 : 0
 11-18 22:34:25.275  2169  2649 I SemMediaResourceHelper: onState
-11-18 22:34:25.275  2874  3603 D PrivacyDotViewController: processNextViewState: 
+11-18 22:34:25.275  2874  3603 D PrivacyDotViewController: processNextViewState:
 11-18 22:34:25.275  2874  3603 D PrivacyDotViewController: resolveState ViewState(viewInitialized=true, havingInset=false, isEdgeActive=false, dotTopMargin=32, systemPrivacyEventIsActive=false, shadeExpanded=false, qsExpanded=false, portraitRect=Rect(0, 0 - 1591, 51), landscapeRect=Rect(0, 0 - 2551, 51), upsideDownRect=Rect(0, 0 - 1591, 51), seascapeRect=Rect(0, 0 - 2551, 51), layoutRtl=false, rotation=0, height=51, cornerIndex=1, designatedCorner=android.widget.FrameLayout{f2d9a75 I.E...... ......ID 1565,32-1574,83 #7f0b06a6 app:id/privacy_dot_right_container})
 11-18 22:34:25.276  2874  3603 D PrivacyDotViewController: resolveState: skipping
 11-18 22:34:25.276  4171  4171 I SemMediaResourceHelper: onState
 11-18 22:34:25.279  1348  1409 I HYPER-HAL: [RequestManager.cpp]releaseLocked(): Released ID : 8784356
 11-18 22:34:25.308  1329 12410 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Received IBS_WAKE_IND: 0xFD
 11-18 22:34:25.309  1329 12410 D vendor.qti.bluetooth@1.0-ibs_handler: SerialClockVote: vote for UART CLK ON
-11-18 22:34:25.310  1329 12410 D vendor.qti.bluetooth@1.0-wake_lock: Acquire wakelock is acquired 
+11-18 22:34:25.310  1329 12410 D vendor.qti.bluetooth@1.0-wake_lock: Acquire wakelock is acquired
 11-18 22:34:25.310  1329 12410 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Writing IBS_WAKE_ACK
 11-18 22:34:25.319 12347 12383 D ScanFilter: manu data matches
 11-18 22:34:25.320 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=7FF6AE_9, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-81, periodicAdvInt=0x0, originalAddress=7FF6AE_9
@@ -234,7 +234,7 @@
 11-18 22:34:25.491  1329 12410 D vendor.qti.bluetooth@1.0-ibs_handler: SerialClockVote: vote for UART CLK OFF
 11-18 22:34:25.497  1340  2847 I sensors-hal: handle_sns_std_sensor_event:148, [SSC_LIGHT] ambient_light lux: 0, ts=3549156507829
 11-18 22:34:25.501  2169  2298 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=0.0
-11-18 22:34:25.642  1329 12405 D vendor.qti.bluetooth@1.0-wake_lock: Release wakelock is released 
+11-18 22:34:25.642  1329 12405 D vendor.qti.bluetooth@1.0-wake_lock: Release wakelock is released
 11-18 22:34:25.849  2169  2298 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=0.0
 11-18 22:34:26.198  2169  2298 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=0.0
 11-18 22:34:26.372  3980  3980 I wpa_supplicant: Heartbeat 352
