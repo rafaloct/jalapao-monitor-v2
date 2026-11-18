@@ -39,6 +39,9 @@
 
 ## Bloqueadas — exigem humano
 
+- [ ] J-6 E2E AWS Device Farm — Rodar integration_test do app Flutter em device FISICO real (Pixel/Galaxy, us-west-2) via `aws devicefarm` profile `devicefarm` no runner: upload APK staging + test APK (connectedAndroidTest), schedule-run em 1 device, coletar screenshots/logcat/video p/ inspecao do agente. PRE-REQ: humano ativar servico Device Farm no console AWS (1 clique); budget cap US$50 ja armado (deny auto em 100%%) #P1 #infra #flutter
+
+
 _(vazio — o loop move itens para cá com `#manual` + motivo)_
 
 ## Concluídas
