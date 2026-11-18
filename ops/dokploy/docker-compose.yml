@@ -1,0 +1,73 @@
+# Jalapão Monitor — deploy Dokploy (PocketBase + Hub)
+# Fonte: ops/dokploy/docker-compose.yml @ rafaloct/jalapao-monitor-v2
+#
+# Uso no Dokploy: serviço Compose → source Git → repo rafaloct/jalapao-monitor-v2,
+# branch main (ou develop p/ staging), composePath = ops/dokploy/docker-compose.yml.
+# Depois de criado, atribuir um domínio por serviço na aba Domains do Dokploy
+# (Traefik injeta as labels; não duplicar labels de router neste arquivo).
+#
+# Variáveis por ambiente (Dokploy → Environment do serviço Compose):
+#   NEXT_PUBLIC_PB_URL — URL pública HTTPS do serviço pocketbase DESTE ambiente.
+#     staging:    https://pb-jalapao-staging.ipexdesenvolvimento.cloud
+#     production: https://pb-jalapao.ipexdesenvolvimento.cloud
+#   ATENÇÃO: NEXT_PUBLIC_* é resolvido em BUILD time pelo Next.js — mudar exige
+#   rebuild do serviço hub, não só restart.
+#
+# Domínios sugeridos (DNS já provisionado na zona ipexdesenvolvimento.cloud):
+#   staging:    pb-jalapao-staging.ipexdesenvolvimento.cloud → pocketbase:8090
+#               jalapao-staging.ipexdesenvolvimento.cloud    → hub:3000
+#   production: pb-jalapao.ipexdesenvolvimento.cloud         → pocketbase:8090
+#               jalapao.ipexdesenvolvimento.cloud            → hub:3000
+
+services:
+  pocketbase:
+    build:
+      context: ../..
+      dockerfile: ops/dokploy/pocketbase.Dockerfile
+    container_name: jalapao-pocketbase
+    restart: unless-stopped
+    expose:
+      - "8090"
+    volumes:
+      - pb_data:/pb/pb_data
+      - pb_hooks:/pb/pb_hooks
+    # Migrations JS versionadas entram na imagem (ops/pocketbase/pb_migrations)
+    # e são aplicadas automaticamente no serve. pb_public fica dentro de
+    # pb_data (layout oficial do PocketBase).
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8090/api/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    networks:
+      - dokploy-network
+
+  hub:
+    build:
+      context: ../../hub
+      dockerfile: ../ops/dokploy/hub.Dockerfile
+      args:
+        NEXT_PUBLIC_PB_URL: ${NEXT_PUBLIC_PB_URL:-http://localhost:8090}
+    container_name: jalapao-hub
+    restart: unless-stopped
+    depends_on:
+      pocketbase:
+        condition: service_healthy
+    expose:
+      - "3000"
+    environment:
+      - NODE_ENV=production
+      - HOSTNAME=0.0.0.0
+      - PORT=3000
+      - NEXT_PUBLIC_PB_URL=${NEXT_PUBLIC_PB_URL:-http://localhost:8090}
+    networks:
+      - dokploy-network
+
+volumes:
+  pb_data:
+  pb_hooks:
+
+networks:
+  dokploy-network:
+    external: true

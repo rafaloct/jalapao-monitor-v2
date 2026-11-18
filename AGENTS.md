@@ -106,3 +106,38 @@ Para documentação, validar links locais, YAML/JSON, campos dos templates e aus
 Usar acesso mínimo ao repositório, sem credenciais de produção. Nunca copiar tokens do usuário, publicar PINs, dados pessoais ou imagens de campo em logs/artefatos públicos.
 
 O agente não usa a exceção administrativa de revisão. Se o PR for criado pela conta de Rafael, ele não pode aprovar o próprio PR; o procedimento do mantenedor está em [configuração GitHub](docs/operations/GITHUB_SETUP.md). Devin deve preferir abrir PR como Devin. Compartilhar uma credencial administrativa não permite ao GitHub distinguir humano de agente.
+
+## Modo LOOP autônomo — `AUTONOMY_ALLOWED=LOOP` (emenda do mantenedor)
+
+Autorização permanente do mantenedor (Rafael, 2026-11-17) para operação em
+loop contínuo de auto-desenvolvimento, no mesmo modelo já operado no projeto
+Desenvolve TO. Aplica-se enquanto `FILA-AUTO-DESENVOLVIMENTO.md` declarar
+`AUTONOMY_ALLOWED=LOOP` no cabeçalho.
+
+- **Fila:** `FILA-AUTO-DESENVOLVIMENTO.md` (raiz) define as tarefas
+  (`- [ ]`). Linhas marcadas `#manual` ou na seção "Bloqueadas" nunca são
+  executadas pelo agente — exigem ação humana.
+- **Branch de integração:** `develop`. Cada ciclo commita a tarefa concluída
+  diretamente em `develop` e faz push. `main` só recebe código via PR
+  `develop → main`.
+- **Merge autônomo:** o loop pode mergear o PR `develop → main` quando TODOS
+  os checks do CI estiverem verdes e os gates locais do protocolo
+  (`docs/operations/CICLO_AUTO_DESENVOLVIMENTO.md`) passarem. Proibido
+  `--admin`, bypass de proteção, force-push ou merge sem CI verde.
+- **Deploy:** merge em `main` pode disparar deploy via integração Git do
+  Dokploy. O agente não executa deploy manual de produção; deploy de staging
+  via Dokploy é permitido quando a tarefa exigir, com evidência registrada.
+- **Escopo das tarefas da fila:** código, testes, documentação e configuração
+  versionada autocontidas. Itens que exijam segredo, dashboard externo,
+  hardware de campo, dados reais ou decisão de produto ficam `#manual`.
+- **Proibições que permanecem integralmente válidas:** sem push direto em
+  `main`, sem force-push, sem alteração de rulesets/permissões/secrets, sem
+  migração de dados reais sem autorização específica, sem ações em tablets,
+  sem commitar segredos ou dados pessoais.
+- **Encerramento:** fila vazia → o loop encerra e registra no log. O
+  mantenedor repõe tarefas editando a fila. Issues continuam existindo para
+  trabalho fora do loop; o loop não fecha issues nem epics.
+
+Esta seção substitui, somente para tarefas da fila no modo LOOP, os limites
+de "uma execução = uma tarefa" e `MERGE_ALLOWED=NO`. Todo o restante do
+contrato permanece vigente.
