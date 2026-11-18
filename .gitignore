@@ -82,6 +82,10 @@ env/*.local.json
 images_teste/
 *.zip
 
+# Artefatos brutos de runs do AWS Device Farm (screenshots/vídeo/logcat
+# completos; a evidência curada versionada fica em tooling/staging/devicefarm/j3-run-*)
+tooling/staging/devicefarm/raw/
+
 # Documentos operacionais internos (contêm IPs e instruções de infra)
 ANTIGRAVITY_PROMPT_HUB_V2.1.md
 HUB_PLACES_MONITORING_SPEC.md

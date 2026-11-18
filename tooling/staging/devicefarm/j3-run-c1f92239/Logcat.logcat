@@ -1,0 +1,587 @@
+--------- beginning of main
+11-18 18:27:41.130  3093  3267 D ModemODPMPoller: Current Modem ODPM (mw): 336, threshold: 800
+11-18 18:27:42.135  2981  3488 D TaskQueue: removing queue after quit safely success for task queue handler AWService
+11-18 18:27:42.142  3093  3267 D ModemODPMPoller: Current Modem ODPM (mw): 342, threshold: 800
+--------- beginning of system
+11-18 18:27:42.718  1594  1899 D ActivityManager: freezing 20451 com.google.android.apps.carrier.carrierwifi
+11-18 18:27:42.728  1594  1972 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+11-18 18:27:42.735  1594  1972 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+11-18 18:27:42.736  1594  1972 D InetDiagMessage: Destroyed live tcp sockets for uids={[10169, 10169]} exemptUids={} in 13ms
+11-18 18:27:42.990  1008  4458 I WifiHAL : Creating message to get link statistics; iface = 47
+11-18 18:27:43.124  1008  4458 I WifiHAL : In GetLinkStatsCommand::handleResponse
+11-18 18:27:43.126  1008  4458 E IPCThreadState: binder thread pool (1 threads) starved for 136 ms
+11-18 18:27:43.154  3093  3267 D ModemODPMPoller: Current Modem ODPM (mw): 339, threshold: 800
+11-18 18:27:43.207  1594  1972 D ConnectivityService: NetReassign [no changes] [c 1] [a 2] [i 24]
+11-18 18:27:44.165  3093  3267 D ModemODPMPoller: Current Modem ODPM (mw): 338, threshold: 800
+11-18 18:27:45.154 26201 26201 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-18 18:27:45.159 26201 26201 I AndroidRuntime: Using default boot image
+11-18 18:27:45.159 26201 26201 I AndroidRuntime: Leaving lock profiling enabled
+11-18 18:27:45.161 26201 26201 I app_process: Using CollectorTypeCC GC.
+11-18 18:27:45.173  3093  3267 D ModemODPMPoller: Current Modem ODPM (mw): 338, threshold: 800
+11-18 18:27:45.222 26201 26201 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+11-18 18:27:45.230 26201 26201 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+11-18 18:27:45.230 26201 26201 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt72l.dat
+11-18 18:27:45.247 26201 26201 W libc    : Access denied finding property "ro.product.name_for_attestation"
+11-18 18:27:45.247 26201 26201 W libc    : Access denied finding property "ro.product.brand_for_attestation"
+11-18 18:27:45.247 26201 26201 W libc    : Access denied finding property "ro.product.model_for_attestation"
+11-18 18:27:45.244 26201 26201 W main    : type=1400 audit(0.0:8768): avc:  denied  { read } for  name="u:object_r:build_attestation_prop:s0" dev="tmpfs" ino=116 scontext=u:r:shell:s0 tcontext=u:object_r:build_attestation_prop:s0 tclass=file permissive=0
+11-18 18:27:45.244 26201 26201 W main    : type=1400 audit(0.0:8769): avc:  denied  { read } for  name="u:object_r:build_attestation_prop:s0" dev="tmpfs" ino=116 scontext=u:r:shell:s0 tcontext=u:object_r:build_attestation_prop:s0 tclass=file permissive=0
+11-18 18:27:45.247 26201 26201 D AndroidRuntime: Calling main entry com.android.commands.svc.Svc
+11-18 18:27:45.244 26201 26201 W main    : type=1400 audit(0.0:8770): avc:  denied  { read } for  name="u:object_r:build_attestation_prop:s0" dev="tmpfs" ino=116 scontext=u:r:shell:s0 tcontext=u:object_r:build_attestation_prop:s0 tclass=file permissive=0
+11-18 18:27:45.252 26201 26201 D AndroidRuntime: Shutting down VM
+11-18 18:27:45.252  3069  3397 I NfcService: Enabling NFC
+11-18 18:27:45.257  3069  3397 I com.android.nfc: ConfigFile - Parsing file '/product/etc/libnfc-nci.conf'
+11-18 18:27:45.257  3069  3397 I com.android.nfc: ConfigFile - [NFC_DEBUG_ENABLED] = 0
+11-18 18:27:45.257  3069  3397 I com.android.nfc: ConfigFile - [NFA_STORAGE] = "/data/nfc"
+11-18 18:27:45.257  3069  3397 I com.android.nfc: ConfigFile - [UICC_LISTEN_TECH_MASK] = 0x07
+11-18 18:27:45.258  3069  3397 I com.android.nfc: ConfigFile - [HOST_LISTEN_TECH_MASK] = 0x07
+11-18 18:27:45.258  3069  3397 I com.android.nfc: ConfigFile - [AID_FOR_EMPTY_SELECT] = {08:A0:00:00:01:51:00:00:00}
+11-18 18:27:45.258  3069  3397 I com.android.nfc: ConfigFile - [SCREEN_OFF_POWER_STATE] = 1
+11-18 18:27:45.258  3069  3397 I com.android.nfc: ConfigFile - [POLLING_TECH_MASK] = 0x2F
+11-18 18:27:45.258  3069  3397 I com.android.nfc: ConfigFile - [P2P_LISTEN_TECH_MASK] = 0x00
+11-18 18:27:45.258  3069  3397 I com.android.nfc: ConfigFile - [PRESERVE_STORAGE] = 0x01
+11-18 18:27:45.258  3069  3397 I com.android.nfc: ConfigFile - [NFA_MAX_EE_SUPPORTED] = 0x02
+11-18 18:27:45.258  3069  3397 I com.android.nfc: ConfigFile - [AID_MATCHING_MODE] = 0x03
+11-18 18:27:45.258  3069  3397 I com.android.nfc: ConfigFile - [DEFAULT_SYS_CODE] = {FE:FE}
+11-18 18:27:45.258  3069  3397 I com.android.nfc: ConfigFile - [NFCC_CONFIG_CONTROL] = 0x01
+11-18 18:27:45.259  3069  3397 I com.android.nfc: ConfigFile - [NFA_AID_BLOCK_ROUTE] = 1
+11-18 18:27:45.259  3069  3397 I com.android.nfc: ConfigFile - [OFFHOST_AID_ROUTE_PWR_STATE] = 0x3B
+11-18 18:27:45.259  3069  3397 I com.android.nfc: ConfigFile - [LEGACY_MIFARE_READER] = 0
+11-18 18:27:45.259  3069  3397 I com.android.nfc: ConfigFile - [RECOVERY_OPTION] = 1
+11-18 18:27:45.259  3069  3397 I com.android.nfc: ConfigFile - [ALWAYS_ON_SET_EE_POWER_AND_LINK_CONF] = 0x00
+11-18 18:27:45.259   978   978 I android.hardware.nfc-service.st: getConfig
+11-18 18:27:45.261  3069 26219 W libnfc_nci: [WARNING:gki_ulinux.cc(96)] gki_task task_id=0 terminating
+11-18 18:27:45.263   978   978 I android.hardware.nfc-service.st: open
+11-18 18:27:45.328   978   978 I android.hardware.nfc-service.st: Nfc::open Exit count 2
+11-18 18:27:45.328   978   978 I android.hardware.nfc-service.st: setVerboseLogging
+11-18 18:27:45.328   978   978 D NfcNciHalWrapper: hal_wrapper_setFwLogging : enable = 0
+11-18 18:27:45.335  3069 26220 W libnfc_nci: [WARNING:nfc_ncif.cc(1673)] reset notification!!:0x2 
+11-18 18:27:45.351   978 26223 E StNfcHal: ! didn't read 3 requested bytes from i2c
+11-18 18:27:45.354   978   978 I android.hardware.nfc-service.st: coreInitialized
+11-18 18:27:45.373  3069 26220 W libnfc_nci: [WARNING:nfa_ee_act.cc(2211)] nfa_ee_nci_mode_set_rsp p_rsp->status:0x00
+11-18 18:27:45.385   978 26223 E StNfcHal: ! didn't read 3 requested bytes from i2c
+11-18 18:27:45.391  3069 26220 W libnfc_nci: [WARNING:HciEventManager.cpp(152)] Incorrect Pipe Id
+11-18 18:27:45.399  3069 26220 W libnfc_nci: [WARNING:nfa_ee_act.cc(1356)] nfa_ee_api_remove_aid The AID entry is not in the database
+11-18 18:27:45.399  3069  3397 V NfcProperties: prop nfc.dta.skip_ndef_read doesn't exist; fallback to legacy prop nfc.dta.skipNdefRead
+11-18 18:27:45.399  3069  3069 W libnfc_nci: [WARNING:RoutingManager.cpp(379)] RoutingManager::removeAidRouting: failed to remove AID
+11-18 18:27:45.399  3069  3397 D NfcService: NCI_Version: 32
+11-18 18:27:45.414  3069  3069 D NfcService: Not committing routing because discovery is disabled.
+11-18 18:27:45.415  2247  9846 D SecureElementService: getReaders() for com.android.nfc
+11-18 18:27:45.418  2247  9846 I SecureElement-Terminal-SIM2: isNfcEventAllowed: No access rules for checking.
+11-18 18:27:45.424  3069 26225 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+11-18 18:27:45.424  3069 26224 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+11-18 18:27:45.426  3069 26228 D CCodec  : allocate(c2.android.vorbis.decoder)
+11-18 18:27:45.426  3069 26227 D CCodec  : allocate(c2.android.vorbis.decoder)
+11-18 18:27:45.429  3069 26228 I Codec2Client: Available Codec2 services: "default" "default1" "default2" "software"
+11-18 18:27:45.431  3069 26228 I CCodec  : setting up 'default' as default (vendor) store
+11-18 18:27:45.432  3069 26227 I CCodec  : setting up 'default' as default (vendor) store
+11-18 18:27:45.440  3069 26228 I CCodec  : Created component [c2.android.vorbis.decoder]
+11-18 18:27:45.440  3069 26228 D CCodecConfig: read media type: audio/vorbis
+11-18 18:27:45.440  3069 26227 I CCodec  : Created component [c2.android.vorbis.decoder]
+11-18 18:27:45.441  3069 26227 D CCodecConfig: read media type: audio/vorbis
+11-18 18:27:45.443  3069 26228 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
+11-18 18:27:45.443  3069 26228 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
+11-18 18:27:45.443  3069 26228 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+11-18 18:27:45.443  3069 26228 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+11-18 18:27:45.443  3069 26228 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
+11-18 18:27:45.444  3069 26228 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+11-18 18:27:45.444  3069 26228 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
+11-18 18:27:45.445  3069 26228 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+11-18 18:27:45.445  3069 26228 D CCodecConfig: c2 config diff is Dict {
+11-18 18:27:45.445  3069 26228 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+11-18 18:27:45.445  3069 26228 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 32768
+11-18 18:27:45.445  3069 26228 D CCodecConfig:   c2::u32 input.delay.value = 0
+11-18 18:27:45.445  3069 26228 D CCodecConfig:   string input.media-type.value = "audio/vorbis"
+11-18 18:27:45.445  3069 26228 D CCodecConfig:   string output.media-type.value = "audio/raw"
+11-18 18:27:45.445  3069 26228 D CCodecConfig:   c2::u32 raw.channel-count.value = 1
+11-18 18:27:45.445  3069 26228 D CCodecConfig:   c2::u32 raw.sample-rate.value = 48000
+11-18 18:27:45.445  3069 26228 D CCodecConfig: }
+11-18 18:27:45.447  3069 26227 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
+11-18 18:27:45.447  3069 26228 D MediaCodec: flushMediametrics
+11-18 18:27:45.447  3069 26228 D CCodec  : [c2.android.vorbis.decoder] buffers are bound to CCodec for this session
+11-18 18:27:45.447  3069 26228 D CCodecConfig: no c2 equivalents for durationUs
+11-18 18:27:45.447  3069 26228 D CCodecConfig: no c2 equivalents for track-id
+11-18 18:27:45.447  3069 26228 D CCodecConfig: no c2 equivalents for csd-1
+11-18 18:27:45.447  3069 26228 D CCodecConfig: no c2 equivalents for flags
+11-18 18:27:45.447  3069 26228 D CCodecConfig: c2 config diff is   c2::u32 raw.sample-rate.value = 16000
+11-18 18:27:45.448  3069 26228 W Codec2Client: query -- param skipped: index = 1107298332.
+11-18 18:27:45.448  3069 26227 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
+11-18 18:27:45.448  3069 26228 D CCodec  : encoding statistics level = 0
+11-18 18:27:45.448  3069 26228 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+11-18 18:27:45.448  3069 26228 D CCodec  :   int32_t bitrate = 64000
+11-18 18:27:45.448  3069 26228 D CCodec  :   int32_t channel-count = 1
+11-18 18:27:45.448  3069 26228 D CCodec  :   int32_t max-input-size = 32768
+11-18 18:27:45.448  3069 26228 D CCodec  :   string mime = "audio/vorbis"
+11-18 18:27:45.448  3069 26228 D CCodec  :   int32_t sample-rate = 16000
+11-18 18:27:45.448  3069 26228 D CCodec  : }
+11-18 18:27:45.448  3069 26228 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+11-18 18:27:45.448  3069 26228 D CCodec  :   int32_t channel-count = 1
+11-18 18:27:45.448  3069 26228 D CCodec  :   string mime = "audio/raw"
+11-18 18:27:45.448  3069 26228 D CCodec  :   int32_t sample-rate = 16000
+11-18 18:27:45.448  3069 26228 D CCodec  :   int32_t channel-mask = 1
+11-18 18:27:45.448  3069 26228 D CCodec  :   int32_t android._config-pcm-encoding = 2
+11-18 18:27:45.448  3069 26228 D CCodec  : }
+11-18 18:27:45.448  3069 26228 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+11-18 18:27:45.448  3069 26227 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+11-18 18:27:45.448  3069 26227 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+11-18 18:27:45.448  3069 26228 W Codec2Client: query -- param skipped: index = 1342179345.
+11-18 18:27:45.448  3069 26228 W Codec2Client: query -- param skipped: index = 2415921170.
+11-18 18:27:45.449  3069 26227 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
+11-18 18:27:45.449  3069 26228 D C2Store : debug.c2.use_dmabufheaps set, forcing DMABUF Heaps
+11-18 18:27:45.449  3069 26228 D C2Store : Using DMABUF Heaps
+11-18 18:27:45.449  3069 26227 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+11-18 18:27:45.449  3069 26227 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
+11-18 18:27:45.449  3069 26228 D CCodecBufferChannel: [c2.android.vorbis.decoder#179] Created input block pool with allocatorID 16 => poolID 17 - OK (0)
+11-18 18:27:45.450  3069 26228 I CCodecBufferChannel: [c2.android.vorbis.decoder#179] Created output block pool with allocatorID 16 => poolID 29 - OK
+11-18 18:27:45.450  3069 26228 D CCodecBufferChannel: [c2.android.vorbis.decoder#179] Configured output block pool ids 29 => OK
+11-18 18:27:45.450  1122  5295 D BufferPoolAccessor2.0: bufferpool2 0xb40000756e36a628 : 0(0 size) total buffers - 0(0 size) used buffers - 67/75 (recycle/alloc) - 8/142 (fetch/transfer)
+11-18 18:27:45.451  1122  5295 D BufferPoolAccessor2.0: Destruction - bufferpool2 0xb40000756e36a628 cached: 0/0M, 0/0% in use; allocs: 75, 89% recycled; transfers: 142, 94% unfetched
+11-18 18:27:45.451  3069 26227 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+11-18 18:27:45.451  3069 26228 I DMABUFHEAPS: Using DMA-BUF heap named: system
+11-18 18:27:45.451  3069 26227 D CCodecConfig: c2 config diff is Dict {
+11-18 18:27:45.451  3069 26227 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+11-18 18:27:45.451  3069 26227 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 32768
+11-18 18:27:45.451  3069 26227 D CCodecConfig:   c2::u32 input.delay.value = 0
+11-18 18:27:45.451  3069 26227 D CCodecConfig:   string input.media-type.value = "audio/vorbis"
+11-18 18:27:45.451  3069 26227 D CCodecConfig:   string output.media-type.value = "audio/raw"
+11-18 18:27:45.451  3069 26227 D CCodecConfig:   c2::u32 raw.channel-count.value = 1
+11-18 18:27:45.451  3069 26227 D CCodecConfig:   c2::u32 raw.sample-rate.value = 48000
+11-18 18:27:45.451  3069 26227 D CCodecConfig: }
+11-18 18:27:45.452  1151 26233 D SimpleC2Component: Using output block pool with poolID 29 => got 29 - 0
+11-18 18:27:45.453  3069 26227 D MediaCodec: flushMediametrics
+11-18 18:27:45.453  3069 26227 D CCodec  : [c2.android.vorbis.decoder] buffers are bound to CCodec for this session
+11-18 18:27:45.453  3069 26227 D CCodecConfig: no c2 equivalents for durationUs
+11-18 18:27:45.453  3069 26227 D CCodecConfig: no c2 equivalents for track-id
+11-18 18:27:45.453  3069 26227 D CCodecConfig: no c2 equivalents for csd-1
+11-18 18:27:45.453  3069 26227 D CCodecConfig: no c2 equivalents for flags
+11-18 18:27:45.453  3069 26227 D CCodecConfig: c2 config diff is   c2::u32 raw.sample-rate.value = 16000
+11-18 18:27:45.453  3069 26227 W Codec2Client: query -- param skipped: index = 1107298332.
+11-18 18:27:45.453  3069 26227 D CCodec  : encoding statistics level = 0
+11-18 18:27:45.454  3069 26227 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+11-18 18:27:45.454  3069 26227 D CCodec  :   int32_t bitrate = 64000
+11-18 18:27:45.454  3069 26227 D CCodec  :   int32_t channel-count = 1
+11-18 18:27:45.454  3069 26227 D CCodec  :   int32_t max-input-size = 32768
+11-18 18:27:45.454  3069 26227 D CCodec  :   string mime = "audio/vorbis"
+11-18 18:27:45.454  3069 26227 D CCodec  :   int32_t sample-rate = 16000
+11-18 18:27:45.454  3069 26227 D CCodec  : }
+11-18 18:27:45.454  3069 26227 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+11-18 18:27:45.454  3069 26227 D CCodec  :   int32_t channel-count = 1
+11-18 18:27:45.454  3069 26227 D CCodec  :   string mime = "audio/raw"
+11-18 18:27:45.454  3069 26227 D CCodec  :   int32_t sample-rate = 16000
+11-18 18:27:45.454  3069 26227 D CCodec  :   int32_t channel-mask = 1
+11-18 18:27:45.454  3069 26227 D CCodec  :   int32_t android._config-pcm-encoding = 2
+11-18 18:27:45.454  3069 26227 D CCodec  : }
+11-18 18:27:45.454  3069 26227 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+11-18 18:27:45.454  3069 26227 W Codec2Client: query -- param skipped: index = 1342179345.
+11-18 18:27:45.454  3069 26227 W Codec2Client: query -- param skipped: index = 2415921170.
+11-18 18:27:45.455  3069 26227 D CCodecBufferChannel: [c2.android.vorbis.decoder#16] Created input block pool with allocatorID 16 => poolID 18 - OK (0)
+11-18 18:27:45.456  3069 26227 I CCodecBufferChannel: [c2.android.vorbis.decoder#16] Created output block pool with allocatorID 16 => poolID 30 - OK
+11-18 18:27:45.456  3069 26227 D CCodecBufferChannel: [c2.android.vorbis.decoder#16] Configured output block pool ids 30 => OK
+11-18 18:27:45.457  1151 26234 D SimpleC2Component: Using output block pool with poolID 30 => got 30 - 0
+11-18 18:27:45.487  3069 26227 D CCodecBufferChannel: [c2.android.vorbis.decoder#16] MediaCodec discarded an unknown buffer
+11-18 18:27:45.487  3069 26227 D CCodecBufferChannel: [c2.android.vorbis.decoder#16] MediaCodec discarded an unknown buffer
+11-18 18:27:45.489  3069 26227 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+11-18 18:27:45.490  1151  7235 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+11-18 18:27:45.490  3069 26225 D MediaCodec: flushMediametrics
+11-18 18:27:45.491  3069 26228 D CCodecBufferChannel: [c2.android.vorbis.decoder#179] MediaCodec discarded an unknown buffer
+11-18 18:27:45.491  3069 26228 D CCodecBufferChannel: [c2.android.vorbis.decoder#179] MediaCodec discarded an unknown buffer
+11-18 18:27:45.491  3069 26228 D CCodecBufferChannel: [c2.android.vorbis.decoder#179] MediaCodec discarded an unknown buffer
+11-18 18:27:45.492  3069 26228 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+11-18 18:27:45.492  1151  1151 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+11-18 18:27:45.492  1151  1151 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+11-18 18:27:45.493  3069 26224 D MediaCodec: flushMediametrics
+11-18 18:27:45.500  3069 26225 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+11-18 18:27:45.502  3069 26237 D CCodec  : allocate(c2.android.vorbis.decoder)
+11-18 18:27:45.505  3069 26237 I CCodec  : setting up 'default' as default (vendor) store
+11-18 18:27:45.507  3069 26237 I CCodec  : Created component [c2.android.vorbis.decoder]
+11-18 18:27:45.508  3069 26237 D CCodecConfig: read media type: audio/vorbis
+11-18 18:27:45.510  3069 26237 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
+11-18 18:27:45.510  3069 26237 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
+11-18 18:27:45.510  3069 26237 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+11-18 18:27:45.511  3069 26237 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+11-18 18:27:45.511  3069 26237 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
+11-18 18:27:45.511  3069 26237 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+11-18 18:27:45.511  3069 26237 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
+11-18 18:27:45.512  3069 26237 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+11-18 18:27:45.512  3069 26237 D CCodecConfig: c2 config diff is Dict {
+11-18 18:27:45.512  3069 26237 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+11-18 18:27:45.512  3069 26237 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 32768
+11-18 18:27:45.512  3069 26237 D CCodecConfig:   c2::u32 input.delay.value = 0
+11-18 18:27:45.512  3069 26237 D CCodecConfig:   string input.media-type.value = "audio/vorbis"
+11-18 18:27:45.512  3069 26237 D CCodecConfig:   string output.media-type.value = "audio/raw"
+11-18 18:27:45.512  3069 26237 D CCodecConfig:   c2::u32 raw.channel-count.value = 1
+11-18 18:27:45.512  3069 26237 D CCodecConfig:   c2::u32 raw.sample-rate.value = 48000
+11-18 18:27:45.512  3069 26237 D CCodecConfig: }
+11-18 18:27:45.514  3069 26237 D MediaCodec: flushMediametrics
+11-18 18:27:45.514  3069 26237 D CCodec  : [c2.android.vorbis.decoder] buffers are bound to CCodec for this session
+11-18 18:27:45.514  3069 26237 D CCodecConfig: no c2 equivalents for durationUs
+11-18 18:27:45.514  3069 26237 D CCodecConfig: no c2 equivalents for track-id
+11-18 18:27:45.514  3069 26237 D CCodecConfig: no c2 equivalents for csd-1
+11-18 18:27:45.514  3069 26237 D CCodecConfig: no c2 equivalents for flags
+11-18 18:27:45.515  3069 26237 D CCodecConfig: c2 config diff is   c2::u32 raw.sample-rate.value = 16000
+11-18 18:27:45.515  3069 26237 W Codec2Client: query -- param skipped: index = 1107298332.
+11-18 18:27:45.515  3069 26237 D CCodec  : encoding statistics level = 0
+11-18 18:27:45.515  3069 26237 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+11-18 18:27:45.515  3069 26237 D CCodec  :   int32_t bitrate = 64000
+11-18 18:27:45.515  3069 26237 D CCodec  :   int32_t channel-count = 1
+11-18 18:27:45.515  3069 26237 D CCodec  :   int32_t max-input-size = 32768
+11-18 18:27:45.515  3069 26237 D CCodec  :   string mime = "audio/vorbis"
+11-18 18:27:45.515  3069 26237 D CCodec  :   int32_t sample-rate = 16000
+11-18 18:27:45.515  3069 26237 D CCodec  : }
+11-18 18:27:45.515  3069 26237 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+11-18 18:27:45.515  3069 26237 D CCodec  :   int32_t channel-count = 1
+11-18 18:27:45.515  3069 26237 D CCodec  :   string mime = "audio/raw"
+11-18 18:27:45.515  3069 26237 D CCodec  :   int32_t sample-rate = 16000
+11-18 18:27:45.515  3069 26237 D CCodec  :   int32_t channel-mask = 1
+11-18 18:27:45.515  3069 26237 D CCodec  :   int32_t android._config-pcm-encoding = 2
+11-18 18:27:45.515  3069 26237 D CCodec  : }
+11-18 18:27:45.516  3069 26237 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+11-18 18:27:45.516  3069 26237 W Codec2Client: query -- param skipped: index = 1342179345.
+11-18 18:27:45.516  3069 26237 W Codec2Client: query -- param skipped: index = 2415921170.
+11-18 18:27:45.517  3069 26237 D CCodecBufferChannel: [c2.android.vorbis.decoder#659] Created input block pool with allocatorID 16 => poolID 19 - OK (0)
+11-18 18:27:45.519  3069 26237 I CCodecBufferChannel: [c2.android.vorbis.decoder#659] Created output block pool with allocatorID 16 => poolID 31 - OK
+11-18 18:27:45.519  3069 26237 D CCodecBufferChannel: [c2.android.vorbis.decoder#659] Configured output block pool ids 31 => OK
+11-18 18:27:45.520  1151 26238 D SimpleC2Component: Using output block pool with poolID 31 => got 31 - 0
+11-18 18:27:45.563  3069 26237 D CCodecBufferChannel: [c2.android.vorbis.decoder#659] MediaCodec discarded an unknown buffer
+11-18 18:27:45.563  3069 26237 D CCodecBufferChannel: [c2.android.vorbis.decoder#659] MediaCodec discarded an unknown buffer
+11-18 18:27:45.565  3069 26239 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+11-18 18:27:45.565  1151  2463 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+11-18 18:27:45.565  1151  2463 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+11-18 18:27:45.567  3069 26225 D MediaCodec: flushMediametrics
+11-18 18:27:46.178  1008  4458 I WifiHAL : Creating message to get link statistics; iface = 47
+11-18 18:27:46.187  3093  3267 D ModemODPMPoller: Current Modem ODPM (mw): 340, threshold: 800
+11-18 18:27:46.309  1008  4458 I WifiHAL : In GetLinkStatsCommand::handleResponse
+11-18 18:27:46.310  1008  4458 E IPCThreadState: binder thread pool (1 threads) starved for 132 ms
+11-18 18:27:46.378  1594  1972 D ConnectivityService: NetReassign [no changes] [c 2] [a 1] [i 17]
+11-18 18:27:46.822 23922 23971 D TrafficStats: tagSocket(5) with statsTag=0xffffffff, statsUid=-1
+11-18 18:27:46.825 23922 26252 D Aatp    : /location
+11-18 18:27:46.840 23922 26252 D Aatp    : sha1: aff9e11da821448f8c15e641b3014e7538b922fe
+11-18 18:27:46.844 23922 26252 D AatpDeviceManager: k: lon v: -122.3491
+11-18 18:27:46.844 23922 26252 D AatpDeviceManager: k: NanoHttpd.QUERY_STRING v: lat=47.6216&lon=-122.3491
+11-18 18:27:46.844 23922 26252 D AatpDeviceManager: k: lat v: 47.6216
+11-18 18:27:46.852 23922 26253 W Notification: Use of stream types is deprecated for operations other than volume control
+11-18 18:27:46.852 23922 26253 W Notification: See the documentation of setSound() for what to use instead with android.media.AudioAttributes to qualify your playback use case
+11-18 18:27:46.853 23922 26252 D Aatp    : /task/aff9e11da821448f8c15e641b3014e7538b922fe
+11-18 18:27:46.859  1594  6689 W ActivityManager: Permission Denial: get/set setting for user asks to run as user -2 but is calling from uid u0a269; this requires android.permission.INTERACT_ACROSS_USERS_FULL
+11-18 18:27:46.860  1594  6689 E DatabaseUtils: Writing exception to parcel
+11-18 18:27:46.860  1594  6689 E DatabaseUtils: java.lang.SecurityException: Permission Denial: get/set setting for user asks to run as user -2 but is calling from uid u0a269; this requires android.permission.INTERACT_ACROSS_USERS_FULL
+11-18 18:27:46.860  1594  6689 E DatabaseUtils: 	at com.android.server.am.UserController.handleIncomingUser(UserController.java:2457)
+11-18 18:27:46.860  1594  6689 E DatabaseUtils: 	at com.android.server.am.ActivityManagerService.handleIncomingUser(ActivityManagerService.java:13287)
+11-18 18:27:46.860  1594  6689 E DatabaseUtils: 	at android.app.ActivityManager.handleIncomingUser(ActivityManager.java:4745)
+11-18 18:27:46.860  1594  6689 E DatabaseUtils: 	at com.android.providers.settings.SettingsProvider.resolveCallingUserIdEnforcingPermissionsLocked(SettingsProvider.java:2372)
+11-18 18:27:46.860  1594  6689 E DatabaseUtils: 	at com.android.providers.settings.SettingsProvider.getSecureSetting(SettingsProvider.java:1590)
+11-18 18:27:46.860  1594  6689 E DatabaseUtils: 	at com.android.providers.settings.SettingsProvider.call(SettingsProvider.java:435)
+11-18 18:27:46.860  1594  6689 E DatabaseUtils: 	at android.content.ContentProvider.call(ContentProvider.java:2679)
+11-18 18:27:46.860  1594  6689 E DatabaseUtils: 	at android.content.ContentProvider$Transport.call(ContentProvider.java:628)
+11-18 18:27:46.860  1594  6689 E DatabaseUtils: 	at android.content.ContentProviderNative.onTransact(ContentProviderNative.java:307)
+11-18 18:27:46.860  1594  6689 E DatabaseUtils: 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+11-18 18:27:46.860  1594  6689 E DatabaseUtils: 	at android.os.Binder.execTransact(Binder.java:1275)
+11-18 18:27:46.861  1594  6689 W ActivityManager: Foreground service started from background can not have location/camera/microphone access: service com.amazon.aatp.aatpdevicemanager/.tasks.LocationProvider
+11-18 18:27:46.861  1594  6689 I ActivityManager: Background started FGS: Allowed [callingPackage: com.amazon.aatp.aatpdevicemanager; callingUid: 10269; uidState: FGS ; uidBFSL: [BFSL]; intent: Intent { cmp=com.amazon.aatp.aatpdevicemanager/.tasks.LocationProvider (has extras) }; code:PROC_STATE_FGS; tempAllowListReason:<null>; targetSdkVersion:23; callerTargetSdkVersion:23; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+11-18 18:27:46.862 23922 23922 D AatpDeviceManager: taskStatus update (aff9e11da821448f8c15e641b3014e7538b922fe: {"state":1})
+11-18 18:27:46.863  1594  1712 I ActivityManager: Deferring FGS notification in legacy app com.amazon.aatp.aatpdevicemanager/u0a269 : Notification(channel=null shortcut=null contentView=com.amazon.aatp.aatpdevicemanager/0x10900b9 vibrate=null sound=null defaults=0x0 flags=0x60 color=0x00000000 vis=PRIVATE)
+11-18 18:27:46.865 23922 26253 D AatpDeviceManager: Enabling Mock Locations: Lat: 47.62160110473633 Lon: -122.3490982055664
+11-18 18:27:46.866 23922 23922 D AatpDeviceManager: taskStatus update (aff9e11da821448f8c15e641b3014e7538b922fe: {"result":"","state":2})
+11-18 18:27:46.870  1594  6689 D CompatibilityChangeReporter: Compat change id reported: 261072174; UID 10269; state: DISABLED
+11-18 18:27:46.870  1594  6689 W ProcessStats: Tracking association SourceState{6e02a61 com.amazon.aatp.aatpdevicemanager/10269 Fgs #22456} whose proc state 3 is better than process ProcessState{928efa9 com.google.android.gms.persistent/10147 pkg=com.google.android.gms} proc state 4 (35 skipped)
+11-18 18:27:46.871 23922 26253 D AatpDeviceManager: Waiting for mock location connection...
+11-18 18:27:46.882 23922 23922 D AatpDeviceManager: onConnected
+11-18 18:27:46.908 23922 23971 D TrafficStats: tagSocket(5) with statsTag=0xffffffff, statsUid=-1
+11-18 18:27:46.951 23922 26254 D Aatp    : /task/aff9e11da821448f8c15e641b3014e7538b922fe/status
+11-18 18:27:47.198  3093  3267 D ModemODPMPoller: Current Modem ODPM (mw): 340, threshold: 800
+11-18 18:27:47.372 23922 26253 D AatpDeviceManager: Connection established
+11-18 18:27:47.397 20904 21064 I FusedLocation: (REDACTED) mock mode set to %b by %s
+11-18 18:27:47.408 20904 21064 I FusedLocation: (REDACTED) mock location %s injected by %s
+11-18 18:27:47.413  1594  1625 D CompatibilityChangeReporter: Compat change id reported: 151105954; UID 1000; state: ENABLED
+11-18 18:27:47.414  1594  1625 E AppOps  : attributionTag UwbCountryCode not declared in manifest of android
+11-18 18:27:47.422 20904 26259 I GmsCoreXrpcWrapper: (REDACTED) Returning a channel provider with trafficStatsTag=%d trafficStatsUid=%d
+11-18 18:27:47.435 20935 20935 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.auth.service.START pkg=com.google.android.gms }
+11-18 18:27:47.435 20935 20935 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.auth.service.START pkg=com.google.android.gms }
+11-18 18:27:47.570 20904 21534 D TrafficStats: tagSocket(89) with statsTag=0xc000608, statsUid=1000
+11-18 18:27:47.675 20904 21534 I cn_CronetUrlRequestContext: destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@d1c4879
+11-18 18:27:47.682  1594  2057 D UwbCountryCode: Set location country code to: US
+11-18 18:27:47.683  1594  2057 I UwbCountryCode: Ignoring already set country code: US
+11-18 18:27:48.206  3093  3267 D ModemODPMPoller: Current Modem ODPM (mw): 339, threshold: 800
+11-18 18:27:48.416 20904 21120 I FusedLocation: (REDACTED) mock location %s injected by %s
+11-18 18:27:49.213  3093  3267 D ModemODPMPoller: Current Modem ODPM (mw): 348, threshold: 800
+11-18 18:27:49.356  1008  4458 I WifiHAL : Creating message to get link statistics; iface = 47
+11-18 18:27:49.430 20904 21120 I FusedLocation: (REDACTED) mock location %s injected by %s
+11-18 18:27:49.473  1008  4458 I WifiHAL : In GetLinkStatsCommand::handleResponse
+11-18 18:27:49.475  1008  4458 E IPCThreadState: binder thread pool (1 threads) starved for 119 ms
+11-18 18:27:49.536  1594  1972 D ConnectivityService: NetReassign [no changes] [c 1] [a 1] [i 13]
+11-18 18:27:49.540  2071  2071 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+11-18 18:27:49.561  1594  1767 I PackageManager: Integrity check passed for file:///data/app/vmdl1199412996.tmp
+11-18 18:27:49.609  1594  1621 W System  : A resource failed to call close. 
+11-18 18:27:50.183  1594  1767 I PermissionManager: Permission ownership changed. Updating all permissions.
+11-18 18:27:50.221  3093  3267 D ModemODPMPoller: Current Modem ODPM (mw): 357, threshold: 800
+11-18 18:27:50.305  1594  1767 W PackageManager: User 0 is not ready. Restore at install didn't take place.
+11-18 18:27:50.305  1594  1767 I AppsFilter: interaction: PackageSetting{8888b2e com.google.android.microdroid.empty_payload/10257} -> PackageSetting{70f9e2a br.gov.to.jalapao.jalapao_monitor.staging/10272} BLOCKED
+11-18 18:27:50.308  1594  1680 W Looper  : Slow dispatch took 118ms android.fg h=android.os.Handler c=<recycled PooledLambda@253541b> m=0
+11-18 18:27:50.312  9192 14467 D MediaGrants: Removed 0 media_grants for 0 user for br.gov.to.jalapao.jalapao_monitor.staging. Reason: Mode changed: android:read_external_storage
+11-18 18:27:50.314  9192 14467 D MediaGrants: Removed 0 media_grants for 0 user for br.gov.to.jalapao.jalapao_monitor.staging. Reason: Mode changed: android:read_external_storage
+11-18 18:27:50.321  1594  1767 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+11-18 18:27:50.321  1594  1767 D PackageInstallerSession: Marking session 1199412996 as applied
+11-18 18:27:50.324  1594  1594 W IPCThreadState: Sending oneway calls to frozen process.
+11-18 18:27:50.325  1594  1594 W IPCThreadState: Sending oneway calls to frozen process.
+11-18 18:27:50.325  1594  1594 W IPCThreadState: Sending oneway calls to frozen process.
+11-18 18:27:50.325  1594  1594 W IPCThreadState: Sending oneway calls to frozen process.
+11-18 18:27:50.326  1594  1594 W IPCThreadState: Sending oneway calls to frozen process.
+11-18 18:27:50.327  1594  1594 W IPCThreadState: Sending oneway calls to frozen process.
+11-18 18:27:50.328 11547 11563 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+11-18 18:27:50.330 11547 11581 I AiAiEcho: Predicting[0]: 
+11-18 18:27:50.330 11547 11581 I AiAiEcho: EchoTargets: 
+11-18 18:27:50.330 11547 11581 I AiAiEcho: Filtered by AiAi flag check: 
+11-18 18:27:50.331 11547 11581 I AiAiEcho: Ranked targets strategy: WEIGHTED, count: 0, ranking metadata: 
+11-18 18:27:50.332 11547 11581 I AiAiEcho: Predicting[0]: 
+11-18 18:27:50.332 11547 11581 I AiAiEcho: EchoTargets: 
+11-18 18:27:50.332 11547 11581 I AiAiEcho: Filtered by AiAi flag check: 
+11-18 18:27:50.333 11547 11581 I AiAiEcho: Ranked targets strategy: WEIGHTED, count: 0, ranking metadata: 
+11-18 18:27:50.334 11547 11581 I AiAiEcho: Predicting[0]: 
+11-18 18:27:50.334 11547 11581 I AiAiEcho: EchoTargets: 
+11-18 18:27:50.334 11547 11581 I AiAiEcho: Filtered by AiAi flag check: 
+11-18 18:27:50.335 11547 11581 I AiAiEcho: Ranked targets strategy: WEIGHTED, count: 0, ranking metadata: 
+11-18 18:27:50.335  1594  1767 D CompatibilityChangeReporter: Compat change id reported: 168419799; UID 10272; state: DISABLED
+11-18 18:27:50.335  1594  1767 D CompatibilityChangeReporter: Compat change id reported: 273564678; UID 10272; state: DISABLED
+11-18 18:27:50.336 11547 11581 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+11-18 18:27:50.338 11547 11581 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+11-18 18:27:50.339 11547 11581 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface media_data_manager with targets# 0 (types=[])
+11-18 18:27:50.348  2071  2071 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+11-18 18:27:50.348  2071  2071 D SsMediaDataProvider: Forwarding Smartspace updates []
+11-18 18:27:50.386  2385  2385 D CarrierSvcBindHelper: onPackageAdded: br.gov.to.jalapao.jalapao_monitor.staging
+11-18 18:27:50.387  2385  2598 D EuiccConnector: handleMessage: E msg.what=1
+11-18 18:27:50.387  2385  2598 D EuiccConnector: processMsg: AvailableState
+11-18 18:27:50.388  2385  2598 D EuiccConnector: processMsg: UnavailableState
+11-18 18:27:50.389  2385  2385 D CarrierSvcBindHelper: No carrier app for: 0
+11-18 18:27:50.389  2385  2385 D CarrierSvcBindHelper: No carrier app for: 1
+11-18 18:27:50.389  2385  2598 D EuiccConnector: transitionTo: destState=AvailableState
+11-18 18:27:50.391  2385  2598 D EuiccConnector: handleMessage: new destination call exit/enter
+11-18 18:27:50.391  2385  2598 D EuiccConnector: setupTempStateStackWithStatesToEnter: X mTempStateStackCount=1,curStateInfo: state=UnavailableState,active=true,parent=null
+11-18 18:27:50.391  2385  2598 D EuiccConnector: invokeExitMethods: AvailableState
+11-18 18:27:50.391  2385  2598 D EuiccConnector: moveTempStackToStateStack: i=0,j=1
+11-18 18:27:50.391  2385  2598 D EuiccConnector: moveTempStackToStateStack: X mStateStackTop=1,startingIndex=1,Top=AvailableState
+11-18 18:27:50.391  2385  2598 D EuiccConnector: invokeEnterMethods: AvailableState
+11-18 18:27:50.391  2385  2598 D EuiccConnector: handleMessage: X
+11-18 18:27:50.392  2385  2598 D EuiccConnector: handleMessage: E msg.what=103
+11-18 18:27:50.392  2385  2598 D EuiccConnector: processMsg: AvailableState
+11-18 18:27:50.392  2385  2598 D EuiccConnector: deferMessage: msg=103
+11-18 18:27:50.392  2385  2598 D EuiccConnector: transitionTo: destState=BindingState
+11-18 18:27:50.392  2385  2598 D EuiccConnector: handleMessage: new destination call exit/enter
+11-18 18:27:50.392  2385  2598 D EuiccConnector: setupTempStateStackWithStatesToEnter: X mTempStateStackCount=1,curStateInfo: null
+11-18 18:27:50.392  2385  2598 D EuiccConnector: invokeExitMethods: AvailableState
+11-18 18:27:50.392  2385  2598 D EuiccConnector: invokeExitMethods: UnavailableState
+11-18 18:27:50.392  2385  2598 D EuiccConnector: moveTempStackToStateStack: i=0,j=0
+11-18 18:27:50.392  2385  2598 D EuiccConnector: moveTempStackToStateStack: X mStateStackTop=0,startingIndex=0,Top=BindingState
+11-18 18:27:50.392  2385  2598 D EuiccConnector: invokeEnterMethods: BindingState
+11-18 18:27:50.396  2385  2703 D ImsResolver: maybeAddedImsService, packageName: br.gov.to.jalapao.jalapao_monitor.staging
+11-18 18:27:50.397  1594  1900 I RoleService: Granting default roles...
+11-18 18:27:50.403  1594  1712 D ActivityManager: sync unfroze 14037 com.google.android.settings.intelligence for 3
+11-18 18:27:50.404  1594  1712 D ActivityManager: sync unfroze 21690 com.android.settings for 3
+11-18 18:27:50.409  1594  1900 D ActivityManager: sync unfroze 9964 com.google.android.permissioncontroller for 6
+11-18 18:27:50.412  1594  3556 D ActivityManager: sync unfroze 12958 com.google.android.euicc for 6
+11-18 18:27:50.416 12958 14670 I PhenotypeProcessReaper: Memory state is: 125
+11-18 18:27:50.417  2385  2598 D EuiccConnector: transitionTo: destState=DisconnectedState
+11-18 18:27:50.417  2385  2598 D EuiccConnector: moveDeferredMessageAtFrontOfQueue; what=103
+11-18 18:27:50.417  2385  2598 D EuiccConnector: handleMessage: new destination call exit/enter
+11-18 18:27:50.417  2385  2598 D EuiccConnector: setupTempStateStackWithStatesToEnter: X mTempStateStackCount=1,curStateInfo: null
+11-18 18:27:50.417  2385  2598 D EuiccConnector: invokeExitMethods: BindingState
+11-18 18:27:50.417  2385  2598 D EuiccConnector: moveTempStackToStateStack: i=0,j=0
+11-18 18:27:50.417  2385  2598 D EuiccConnector: moveTempStackToStateStack: X mStateStackTop=0,startingIndex=0,Top=DisconnectedState
+11-18 18:27:50.417  2385  2598 D EuiccConnector: invokeEnterMethods: DisconnectedState
+11-18 18:27:50.417  2385  2598 D EuiccConnector: handleMessage: X
+11-18 18:27:50.417  2385  2598 D EuiccConnector: handleMessage: E msg.what=103
+11-18 18:27:50.417  2385  2598 D EuiccConnector: processMsg: DisconnectedState
+11-18 18:27:50.417  2385  2598 D EuiccConnector: deferMessage: msg=103
+11-18 18:27:50.417  2385  2598 D EuiccConnector: handleMessage: X
+11-18 18:27:50.424  1594  1712 I ActivityManager: com.google.android.packageinstaller is exempt from freezer
+11-18 18:27:50.424  1594  1712 D CompatibilityChangeReporter: Compat change id reported: 135634846; UID 10083; state: DISABLED
+11-18 18:27:50.424  1594  1712 D CompatibilityChangeReporter: Compat change id reported: 177438394; UID 10083; state: DISABLED
+11-18 18:27:50.424  1594  1712 D CompatibilityChangeReporter: Compat change id reported: 135772972; UID 10083; state: DISABLED
+11-18 18:27:50.425  1594  1712 D CompatibilityChangeReporter: Compat change id reported: 135754954; UID 10083; state: ENABLED
+11-18 18:27:50.425  1594  1713 D CompatibilityChangeReporter: Compat change id reported: 143937733; UID 10083; state: ENABLED
+11-18 18:27:50.427  9964  9964 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: br.gov.to.jalapao.jalapao_monitor.staging, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
+11-18 18:27:50.428 12958 12958 I EuiccGoogle: [2] NetworkCache.getFirstActiveEuiccSlotId: isRemovableEsimDefault: false
+11-18 18:27:50.430 12958 12958 I EuiccGoogle: [2] EuiccServiceImpl.onCreate: onCreate DSDS mode: simCardState is 11
+11-18 18:27:50.431 12958 12958 I EuiccGoogle: [2] Partner.getResourceEntry$ar$ds$ar$class_merging$ar$class_merging: Partner app=com.google.android.euiccoverlay, Resource name=esim_supported_countries, type=string, id = 0
+11-18 18:27:50.432 12958 12958 I EuiccGoogle: [2] Partner.getResourceEntry$ar$ds$ar$class_merging$ar$class_merging: Partner app=com.google.android.euiccoverlay, Resource name=esim_unsupported_countries, type=string, id = 2131689520
+11-18 18:27:50.432   914   914 D Zygote  : Forked child process 26287
+11-18 18:27:50.432  1594  1713 I ActivityManager: Start proc 26287:com.google.android.packageinstaller/u0a83 for broadcast {com.google.android.packageinstaller/com.android.packageinstaller.PackageInstalledReceiver}
+11-18 18:27:50.433  1594  1709 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+11-18 18:27:50.434  1594  1594 W IPCThreadState: Sending oneway calls to frozen process.
+11-18 18:27:50.435  1594  1594 W IPCThreadState: Sending oneway calls to frozen process.
+11-18 18:27:50.435  1594  1594 W IPCThreadState: Sending oneway calls to frozen process.
+11-18 18:27:50.436  1594  1625 D SafetySourceDataValidator: No cert check requested for package com.google.android.permissioncontroller
+11-18 18:27:50.437 20904 21064 I FusedLocation: (REDACTED) mock location %s injected by %s
+11-18 18:27:50.438 26287 26287 I ackageinstaller: Using CollectorTypeCC GC.
+11-18 18:27:50.440  2385  2598 D EuiccConnector: handleMessage: E msg.what=4
+11-18 18:27:50.440  2385  2598 D EuiccConnector: processMsg: DisconnectedState
+11-18 18:27:50.440  2385  2598 D EuiccConnector: transitionTo: destState=ConnectedState
+11-18 18:27:50.440  2385  2598 D EuiccConnector: handleMessage: new destination call exit/enter
+11-18 18:27:50.440  2385  2598 D EuiccConnector: setupTempStateStackWithStatesToEnter: X mTempStateStackCount=1,curStateInfo: state=DisconnectedState,active=true,parent=null
+11-18 18:27:50.440  2385  2598 D EuiccConnector: moveTempStackToStateStack: i=0,j=1
+11-18 18:27:50.440  2385  2598 D EuiccConnector: moveTempStackToStateStack: X mStateStackTop=1,startingIndex=1,Top=ConnectedState
+11-18 18:27:50.440  2385  2598 D EuiccConnector: invokeEnterMethods: ConnectedState
+11-18 18:27:50.440  2385  2598 D EuiccConnector: moveDeferredMessageAtFrontOfQueue; what=103
+11-18 18:27:50.440  2385  2598 D EuiccConnector: handleMessage: X
+11-18 18:27:50.440  2385  2598 D EuiccConnector: handleMessage: E msg.what=103
+11-18 18:27:50.440  2385  2598 D EuiccConnector: processMsg: ConnectedState
+11-18 18:27:50.440  9964 26283 W Role    : Cannot get ApplicationInfo for default holder: com.google.android.contacts
+11-18 18:27:50.441  3069  3069 D RegisteredNfcFServicesCache: Service unchanged, not updating
+11-18 18:27:50.441  2247  9846 D SecureElementService: getReaders() for com.android.nfc
+11-18 18:27:50.441  2385  2598 D EuiccConnector: handleMessage: X
+11-18 18:27:50.442 12958 26293 I EuiccGoogle: [74] EuiccServiceImpl.onGetEuiccProfileInfoList: onGetEuiccProfileInfoList: slotId = 0
+11-18 18:27:50.443  2247  9846 I SecureElement-Terminal-SIM2: isNfcEventAllowed: No access rules for checking.
+11-18 18:27:50.444 26287 26287 E ackageinstaller: Not starting debugger since process cannot load the jdwp agent.
+11-18 18:27:50.445 12958 26293 I EuiccGoogle: [74] EuiccServiceImpl.onGetEuiccProfileInfoList: slotId = 0, isRemovable = false
+11-18 18:27:50.445 12958 26293 I EuiccGoogle: [74] EuiccServiceImpl.onGetEuiccProfileInfoList: onGetEuiccProfileInfoList: isRemovable = false.
+11-18 18:27:50.445 12958 26293 I EuiccGoogle: [74] EuiccServiceImpl.onGetEuiccProfileInfoList: getSimCardState for slotId: 0
+11-18 18:27:50.449 12958 26293 I EuiccGoogle: [74] EuiccServiceImpl.onGetEuiccProfileInfoList: GetEuiccProfileInfoListResult: simCardState :11and simCardStateAtTelephony:11 for slot:0
+11-18 18:27:50.449 12958 26293 I EuiccGoogle: [74] EuiccServiceImpl.getProfileInfoList: getProfileInfoList: slotId = 0.
+11-18 18:27:50.449 12958 26293 I EuiccGoogle: [74] EuiccServiceImpl.getEidFromSlotId: getEidFromSlotId: slotId = 0.
+11-18 18:27:50.450 12958 26293 I EuiccGoogle: [74] NetworkCache.getEidForSlot: getEidForSlot: 0
+11-18 18:27:50.450  9964 26283 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+11-18 18:27:50.452  3069 26231 D BufferPoolAccessor2.0: bufferpool2 0x78f0ae18d8 : 0(0 size) total buffers - 0(0 size) used buffers - 2/7 (recycle/alloc) - 6/100 (fetch/transfer)
+11-18 18:27:50.452  1151  2127 D BufferPoolAccessor2.0: bufferpool2 0xb400007d1341d568 : 0(0 size) total buffers - 0(0 size) used buffers - 45/48 (recycle/alloc) - 3/47 (fetch/transfer)
+11-18 18:27:50.452  3069 26231 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
+11-18 18:27:50.452  1151  2127 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
+11-18 18:27:50.452 12958 26293 I EuiccGoogle: [74] BlockingEuiccCardManager.requestAllProfiles: requestAllProfiles: cardId = [NU_LI4A7lIfEHq5cgiRhlbAhhQ8]
+11-18 18:27:50.453  1122  3142 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 0
+11-18 18:27:50.458  1594  3554 D CompatibilityChangeReporter: Compat change id reported: 168419799; UID 10083; state: DISABLED
+11-18 18:27:50.458  1594  3554 D CompatibilityChangeReporter: Compat change id reported: 273564678; UID 10083; state: DISABLED
+11-18 18:27:50.461  1594  1877 D CompatibilityChangeReporter: Compat change id reported: 265195908; UID 10083; state: ENABLED
+11-18 18:27:50.461  1594  1619 I system_server: Background concurrent copying GC freed 254557(11MB) AllocSpace objects, 6(120KB) LOS objects, 66% free, 47MB/143MB, paused 450us,165us total 140.338ms
+11-18 18:27:50.462 26287 26287 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10083; state: ENABLED
+11-18 18:27:50.463 26287 26287 D CompatibilityChangeReporter: Compat change id reported: 242716250; UID 10083; state: ENABLED
+11-18 18:27:50.466  1594  1978 D CompatibilityChangeReporter: Compat change id reported: 151105954; UID 1001; state: ENABLED
+11-18 18:27:50.467  1594  1978 E AppOps  : attributionTag VCN not declared in manifest of android
+11-18 18:27:50.468  1594  1625 D CompatibilityChangeReporter: Compat change id reported: 170503758; UID 10083; state: ENABLED
+11-18 18:27:50.473 26287 26287 D nativeloader: Configuring clns-shared-6 for other apk /system/priv-app/GooglePackageInstaller/GooglePackageInstaller.apk. target_sdk_version=34, uses_libraries=, library_path=/system/priv-app/GooglePackageInstaller/lib/arm64:/system/lib64:/system_ext/lib64, permitted_path=/data:/mnt/expand:/data/user_de/0/com.google.android.packageinstaller:/system/priv-app/GooglePackageInstaller:/system/lib64:/system_ext/lib64
+11-18 18:27:50.475  1594  2030 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10272, mPackageName='br.gov.to.jalapao.jalapao_monitor.staging, mAppProcessToken='null'}
+11-18 18:27:50.476  1594  1594 D TransparencyService: Not an update. Skipping...
+11-18 18:27:50.476  1594  1594 I AppsFilter: interaction: PackageSetting{526d29d com.google.android.microdroid.empty_payload/10257} -> PackageSetting{821b312 br.gov.to.jalapao.jalapao_monitor.staging/10272} BLOCKED
+11-18 18:27:50.478  1594  1877 D CompatibilityChangeReporter: Compat change id reported: 218533173; UID 10272; state: ENABLED
+11-18 18:27:50.478  1594  1877 D CompatibilityChangeReporter: Compat change id reported: 262645982; UID 10272; state: ENABLED
+11-18 18:27:50.479  1594  1621 W System  : A resource failed to call HardwareBuffer.close. 
+11-18 18:27:50.481  2385  2385 D CarrierSvcBindHelper: onPackageModified: br.gov.to.jalapao.jalapao_monitor.staging
+11-18 18:27:50.482  2385  2598 D EuiccConnector: handleMessage: E msg.what=1
+11-18 18:27:50.482  1594  1712 D CompatibilityChangeReporter: Compat change id reported: 177438394; UID 10116; state: DISABLED
+11-18 18:27:50.482  2385  2598 D EuiccConnector: processMsg: ConnectedState
+11-18 18:27:50.482  2385  2598 D EuiccConnector: processMsg: DisconnectedState
+11-18 18:27:50.482  1594  1712 D CompatibilityChangeReporter: Compat change id reported: 135772972; UID 10116; state: DISABLED
+11-18 18:27:50.482  1594  1712 D CompatibilityChangeReporter: Compat change id reported: 135754954; UID 10116; state: ENABLED
+11-18 18:27:50.482  2385  2385 D CarrierSvcBindHelper: No carrier app for: 0
+11-18 18:27:50.482  2385  2598 D EuiccConnector: handleMessage: X
+11-18 18:27:50.483  2385  2385 D CarrierSvcBindHelper: No carrier app for: 1
+11-18 18:27:50.483  1594  1713 D CompatibilityChangeReporter: Compat change id reported: 143937733; UID 10116; state: ENABLED
+11-18 18:27:50.484  9964 19465 I PermissionControllerServiceImpl: Updating user sensitive for uid 10272
+11-18 18:27:50.484  9964 19465 I PermissionControllerServiceImpl: Updating user sensitive for uid 10272
+11-18 18:27:50.484  1594  1915 I InputReader: Reconfiguring input devices, changes=KEYBOARD_LAYOUTS
+11-18 18:27:50.485  2385  2703 D ImsResolver: maybeAddedImsService, packageName: br.gov.to.jalapao.jalapao_monitor.staging
+11-18 18:27:50.487  1594  1915 I InputReader: Reconfiguring input devices, changes=KEYBOARD_LAYOUTS
+11-18 18:27:50.488  1594  1683 W IPCThreadState: Sending oneway calls to frozen process.
+11-18 18:27:50.489  1594  1683 W IPCThreadState: Sending oneway calls to frozen process.
+11-18 18:27:50.491   914   914 D Zygote  : Forked child process 26308
+11-18 18:27:50.492  1594  1713 I ActivityManager: Start proc 26308:com.google.android.apps.nbu.files/u0a116 for broadcast {com.google.android.apps.nbu.files/com.google.android.apps.nbu.files.documentbrowser.browselanding.rootcontainerlist.receiver.PackageChangeReceiver_Receiver}
+11-18 18:27:50.493  3069  3069 D RegisteredNfcFServicesCache: Service unchanged, not updating
+11-18 18:27:50.493  2247  9846 D SecureElementService: getReaders() for com.android.nfc
+11-18 18:27:50.495  2247  9846 I SecureElement-Terminal-SIM2: isNfcEventAllowed: No access rules for checking.
+11-18 18:27:50.498 26308 26308 I .apps.nbu.files: Using CollectorTypeCC GC.
+11-18 18:27:50.503 26287 26287 V GraphicsEnvironment: Currently set values for:
+11-18 18:27:50.503 26287 26287 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+11-18 18:27:50.503 26287 26287 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+11-18 18:27:50.504 26287 26287 V GraphicsEnvironment: ANGLE GameManagerService for com.google.android.packageinstaller: false
+11-18 18:27:50.504 26287 26287 V GraphicsEnvironment: com.google.android.packageinstaller is not listed in per-application setting
+11-18 18:27:50.504 26287 26287 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+11-18 18:27:50.505 26308 26308 E .apps.nbu.files: Not starting debugger since process cannot load the jdwp agent.
+11-18 18:27:50.509  1594  6689 D CompatibilityChangeReporter: Compat change id reported: 168419799; UID 10116; state: DISABLED
+11-18 18:27:50.510  1594  6689 D CompatibilityChangeReporter: Compat change id reported: 273564678; UID 10116; state: DISABLED
+11-18 18:27:50.512  1594  1877 D CompatibilityChangeReporter: Compat change id reported: 265195908; UID 10116; state: ENABLED
+11-18 18:27:50.512 26308 26308 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10116; state: ENABLED
+11-18 18:27:50.512 26308 26308 D CompatibilityChangeReporter: Compat change id reported: 242716250; UID 10116; state: ENABLED
+11-18 18:27:50.515  1594  6686 I ActivityManager: Flag disabled. Ignoring finishAttachApplication from uid: 10083. pid: 26287
+11-18 18:27:50.518  1594  1625 D CompatibilityChangeReporter: Compat change id reported: 170503758; UID 10116; state: ENABLED
+11-18 18:27:50.520  1594  1709 W PackageManager: Failed registering loading progress callback. Package is fully loaded.
+11-18 18:27:50.520 26308 26308 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.extensions.jar
+11-18 18:27:50.520 26308 26308 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.sidecar.jar
+11-18 18:27:50.521 11547 11547 I AiAiEcho: AppFetcherImplV2 updateApps package:[br.gov.to.jalapao.jalapao_monitor.staging], userId:[0], reason:[package is added.].
+11-18 18:27:50.524  2981 26323 I WS1_AfwUtils: Hub app user id: 0
+11-18 18:27:50.526  2981 26323 I WS1_AfwUtils: isWorkHubDiscoverable - false
+11-18 18:27:50.526  9964 26283 W Role    : Cannot get ApplicationInfo for default holder: com.google.android.apps.photos
+11-18 18:27:50.526  2981 26323 I WS1_SamplingManager: Sampling has been requested:SampleRequest{moduleTypes=[2, 14], forceSampling=false, resetHash=true, initiatorId=Package added}
+11-18 18:27:50.526  2981 26323 I WS1_TransmissionManager: isPaused(), trackingUser.getDeferralTrackingUserId  3, deferralTracker false
+11-18 18:27:50.528  2981 26323 W WS1_SamplerHashUtility: setCounterOfSamplersToRefernceCounter, Reference counter value is: 12
+11-18 18:27:50.529  1594  1709 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+11-18 18:27:50.530  1594  1594 W IPCThreadState: Sending oneway calls to frozen process.
+11-18 18:27:50.530  1594  1594 W IPCThreadState: Sending oneway calls to frozen process.
+11-18 18:27:50.530  1594  1594 W IPCThreadState: Sending oneway calls to frozen process.
+11-18 18:27:50.533  2981 26323 W WS1_SamplerHashUtility: setCounterOfSamplersToRefernceCounter, Reference counter value is: 12
+11-18 18:27:50.535  2981 26323 I WS1_SamplingManager: Sampling based on throttle
+11-18 18:27:50.535  2981 26323 I WS1_Throttle: Event occurred at: 1795026470535  18/11/2026 18:27:50.535
+11-18 18:27:50.552 11547 11547 I AiAiEcho: AppFetcherImpl onPackageChanged br.gov.to.jalapao.jalapao_monitor.staging.
+11-18 18:27:50.553 11547 26328 I AiAiEcho: AppIndexer Package:[br.gov.to.jalapao.jalapao_monitor.staging] UserProfile:[0] Enabled:[true].
+11-18 18:27:50.553 11547 26328 I AiAiEcho: AppFetcherImplV2 updateApps package:[br.gov.to.jalapao.jalapao_monitor.staging], userId:[0], reason:[package is updated.].
+11-18 18:27:50.554 26308 26308 W ziparchive: Unable to open '/data/app/~~BpDBu-fpo5TA-W73XHn5ug==/com.google.android.apps.nbu.files-cBpljBX9trlKifceZcgQfA==/split_config.arm64_v8a.dm': No such file or directory
+11-18 18:27:50.554 26308 26308 W ziparchive: Unable to open '/data/app/~~BpDBu-fpo5TA-W73XHn5ug==/com.google.android.apps.nbu.files-cBpljBX9trlKifceZcgQfA==/split_config.arm64_v8a.dm': No such file or directory
+11-18 18:27:50.554 26308 26308 W .apps.nbu.files: Entry not found
+11-18 18:27:50.555 26308 26308 W ziparchive: Unable to open '/data/app/~~BpDBu-fpo5TA-W73XHn5ug==/com.google.android.apps.nbu.files-cBpljBX9trlKifceZcgQfA==/split_config.en.dm': No such file or directory
+11-18 18:27:50.555 26308 26308 W ziparchive: Unable to open '/data/app/~~BpDBu-fpo5TA-W73XHn5ug==/com.google.android.apps.nbu.files-cBpljBX9trlKifceZcgQfA==/split_config.en.dm': No such file or directory
+11-18 18:27:50.555 26308 26308 W .apps.nbu.files: Entry not found
+11-18 18:27:50.556 26308 26308 W ziparchive: Unable to open '/data/app/~~BpDBu-fpo5TA-W73XHn5ug==/com.google.android.apps.nbu.files-cBpljBX9trlKifceZcgQfA==/split_config.xxhdpi.dm': No such file or directory
+11-18 18:27:50.556 26308 26308 W ziparchive: Unable to open '/data/app/~~BpDBu-fpo5TA-W73XHn5ug==/com.google.android.apps.nbu.files-cBpljBX9trlKifceZcgQfA==/split_config.xxhdpi.dm': No such file or directory
+11-18 18:27:50.557 26308 26308 W .apps.nbu.files: Entry not found
+11-18 18:27:50.560  2385  2598 D EuiccConnector: handleMessage: E msg.what=6
+11-18 18:27:50.560  2385  2598 D EuiccConnector: processMsg: ConnectedState
+11-18 18:27:50.560  2385  2598 D EuiccConnector: handleMessage: X
+11-18 18:27:50.563 26308 26308 D nativeloader: Configuring clns-6 for other apk /data/app/~~BpDBu-fpo5TA-W73XHn5ug==/com.google.android.apps.nbu.files-cBpljBX9trlKifceZcgQfA==/base.apk:/data/app/~~BpDBu-fpo5TA-W73XHn5ug==/com.google.android.apps.nbu.files-cBpljBX9trlKifceZcgQfA==/split_config.arm64_v8a.apk:/data/app/~~BpDBu-fpo5TA-W73XHn5ug==/com.google.android.apps.nbu.files-cBpljBX9trlKifceZcgQfA==/split_config.en.apk:/data/app/~~BpDBu-fpo5TA-W73XHn5ug==/com.google.android.apps.nbu.files-cBpljBX9trlKifceZcgQfA==/split_config.xxhdpi.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~BpDBu-fpo5TA-W73XHn5ug==/com.google.android.apps.nbu.files-cBpljBX9trlKifceZcgQfA==/lib/arm64:/data/app/~~BpDBu-fpo5TA-W73XHn5ug==/com.google.android.apps.nbu.files-cBpljBX9trlKifceZcgQfA==/base.apk!/lib/arm64-v8a:/data/app/~~BpDBu-fpo5TA-W73XHn5ug==/com.google.android.apps.nbu.files-cBpljBX9trlKifceZcgQfA==/split_config.arm64_v8a.apk!/lib/arm64-v8a:/data/app/~~BpDBu-fpo5TA-W73XHn5ug==/com.google.android.apps.nbu.files-cBpljBX9trlKifceZcgQfA==/split_config
+11-18 18:27:50.579 26308 26308 V GraphicsEnvironment: Currently set values for:
+11-18 18:27:50.579 26308 26308 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+11-18 18:27:50.579 26308 26308 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+11-18 18:27:50.580 26308 26308 V GraphicsEnvironment: ANGLE GameManagerService for com.google.android.apps.nbu.files: false
+11-18 18:27:50.580 26308 26308 V GraphicsEnvironment: com.google.android.apps.nbu.files is not listed in per-application setting
+11-18 18:27:50.580 26308 26308 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+11-18 18:27:50.580 11547 11586 I AiAiEcho: EchoSearch: WidgetFetcherImpl is initialized with [14] widgets [reason=package added for userId: 0]
+11-18 18:27:50.596  1594  3559 D CompatibilityChangeReporter: Compat change id reported: 161145287; UID 10116; state: ENABLED
+11-18 18:27:50.603 26308 26308 D CompatibilityChangeReporter: Compat change id reported: 183155436; UID 10116; state: ENABLED
+11-18 18:27:50.604 26308 26308 W ComponentDiscovery: Class com.google.firebase.installations.FirebaseInstallationsKtxRegistrar is not an found.
+11-18 18:27:50.607  9964 26283 W Role    : Cannot get ApplicationInfo for default holder: com.google.android.apps.messaging
+11-18 18:27:50.619  1594  3559 D CompatibilityChangeReporter: Compat change id reported: 261072174; UID 10141; state: ENABLED
+11-18 18:27:50.623  1594  3559 D CompatibilityChangeReporter: Compat change id reported: 261072174; UID 10116; state: ENABLED
+11-18 18:27:50.634 26308 26340 W .apps.nbu.files: ClassLoaderContext classpath size mismatch. expected=15, found=0 (DLC[];PCL[base.apk*2373295810:base.apk!classes2.dex*2138328609:base.apk!classes3.dex*115648473:base.apk!classes4.dex*4126589884:base.apk!classes5.dex*2553906983:base.apk!classes6.dex*961507195:base.apk!classes7.dex*2265850314:base.apk!classes8.dex*2135289779:base.apk!classes9.dex*3356892596:base.apk!classes10.dex*35951387:base.apk!classes11.dex*2439482584:base.apk!classes12.dex*2524202619:base.apk!classes13.dex*2747052222:base.apk!classes14.dex*4088980838:base.apk!classes15.dex*3240146145]{PCL[/system/framework/org.apache.http.legacy.jar*365604908]#PCL[/system/framework/com.android.media.remotedisplay.jar*2114713713]#PCL[/system/framework/com.android.location.provider.jar*3994156536]#PCL[/system_ext/framework/org.carconnectivity.android.digitalkey.timesync.jar*542097473]#PCL[/system_ext/framework/androidx.window.extensions.jar*2793548312]#PCL[/system_ext/framework/androidx.window.sidecar.jar*1754467211]#PCL[/system/framework/org.apache.http.legacy.jar*365604908]} | DLC[];PCL[])
+11-18 18:27:50.638  9964 26283 W Role    : Cannot get ApplicationInfo for default holder: com.google.android.dialer
+11-18 18:27:50.642  1594  3566 I ActivityManager: Flag disabled. Ignoring finishAttachApplication from uid: 10116. pid: 26308
+11-18 18:27:50.644 26308 26355 D CompatibilityChangeReporter: Compat change id reported: 247079863; UID 10116; state: ENABLED
+11-18 18:27:50.646  1594  3566 I ActivityManager: Killing 25135:com.google.android.googlequicksearchbox:interactor/u0a141 (adj 945): empty #17
+11-18 18:27:50.663 26308 26355 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 488)
+11-18 18:27:50.664 26308 26355 I ActivityThread: Removing dead content provider:android.content.ContentProviderProxy@8654d61
+11-18 18:27:50.664  1594  3556 I ActivityManager: Process com.google.process.gservices (pid 3124) early provider death
+11-18 18:27:50.664  1594  3556 I ActivityManager: Process com.google.process.gservices (pid 3124) has died: cch+15 CEM 
+11-18 18:27:50.683 26308 26358 I FA      : App measurement initialized, version: 177005
+11-18 18:27:50.683 26308 26358 I FA      : To enable debug logging run: adb shell setprop log.tag.FA VERBOSE
+11-18 18:27:50.683 26308 26358 I FA      : To enable faster debug mode event logging run:
+11-18 18:27:50.683 26308 26358 I FA      :   adb shell setprop debug.firebase.analytics.app com.google.android.apps.nbu.files
+11-18 18:27:50.687  1594  3566 W ActivityManager: ProcessRecord{ccc376c 0:com.google.process.gservices/u0a147} is attached to a previous process 3124
+11-18 18:27:50.688  1594  3566 D CompatibilityChangeReporter: Compat change id reported: 135634846; UID 10147; state: DISABLED
+11-18 18:27:50.688  1594  3566 D CompatibilityChangeReporter: Compat change id reported: 177438394; UID 10147; state: DISABLED
+11-18 18:27:50.688  1594  3566 D CompatibilityChangeReporter: Compat change id reported: 135772972; UID 10147; state: DISABLED
+11-18 18:27:50.688  1594  3566 D CompatibilityChangeReporter: Compat change id reported: 135754954; UID 10147; state: ENABLED
+11-18 18:27:50.724   914   914 I Zygote  : Process 25135 exited due to signal 9 (Killed)
+11-18 18:27:50.725  1594  1723 I libprocessgroup: Successfully killed process cgroup uid 10141 pid 25135 in 77ms
+11-18 18:27:50.726  1594  1723 I libprocessgroup: Successfully killed process cgroup uid 10147 pid 3124 in 0ms
+11-18 18:27:50.726  1594  8036 V ActivityManager: Got obituary of 3124:com.google.process.gservices
+11-18 18:27:50.726  1594  1713 D CompatibilityChangeReporter: Compat change id reported: 143937733; UID 10147; state: ENABLED
+11-18 18:27:50.736   914   914 D Zygote  : Forked child process 26373
+11-18 18:27:50.736   914   914 I Zygote  : Process 3124 exited due to signal 9 (Killed)
+11-18 18:27:50.737  1594  1713 I ActivityManager: Start proc 26373:com.google.process.gservices/u0a147 for content provider {com.google.android.gsf/com.google.android.gsf.gservices.GservicesProvider}
+11-18 18:27:50.743 26373 26373 I ocess.gservices: Using CollectorTypeCC GC.
+11-18 18:27:50.746 26373 26373 E ocess.gservices: Not starting debugger since process cannot load the jdwp agent.
+11-18 18:27:50.753  1594  3554 D CompatibilityChangeReporter: Compat change id reported: 168419799; UID 10147; state: DISABLED
+11-18 18:27:50.753  1594  3554 D CompatibilityChangeReporter: Compat change id reported: 273564678; UID 10147; state: DISABLED
+11-18 18:27:50.761 26373 26373 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10147; state: ENABLED
+11-18 18:27:50.761 26373 26373 D CompatibilityChangeReporter: Compat change id reported: 242716250; UID 10147; state: ENABLED
+11-18 18:27:50.770  1594  8036 D CompatibilityChangeReporter: Compat change id reported: 170503758; UID 10147; state: ENABLED
+11-18 18:27:50.779 26373 26373 D nativeloader: Configuring clns-shared-6 for other apk /system/framework/org.apache.http.legacy.jar. target_sdk_version=34, uses_libraries=ALL, library_path=/system_ext/priv-app/GoogleServicesFramework/lib/arm64:/system_ext/priv-app/GoogleServicesFramework/GoogleServicesFramework.apk!/lib/arm64-v8a:/system/lib64:/system_ext/lib64, permitted_path=/data:/mnt/expand:/data/user/0/com.google.android.gsf:/system_ext/priv-app/GoogleServicesFramework:/system/lib64:/system_ext/lib64
+11-18 18:27:50.780 26373 26373 D nativeloader: Extending system_exposed_libraries: libedgetpu_dba.google.so
+11-18 18:27:50.787 26308 26362 W TimedProcessReaper: Scheduling killing of process to refresh configuration
+11-18 18:27:50.787 23922 23971 D TrafficStats: tagSocket(5) with statsTag=0xffffffff, statsUid=-1
+11-18 18:27:50.789 26373 26373 D nativeloader: Configuring clns-shared-7 for other apk /system_ext/priv-app/GoogleServicesFramework/GoogleServicesFramework.apk. target_sdk_version=34, uses_libraries=, library_path=/system_ext/priv-app/GoogleServicesFramework/lib/arm64:/system_ext/priv-app/GoogleServicesFramework/GoogleServicesFramework.apk!/lib/arm64-v8a:/system/lib64:/system_ext/lib64, permitted_path=/data:/mnt/expand:/data/user/0/com.google.android.gsf:/system_ext/priv-app/GoogleServicesFramework:/system/lib64:/system_ext/lib64
+11-18 18:27:50.789 23922 26398 D Aatp    : /track-package
+11-18 18:27:50.791 23922 26398 D AatpDeviceManager: Tracking package br.gov.to.jalapao.jalapao_monitor.staging with UID 10272
