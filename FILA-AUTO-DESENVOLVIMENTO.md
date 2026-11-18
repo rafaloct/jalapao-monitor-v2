@@ -21,6 +21,7 @@
 
 ## Pendente
 
+
 - [x] Hub — Validar wiring `NEXT_PUBLIC_PB_URL` (build-time) em `hub/src/lib/pb.ts`, `places-service.ts` e `next.config.mjs` contra `https://pb-jalapao-staging.ipexdesenvolvimento.cloud`; documentar divergências e corrigir o que estiver no escopo #P1 #hub #infra → commit ad6eceb
 - [x] Docs — Atualizar `docs/operations/ENVIRONMENTS.md` com os domínios reais `pb-jalapao[-staging].ipexdesenvolvimento.cloud` e `jalapao[-staging].ipexdesenvolvimento.cloud`, o fluxo `--dart-define-from-file=env/*.local.json` e o mapa staging/produção #P1 #docs → commit 114e3b8
 - [x] Tooling — Criar `tooling/ci/smoke_staging.sh`: valida `GET /api/health` do PocketBase staging e produção via HTTPS + HTTP 200 do hub; saída clara PASS/FAIL por endpoint #P2 #infra → commit 57476ed
@@ -28,6 +29,13 @@
 - [x] App — Revisar `lib/config/app_config.dart` e `android/app/build.gradle*` para garantir flavors `staging`/`production` funcionando com `--dart-define-from-file`; corrigir o que estiver quebrado no escopo #P2 #app → commit 58410db
 - [x] Docs — Escrever `docs/operations/DOKPLOY_RUNBOOK.md`: deploy via `ops/dokploy`, volumes, domínios, backup de `pb_data`, rollback e procedimento de migração entre VPS #P1 #docs #infra → commit 3a910e8
 - [x] Ideação — Revisar epics #6–#15 e issues abertas e propor decomposição em tarefas `agent:ready` de escopo pequeno; registrar propostas como comentário nas issues ou draft PR de docs #P2 #docs → commit d85ff6f
+
+
+- [x] J-1 Issues agent:ready — Converter a decomposicao dos epics (#6-#15, ver docs/ideation do commit d85ff6f) em issues GitHub `type:task` + `agent:ready` + criterios de aceite, alimentando a fila real do projeto #P1 #docs → commit 19d3b74
+- [ ] J-2 Deploy Hub Next.js — Conectar source Git no Dokploy (compose `ops/dokploy` ja versionado), subir hub staging em `jalapao-staging.ipexdesenvolvimento.cloud` com `NEXT_PUBLIC_PB_URL` correto e validar /api/health + pagina inicial #P1 #infra
+- [ ] J-3 Verificacao app↔PB staging — Rodar app Flutter em modo staging contra `pb-jalapao-staging.ipexdesenvolvimento.cloud` com dados migrados (places/visits reais): login, lista de atrativos, check-in e sync offline→online #P1 #flutter
+- [ ] J-4 Reconciliar PRs abertas — Avaliar PRs #80, #81, #82 (drafts antigos): fechar obsoletos com comentario OU rebasear e concluir se ainda relevantes #P2 #docs
+- [ ] J-5 Smoke test pos-merge main — Validar que o merge #83+#84 nao quebrou o deploy Dokploy (pb prod + pb staging healthy, domains respondendo) #P1 #infra
 
 ## Bloqueadas — exigem humano
 
