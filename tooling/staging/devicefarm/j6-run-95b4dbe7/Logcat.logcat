@@ -1,0 +1,243 @@
+--------- beginning of main
+11-18 22:34:23.389  3197  3431 I WfcEpdgManager: [Connecting] processMessage STATE_TIMEOUT
+11-18 22:34:23.389  3197  3431 I WfcEpdgManager: Enter [Disconnected]
+11-18 22:34:23.389  3197  3431 I SimManager: getRilSimOperator: ETC
+11-18 22:34:23.392  3197  3431 I SimManager<0>: hasIsim: [false]
+11-18 22:34:23.392  3197  3431 I SimManager: mSimState:UNKNOWN, mIsimLoaded:false, hasIsim():false
+11-18 22:34:23.392  3197  3431 I WfcEpdgManager: Enter [Connecting] connecting epdg service
+11-18 22:34:23.397  1340  3671 I sensors-hal: handle_sns_std_sensor_event:335, [SSC_LIGHT] P: 0(0),ch0:0,ch1:0,c:1,w:1,l:0,m:0,br:0,c1:0,c2:0,i:0
+11-18 22:34:23.402 26727 31518 D Aatp    : /ping
+11-18 22:34:23.465 26727 31520 D Aatp    : /sleep
+11-18 22:34:23.475 26727 31520 D Aatp    : sha1: 738464e9a021ba3d9234ee70c1c647d9eb8f38ff
+11-18 22:34:23.481 26727 31521 W Notification: Use of stream types is deprecated for operations other than volume control
+11-18 22:34:23.481 26727 31521 W Notification: See the documentation of setSound() for what to use instead with android.media.AudioAttributes to qualify your playback use case
+--------- beginning of system
+11-18 22:34:23.484  2169  2184 W ActivityManager: Foreground service started from background can not have location/camera/microphone access: service com.amazon.aatp.aatpdevicemanager/.tasks.Sleep
+11-18 22:34:23.484 26727 31520 D Aatp    : /task/738464e9a021ba3d9234ee70c1c647d9eb8f38ff
+11-18 22:34:23.484  2169  2184 I ActivityManager: Background started FGS: Allowed [callingPackage: com.amazon.aatp.aatpdevicemanager; callingUid: 10248; uidState: FGS ; intent: Intent { cmp=com.amazon.aatp.aatpdevicemanager/.tasks.Sleep (has extras) }; code:PROC_STATE_FGS; tempAllowListReason:<null>; targetSdkVersion:23; callerTargetSdkVersion:23; startForegroundCount:0; bindFromPackage:null]
+11-18 22:34:23.485  2169  2310 I DropBoxManagerService: add tag=system_server_wtf isTagEnabled=true flags=0x2
+11-18 22:34:23.487 26727 26727 D AatpDeviceManager: taskStatus update (738464e9a021ba3d9234ee70c1c647d9eb8f38ff: {"state":1})
+11-18 22:34:23.487 26727 31521 D AWSDeviceFarmAndroidLib: WakeLock: release
+11-18 22:34:23.490 26727 26727 D AatpDeviceManager: taskStatus update (738464e9a021ba3d9234ee70c1c647d9eb8f38ff: {"result":"Nighty night","state":2})
+11-18 22:34:23.490  2169  2184 W ProcessStats: Tracking association SourceState{edc1a5 system/1000 BTopFgs #27745} whose proc state 2 is better than process ProcessState{cf7096 com.google.android.gms/10212 pkg=com.google.android.gms} proc state 3 (30 skipped)
+11-18 22:34:23.492  2169  2310 D ApplicationPolicy: isStatusBarNotificationAllowedAsUser: packageName = com.amazon.aatp.aatpdevicemanager,userId = 0
+11-18 22:34:23.492  2169  2310 D ApplicationPolicy: isStatusBarNotificationAllowedAsUser: packageName = com.amazon.aatp.aatpdevicemanager,userId = 0
+11-18 22:34:23.588 26727 31522 D Aatp    : /task/738464e9a021ba3d9234ee70c1c647d9eb8f38ff/status
+11-18 22:34:23.697  2169  2169 I NotificationService: Cannot find enqueued record for key: 0|com.amazon.aatp.aatpdevicemanager|1096041633|null|10248
+11-18 22:34:23.749  2169  2298 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=0.0
+11-18 22:34:24.066 18437 19012 I SCS@AiSearch user 0: (BaseCollector::AOSP_MP) doesDataKeepChanging: postpone count: 0 - source count: very first = 36, previous = 36, current = 36
+11-18 22:34:24.066 18437 19012 I SCS@AiSearch user 0: (BaseCollector::AOSP_MP) [AOSP_MP-0] entering in collectChanges():
+11-18 22:34:24.086 18437 19012 I SCS@AiSearch user 0: (BaseCollector::AOSP_MP) fetchInternal values : maxSyncId: 39 indexCount: 33 sourceCount: 33
+11-18 22:34:24.100  2169  2298 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=0.0
+11-18 22:34:24.113 18437 19012 I SCS@AiSearch user 0: (IndexManager) [AOSP_MP-0] entering in addIndex():
+11-18 22:34:24.115 18437 19012 I SCS@AiSearch user 0: (BaseCollector::AOSP_MP) fetch: fetching took  41 ms
+11-18 22:34:24.115 18437 19012 I SCS@AiSearch user 0: (BaseCollector::AOSP_MP) fetchChanges: applied 0 items
+11-18 22:34:24.115 18437 19012 I SCS@AiSearch user 0: (BaseCollector::AOSP_MP) Collect finished. Result: true
+11-18 22:34:24.117 18437 18484 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=07dd4914-10b4-4176-9528-a729ba9088b0, tags={ com.sec.android.app.myfiles, com.samsung.android.scs.ai.search.data.collector.ObserverWorker } ]
+11-18 22:34:24.117 18437 19012 I SCS@AiSearch user 0: (BaseCollector::DOCUMENTS) ObserverWorker run immediately with unique work name: DOCUMENTS
+11-18 22:34:24.118 18437 19012 I SCS@AiSearch user 0: (BaseCollector::AOSP_MP) enqueue ObserverWorker name: com.sec.android.app.myfiles, policy: APPEND_OR_REPLACE
+11-18 22:34:24.135  2169  3023 D PackageManager: setEnabledSetting : userId = 0 packageName = com.samsung.android.scs cmp = androidx.work.impl.background.systemalarm.RescheduleReceiver newState = 1 callingPackage = 10089/com.samsung.android.scs
+11-18 22:34:24.159  2169  2184 D PackageManager: setEnabledSetting : userId = 0 packageName = com.samsung.android.scs cmp = androidx.work.impl.background.systemalarm.RescheduleReceiver newState = 1 callingPackage = 10089/com.samsung.android.scs
+11-18 22:34:24.171 18437 18437 I SCS@AiSearch user 0: (ObserverWorker::DOCUMENTS) [main] entering in startWork():
+11-18 22:34:24.173 18437 18437 I SCS@AiSearch user 0: (BaseCollector::DOCUMENTS) [main] entering in onChange():
+11-18 22:34:24.173 18437 19014 I SCS@AiSearch user 0: (BaseCollector::DOCUMENTS) [DOCUMENTS-0] entering in collectChanges():
+11-18 22:34:24.174 18437 19014 E SCS@AiSearch user 0: (BaseCollector::DOCUMENTS) canSkipCurrentList:
+11-18 22:34:24.175 18437 19014 I SCS@AiSearch user 0: (BaseCollector::DOCUMENTS) fetch: fetching took  1 ms
+11-18 22:34:24.175 18437 19014 I SCS@AiSearch user 0: (BaseCollector::DOCUMENTS) fetchChanges: applied 0 items
+11-18 22:34:24.175 18437 19014 I SCS@AiSearch user 0: (BaseCollector::DOCUMENTS) Collect finished. Result: true
+11-18 22:34:24.179  2169  2184 D PackageManager: setEnabledSetting : userId = 0 packageName = com.samsung.android.scs cmp = androidx.work.impl.background.systemalarm.RescheduleReceiver newState = 1 callingPackage = 10089/com.samsung.android.scs
+11-18 22:34:24.188 18437 18481 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=0ad4e273-1916-4b8d-bf73-7b91a26ceaeb, tags={ com.samsung.android.scs.documents, com.samsung.android.scs.ai.search.data.collector.ObserverWorker } ]
+11-18 22:34:24.226 26492 26615 I FusedLocation: (REDACTED) mock location %s injected by %s
+11-18 22:34:24.227 26492 26615 I FusedLocation: (REDACTED) location delivery to %s blocked - too fast
+11-18 22:34:24.228  2169  2184 V LocationManagerService: passive provider registration 1000/android[SensorNotificationService]/1B8C3744 dropped delivery - too fast
+11-18 22:34:24.229  2169  3068 D SLocation: PositionManager - PassiveonLocationChanged fused 1795041264223
+11-18 22:34:24.230  2169  3068 W SLocation: PositionManager - do not refresh last location about fused location
+11-18 22:34:24.230  2169  3068 D SLocation: ARDistanceBigData - BIGDATA ARD - receive location
+11-18 22:34:24.230  2169  3068 D SLocation: ARDistanceBigData - BIGDATA ARD disabled, onReceiveLocation
+11-18 22:34:24.230  2169  3068 D SLocation: PositionManager - receive fused location
+11-18 22:34:24.448  2169  2298 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=0.0
+11-18 22:34:24.507  1371 31254 I QC2Comp : [avcE_19] Stats: Pending(0) i/p-done(0) Works: Q: 165/Done 165|Work-Rate: Q(0.2/s Avg=4.1/s) Done(0.200/s Avg=4.071/s)| Stream: 141.86fps 31.5Kbps
+11-18 22:34:24.508  1371 31254 I QC2Comp : [avcE_19] Mem-usage:  [In-2D: 4 bufs 11.812 MB] [2D-Conv-24: 2 bufs 2.328 MB] [1D-23: 8 bufs 34.188 MB] [1D-25: 6 bufs 0.094 MB] [1D-25: 2 bufs 0.031 MB] | Total: 48.453 MB
+11-18 22:34:24.799  2169  2298 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=0.0
+11-18 22:34:24.883  1039  1039 D io_stats: !@   8,0 r 171810 6792853 w 123476 2148828 d 37445 2454852 f 0 12640 iot 136360 0 th 0 0 0 pt 0 inp 0 0 3548.541
+11-18 22:34:24.884  1039  1039 D io_stats: !@ Read_top(KB): app_process(31496) 76 ung.android.scs(18437) 20 loop31(1204) 12
+11-18 22:34:24.884  1039  1039 D io_stats: !@ Write_top(KB): kworker/u16:7(30855) 4460 f2fs_ckpt-254:4(1121) 212 ung.android.scs(18437) 60
+11-18 22:34:25.149  2169  2298 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=0.0
+11-18 22:34:25.203  2169  2184 I ActivityManager: Force stopping com.amazon.aatp.aatpdevicemanager appid=10248 user=0: from pid 31533
+11-18 22:34:25.205  2169  2184 I ActivityManager: Killing 26727:com.amazon.aatp.aatpdevicemanager/u0a248 (adj 200): stop com.amazon.aatp.aatpdevicemanager due to from pid 31533
+11-18 22:34:25.208  2169  2184 D ActivityManager: proc ProcessRecord{3f3178e 26727:com.amazon.aatp.aatpdevicemanager/u0a248} already removed. so we skip next process.
+11-18 22:34:25.211  2169  2184 I AppOps  : updateUidProcState uid: 10212 procState: 5 capability:14
+11-18 22:34:25.213  2169  2315 I libprocessgroup: Successfully killed process cgroup uid 10248 pid 26727 in 6ms
+11-18 22:34:25.217  2169  2169 D EdgeLightingManager: isCallingUserSupported : callingUserId=0, mUserId=0, isDualAppId=false, isKnoxId=false
+11-18 22:34:25.217  2169  2169 D EdgeLightingManager: hideForNotification : packageName = com.amazon.aatp.aatpdevicemanager
+11-18 22:34:25.218  2169  2169 D EdgeLightingPolicyManager:NotificationGroup: remove : sbn : StatusBarNotification(pkg=com.amazon.aatp.aatpdevicemanager user=UserHandle{0} id=1096041549 tag=null key=0|com.amazon.aatp.aatpdevicemanager|1096041549|null|10248: Notification(channel=null shortcut=null contentView=com.amazon.aatp.aatpdevicemanager/0x10900ba vibrate=null sound=null defaults=0x0 flags=0x62 color=0x00000000 vis=PRIVATE semFlags=0x0 semPriority=0 semMissedCount=0))
+11-18 22:34:25.218  2169  2169 D EdgeLightingManager: hideForNotification : isInteractive is true
+11-18 22:34:25.219  2169  2169 D EdgeLightingManager: isCallingUserSupported : callingUserId=0, mUserId=0, isDualAppId=false, isKnoxId=false
+11-18 22:34:25.219  2169  2169 D EdgeLightingManager: hideForNotification : packageName = com.amazon.aatp.aatpdevicemanager
+11-18 22:34:25.219  2169  2169 D EdgeLightingPolicyManager:NotificationGroup: remove : sbn : StatusBarNotification(pkg=com.amazon.aatp.aatpdevicemanager user=UserHandle{0} id=1096041551 tag=null key=0|com.amazon.aatp.aatpdevicemanager|1096041551|null|10248: Notification(channel=null shortcut=null contentView=com.amazon.aatp.aatpdevicemanager/0x10900ba vibrate=null sound=null defaults=0x0 flags=0x62 color=0x00000000 vis=PRIVATE semFlags=0x0 semPriority=0 semMissedCount=0))
+11-18 22:34:25.219  2169  2169 D EdgeLightingManager: hideForNotification : isInteractive is true
+11-18 22:34:25.221  2854  2854 E PhoneInterfaceManager: [PhoneIntfMgr] getCarrierPackageNamesForIntentAndPhone: No UICC
+11-18 22:34:25.221  2854  2854 D CarrierSvcBindHelper: No carrier app for: 0
+11-18 22:34:25.222  2169  2169 D CompatibilityChangeReporter: Compat change id reported: 175319604; UID 1000; state: ENABLED
+11-18 22:34:25.223  2169  2184 D ActivityManager: AMS.dump() called by uid=2000 pid=31532
+11-18 22:34:25.223  2169  2169 D CompatibilityChangeReporter: Compat change id reported: 175319604; UID 1000; state: DISABLED
+11-18 22:34:25.226  2169  2310 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_RESTARTED dat=package:com.amazon.aatp.aatpdevicemanager flg=0x10 (has extras) } to android/com.kddi.android.CpaNotiReceiver
+11-18 22:34:25.227  2169  2184 W ActivityManager: Unable to start service Intent { cmp=com.samsung.knox.securefolder/.common.provider.DebugService } U=0: not found
+11-18 22:34:25.227  2169  2310 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_RESTARTED dat=package:com.amazon.aatp.aatpdevicemanager flg=0x10 (has extras) } to com.airwatch.androidagent/com.airwatch.agent.Receiver
+11-18 22:34:25.227  4051 31538 I WS1_AfwUtils: Hub app user id: 0
+11-18 22:34:25.225  2874  2874 D FaceWidgetNotificationManager: removeFaceWidgetMusicNotification() key : 0|com.amazon.aatp.aatpdevicemanager|1096041549|null|10248
+11-18 22:34:25.230  4051 31538 I WS1_Receiver: Received intent: android.intent.action.PACKAGE_RESTARTED
+11-18 22:34:25.230  4051 31538 I WS1_BroadcastIntentService: Delegating broadcast to WorkManager for action: android.intent.action.PACKAGE_RESTARTED
+11-18 22:34:25.230  4051 31538 I WS1_IntentProcessorWorkManager: Enqueuing work for intent action: android.intent.action.PACKAGE_RESTARTED
+11-18 22:34:25.239  2874  2874 D QS      : setQSExpansion 0.0 -101.49999
+11-18 22:34:25.239  2874  2874 V SecQSFragmentAnimatorBase: setQsExpansionPosition 0.0
+11-18 22:34:25.239  2874  2874 V QsExpandAnimator: setQsExpansionPosition 0.0 0
+11-18 22:34:25.239  2874  2874 D QS      : setQSExpansion 0.0 -101.49999
+11-18 22:34:25.241  2874  2874 D IndicatorGardenInputProperty: updateRotation() prv:-1 >> new:0
+11-18 22:34:25.241  2874  2874 D DeviceState: getDeviceResolutionPixelSize - currentDensity = 340 deviceDensity = 340 initialDisplaySizeFactor = 1600 currentDisplaySizeFactor = 1600 initialDisplayDensity = 340 proportionalDensity = 340 proportionalPixel = 0
+11-18 22:34:25.241  2874  2874 D DeviceState: getDeviceResolutionPixelSize - currentDensity = 340 deviceDensity = 340 initialDisplaySizeFactor = 1600 currentDisplaySizeFactor = 1600 initialDisplayDensity = 340 proportionalDensity = 340 proportionalPixel = 0
+11-18 22:34:25.241  2874  2874 D DeviceState: getDeviceResolutionPixelSize - currentDensity = 340 deviceDensity = 340 initialDisplaySizeFactor = 1600 currentDisplaySizeFactor = 1600 initialDisplayDensity = 340 proportionalDensity = 340 proportionalPixel = 0
+11-18 22:34:25.242  2874  2874 D PrivacyDotViewController: scheduleUpdate:
+11-18 22:34:25.242  2874  3603 D PrivacyDotViewController: processNextViewState:
+11-18 22:34:25.242  2874  3603 D PrivacyDotViewController: resolveState ViewState(viewInitialized=true, havingInset=false, isEdgeActive=false, dotTopMargin=32, systemPrivacyEventIsActive=false, shadeExpanded=false, qsExpanded=false, portraitRect=Rect(0, 0 - 1591, 51), landscapeRect=Rect(0, 0 - 2551, 51), upsideDownRect=Rect(0, 0 - 1591, 51), seascapeRect=Rect(0, 0 - 2551, 51), layoutRtl=false, rotation=0, height=51, cornerIndex=1, designatedCorner=android.widget.FrameLayout{f2d9a75 I.E...... ......ID 1565,32-1574,83 #7f0b06a6 app:id/privacy_dot_right_container})
+11-18 22:34:25.242  2874  3603 D PrivacyDotViewController: resolveState: skipping
+11-18 22:34:25.248  4051  5564 D WM-SystemJobScheduler: Scheduling work ID b1c4e07b-cc23-4213-87ab-fa189b4c8aadJob ID 121028
+11-18 22:34:25.250  1269  1269 I Zygote  : Process 26727 exited due to signal 9 (Killed)
+11-18 22:34:25.251  2169  4343 D InputMethodManagerService: removeClient
+11-18 22:34:25.251  2169  2298 D DARUtil : is enterprise user : 0
+11-18 22:34:25.251  2169  4343 D InputTransport: Input channel destroyed: 'ClientS', fd=856
+11-18 22:34:25.253  1457  1457 D SurfaceFlinger: GPIS:: requestGPIS
+11-18 22:34:25.254  2874  3632 D KeyguardViewMediator: setKeyguardEnabled(true)
+11-18 22:34:25.254  2874  2874 D FaceWidgetNotificationManager: removeFaceWidgetMusicNotification() key : 0|com.amazon.aatp.aatpdevicemanager|1096041551|null|10248
+11-18 22:34:25.257  2169  2184 V ActivityManager: Got obituary of 26727:com.amazon.aatp.aatpdevicemanager
+11-18 22:34:25.258  4051  5564 D WM-GreedyScheduler: Starting work for b1c4e07b-cc23-4213-87ab-fa189b4c8aad
+11-18 22:34:25.258  2169  2298 W ActivityManager: setHasOverlayUi called on unknown pid: 26727
+11-18 22:34:25.259  4051  5564 D WM-Processor: Processor: processing WorkGenerationalId(workSpecId=b1c4e07b-cc23-4213-87ab-fa189b4c8aad, generation=0)
+11-18 22:34:25.260  4051  5564 W WS1_SE_SmpWrkFct_4QQ10S: com.airwatch.agent.intent.processors.IntentProcessorWorker not resolved in SamplingWorkerFactory
+11-18 22:34:25.260  4051  4051 D WM-SystemJobService: onStartJob for WorkGenerationalId(workSpecId=b1c4e07b-cc23-4213-87ab-fa189b4c8aad, generation=0)
+11-18 22:34:25.261  4051  4051 D WM-WorkerWrapper: Starting work for com.airwatch.agent.intent.processors.IntentProcessorWorker
+11-18 22:34:25.261  4051  5716 I WS1_IntentProcessorWorker: doWork started for intent action: android.intent.action.PACKAGE_RESTARTED
+11-18 22:34:25.265  4051  5564 D WM-Processor: Work WorkGenerationalId(workSpecId=b1c4e07b-cc23-4213-87ab-fa189b4c8aad, generation=0) is already enqueued for processing
+11-18 22:34:25.265  4051  5564 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=b1c4e07b-cc23-4213-87ab-fa189b4c8aad, tags={ com.airwatch.agent.intent.processors.IntentProcessorWorker,intent_processor_work,android.intent.action.PACKAGE_RESTARTED } ]
+11-18 22:34:25.266  4051  4051 D WM-Processor: Processor b1c4e07b-cc23-4213-87ab-fa189b4c8aad executed; reschedule = false
+11-18 22:34:25.266  4051  4051 D WM-SystemJobService: b1c4e07b-cc23-4213-87ab-fa189b4c8aad executed on JobScheduler
+11-18 22:34:25.270  4051  5564 D WM-GreedyScheduler: Cancelling work ID b1c4e07b-cc23-4213-87ab-fa189b4c8aad
+11-18 22:34:25.272  2874  2874 D QS      : setQSExpansion 0.0 -101.49999
+11-18 22:34:25.272  2874  2874 D QS      : setQSExpansion 0.0 -101.49999
+11-18 22:34:25.274  2874  2874 D IndicatorGardenInputProperty: updateRotation() prv:-1 >> new:0
+11-18 22:34:25.274  2874  2874 D DeviceState: getDeviceResolutionPixelSize - currentDensity = 340 deviceDensity = 340 initialDisplaySizeFactor = 1600 currentDisplaySizeFactor = 1600 initialDisplayDensity = 340 proportionalDensity = 340 proportionalPixel = 0
+11-18 22:34:25.274  2874  2874 D DeviceState: getDeviceResolutionPixelSize - currentDensity = 340 deviceDensity = 340 initialDisplaySizeFactor = 1600 currentDisplaySizeFactor = 1600 initialDisplayDensity = 340 proportionalDensity = 340 proportionalPixel = 0
+11-18 22:34:25.274  2874  2874 D DeviceState: getDeviceResolutionPixelSize - currentDensity = 340 deviceDensity = 340 initialDisplaySizeFactor = 1600 currentDisplaySizeFactor = 1600 initialDisplayDensity = 340 proportionalDensity = 340 proportionalPixel = 0
+11-18 22:34:25.274 31245 31248 I MediaCodec: setCodecState state(1), called in 6
+11-18 22:34:25.274  2874  2874 D PrivacyDotViewController: scheduleUpdate:
+11-18 22:34:25.275  2169  4971 V ResourceManagerHelper-JNI: JNIMediaResourceHelper::notify eventType : 3, ext1 : 0, ext2 : 0
+11-18 22:34:25.275  2169  4971 V ResourceManagerHelper-JNI: notify eventType : 3, ext1 : 0, ext2 : 0
+11-18 22:34:25.275  2169  2649 I SemMediaResourceHelper: onState
+11-18 22:34:25.275  2874  3603 D PrivacyDotViewController: processNextViewState:
+11-18 22:34:25.275  2874  3603 D PrivacyDotViewController: resolveState ViewState(viewInitialized=true, havingInset=false, isEdgeActive=false, dotTopMargin=32, systemPrivacyEventIsActive=false, shadeExpanded=false, qsExpanded=false, portraitRect=Rect(0, 0 - 1591, 51), landscapeRect=Rect(0, 0 - 2551, 51), upsideDownRect=Rect(0, 0 - 1591, 51), seascapeRect=Rect(0, 0 - 2551, 51), layoutRtl=false, rotation=0, height=51, cornerIndex=1, designatedCorner=android.widget.FrameLayout{f2d9a75 I.E...... ......ID 1565,32-1574,83 #7f0b06a6 app:id/privacy_dot_right_container})
+11-18 22:34:25.276  2874  3603 D PrivacyDotViewController: resolveState: skipping
+11-18 22:34:25.276  4171  4171 I SemMediaResourceHelper: onState
+11-18 22:34:25.279  1348  1409 I HYPER-HAL: [RequestManager.cpp]releaseLocked(): Released ID : 8784356
+11-18 22:34:25.308  1329 12410 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Received IBS_WAKE_IND: 0xFD
+11-18 22:34:25.309  1329 12410 D vendor.qti.bluetooth@1.0-ibs_handler: SerialClockVote: vote for UART CLK ON
+11-18 22:34:25.310  1329 12410 D vendor.qti.bluetooth@1.0-wake_lock: Acquire wakelock is acquired
+11-18 22:34:25.310  1329 12410 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Writing IBS_WAKE_ACK
+11-18 22:34:25.319 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.320 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=7FF6AE_9, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-81, periodicAdvInt=0x0, originalAddress=7FF6AE_9
+11-18 22:34:25.322 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.323 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=469BE8_D, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-77, periodicAdvInt=0x0, originalAddress=469BE8_D
+11-18 22:34:25.323 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.324 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=477C08_B, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-81, periodicAdvInt=0x0, originalAddress=477C08_B
+11-18 22:34:25.325 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.328 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=5FECFB_1, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-87, periodicAdvInt=0x0, originalAddress=5FECFB_1
+11-18 22:34:25.328 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.330 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=72CA77_9, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-89, periodicAdvInt=0x0, originalAddress=72CA77_9
+11-18 22:34:25.330 25085 25085 I [MCFServer]_McfCasterBleBehavior(01): handleNonConnAdvertise - make new one. (28A682 / #04)
+11-18 22:34:25.330 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.333 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=4192DA_8, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-82, periodicAdvInt=0x0, originalAddress=4192DA_8
+11-18 22:34:25.334 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.334 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=48B721_4, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-87, periodicAdvInt=0x0, originalAddress=48B721_4
+11-18 22:34:25.335 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.335 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=784ADD_5, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-87, periodicAdvInt=0x0, originalAddress=784ADD_5
+11-18 22:34:25.336 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.336 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=5FAE58_5, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-88, periodicAdvInt=0x0, originalAddress=5FAE58_5
+11-18 22:34:25.336 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.337 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=7ADB1A_B, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-79, periodicAdvInt=0x0, originalAddress=7ADB1A_B
+11-18 22:34:25.337 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.338 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=7FA9E3_B, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-86, periodicAdvInt=0x0, originalAddress=7FA9E3_B
+11-18 22:34:25.338 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.339 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=601B26_8, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-37, periodicAdvInt=0x0, originalAddress=601B26_8
+11-18 22:34:25.339 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.339 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=5F44A7_A, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-84, periodicAdvInt=0x0, originalAddress=5F44A7_A
+11-18 22:34:25.340 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.340 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=79F578_5, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-87, periodicAdvInt=0x0, originalAddress=79F578_5
+11-18 22:34:25.340 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.341 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=6BE712_6, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-82, periodicAdvInt=0x0, originalAddress=6BE712_6
+11-18 22:34:25.355 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.355 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=7FF6AE_9, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-81, periodicAdvInt=0x0, originalAddress=7FF6AE_9
+11-18 22:34:25.356 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.357 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=4DD3B2_6, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-87, periodicAdvInt=0x0, originalAddress=4DD3B2_6
+11-18 22:34:25.359 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.359 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=477C08_B, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-82, periodicAdvInt=0x0, originalAddress=477C08_B
+11-18 22:34:25.363 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.364 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=4BCD79_3, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-89, periodicAdvInt=0x0, originalAddress=4BCD79_3
+11-18 22:34:25.365 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.365 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=469BE8_D, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-77, periodicAdvInt=0x0, originalAddress=469BE8_D
+11-18 22:34:25.370 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.371 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=57540C_9, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-85, periodicAdvInt=0x0, originalAddress=57540C_9
+11-18 22:34:25.386 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.387 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=590348_2, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-89, periodicAdvInt=0x0, originalAddress=590348_2
+11-18 22:34:25.389 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.390 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=4192DA_8, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-82, periodicAdvInt=0x0, originalAddress=4192DA_8
+11-18 22:34:25.398 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.398 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=5FECFB_1, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-88, periodicAdvInt=0x0, originalAddress=5FECFB_1
+11-18 22:34:25.399 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.399 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=5F44A7_A, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-85, periodicAdvInt=0x0, originalAddress=5F44A7_A
+11-18 22:34:25.400 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.400 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=601B26_8, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-37, periodicAdvInt=0x0, originalAddress=601B26_8
+11-18 22:34:25.401 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.402 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=58AAF5_7, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-87, periodicAdvInt=0x0, originalAddress=58AAF5_7
+11-18 22:34:25.402 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.403 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=45EDA0_B, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-88, periodicAdvInt=0x0, originalAddress=45EDA0_B
+11-18 22:34:25.404 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.405 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=452320_1, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-85, periodicAdvInt=0x0, originalAddress=452320_1
+11-18 22:34:25.407 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.408 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=585164_4, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-80, periodicAdvInt=0x0, originalAddress=585164_4
+11-18 22:34:25.409 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.410 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=6BE712_6, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-82, periodicAdvInt=0x0, originalAddress=6BE712_6
+11-18 22:34:25.414 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.415 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=5F3B7A_D, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-88, periodicAdvInt=0x0, originalAddress=5F3B7A_D
+11-18 22:34:25.425 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.426 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=7FF6AE_9, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-81, periodicAdvInt=0x0, originalAddress=7FF6AE_9
+11-18 22:34:25.426 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.427 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=477C08_B, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-81, periodicAdvInt=0x0, originalAddress=477C08_B
+11-18 22:34:25.427 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.428 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=4DD3B2_6, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-88, periodicAdvInt=0x0, originalAddress=4DD3B2_6
+11-18 22:34:25.429 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.429 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=6EE3DA_A, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-89, periodicAdvInt=0x0, originalAddress=6EE3DA_A
+11-18 22:34:25.430 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.430 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=469BE8_D, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-77, periodicAdvInt=0x0, originalAddress=469BE8_D
+11-18 22:34:25.431 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.431 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=405D49_6, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-87, periodicAdvInt=0x0, originalAddress=405D49_6
+11-18 22:34:25.435 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.436 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=72CA77_9, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-92, periodicAdvInt=0x0, originalAddress=72CA77_9
+11-18 22:34:25.437 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.438 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=570937_4, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-88, periodicAdvInt=0x0, originalAddress=570937_4
+11-18 22:34:25.439 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.439 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=57540C_9, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-86, periodicAdvInt=0x0, originalAddress=57540C_9
+11-18 22:34:25.450 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.450 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=4119A8_D, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-88, periodicAdvInt=0x0, originalAddress=4119A8_D
+11-18 22:34:25.451 12347 12383 D ScanFilter: manu data matches
+11-18 22:34:25.452 12347 12383 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=590348_2, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-88, periodicAdvInt=0x0, originalAddress=590348_2
+11-18 22:34:25.491  2169  2310 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.DROPBOX_ENTRY_ADDED flg=0x10 (has extras) } to com.google.android.gms/.stats.service.DropBoxEntryAddedReceiver
+11-18 22:34:25.491  1329 12410 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Received IBS_SLEEP_IND: 0xFE
+11-18 22:34:25.491  1329 12410 D vendor.qti.bluetooth@1.0-ibs_handler: SerialClockVote: vote for UART CLK OFF
+11-18 22:34:25.497  1340  2847 I sensors-hal: handle_sns_std_sensor_event:148, [SSC_LIGHT] ambient_light lux: 0, ts=3549156507829
+11-18 22:34:25.501  2169  2298 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=0.0
+11-18 22:34:25.642  1329 12405 D vendor.qti.bluetooth@1.0-wake_lock: Release wakelock is released
+11-18 22:34:25.849  2169  2298 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=0.0
+11-18 22:34:26.198  2169  2298 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=0.0
+11-18 22:34:26.372  3980  3980 I wpa_supplicant: Heartbeat 352
+11-18 22:34:26.502  2169  4971 D SGM:GameManager: identifyForegroundApp. com.sec.android.app.launcher, mCurrentUserId: 0, callerUserId: 0
+11-18 22:34:26.502  2169  4971 D SGM:PkgDataHelper: getGamePkgData(). com.sec.android.app.launcher
+11-18 22:34:26.503 15961 16036 I PolicyManager: [#CMH#] Is foreground game app: false

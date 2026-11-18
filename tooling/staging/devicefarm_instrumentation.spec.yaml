@@ -1,0 +1,51 @@
+version: 0.1
+
+# J-6 — Spec de custom environment para INSTRUMENTATION no AWS Device Farm.
+#
+# Por que custom environment: no modo standard o dex-test-parser exige um
+# método JUnit estático e o DF agenda `am instrument -e class X#m` por método.
+# O FlutterTestRunner reporta um único teste ("Flutter Tests") que nunca casa
+# com o filtro do método parseado → "OK (0 tests)". No custom mode nós mesmos
+# invocamos `am instrument` sem filtro de método: o FlutterTestRunner executa
+# toda a suíte Dart embutida no app APK (entrypoint -Ptarget=integration_test/…).
+
+android_test_host: amazon_linux_2023
+
+phases:
+  install:
+    commands:
+      - echo "J-6 instrumentation — $DEVICEFARM_DEVICE_NAME ($DEVICEFARM_DEVICE_OS_VERSION)"
+
+  test:
+    commands:
+      # Roda o instrumentation inteiro (sem -e class): o @RunWith
+      # (FlutterTestRunner) lança a MainActivity, o entrypoint Dart do teste
+      # executa no device e os resultados saem no protocolo de instrumentation.
+      # Loop em background tira screenshots a ~8s durante o teste (evidência
+      # visual — no post_test o app já está fechado).
+      - |-
+        PKG=${DEVICEFARM_TEST_PACKAGE_NAME:-br.gov.to.jalapao.jalapao_monitor.staging.test}
+        RUNNER=${DEVICEFARM_TEST_PACKAGE_RUNNER:-androidx.test.runner.AndroidJUnitRunner}
+        echo "am instrument $PKG/$RUNNER em $DEVICEFARM_DEVICE_UDID"
+        ( for i in $(seq 1 40); do
+            adb -s "$DEVICEFARM_DEVICE_UDID" exec-out screencap -p \
+              > "$DEVICEFARM_LOG_DIR/shot-$(printf %02d $i).png" 2>/dev/null || true
+            sleep 8
+          done ) &
+        SHOT_PID=$!
+        adb -s "$DEVICEFARM_DEVICE_UDID" shell am instrument -r -w --no-window-animation \
+          "$PKG/$RUNNER" 2>&1 | tee "$DEVICEFARM_LOG_DIR/instrument.log"
+        kill $SHOT_PID 2>/dev/null || true
+      # `am instrument` retorna 0 mesmo com falha: falha real sai como
+      # "FAILURES!!!" no stream; sucesso como "OK (N tests)".
+      - grep -q "OK (" "$DEVICEFARM_LOG_DIR/instrument.log"
+
+  post_test:
+    commands:
+      # Evidência: screenshot final + cauda do logcat no diretório de artefatos.
+      - adb -s "$DEVICEFARM_DEVICE_UDID" shell screencap -p /sdcard/j6-final.png || true
+      - adb -s "$DEVICEFARM_DEVICE_UDID" pull /sdcard/j6-final.png "$DEVICEFARM_LOG_DIR/j6-final.png" || true
+      - adb -s "$DEVICEFARM_DEVICE_UDID" logcat -d -t 2000 > "$DEVICEFARM_LOG_DIR/logcat-tail.txt" || true
+
+artifacts:
+  - $DEVICEFARM_LOG_DIR

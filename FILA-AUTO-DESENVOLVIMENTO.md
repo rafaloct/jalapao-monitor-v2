@@ -1,0 +1,47 @@
+# Fila Auto-desenvolvimento — Jalapão Monitor v2
+
+> **AUTONOMY_ALLOWED=LOOP** — declaração permanente do mantenedor (Rafael,
+> 2026-11-17) autorizando o loop autônomo definido em `AGENTS.md` §"Modo LOOP
+> autônomo". Agente executor: Devin CLI com modelo SWE-2 (`loop-devin.sh`).
+> Protocolo completo: `docs/operations/CICLO_AUTO_DESENVOLVIMENTO.md`.
+
+## Como o loop consome esta fila
+
+- O loop pega a **primeira** linha `- [ ]` da seção **Pendente**, de cima para
+  baixo, e trabalha somente nela.
+- Tags no fim da linha são metadados de roteamento, não parte da tarefa:
+  `#P0`–`#P3` prioridade · `#manual` nunca executar · `#docs` `#infra`
+  `#backend` `#hub` `#app` `#ci` área.
+- Ao concluir: marcar `- [x]` **na mesma linha** com sufixo ` → commit <sha>`.
+- Se a tarefa exigir ação humana (segredo, dashboard, hardware, dados reais,
+  decisão de produto): mover a linha para **Bloqueadas — exigem humano**,
+  adicionar `#manual` e registrar o motivo no log do ciclo.
+- Nunca executar duas tarefas no mesmo ciclo; nunca promover item de
+  Bloqueadas para Pendente sem o humano remover `#manual`.
+
+## Pendente
+
+
+- [x] Hub — Validar wiring `NEXT_PUBLIC_PB_URL` (build-time) em `hub/src/lib/pb.ts`, `places-service.ts` e `next.config.mjs` contra `https://pb-jalapao-staging.ipexdesenvolvimento.cloud`; documentar divergências e corrigir o que estiver no escopo #P1 #hub #infra → commit ad6eceb
+- [x] Docs — Atualizar `docs/operations/ENVIRONMENTS.md` com os domínios reais `pb-jalapao[-staging].ipexdesenvolvimento.cloud` e `jalapao[-staging].ipexdesenvolvimento.cloud`, o fluxo `--dart-define-from-file=env/*.local.json` e o mapa staging/produção #P1 #docs → commit 114e3b8
+- [x] Tooling — Criar `tooling/ci/smoke_staging.sh`: valida `GET /api/health` do PocketBase staging e produção via HTTPS + HTTP 200 do hub; saída clara PASS/FAIL por endpoint #P2 #infra → commit 57476ed
+- [x] PocketBase — Auditar `ops/pocketbase/pb_migrations` vs schema esperado em `docs/POCKETBASE_SCHEMA.md`; documentar drift e propor migration de reconciliação se houver gap real #P1 #backend → commit fe0e980
+- [x] App — Revisar `lib/config/app_config.dart` e `android/app/build.gradle*` para garantir flavors `staging`/`production` funcionando com `--dart-define-from-file`; corrigir o que estiver quebrado no escopo #P2 #app → commit 58410db
+- [x] Docs — Escrever `docs/operations/DOKPLOY_RUNBOOK.md`: deploy via `ops/dokploy`, volumes, domínios, backup de `pb_data`, rollback e procedimento de migração entre VPS #P1 #docs #infra → commit 3a910e8
+- [x] Ideação — Revisar epics #6–#15 e issues abertas e propor decomposição em tarefas `agent:ready` de escopo pequeno; registrar propostas como comentário nas issues ou draft PR de docs #P2 #docs → commit d85ff6f
+
+
+- [x] J-1 Issues agent:ready — Converter a decomposicao dos epics (#6-#15, ver docs/ideation do commit d85ff6f) em issues GitHub `type:task` + `agent:ready` + criterios de aceite, alimentando a fila real do projeto #P1 #docs → commit 19d3b74
+- [x] J-2 Deploy Hub Next.js — Conectar source Git no Dokploy (compose `ops/dokploy` ja versionado), subir hub staging em `jalapao-staging.ipexdesenvolvimento.cloud` com `NEXT_PUBLIC_PB_URL` correto e validar /api/health + pagina inicial #P1 #infra → commit 85152d1
+- [x] J-3 Verificacao app↔PB staging — Rodar app Flutter em modo staging contra `pb-jalapao-staging.ipexdesenvolvimento.cloud` com dados migrados (places/visits reais): login, lista de atrativos, check-in e sync offline→online. **Decisao do usuario: evidencia do app via AWS Device Farm (Pixel 8 Pro, projeto arn:aws:devicefarm:us-west-2:634781127625:project:185c3d85-a571-4de0-b3d0-5ea33b4606cf, profile `devicefarm`, pool Top Devices, 1 device/run) — NAO usar AVD/emulador local.** Camada de dados ja provada (8/8 PASS); falta evidencia visual: schedule-run BUILTIN_EXPLORER ou instrumentation no APK staging ja compilado, list-artifacts p/ screenshots/video #P1 #flutter → commit 94e16f5
+- [x] J-6 E2E AWS Device Farm — Rodar integration_test do app Flutter em device FISICO real (us-west-2) via `aws devicefarm` profile `devicefarm` no runner: `create-upload` APK staging + instrumentation test APK, `schedule-run` no projeto arn:aws:devicefarm:us-west-2:634781127625:project:185c3d85-a571-4de0-b3d0-5ea33b4606cf (pool Top Devices, ex.: Pixel 8 Pro A14), `list-artifacts` p/ screenshots/logcat/video do agente. Budget cap US$50 armado; usar 1 device/run #P1 #infra #flutter → commit 07454dc
+- [ ] J-4 Reconciliar PRs abertas — Avaliar PRs #80, #81, #82 (drafts antigos): fechar obsoletos com comentario OU rebasear e concluir se ainda relevantes #P2 #docs
+- [ ] J-5 Smoke test pos-merge main — Validar que o merge #83+#84 nao quebrou o deploy Dokploy (pb prod + pb staging healthy, domains respondendo) #P1 #infra
+
+## Bloqueadas — exigem humano
+
+- [ ] Provisionar conta gestor sintética no PocketBase **staging** (`gestor-e2e@example.invalid`, role gestor/coordenador — mesmo modelo de `ops/pocketbase/seed_ci.sh`) e re-rodar o walkthrough do J-6 com `--dart-define=TEST_GESTOR_EMAIL/PASSWORD` para obter run INSTRUMENTATION verde ponta a ponta #manual #P1 #backend — motivo: exige credencial admin do PB staging (segredo humano); o agente não provisiona usuários em ambiente real. Sem a conta, o walkthrough falha por design em `baseline_operational_walkthrough_test.dart:540` (issue #24).
+
+## Concluídas
+
+_(o loop marca as tarefas concluídas movendo-as para cá, ou marca `- [x]` na mesma linha)_

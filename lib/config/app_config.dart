@@ -1,16 +1,22 @@
-/// Configurações centralizadas via --dart-define (build-time).
+/// Configurações centralizadas via --dart-define/--dart-define-from-file
+/// (build-time).
 ///
-/// Uso em desenvolvimento (PocketBase local):
-///   flutter run --dart-define=PB_URL=http://localhost:8090
+/// Flavors Android são obrigatórios desde a #39 — `flutter run`/`build` sem
+/// `--flavor staging|production` falha: o Gradle compila todas as variantes e
+/// a ferramenta não localiza o APK único esperado. Uso por ambiente:
 ///
-/// Uso em produção (VPS):
-///   flutter build apk \
-///     --dart-define=PB_URL=http://SEU_VPS_IP:8090
+///   flutter run     --flavor staging \
+///     --dart-define-from-file=env/staging.local.json
+///   flutter build apk --release --flavor production \
+///     --dart-define-from-file=env/production.local.json
+///
+/// Os `env/*.example.json` versionados apontam para os domínios reais
+/// (docs/operations/ENVIRONMENTS.md §1.1); os `*.local.json` (gitignored) são
+/// override local — backend sintético/emulador (`http://10.0.2.2:8090`).
+/// Override pontual sem arquivo: `--dart-define=PB_URL=...`.
 ///
 /// Nenhuma credencial é configurada via dart-define: autenticação do gestor
 /// usa conta PocketBase individual (ACCESS_MATRIX §5, Issue #24).
-///
-/// Ver: .env.example para lista completa de variáveis.
 class AppConfig {
   AppConfig._();
 

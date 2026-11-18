@@ -1,0 +1,157 @@
+18:27:56.309876 IP ip-192-168-1-100.us-west-2.compute.internal.58464 > 104.21.36.248.https: Flags [S], seq 1279710619, win 65535, options [mss 1460,sackOK,TS val 1103858294 ecr 0,nop,wscale 8], length 0
+18:27:56.315252 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.58464: Flags [S.], seq 3267866766, ack 1279710620, win 65535, options [mss 1400,sackOK,TS val 2832637389 ecr 1103858294,nop,wscale 13], length 0
+18:27:56.321732 IP ip-192-168-1-100.us-west-2.compute.internal.58464 > 104.21.36.248.https: Flags [.], ack 1, win 256, options [nop,nop,TS val 1103858307 ecr 2832637389], length 0
+18:27:56.349427 IP ip-192-168-1-100.us-west-2.compute.internal.58464 > 104.21.36.248.https: Flags [P.], seq 1:518, ack 1, win 256, options [nop,nop,TS val 1103858330 ecr 2832637389], length 517
+18:27:56.354677 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.58464: Flags [.], ack 518, win 16, options [nop,nop,TS val 2832637428 ecr 1103858330], length 0
+18:27:56.360834 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.58464: Flags [.], seq 1:1449, ack 518, win 16, options [nop,nop,TS val 2832637435 ecr 1103858330], length 1448
+18:27:56.360878 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.58464: Flags [.], seq 1449:2897, ack 518, win 16, options [nop,nop,TS val 2832637435 ecr 1103858330], length 1448
+18:27:56.360887 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.58464: Flags [P.], seq 2897:3751, ack 518, win 16, options [nop,nop,TS val 2832637435 ecr 1103858330], length 854
+18:27:56.388823 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.58464: Flags [P.], seq 2897:3751, ack 518, win 16, options [nop,nop,TS val 2832637463 ecr 1103858330], length 854
+18:27:56.390538 IP ip-192-168-1-100.us-west-2.compute.internal.58464 > 104.21.36.248.https: Flags [.], ack 3751, win 286, options [nop,nop,TS val 1103858369 ecr 2832637435], length 0
+18:27:56.405758 IP ip-192-168-1-100.us-west-2.compute.internal.58464 > 104.21.36.248.https: Flags [.], ack 3751, win 286, options [nop,nop,TS val 1103858386 ecr 2832637463,nop,nop,sack 1 {2897:3751}], length 0
+18:27:56.463898 IP ip-192-168-1-100.us-west-2.compute.internal.58464 > 104.21.36.248.https: Flags [P.], seq 518:582, ack 3751, win 286, options [nop,nop,TS val 1103858447 ecr 2832637463], length 64
+18:27:56.467444 IP ip-192-168-1-100.us-west-2.compute.internal.58464 > 104.21.36.248.https: Flags [P.], seq 582:892, ack 3751, win 286, options [nop,nop,TS val 1103858450 ecr 2832637463], length 310
+18:27:56.472845 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.58464: Flags [.], ack 892, win 16, options [nop,nop,TS val 2832637547 ecr 1103858447], length 0
+18:27:57.148517 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.58464: Flags [.], seq 3751:5199, ack 892, win 16, options [nop,nop,TS val 2832638222 ecr 1103858447], length 1448
+18:27:57.148533 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.58464: Flags [P.], seq 5199:5560, ack 892, win 16, options [nop,nop,TS val 2832638222 ecr 1103858447], length 361
+18:27:57.148542 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.58464: Flags [P.], seq 5560:5601, ack 892, win 16, options [nop,nop,TS val 2832638222 ecr 1103858447], length 41
+18:27:57.148569 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.58464: Flags [P.], seq 5601:5628, ack 892, win 16, options [nop,nop,TS val 2832638222 ecr 1103858447], length 27
+18:27:57.159903 IP ip-192-168-1-100.us-west-2.compute.internal.58464 > 104.21.36.248.https: Flags [.], ack 5560, win 300, options [nop,nop,TS val 1103859146 ecr 2832638222], length 0
+18:27:57.159965 IP ip-192-168-1-100.us-west-2.compute.internal.58464 > 104.21.36.248.https: Flags [.], ack 5601, win 300, options [nop,nop,TS val 1103859146 ecr 2832638222], length 0
+18:27:57.160001 IP ip-192-168-1-100.us-west-2.compute.internal.58464 > 104.21.36.248.https: Flags [.], ack 5628, win 300, options [nop,nop,TS val 1103859146 ecr 2832638222], length 0
+18:27:57.172334 IP ip-192-168-1-100.us-west-2.compute.internal.58464 > 104.21.36.248.https: Flags [F.], seq 892, ack 5628, win 300, options [nop,nop,TS val 1103859156 ecr 2832638222], length 0
+18:27:57.178133 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.58464: Flags [F.], seq 5628, ack 893, win 16, options [nop,nop,TS val 2832638252 ecr 1103859156], length 0
+18:27:57.195701 IP ip-192-168-1-100.us-west-2.compute.internal.58464 > 104.21.36.248.https: Flags [.], ack 5629, win 300, options [nop,nop,TS val 1103859178 ecr 2832638252], length 0
+18:28:55.912149 IP ip-192-168-1-100.us-west-2.compute.internal.54736 > 104.21.36.248.https: Flags [S], seq 78036363, win 65535, options [mss 1460,sackOK,TS val 1103917895 ecr 0,nop,wscale 8], length 0
+18:28:55.917390 IP ip-192-168-1-100.us-west-2.compute.internal.35814 > 172.67.201.103.https: Flags [S], seq 342771725, win 65535, options [mss 1460,sackOK,TS val 2018755238 ecr 0,nop,wscale 8], length 0
+18:28:55.917599 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.54736: Flags [S.], seq 2646474777, ack 78036364, win 65535, options [mss 1400,sackOK,TS val 257234351 ecr 1103917895,nop,wscale 13], length 0
+18:28:55.922905 IP 172.67.201.103.https > ip-192-168-1-100.us-west-2.compute.internal.35814: Flags [S.], seq 1243901517, ack 342771726, win 65535, options [mss 1400,sackOK,TS val 3419379572 ecr 2018755238,nop,wscale 13], length 0
+18:28:55.923415 IP ip-192-168-1-100.us-west-2.compute.internal.54736 > 104.21.36.248.https: Flags [.], ack 1, win 256, options [nop,nop,TS val 1103917912 ecr 257234351], length 0
+18:28:55.924815 IP ip-192-168-1-100.us-west-2.compute.internal.54736 > 104.21.36.248.https: Flags [P.], seq 1:518, ack 1, win 256, options [nop,nop,TS val 1103917913 ecr 257234351], length 517
+18:28:55.927188 IP ip-192-168-1-100.us-west-2.compute.internal.35814 > 172.67.201.103.https: Flags [R], seq 342771726, win 0, length 0
+18:28:55.930043 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.54736: Flags [.], ack 518, win 16, options [nop,nop,TS val 257234364 ecr 1103917913], length 0
+18:28:55.933946 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.54736: Flags [.], seq 1:1449, ack 518, win 16, options [nop,nop,TS val 257234368 ecr 1103917913], length 1448
+18:28:55.934023 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.54736: Flags [.], seq 1449:2897, ack 518, win 16, options [nop,nop,TS val 257234368 ecr 1103917913], length 1448
+18:28:55.934031 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.54736: Flags [P.], seq 2897:3751, ack 518, win 16, options [nop,nop,TS val 257234368 ecr 1103917913], length 854
+18:28:55.938785 IP ip-192-168-1-100.us-west-2.compute.internal.54736 > 104.21.36.248.https: Flags [.], ack 1449, win 268, options [nop,nop,TS val 1103917927 ecr 257234368], length 0
+18:28:55.943403 IP ip-192-168-1-100.us-west-2.compute.internal.54736 > 104.21.36.248.https: Flags [.], ack 3751, win 286, options [nop,nop,TS val 1103917932 ecr 257234368], length 0
+18:28:55.955041 IP ip-192-168-1-100.us-west-2.compute.internal.54736 > 104.21.36.248.https: Flags [P.], seq 518:582, ack 3751, win 286, options [nop,nop,TS val 1103917943 ecr 257234368], length 64
+18:28:55.956830 IP ip-192-168-1-100.us-west-2.compute.internal.54736 > 104.21.36.248.https: Flags [P.], seq 582:892, ack 3751, win 286, options [nop,nop,TS val 1103917944 ecr 257234368], length 310
+18:28:55.962068 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.54736: Flags [.], ack 892, win 16, options [nop,nop,TS val 257234396 ecr 1103917943], length 0
+18:28:56.757490 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.54736: Flags [.], seq 3751:5199, ack 892, win 16, options [nop,nop,TS val 257235191 ecr 1103917943], length 1448
+18:28:56.757537 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.54736: Flags [P.], seq 5199:5560, ack 892, win 16, options [nop,nop,TS val 257235191 ecr 1103917943], length 361
+18:28:56.757545 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.54736: Flags [P.], seq 5560:5603, ack 892, win 16, options [nop,nop,TS val 257235191 ecr 1103917943], length 43
+18:28:56.757565 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.54736: Flags [P.], seq 5603:5630, ack 892, win 16, options [nop,nop,TS val 257235191 ecr 1103917943], length 27
+18:28:56.782782 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.54736: Flags [P.], seq 5603:5630, ack 892, win 16, options [nop,nop,TS val 257235217 ecr 1103917943], length 27
+18:28:56.787543 IP ip-192-168-1-100.us-west-2.compute.internal.54736 > 104.21.36.248.https: Flags [.], ack 5560, win 308, options [nop,nop,TS val 1103918776 ecr 257235191], length 0
+18:28:56.788771 IP ip-192-168-1-100.us-west-2.compute.internal.54736 > 104.21.36.248.https: Flags [.], ack 5630, win 308, options [nop,nop,TS val 1103918777 ecr 257235191,nop,nop,sack 1 {5603:5630}], length 0
+18:28:56.801928 IP ip-192-168-1-100.us-west-2.compute.internal.54736 > 104.21.36.248.https: Flags [F.], seq 892, ack 5630, win 308, options [nop,nop,TS val 1103918787 ecr 257235191], length 0
+18:28:56.807619 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.54736: Flags [F.], seq 5630, ack 893, win 16, options [nop,nop,TS val 257235241 ecr 1103918787], length 0
+18:28:56.812219 IP ip-192-168-1-100.us-west-2.compute.internal.54736 > 104.21.36.248.https: Flags [.], ack 5631, win 308, options [nop,nop,TS val 1103918800 ecr 257235241], length 0
+18:29:55.975698 IP ip-192-168-1-100.us-west-2.compute.internal.43568 > 104.21.36.248.https: Flags [S], seq 4160112639, win 65535, options [mss 1460,sackOK,TS val 1103977904 ecr 0,nop,wscale 8], length 0
+18:29:55.975960 IP ip-192-168-1-100.us-west-2.compute.internal.59738 > 172.67.201.103.https: Flags [S], seq 1272207747, win 65535, options [mss 1460,sackOK,TS val 2018815252 ecr 0,nop,wscale 8], length 0
+18:29:55.981227 IP 172.67.201.103.https > ip-192-168-1-100.us-west-2.compute.internal.59738: Flags [S.], seq 3601115847, ack 1272207748, win 65535, options [mss 1400,sackOK,TS val 1715152760 ecr 2018815252,nop,wscale 13], length 0
+18:29:55.981411 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.43568: Flags [S.], seq 2632995984, ack 4160112640, win 65535, options [mss 1400,sackOK,TS val 2496943384 ecr 1103977904,nop,wscale 13], length 0
+18:29:55.996380 IP ip-192-168-1-100.us-west-2.compute.internal.59738 > 172.67.201.103.https: Flags [.], ack 1, win 256, options [nop,nop,TS val 2018815316 ecr 1715152760], length 0
+18:29:55.996525 IP ip-192-168-1-100.us-west-2.compute.internal.43568 > 104.21.36.248.https: Flags [.], ack 1, win 256, options [nop,nop,TS val 1103977984 ecr 2496943384], length 0
+18:29:55.996645 IP ip-192-168-1-100.us-west-2.compute.internal.43568 > 104.21.36.248.https: Flags [F.], seq 1, ack 1, win 256, options [nop,nop,TS val 1103977986 ecr 2496943384], length 0
+18:29:56.002651 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.43568: Flags [F.], seq 1, ack 2, win 16, options [nop,nop,TS val 2496943405 ecr 1103977986], length 0
+18:29:56.012645 IP ip-192-168-1-100.us-west-2.compute.internal.59738 > 172.67.201.103.https: Flags [P.], seq 1:518, ack 1, win 256, options [nop,nop,TS val 2018815327 ecr 1715152760], length 517
+18:29:56.016155 IP ip-192-168-1-100.us-west-2.compute.internal.43568 > 104.21.36.248.https: Flags [.], ack 2, win 256, options [nop,nop,TS val 1103978004 ecr 2496943405], length 0
+18:29:56.017798 IP 172.67.201.103.https > ip-192-168-1-100.us-west-2.compute.internal.59738: Flags [.], ack 518, win 16, options [nop,nop,TS val 1715152797 ecr 2018815327], length 0
+18:29:56.023982 IP 172.67.201.103.https > ip-192-168-1-100.us-west-2.compute.internal.59738: Flags [.], seq 1:1449, ack 518, win 16, options [nop,nop,TS val 1715152803 ecr 2018815327], length 1448
+18:29:56.024081 IP 172.67.201.103.https > ip-192-168-1-100.us-west-2.compute.internal.59738: Flags [.], seq 1449:2897, ack 518, win 16, options [nop,nop,TS val 1715152803 ecr 2018815327], length 1448
+18:29:56.024100 IP 172.67.201.103.https > ip-192-168-1-100.us-west-2.compute.internal.59738: Flags [P.], seq 2897:3749, ack 518, win 16, options [nop,nop,TS val 1715152803 ecr 2018815327], length 852
+18:29:56.031805 IP ip-192-168-1-100.us-west-2.compute.internal.59738 > 172.67.201.103.https: Flags [.], ack 2897, win 279, options [nop,nop,TS val 2018815352 ecr 1715152803], length 0
+18:29:56.035936 IP ip-192-168-1-100.us-west-2.compute.internal.59738 > 172.67.201.103.https: Flags [.], ack 3749, win 290, options [nop,nop,TS val 2018815357 ecr 1715152803], length 0
+18:29:56.085603 IP ip-192-168-1-100.us-west-2.compute.internal.59738 > 172.67.201.103.https: Flags [P.], seq 518:582, ack 3749, win 290, options [nop,nop,TS val 2018815403 ecr 1715152803], length 64
+18:29:56.097364 IP ip-192-168-1-100.us-west-2.compute.internal.59738 > 172.67.201.103.https: Flags [P.], seq 582:892, ack 3749, win 290, options [nop,nop,TS val 2018815418 ecr 1715152803], length 310
+18:29:56.106760 IP 172.67.201.103.https > ip-192-168-1-100.us-west-2.compute.internal.59738: Flags [.], ack 892, win 16, options [nop,nop,TS val 1715152886 ecr 2018815403], length 0
+18:29:56.353576 IP 172.67.201.103.https > ip-192-168-1-100.us-west-2.compute.internal.59738: Flags [.], seq 3749:5197, ack 892, win 16, options [nop,nop,TS val 1715153132 ecr 2018815403], length 1448
+18:29:56.353636 IP 172.67.201.103.https > ip-192-168-1-100.us-west-2.compute.internal.59738: Flags [P.], seq 5197:5558, ack 892, win 16, options [nop,nop,TS val 1715153132 ecr 2018815403], length 361
+18:29:56.353665 IP 172.67.201.103.https > ip-192-168-1-100.us-west-2.compute.internal.59738: Flags [P.], seq 5558:5599, ack 892, win 16, options [nop,nop,TS val 1715153133 ecr 2018815403], length 41
+18:29:56.353705 IP 172.67.201.103.https > ip-192-168-1-100.us-west-2.compute.internal.59738: Flags [P.], seq 5599:5626, ack 892, win 16, options [nop,nop,TS val 1715153133 ecr 2018815403], length 27
+18:29:56.395567 IP 172.67.201.103.https > ip-192-168-1-100.us-west-2.compute.internal.59738: Flags [P.], seq 5599:5626, ack 892, win 16, options [nop,nop,TS val 1715153175 ecr 2018815403], length 27
+18:29:56.517503 IP ip-192-168-1-100.us-west-2.compute.internal.59738 > 172.67.201.103.https: Flags [.], ack 5558, win 305, options [nop,nop,TS val 2018815839 ecr 1715153132], length 0
+18:29:56.517786 IP ip-192-168-1-100.us-west-2.compute.internal.59738 > 172.67.201.103.https: Flags [.], ack 5599, win 305, options [nop,nop,TS val 2018815839 ecr 1715153133], length 0
+18:29:56.517833 IP ip-192-168-1-100.us-west-2.compute.internal.59738 > 172.67.201.103.https: Flags [.], ack 5626, win 305, options [nop,nop,TS val 2018815839 ecr 1715153133], length 0
+18:29:56.517868 IP ip-192-168-1-100.us-west-2.compute.internal.59738 > 172.67.201.103.https: Flags [.], ack 5626, win 305, options [nop,nop,TS val 2018815839 ecr 1715153175,nop,nop,sack 1 {5599:5626}], length 0
+18:29:56.524463 IP ip-192-168-1-100.us-west-2.compute.internal.59738 > 172.67.201.103.https: Flags [F.], seq 892, ack 5626, win 305, options [nop,nop,TS val 2018815846 ecr 1715153175], length 0
+18:29:56.530229 IP 172.67.201.103.https > ip-192-168-1-100.us-west-2.compute.internal.59738: Flags [F.], seq 5626, ack 893, win 16, options [nop,nop,TS val 1715153309 ecr 2018815846], length 0
+18:29:56.537645 IP ip-192-168-1-100.us-west-2.compute.internal.59738 > 172.67.201.103.https: Flags [.], ack 5627, win 305, options [nop,nop,TS val 2018815856 ecr 1715153309], length 0
+18:30:25.995831 IP ip-192-168-1-100.us-west-2.compute.internal.59684 > 104.21.36.248.https: Flags [S], seq 3062874187, win 65535, options [mss 1460,sackOK,TS val 1104007926 ecr 0,nop,wscale 8], length 0
+18:30:25.996012 IP ip-192-168-1-100.us-west-2.compute.internal.35676 > 172.67.201.103.https: Flags [S], seq 2759643642, win 65535, options [mss 1460,sackOK,TS val 2018845266 ecr 0,nop,wscale 8], length 0
+18:30:26.001288 IP 172.67.201.103.https > ip-192-168-1-100.us-west-2.compute.internal.35676: Flags [S.], seq 3944492186, ack 2759643643, win 65535, options [mss 1400,sackOK,TS val 136395136 ecr 2018845266,nop,wscale 13], length 0
+18:30:26.001367 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.59684: Flags [S.], seq 3847041201, ack 3062874188, win 65535, options [mss 1400,sackOK,TS val 4102586551 ecr 1104007926,nop,wscale 13], length 0
+18:30:26.009766 IP ip-192-168-1-100.us-west-2.compute.internal.35676 > 172.67.201.103.https: Flags [.], ack 1, win 256, options [nop,nop,TS val 2018845332 ecr 136395136], length 0
+18:30:26.009955 IP ip-192-168-1-100.us-west-2.compute.internal.59684 > 104.21.36.248.https: Flags [.], ack 1, win 256, options [nop,nop,TS val 1104008000 ecr 4102586551], length 0
+18:30:26.010087 IP ip-192-168-1-100.us-west-2.compute.internal.59684 > 104.21.36.248.https: Flags [F.], seq 1, ack 1, win 256, options [nop,nop,TS val 1104008001 ecr 4102586551], length 0
+18:30:26.015008 IP ip-192-168-1-100.us-west-2.compute.internal.35676 > 172.67.201.103.https: Flags [P.], seq 1:518, ack 1, win 256, options [nop,nop,TS val 2018845336 ecr 136395136], length 517
+18:30:26.015631 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.59684: Flags [.], ack 2, win 16, options [nop,nop,TS val 4102586566 ecr 1104008001], length 0
+18:30:26.015968 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.59684: Flags [F.], seq 1, ack 2, win 16, options [nop,nop,TS val 4102586566 ecr 1104008001], length 0
+18:30:26.020280 IP 172.67.201.103.https > ip-192-168-1-100.us-west-2.compute.internal.35676: Flags [.], ack 518, win 16, options [nop,nop,TS val 136395155 ecr 2018845336], length 0
+18:30:26.027856 IP 172.67.201.103.https > ip-192-168-1-100.us-west-2.compute.internal.35676: Flags [.], seq 1:1449, ack 518, win 16, options [nop,nop,TS val 136395162 ecr 2018845336], length 1448
+18:30:26.027936 IP 172.67.201.103.https > ip-192-168-1-100.us-west-2.compute.internal.35676: Flags [.], seq 1449:2897, ack 518, win 16, options [nop,nop,TS val 136395162 ecr 2018845336], length 1448
+18:30:26.027949 IP 172.67.201.103.https > ip-192-168-1-100.us-west-2.compute.internal.35676: Flags [P.], seq 2897:3749, ack 518, win 16, options [nop,nop,TS val 136395162 ecr 2018845336], length 852
+18:30:26.032158 IP ip-192-168-1-100.us-west-2.compute.internal.59684 > 104.21.36.248.https: Flags [.], ack 2, win 256, options [nop,nop,TS val 1104008016 ecr 4102586566], length 0
+18:30:26.038032 IP ip-192-168-1-100.us-west-2.compute.internal.35676 > 172.67.201.103.https: Flags [.], ack 1449, win 268, options [nop,nop,TS val 2018845356 ecr 136395162], length 0
+18:30:26.038174 IP ip-192-168-1-100.us-west-2.compute.internal.35676 > 172.67.201.103.https: Flags [.], ack 3749, win 286, options [nop,nop,TS val 2018845360 ecr 136395162], length 0
+18:30:26.071369 IP ip-192-168-1-100.us-west-2.compute.internal.35676 > 172.67.201.103.https: Flags [P.], seq 518:582, ack 3749, win 286, options [nop,nop,TS val 2018845392 ecr 136395162], length 64
+18:30:26.080269 IP ip-192-168-1-100.us-west-2.compute.internal.35676 > 172.67.201.103.https: Flags [P.], seq 582:1105, ack 3749, win 286, options [nop,nop,TS val 2018845395 ecr 136395162], length 523
+18:30:26.085520 IP 172.67.201.103.https > ip-192-168-1-100.us-west-2.compute.internal.35676: Flags [.], ack 1105, win 16, options [nop,nop,TS val 136395220 ecr 2018845392], length 0
+18:30:26.338924 IP 172.67.201.103.https > ip-192-168-1-100.us-west-2.compute.internal.35676: Flags [P.], seq 3749:5134, ack 1105, win 16, options [nop,nop,TS val 136395473 ecr 2018845392], length 1385
+18:30:26.339005 IP 172.67.201.103.https > ip-192-168-1-100.us-west-2.compute.internal.35676: Flags [P.], seq 5134:5161, ack 1105, win 16, options [nop,nop,TS val 136395473 ecr 2018845392], length 27
+18:30:26.370921 IP 172.67.201.103.https > ip-192-168-1-100.us-west-2.compute.internal.35676: Flags [P.], seq 5134:5161, ack 1105, win 16, options [nop,nop,TS val 136395506 ecr 2018845392], length 27
+18:30:26.406895 IP ip-192-168-1-100.us-west-2.compute.internal.35676 > 172.67.201.103.https: Flags [.], ack 5161, win 297, options [nop,nop,TS val 2018845727 ecr 136395473,nop,nop,sack 1 {5134:5161}], length 0
+18:30:26.414743 IP ip-192-168-1-100.us-west-2.compute.internal.35676 > 172.67.201.103.https: Flags [F.], seq 1105, ack 5161, win 297, options [nop,nop,TS val 2018845736 ecr 136395473], length 0
+18:30:26.421749 IP 172.67.201.103.https > ip-192-168-1-100.us-west-2.compute.internal.35676: Flags [F.], seq 5161, ack 1106, win 16, options [nop,nop,TS val 136395556 ecr 2018845736], length 0
+18:30:26.423020 IP ip-192-168-1-100.us-west-2.compute.internal.59690 > 104.21.36.248.https: Flags [S], seq 1147040622, win 65535, options [mss 1460,sackOK,TS val 1104008413 ecr 0,nop,wscale 8], length 0
+18:30:26.427389 IP ip-192-168-1-100.us-west-2.compute.internal.35676 > 172.67.201.103.https: Flags [.], ack 5162, win 297, options [nop,nop,TS val 2018845747 ecr 136395556], length 0
+18:30:26.428568 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.59690: Flags [S.], seq 977905269, ack 1147040623, win 65535, options [mss 1400,sackOK,TS val 648683401 ecr 1104008413,nop,wscale 13], length 0
+18:30:26.432463 IP ip-192-168-1-100.us-west-2.compute.internal.35692 > 172.67.201.103.https: Flags [S], seq 3427400747, win 65535, options [mss 1460,sackOK,TS val 2018845754 ecr 0,nop,wscale 8], length 0
+18:30:26.432686 IP ip-192-168-1-100.us-west-2.compute.internal.59690 > 104.21.36.248.https: Flags [.], ack 1, win 256, options [nop,nop,TS val 1104008424 ecr 648683401], length 0
+18:30:26.434923 IP ip-192-168-1-100.us-west-2.compute.internal.59690 > 104.21.36.248.https: Flags [P.], seq 1:518, ack 1, win 256, options [nop,nop,TS val 1104008424 ecr 648683401], length 517
+18:30:26.437853 IP 172.67.201.103.https > ip-192-168-1-100.us-west-2.compute.internal.35692: Flags [S.], seq 1663720719, ack 3427400748, win 65535, options [mss 1400,sackOK,TS val 1710751953 ecr 2018845754,nop,wscale 13], length 0
+18:30:26.440376 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.59690: Flags [.], ack 518, win 16, options [nop,nop,TS val 648683413 ecr 1104008424], length 0
+18:30:26.444266 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.59690: Flags [.], seq 1:1449, ack 518, win 16, options [nop,nop,TS val 648683417 ecr 1104008424], length 1448
+18:30:26.444342 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.59690: Flags [.], seq 1449:2897, ack 518, win 16, options [nop,nop,TS val 648683417 ecr 1104008424], length 1448
+18:30:26.444355 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.59690: Flags [P.], seq 2897:3750, ack 518, win 16, options [nop,nop,TS val 648683417 ecr 1104008424], length 853
+18:30:26.449742 IP ip-192-168-1-100.us-west-2.compute.internal.35692 > 172.67.201.103.https: Flags [R], seq 3427400748, win 0, length 0
+18:30:26.453034 IP ip-192-168-1-100.us-west-2.compute.internal.59690 > 104.21.36.248.https: Flags [.], ack 3750, win 286, options [nop,nop,TS val 1104008442 ecr 648683417], length 0
+18:30:26.458906 IP ip-192-168-1-100.us-west-2.compute.internal.59690 > 104.21.36.248.https: Flags [P.], seq 518:582, ack 3750, win 286, options [nop,nop,TS val 1104008449 ecr 648683417], length 64
+18:30:26.462224 IP ip-192-168-1-100.us-west-2.compute.internal.59690 > 104.21.36.248.https: Flags [P.], seq 582:1088, ack 3750, win 286, options [nop,nop,TS val 1104008450 ecr 648683417], length 506
+18:30:26.467641 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.59690: Flags [.], ack 1088, win 16, options [nop,nop,TS val 648683440 ecr 1104008449], length 0
+18:30:26.771173 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.59690: Flags [P.], seq 3750:5034, ack 1088, win 16, options [nop,nop,TS val 648683743 ecr 1104008449], length 1284
+18:30:26.771303 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.59690: Flags [P.], seq 5034:5307, ack 1088, win 16, options [nop,nop,TS val 648683744 ecr 1104008449], length 273
+18:30:26.771410 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.59690: Flags [P.], seq 5307:5334, ack 1088, win 16, options [nop,nop,TS val 648683744 ecr 1104008449], length 27
+18:30:26.795188 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.59690: Flags [P.], seq 5307:5334, ack 1088, win 16, options [nop,nop,TS val 648683768 ecr 1104008449], length 27
+18:30:26.927497 IP ip-192-168-1-100.us-west-2.compute.internal.59690 > 104.21.36.248.https: Flags [.], ack 5307, win 308, options [nop,nop,TS val 1104008916 ecr 648683743], length 0
+18:30:26.927707 IP ip-192-168-1-100.us-west-2.compute.internal.59690 > 104.21.36.248.https: Flags [.], ack 5334, win 308, options [nop,nop,TS val 1104008916 ecr 648683768,nop,nop,sack 1 {5307:5334}], length 0
+18:30:26.951559 IP ip-192-168-1-100.us-west-2.compute.internal.59690 > 104.21.36.248.https: Flags [F.], seq 1088, ack 5334, win 308, options [nop,nop,TS val 1104008939 ecr 648683768], length 0
+18:30:26.957745 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.59690: Flags [F.], seq 5334, ack 1089, win 16, options [nop,nop,TS val 648683930 ecr 1104008939], length 0
+18:30:26.968869 IP ip-192-168-1-100.us-west-2.compute.internal.59690 > 104.21.36.248.https: Flags [.], ack 5335, win 308, options [nop,nop,TS val 1104008956 ecr 648683930], length 0
+18:30:55.911967 IP ip-192-168-1-100.us-west-2.compute.internal.38004 > 104.21.36.248.https: Flags [S], seq 1627962710, win 65535, options [mss 1460,sackOK,TS val 1104037897 ecr 0,nop,wscale 8], length 0
+18:30:55.916395 IP ip-192-168-1-100.us-west-2.compute.internal.55250 > 172.67.201.103.https: Flags [S], seq 31790941, win 65535, options [mss 1460,sackOK,TS val 2018875239 ecr 0,nop,wscale 8], length 0
+18:30:55.917229 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.38004: Flags [S.], seq 3708464571, ack 1627962711, win 65535, options [mss 1400,sackOK,TS val 3265657331 ecr 1104037897,nop,wscale 13], length 0
+18:30:55.920321 IP ip-192-168-1-100.us-west-2.compute.internal.38004 > 104.21.36.248.https: Flags [.], ack 1, win 256, options [nop,nop,TS val 1104037911 ecr 3265657331], length 0
+18:30:55.921758 IP 172.67.201.103.https > ip-192-168-1-100.us-west-2.compute.internal.55250: Flags [S.], seq 2690951417, ack 31790942, win 65535, options [mss 1400,sackOK,TS val 588414190 ecr 2018875239,nop,wscale 13], length 0
+18:30:55.924495 IP ip-192-168-1-100.us-west-2.compute.internal.38004 > 104.21.36.248.https: Flags [P.], seq 1:518, ack 1, win 256, options [nop,nop,TS val 1104037915 ecr 3265657331], length 517
+18:30:55.924661 IP ip-192-168-1-100.us-west-2.compute.internal.55250 > 172.67.201.103.https: Flags [R], seq 31790942, win 0, length 0
+18:30:55.929814 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.38004: Flags [.], ack 518, win 16, options [nop,nop,TS val 3265657344 ecr 1104037915], length 0
+18:30:55.936232 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.38004: Flags [.], seq 1:1449, ack 518, win 16, options [nop,nop,TS val 3265657350 ecr 1104037915], length 1448
+18:30:55.936280 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.38004: Flags [.], seq 1449:2897, ack 518, win 16, options [nop,nop,TS val 3265657350 ecr 1104037915], length 1448
+18:30:55.936290 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.38004: Flags [P.], seq 2897:3750, ack 518, win 16, options [nop,nop,TS val 3265657350 ecr 1104037915], length 853
+18:30:55.949231 IP ip-192-168-1-100.us-west-2.compute.internal.38004 > 104.21.36.248.https: Flags [.], ack 3750, win 286, options [nop,nop,TS val 1104037936 ecr 3265657350], length 0
+18:30:55.967209 IP ip-192-168-1-100.us-west-2.compute.internal.38004 > 104.21.36.248.https: Flags [P.], seq 518:582, ack 3750, win 286, options [nop,nop,TS val 1104037958 ecr 3265657350], length 64
+18:30:55.968369 IP ip-192-168-1-100.us-west-2.compute.internal.38004 > 104.21.36.248.https: Flags [P.], seq 582:892, ack 3750, win 286, options [nop,nop,TS val 1104037959 ecr 3265657350], length 310
+18:30:55.973615 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.38004: Flags [.], ack 892, win 16, options [nop,nop,TS val 3265657388 ecr 1104037958], length 0
+18:30:56.263252 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.38004: Flags [.], seq 3750:5198, ack 892, win 16, options [nop,nop,TS val 3265657677 ecr 1104037958], length 1448
+18:30:56.263299 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.38004: Flags [P.], seq 5198:5559, ack 892, win 16, options [nop,nop,TS val 3265657677 ecr 1104037958], length 361
+18:30:56.263307 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.38004: Flags [P.], seq 5559:5600, ack 892, win 16, options [nop,nop,TS val 3265657677 ecr 1104037958], length 41
+18:30:56.263335 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.38004: Flags [P.], seq 5600:5627, ack 892, win 16, options [nop,nop,TS val 3265657677 ecr 1104037958], length 27
+18:30:56.285504 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.38004: Flags [P.], seq 5600:5627, ack 892, win 16, options [nop,nop,TS val 3265657700 ecr 1104037958], length 27
+18:30:56.309096 IP ip-192-168-1-100.us-west-2.compute.internal.38004 > 104.21.36.248.https: Flags [.], ack 5559, win 308, options [nop,nop,TS val 1104038299 ecr 3265657677], length 0
+18:30:56.309304 IP ip-192-168-1-100.us-west-2.compute.internal.38004 > 104.21.36.248.https: Flags [.], ack 5627, win 308, options [nop,nop,TS val 1104038299 ecr 3265657677,nop,nop,sack 1 {5600:5627}], length 0
+18:30:56.333718 IP ip-192-168-1-100.us-west-2.compute.internal.38004 > 104.21.36.248.https: Flags [F.], seq 892, ack 5627, win 308, options [nop,nop,TS val 1104038324 ecr 3265657677], length 0
+18:30:56.339267 IP 104.21.36.248.https > ip-192-168-1-100.us-west-2.compute.internal.38004: Flags [F.], seq 5627, ack 893, win 16, options [nop,nop,TS val 3265657753 ecr 1104038324], length 0
+18:30:56.352769 IP ip-192-168-1-100.us-west-2.compute.internal.38004 > 104.21.36.248.https: Flags [.], ack 5628, win 308, options [nop,nop,TS val 1104038340 ecr 3265657753], length 0

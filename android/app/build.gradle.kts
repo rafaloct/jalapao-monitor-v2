@@ -28,6 +28,9 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // J-6: instrumentation runner para `gradlew assembleAndroidTest` —
+        // exigido para rodar integration_test no AWS Device Farm (INSTRUMENTATION).
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     // #39: flavors isolam staging de produção — APK staging instala como
@@ -58,3 +61,8 @@ android {
 flutter {
     source = "../.."
 }
+
+// J-6: nenhuma dependência androidTest explícita — androidx.test runner/rules/
+// junit chegam transitivamente via api() do plugin
+// dev.flutter.plugins.integration_test. Declarar versões explícitas quebra a
+// resolução consistente do Gradle (constraint strictly do classpath do app).
