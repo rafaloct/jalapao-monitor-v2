@@ -142,6 +142,20 @@ jobs:
           curl -sLO https://github.com/pocketbase/pocketbase/releases/download/v0.36.2/pocketbase_0.36.2_linux_amd64.zip
           unzip -oq pocketbase_0.36.2_linux_amd64.zip -d /tmp/pb-bin
           PB_BIN=/tmp/pb-bin/pocketbase ./ops/pocketbase/seed_ci.sh
+      # _tool/flutter ja foi esvaziado no meio de runs deste job (host
+      # compartilhado; run 44380181708): o `flutter` do script caia no
+      # /opt/flutter do PATH do servico — ubuntu:dev, sem escrita — e morria
+      # em package_config.json (exit 66). Espelha o SDK p/ $HOME (mesmo
+      # padrao do Android SDK acima; persiste entre runs) e forca-o no PATH.
+      - name: Flutter SDK gravavel em $HOME (imune a limpeza do _tool)
+        run: |
+          if [ ! -x "$HOME/flutter-3.47.7/bin/flutter" ]; then
+            rm -rf "$HOME/flutter-3.47.7.tmp"
+            cp -r /opt/flutter "$HOME/flutter-3.47.7.tmp"
+            mv "$HOME/flutter-3.47.7.tmp" "$HOME/flutter-3.47.7"
+          fi
+          echo "PATH=$HOME/flutter-3.47.7/bin:$PATH" >> "$GITHUB_ENV"
+          git config --global --add safe.directory /opt/flutter || true
       - name: flutter pub get
         run: flutter pub get
       # qemu-system-x86_64 (emulator 37.x) tem NEEDED libpulse.so.0: sem ela o
@@ -174,13 +188,6 @@ jobs:
           mkdir -p "$HOME/.gradle"
           grep -q '^org.gradle.jvmargs=' "$HOME/.gradle/gradle.properties" 2>/dev/null || \
             echo 'org.gradle.jvmargs=-Xmx768m -Dfile.encoding=UTF-8' >> "$HOME/.gradle/gradle.properties"
-      # PATH do servico do runner inclui /opt/flutter/bin (mesma revisao
-      # 3.47.7/abaf9c5237 que o _tool). Se o SDK do _tool sumir no meio do
-      # run (limpeza externa/corrida de cache no host compartilhado), o
-      # `flutter` do script cai no /opt/flutter — ubuntu:dev — e o git de
-      # versao do Flutter aborta com "dubious ownership" (exit 128).
-      - name: safe.directory p/ fallback /opt/flutter
-        run: git config --global --add safe.directory /opt/flutter
       - name: baseline walkthrough em emulador
         uses: reactivecircus/android-emulator-runner@v2
         with:
