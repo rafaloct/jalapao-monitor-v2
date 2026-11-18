@@ -1,0 +1,20 @@
+{
+  "status": "COMPLETED",
+  "result": "FAILED",
+  "counters": {
+    "total": 3,
+    "passed": 2,
+    "failed": 1,
+    "warned": 0,
+    "errored": 0,
+    "stopped": 0,
+    "skipped": 0
+  },
+  "deviceMinutes": {
+    "total": 3.14,
+    "metered": 2.85,
+    "unmetered": 0.0
+  },
+  "started": "2026-11-18T22:31:04.956000+00:00",
+  "stopped": "2026-11-18T22:35:44.055000+00:00"
+}
