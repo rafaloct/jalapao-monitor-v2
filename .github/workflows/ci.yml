@@ -142,6 +142,31 @@ jobs:
           curl -sLO https://github.com/pocketbase/pocketbase/releases/download/v0.36.2/pocketbase_0.36.2_linux_amd64.zip
           unzip -oq pocketbase_0.36.2_linux_amd64.zip -d /tmp/pb-bin
           PB_BIN=/tmp/pb-bin/pocketbase ./ops/pocketbase/seed_ci.sh
+      # Este host é compartilhado: um workflow de manutencao de OUTRO repo
+      # roda como o mesmo usuario `runner` e apaga ~/.gradle/caches e varre
+      # todos os _work/_tool por mtime (dirs restaurados via tar herdam
+      # mtime antigo do cache e sao removidos no ato — runs 44373060694,
+      # 44380181708 e 44384597556 morreram com SDK/JDK/transforms sumindo
+      # no meio do job). Isola tudo que o job usa fora dos alvos da limpeza:
+      # Flutter e JDK em $HOME (mesmo padrao do Android SDK acima; persiste
+      # entre runs) e GRADLE_USER_HOME fora de ~/.gradle/caches.
+      - name: Ferramentas imunes a limpeza externa (_tool + gradle caches)
+        run: |
+          if [ ! -x "$HOME/flutter-3.47.7/bin/flutter" ]; then
+            rm -rf "$HOME/flutter-3.47.7.tmp"
+            cp -r /opt/flutter "$HOME/flutter-3.47.7.tmp"
+            mv "$HOME/flutter-3.47.7.tmp" "$HOME/flutter-3.47.7"
+          fi
+          if [ -n "$JAVA_HOME" ] && [ ! -x "$HOME/jdk-17/bin/java" ]; then
+            rm -rf "$HOME/jdk-17.tmp"
+            cp -r "$JAVA_HOME" "$HOME/jdk-17.tmp"
+            mv "$HOME/jdk-17.tmp" "$HOME/jdk-17"
+          fi
+          mkdir -p "$HOME/.gradle-e2e"
+          echo "GRADLE_USER_HOME=$HOME/.gradle-e2e" >> "$GITHUB_ENV"
+          echo "JAVA_HOME=$HOME/jdk-17" >> "$GITHUB_ENV"
+          echo "PATH=$HOME/flutter-3.47.7/bin:$HOME/jdk-17/bin:$PATH" >> "$GITHUB_ENV"
+          git config --global --add safe.directory /opt/flutter || true
       - name: flutter pub get
         run: flutter pub get
       # qemu-system-x86_64 (emulator 37.x) tem NEEDED libpulse.so.0: sem ela o
@@ -171,9 +196,9 @@ jobs:
       # no nivel do usuario (nao altera o repo; persiste entre runs).
       - name: heap do Gradle contido (runner sem swap)
         run: |
-          mkdir -p "$HOME/.gradle"
-          grep -q '^org.gradle.jvmargs=' "$HOME/.gradle/gradle.properties" 2>/dev/null || \
-            echo 'org.gradle.jvmargs=-Xmx768m -Dfile.encoding=UTF-8' >> "$HOME/.gradle/gradle.properties"
+          mkdir -p "$GRADLE_USER_HOME"
+          grep -q '^org.gradle.jvmargs=' "$GRADLE_USER_HOME/gradle.properties" 2>/dev/null || \
+            echo 'org.gradle.jvmargs=-Xmx768m -Dfile.encoding=UTF-8' >> "$GRADLE_USER_HOME/gradle.properties"
       - name: baseline walkthrough em emulador
         uses: reactivecircus/android-emulator-runner@v2
         with:
