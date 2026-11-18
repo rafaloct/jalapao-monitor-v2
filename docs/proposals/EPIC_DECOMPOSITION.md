@@ -1,9 +1,9 @@
 # Proposta de decomposição — epics #6–#15 em tarefas `agent:ready`
 
-- **Status:** `PROPOSED` — proposta de ideação do executor Devin (SWE-2), ciclo
-  da fila `FILA-AUTO-DESENVOLVIMENTO.md` (2026-11-17). Nenhuma tarefa foi
-  criada nem promovida; a promoção a `type:task` + `agent:ready` é decisão do
-  mantenedor.
+- **Status:** `PROMOTED` — promovida a issues GitHub pelo loop (tarefa J-1 de
+  `FILA-AUTO-DESENVOLVIMENTO.md`, autorizada pelo mantenedor) em 2026-11-18.
+  Mapa tarefa→issue no §15. A 1ª onda nasceu `agent:ready`; a 2ª onda nasceu
+  `agent:backlog` e a promoção segue as dependências declaradas.
 - **Base:** `develop`; issues e milestone consultados em 2026-11-17.
 - **Regra respeitada (governança dos epics):** cada tarefa proposta informa
   escopo de arquivos, aceite, verificação, dependências e `HUMAN_GATE`.
@@ -171,3 +171,56 @@ Dependências: recorte operacional homologado, #13, #14.
 4. **Gap de voucher/QR:** com #5 fechada, o contrato mínimo de voucher fica proposto dentro de 7.3/11.1; se o mantenedor quiser o escopo completo de #5, reabrir ou criar tarefa dedicada.
 
 Todas as propostas acima foram registradas como comentário nas respectivas issues (#6–#15) para revisão do mantenedor.
+
+## 15. Registro de promoção (loop J-1, 2026-11-18)
+
+A tarefa J-1 da fila converteu esta decomposição em issues `type:task` com
+critérios de aceite, `DEPENDS_ON` por número, milestone/prioridade do epic e
+`agent:executor:any`. Cada issue foi ligada como sub-issue do epic e o mapa foi
+comentado no epic correspondente.
+
+**1ª onda — nasceram `agent:ready` (dependências já resolvidas):**
+
+| Tarefa | Issue | Epic |
+|---|---|---|
+| 6.1 | #85 | #6 |
+| 7.1 | #90 | #7 |
+| 9.1 | #94 | #9 |
+| 11.1 | #97 | #11 |
+| 13.1 | #105 | #13 |
+| 14.1 | #108 | #14 |
+
+**2ª onda — nasceram `agent:backlog` (promoção conforme `DEPENDS_ON`):**
+
+| Tarefa | Issue | Deps | Tarefa | Issue | Deps |
+|---|---|---|---|---|---|
+| 6.2 | #86 | 6.1 | 10.1 | #95 | #13 |
+| 6.3 | #87 | — | 10.2 | #96 | 10.1 |
+| 6.4 | #88 | 6.1, 6.2 | 10.3 | #121 | 10.1, 11.1 |
+| 6.5 | #89 | — | 11.2 | #98 | 11.1 |
+| 7.2 | #91 | 7.1 | 11.3 | #99 | 11.1 |
+| 7.3 | #92 | gap voucher #5 | 11.4 | #100 | #13, 11.1 |
+| 8.1 | #117 | 11.1 | 11.5 | #101 | 11.3, 11.4 |
+| 8.2 | #93 | — | 12.1 | #102 | 11.3 |
+| 8.3 | #118 | 11.1 | 12.2 | #103 | 12.1 |
+| 9.2 | #119 | 11.1 | 12.3 | #104 | 11.1 |
+| 9.3 | #120 | 9.1, 9.2 | 13.2 | #106 | #13 |
+| 14.2 | #109 | 14.1 | 13.3 | #107 | #13 (lacunas D1–D4) |
+| 14.3 | #110 | runbook Dokploy | 15.1 | #113 | 11.3 |
+| 14.4 | #111 | — | 15.2 | #114 | 11.1 |
+| 14.5 | #112 | #53 (informativa) | 15.3 | #115 | 15.1 |
+
+**Gap estrutural:** #116 — scaffold da API v1 (FastAPI + PostgreSQL), em
+`agent:backlog` até o mantenedor delimitar o escopo.
+
+**Divergência registrada:** a tabela declara 15.1 com `DEPENDS_ON=11.3`, mas o
+§14 a listou na 1ª onda "sem dependência". Prevaleceu a tabela — #113 nasceu
+`agent:backlog` até #99 concluir.
+
+**Não promovidos (permanecem `#manual`/bloqueados):** integração fiscal/ERP e
+pagamento real (#6), implementação do PWA e recomendações (#7), fechamento de
+caixa unificado/ERP (#8), validação comunitária e instrumentos ambientais reais
+(#9), ativação de câmera real (#10), implementação na API v1 (#11), modelos em
+produção e decisões D-IA (#12), implementação de auth/RBAC e decisões D1–D4
+(#13), deploy produção/Cloudflare/hardware real (#14) e execução de campo
+(#15).
