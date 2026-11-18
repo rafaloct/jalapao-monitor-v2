@@ -32,7 +32,7 @@
 
 
 - [x] J-1 Issues agent:ready — Converter a decomposicao dos epics (#6-#15, ver docs/ideation do commit d85ff6f) em issues GitHub `type:task` + `agent:ready` + criterios de aceite, alimentando a fila real do projeto #P1 #docs → commit 19d3b74
-- [ ] J-2 Deploy Hub Next.js — Conectar source Git no Dokploy (compose `ops/dokploy` ja versionado), subir hub staging em `jalapao-staging.ipexdesenvolvimento.cloud` com `NEXT_PUBLIC_PB_URL` correto e validar /api/health + pagina inicial #P1 #infra
+- [x] J-2 Deploy Hub Next.js — Conectar source Git no Dokploy (compose `ops/dokploy` ja versionado), subir hub staging em `jalapao-staging.ipexdesenvolvimento.cloud` com `NEXT_PUBLIC_PB_URL` correto e validar /api/health + pagina inicial #P1 #infra → commit 85152d1
 - [ ] J-3 Verificacao app↔PB staging — Rodar app Flutter em modo staging contra `pb-jalapao-staging.ipexdesenvolvimento.cloud` com dados migrados (places/visits reais): login, lista de atrativos, check-in e sync offline→online #P1 #flutter
 - [ ] J-4 Reconciliar PRs abertas — Avaliar PRs #80, #81, #82 (drafts antigos): fechar obsoletos com comentario OU rebasear e concluir se ainda relevantes #P2 #docs
 - [ ] J-5 Smoke test pos-merge main — Validar que o merge #83+#84 nao quebrou o deploy Dokploy (pb prod + pb staging healthy, domains respondendo) #P1 #infra
