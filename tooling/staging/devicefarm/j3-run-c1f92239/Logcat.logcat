@@ -55,7 +55,7 @@
 11-18 18:27:45.328   978   978 I android.hardware.nfc-service.st: Nfc::open Exit count 2
 11-18 18:27:45.328   978   978 I android.hardware.nfc-service.st: setVerboseLogging
 11-18 18:27:45.328   978   978 D NfcNciHalWrapper: hal_wrapper_setFwLogging : enable = 0
-11-18 18:27:45.335  3069 26220 W libnfc_nci: [WARNING:nfc_ncif.cc(1673)] reset notification!!:0x2 
+11-18 18:27:45.335  3069 26220 W libnfc_nci: [WARNING:nfc_ncif.cc(1673)] reset notification!!:0x2
 11-18 18:27:45.351   978 26223 E StNfcHal: ! didn't read 3 requested bytes from i2c
 11-18 18:27:45.354   978   978 I android.hardware.nfc-service.st: coreInitialized
 11-18 18:27:45.373  3069 26220 W libnfc_nci: [WARNING:nfa_ee_act.cc(2211)] nfa_ee_nci_mode_set_rsp p_rsp->status:0x00
@@ -311,7 +311,7 @@
 11-18 18:27:49.536  1594  1972 D ConnectivityService: NetReassign [no changes] [c 1] [a 1] [i 13]
 11-18 18:27:49.540  2071  2071 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
 11-18 18:27:49.561  1594  1767 I PackageManager: Integrity check passed for file:///data/app/vmdl1199412996.tmp
-11-18 18:27:49.609  1594  1621 W System  : A resource failed to call close. 
+11-18 18:27:49.609  1594  1621 W System  : A resource failed to call close.
 11-18 18:27:50.183  1594  1767 I PermissionManager: Permission ownership changed. Updating all permissions.
 11-18 18:27:50.221  3093  3267 D ModemODPMPoller: Current Modem ODPM (mw): 357, threshold: 800
 11-18 18:27:50.305  1594  1767 W PackageManager: User 0 is not ready. Restore at install didn't take place.
@@ -328,18 +328,18 @@
 11-18 18:27:50.326  1594  1594 W IPCThreadState: Sending oneway calls to frozen process.
 11-18 18:27:50.327  1594  1594 W IPCThreadState: Sending oneway calls to frozen process.
 11-18 18:27:50.328 11547 11563 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
-11-18 18:27:50.330 11547 11581 I AiAiEcho: Predicting[0]: 
-11-18 18:27:50.330 11547 11581 I AiAiEcho: EchoTargets: 
-11-18 18:27:50.330 11547 11581 I AiAiEcho: Filtered by AiAi flag check: 
-11-18 18:27:50.331 11547 11581 I AiAiEcho: Ranked targets strategy: WEIGHTED, count: 0, ranking metadata: 
-11-18 18:27:50.332 11547 11581 I AiAiEcho: Predicting[0]: 
-11-18 18:27:50.332 11547 11581 I AiAiEcho: EchoTargets: 
-11-18 18:27:50.332 11547 11581 I AiAiEcho: Filtered by AiAi flag check: 
-11-18 18:27:50.333 11547 11581 I AiAiEcho: Ranked targets strategy: WEIGHTED, count: 0, ranking metadata: 
-11-18 18:27:50.334 11547 11581 I AiAiEcho: Predicting[0]: 
-11-18 18:27:50.334 11547 11581 I AiAiEcho: EchoTargets: 
-11-18 18:27:50.334 11547 11581 I AiAiEcho: Filtered by AiAi flag check: 
-11-18 18:27:50.335 11547 11581 I AiAiEcho: Ranked targets strategy: WEIGHTED, count: 0, ranking metadata: 
+11-18 18:27:50.330 11547 11581 I AiAiEcho: Predicting[0]:
+11-18 18:27:50.330 11547 11581 I AiAiEcho: EchoTargets:
+11-18 18:27:50.330 11547 11581 I AiAiEcho: Filtered by AiAi flag check:
+11-18 18:27:50.331 11547 11581 I AiAiEcho: Ranked targets strategy: WEIGHTED, count: 0, ranking metadata:
+11-18 18:27:50.332 11547 11581 I AiAiEcho: Predicting[0]:
+11-18 18:27:50.332 11547 11581 I AiAiEcho: EchoTargets:
+11-18 18:27:50.332 11547 11581 I AiAiEcho: Filtered by AiAi flag check:
+11-18 18:27:50.333 11547 11581 I AiAiEcho: Ranked targets strategy: WEIGHTED, count: 0, ranking metadata:
+11-18 18:27:50.334 11547 11581 I AiAiEcho: Predicting[0]:
+11-18 18:27:50.334 11547 11581 I AiAiEcho: EchoTargets:
+11-18 18:27:50.334 11547 11581 I AiAiEcho: Filtered by AiAi flag check:
+11-18 18:27:50.335 11547 11581 I AiAiEcho: Ranked targets strategy: WEIGHTED, count: 0, ranking metadata:
 11-18 18:27:50.335  1594  1767 D CompatibilityChangeReporter: Compat change id reported: 168419799; UID 10272; state: DISABLED
 11-18 18:27:50.335  1594  1767 D CompatibilityChangeReporter: Compat change id reported: 273564678; UID 10272; state: DISABLED
 11-18 18:27:50.336 11547 11581 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
@@ -460,7 +460,7 @@
 11-18 18:27:50.476  1594  1594 I AppsFilter: interaction: PackageSetting{526d29d com.google.android.microdroid.empty_payload/10257} -> PackageSetting{821b312 br.gov.to.jalapao.jalapao_monitor.staging/10272} BLOCKED
 11-18 18:27:50.478  1594  1877 D CompatibilityChangeReporter: Compat change id reported: 218533173; UID 10272; state: ENABLED
 11-18 18:27:50.478  1594  1877 D CompatibilityChangeReporter: Compat change id reported: 262645982; UID 10272; state: ENABLED
-11-18 18:27:50.479  1594  1621 W System  : A resource failed to call HardwareBuffer.close. 
+11-18 18:27:50.479  1594  1621 W System  : A resource failed to call HardwareBuffer.close.
 11-18 18:27:50.481  2385  2385 D CarrierSvcBindHelper: onPackageModified: br.gov.to.jalapao.jalapao_monitor.staging
 11-18 18:27:50.482  2385  2598 D EuiccConnector: handleMessage: E msg.what=1
 11-18 18:27:50.482  1594  1712 D CompatibilityChangeReporter: Compat change id reported: 177438394; UID 10116; state: DISABLED
@@ -553,7 +553,7 @@
 11-18 18:27:50.663 26308 26355 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 488)
 11-18 18:27:50.664 26308 26355 I ActivityThread: Removing dead content provider:android.content.ContentProviderProxy@8654d61
 11-18 18:27:50.664  1594  3556 I ActivityManager: Process com.google.process.gservices (pid 3124) early provider death
-11-18 18:27:50.664  1594  3556 I ActivityManager: Process com.google.process.gservices (pid 3124) has died: cch+15 CEM 
+11-18 18:27:50.664  1594  3556 I ActivityManager: Process com.google.process.gservices (pid 3124) has died: cch+15 CEM
 11-18 18:27:50.683 26308 26358 I FA      : App measurement initialized, version: 177005
 11-18 18:27:50.683 26308 26358 I FA      : To enable debug logging run: adb shell setprop log.tag.FA VERBOSE
 11-18 18:27:50.683 26308 26358 I FA      : To enable faster debug mode event logging run:
