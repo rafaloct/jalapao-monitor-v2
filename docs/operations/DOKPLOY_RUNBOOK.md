@@ -1,0 +1,292 @@
+# Runbook — Deploy e operação no Dokploy (Jalapão Monitor)
+
+- **Tarefa:** item da fila auto-desenvolvimento (#P1 #docs #infra), ciclo
+  2026-11-17.
+- **Escopo:** operação de dia-2 do stack versionado em `ops/dokploy/`
+  (PocketBase + Hub) no host ipex (`46.202.150.132`), projeto Dokploy
+  `jalapao-monitor`. Deploy inicial e wiring de env vars estão em
+  [`ops/dokploy/README.md`](../../ops/dokploy/README.md); mapa de ambientes
+  em [ENVIRONMENTS.md](ENVIRONMENTS.md) §1.1.
+- **Status:** documentação operacional. As ações descritas são executadas por
+  humano autorizado (ou agente com autorização específica) — para o agente em
+  modo LOOP vale `PRODUCTION_ALLOWED=NO`: merge em `main` pode disparar
+  deploy pela integração Git do Dokploy, mas deploy manual, backup/restore
+  em produção e migração de VPS são ações humanas.
+- **Nunca** colocar senhas/tokens do superuser em arquivos, comandos
+  versionados, histórico de shell compartilhado ou logs públicos.
+
+## 1. Arquitetura do stack
+
+```text
+Cloudflare DNS (proxied) ──HTTPS──▶ Traefik/Dokploy :443 (Let's Encrypt)
+                                      ├─▶ pb-jalapao[-staging].*  → jalapao-pocketbase:8090
+                                      └─▶ jalapao[-staging].*     → jalapao-hub:3000
+```
+
+| Peça | Detalhe |
+|---|---|
+| Compose | `ops/dokploy/docker-compose.yml` (`composePath` no serviço Compose do Dokploy) |
+| Imagens | `pocketbase/pocketbase:0.40.6` + `ops/pocketbase/pb_migrations/` copiadas na imagem; Hub Next.js 14 via `hub.Dockerfile` (multi-stage) |
+| Rede | `dokploy-network` (externa, criada pelo Dokploy — não recriar) |
+| Volumes | `pb_data` → `/pb/pb_data` · `pb_hooks` → `/pb/pb_hooks` |
+| Contêineres | `jalapao-pocketbase`, `jalapao-hub` (`container_name` no compose) |
+
+Dentro de `pb_data` vivem `data.db`/`auxiliary.db` (SQLite), `storage/`
+(arquivos enviados) e `backups/` (backups nativos do PocketBase). Os dados
+operacionais críticos estão **todos** nesse volume — perder `pb_data` =
+perder o banco.
+
+## 2. Deploy
+
+### 2.1 Gatilho Git (caminho normal)
+
+- **staging** ← branch `develop`; **production** ← branch `main` (confirmar a
+  branch configurada em cada serviço Compose no painel Dokploy).
+- Push/merge na branch monitorada dispara redeploy automático quando a
+  integração Git está ativa; caso contrário, botão **Deploy** no serviço.
+- O build acontece **no host** — acompanhar em Dokploy → serviço →
+  Deployments/Logs. Falha de build não derruba a versão que está no ar
+  (a troca só ocorre com build bem-sucedido).
+
+### 2.2 Variáveis por ambiente
+
+- `NEXT_PUBLIC_PB_URL` — única env exigida, definida no painel Dokploy por
+  ambiente (valores em `ops/dokploy/.env.example` e ENVIRONMENTS.md §4).
+  **É build-time:** trocar o valor exige rebuild do `hub` (botão Deploy com
+  rebuild), não só restart. Sem ela o hub sobe apontando `localhost:8090` e
+  as telas ficam vazias sem erro visível.
+
+### 2.3 Verificação pós-deploy
+
+```bash
+./tooling/ci/smoke_staging.sh
+# cobre GET /api/health dos 2 PBs + HTTP 200 dos 2 hubs
+```
+
+Checks manuais complementares:
+
+- `https://pb-jalapao[-staging].ipexdesenvolvimento.cloud/api/health` →
+  `{"code":200,...,"message":"API is healthy."}`
+- `https://jalapao[-staging].ipexdesenvolvimento.cloud/` → dashboard renderiza
+  (olhar o console do browser: se as queries falham, `NEXT_PUBLIC_PB_URL` do
+  build está errada — ver §2.2).
+- `docker logs jalapao-pocketbase --tail 50` → migrations aplicadas sem
+  erro no boot (`Applied 17XXXXXXXX_*.js` ou "no migrations to apply").
+
+## 3. Volumes e domínios
+
+Volumes declarados no compose ganham prefixo do projeto Dokploy — descobrir o
+nome real antes de operar:
+
+```bash
+ssh <host> 'docker volume ls | grep -E "pb_data|pb_hooks"'
+# ex.: jalapao-monitor-xxxxx_pb_data
+docker inspect <volume> --format '{{.Mountpoint}}'
+```
+
+| Volume | Conteúdo | Política |
+|---|---|---|
+| `*_pb_data` | SQLite + `storage/` + `backups/` | **Backup regular — ver §4** |
+| `*_pb_hooks` | hooks JS (`--hooksDir`) | Vazio hoje; incluir no backup por completude |
+
+Domínios são atribuídos na aba **Domains** de cada serviço no Dokploy (o
+Traefik injeta as labels — não declarar router no compose). Mapa:
+
+| Ambiente | Domínio → serviço |
+|---|---|
+| staging | `pb-jalapao-staging.ipexdesenvolvimento.cloud` → `pocketbase:8090` · `jalapao-staging.ipexdesenvolvimento.cloud` → `hub:3000` |
+| production | `pb-jalapao.ipexdesenvolvimento.cloud` → `pocketbase:8090` · `jalapao.ipexdesenvolvimento.cloud` → `hub:3000` |
+
+TLS: Let's Encrypt emitido pelo Traefik do Dokploy ao salvar o domínio com
+HTTPS; DNS são records A proxied na zona `ipexdesenvolvimento.cloud`.
+Se o certificado não emitir, conferir: DNS propagado apontando para
+`46.202.150.132`, porta 443 alcançável e nenhuma regra Cloudflare bloqueando
+o path do challenge ACME.
+
+## 4. Backup de `pb_data`
+
+Três caminhos, em ordem de preferência. **Regra de ouro:** backup que fica só
+no mesmo VPS não é backup — sempre copiar para fora (máquina do mantenedor,
+outro host, object storage).
+
+### 4.1 Backup nativo do PocketBase (online, consistente) — recomendado
+
+O PB 0.40 gera um zip completo de `pb_data` com consistência transacional,
+sem derrubar o serviço. Endpoints exigem token de **superuser**:
+
+```bash
+PB=https://pb-jalapao.ipexdesenvolvimento.cloud   # ou -staging
+read -s PB_ADMIN_PASS   # nunca em linha de comando/histórico
+
+# 1) autenticar (email do superuser criado no painel /_)
+TOKEN=$(curl -sf "$PB/api/collections/_superusers/auth-with-password" \
+  -H 'Content-Type: application/json' \
+  -d "{\"identity\":\"$PB_ADMIN_EMAIL\",\"password\":\"$PB_ADMIN_PASS\"}" \
+  | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
+
+# 2) criar o backup (fica em pb_data/backups/ dentro do volume)
+curl -sf -X POST "$PB/api/backups" -H "Authorization: $TOKEN" \
+  -H 'Content-Type: application/json' -d '{"name":"pb_pre_<operacao>.zip"}'
+
+# 3) listar e baixar para fora do VPS (download exige file-token de superuser)
+curl -sf "$PB/api/backups" -H "Authorization: $TOKEN"          # { "items": [...] }
+FILETOKEN=$(curl -sf -X POST "$PB/api/files/token" -H "Authorization: $TOKEN" \
+  | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
+curl -fL "$PB/api/backups/pb_pre_<operacao>.zip?token=$FILETOKEN" \
+  -o "pb_data-$(date -u +%Y%m%dT%H%M%SZ).zip"
+unset TOKEN FILETOKEN PB_ADMIN_PASS
+```
+
+Equivale a **Admin `/_` → Settings → Backups → Create** no painel (e o
+download pelo botão da linha). O painel também permite apontar o storage de
+backups para S3 — avaliação futura; hoje os zips ficam em `pb_data/backups/`
+e precisam ser copiados para fora.
+
+### 4.2 Tar do volume com o serviço parado (offline, à prova de versão)
+
+Único método que não depende da API do PB; exige janela de indisponibilidade
+curta (tablet em campo vê sync falhar e retenta no próximo ciclo):
+
+```bash
+VOL=$(docker volume ls -q | grep '_pb_data$')   # confirmar o nome exato!
+docker stop jalapao-pocketbase                   # hub continua no ar
+docker run --rm -v "$VOL":/from -v "$PWD":/to alpine \
+  tar czf "/to/pb_data-$(date -u +%Y%m%dT%H%M%SZ).tar.gz" -C /from .
+docker start jalapao-pocketbase
+```
+
+Incluir `*_pb_hooks` no mesmo procedimento por completude (hoje vazio).
+
+### 4.3 Frequência e retenção sugeridas
+
+- Antes de **todo** deploy que carrega migration nova, rollback, restore ou
+  migração de VPS: backup pontual (§4.1).
+- Em operação normal: diário automatizado (cron no host chamando §4.1 ou
+  §4.2 fora do horário de campo) + cópia externa; reter 7 diários + 4
+  semanais. Automação de agendamento fica como tarefa futura — este documento
+  não instala cron.
+
+### 4.4 Validar o backup
+
+- `unzip -t <arquivo>.zip` íntegro e contendo `data.db`.
+- Restauração de ensaio em staging (§5.3) é a única prova real de que o
+  backup serve — executar pelo menos uma vez antes do teste de campo.
+
+## 5. Rollback
+
+Três planos independentes — escolher conforme o que falhou:
+
+### 5.1 Rollback de código (deploy ruim, dados íntegros)
+
+Caminho preferido, versionado:
+
+```bash
+git revert <sha-do-problema> && git push   # na branch do ambiente (develop/main)
+# integração Git do Dokploy redeploya; senão, botão Deploy no serviço
+```
+
+Alternativa pelo painel: Dokploy → serviço → **Deployments** → redeploy do
+deployment anterior (rebuilda a mesma revisão — o rebuild do `hub` volta a
+embutir o `NEXT_PUBLIC_PB_URL` do ambiente, que já está correto).
+
+**Atenção:** rollback de código **não** desfaz migration já aplicada —
+avaliar §5.2 antes de assumir que o revert resolveu.
+
+### 5.2 Rollback de schema (migration com efeito indesejado)
+
+As migrations JS têm callbacks `down()` (`migrate(up, down)`), mas com
+limites reais — o down do snapshot `1791517999` é no-op por desenho, e o de
+`1794933300` recria a collection sem os dados. Não há `migrate down`
+automatizado no compose (o `serve` só aplica up). Portanto:
+
+- Correção direcionada → **nova** migration JS de forward que desfaz o efeito
+  (padrão das existentes, com guarda destrutiva).
+- Desastre de schema → restaurar `pb_data` do backup pré-deploy (§5.3).
+- `fluxo_turistico` e qualquer collection com dados de campo: remoção sempre
+  decisão humana (#manual), nunca rollback automático.
+
+### 5.3 Rollback de dados (restaurar `pb_data`)
+
+**Via API (preferido — online):**
+
+```bash
+# se o zip já estiver no servidor (pb_data/backups/): pular para o restore.
+# se o zip está fora: subir primeiro — POST /api/backups/upload (multipart)
+curl -sf -X POST "$PB/api/backups/upload" -H "Authorization: $TOKEN" \
+  -F "file=@pb_data-20261117T120000Z.zip"
+# restaurar: substitui o conteúdo de pb_data e reinicia o processo PB;
+# se a reinicialização falhar, o PB reverte para o estado anterior
+curl -sf -X POST "$PB/api/backups/<key>.zip/restore" -H "Authorization: $TOKEN"
+```
+
+**Via volume (offline):** parar o contêiner, extrair o tar sobre o volume,
+subir:
+
+```bash
+docker stop jalapao-pocketbase
+docker run --rm -v "$VOL":/to -v "$PWD":/from alpine sh -c \
+  'rm -rf /to/* && tar xzf /from/pb_data-<ts>.tar.gz -C /to'
+docker start jalapao-pocketbase
+```
+
+Pós-restore: `/api/health` → 200, login de superuser funciona, contagens de
+`place_visits`/`visits`/`reservations` batem com o esperado, tablets voltam a
+sincronizar no próximo ciclo de 30s.
+
+## 6. Migração entre VPS
+
+Cenário: mover produção do host ipex para um novo VPS (ou re-provisionar o
+mesmo host do zero). Objetivo: nenhuma perda de `pb_data` e cutover apenas
+por DNS — os tablets apontam por hostname, não por IP.
+
+**Preparação (destino):**
+
+1. Dokploy instalado e `dokploy-network` existente no novo host.
+2. Projeto `jalapao-monitor` recriado; serviço Compose apontando o mesmo
+   repo + branch de produção + `composePath`; `NEXT_PUBLIC_PB_URL` de
+   produção configurada. Deploy inicial sobe com volumes **vazios** — ok,
+   o restore vem a seguir.
+3. Não apontar domínios ainda — ou apontar um hostname temporário para teste.
+
+**Congelar e transferir dados:**
+
+4. Backup nativo na origem (§4.1) **e** download do zip para a máquina local
+   — redundância antes de mexer em produção.
+5. `docker stop jalapao-pocketbase` **na origem** — congela escritas (hub da
+   origem pode ficar; os tablets começam a enfileirar localmente via Hive e
+   sincronizam após o cutover).
+6. Tar final de `pb_data` + `pb_hooks` (§4.2) → `scp` para o novo host.
+
+**Subir no destino:**
+
+7. Extrair o tar sobre `*_pb_data`/`*_pb_hooks` do novo host (comandos de
+   §5.3-volume) — ou, alternativa sem SSH no volume: `POST
+   /api/backups/upload` + `/restore` na instância nova (§5.3-API), que
+   preserva permissões do contêiner.
+8. Conferir boot: migrations aplicadas, health 200, login superuser,
+   contagens conferindo com a origem.
+
+**Cutover:**
+
+9. DNS: repontar os records A `pb-jalapao`/`jalapao` para o IP do novo VPS
+   (Cloudflare → DNS). TTL baixo acelera; proxy laranja pode ficar ligado.
+10. Domains tab do novo Dokploy: associar os dois domínios de produção →
+    Traefik emite Let's Encrypt novo.
+11. `./tooling/ci/smoke_staging.sh` verde nos 4 endpoints; tablet de teste
+    sincroniza e o registro aparece na instância nova.
+
+**Encerramento:**
+
+12. Soak: manter a origem intacta (parada ou read-only) por alguns dias —
+    rollback de emergência = repontar DNS + `docker start` na origem.
+13. Descomissionar só após confirmação do mantenedor; exportar/apagar
+    `pb_data` da origem por último.
+
+## 7. Referências
+
+- [`ops/dokploy/`](../../ops/dokploy/) — compose, Dockerfiles, `.env.example`, README
+- [ENVIRONMENTS.md](ENVIRONMENTS.md) — mapa staging/produção, flavors do app
+- [CLOUDFLARE_BACKEND.md](CLOUDFLARE_BACKEND.md) — implantação anterior via tunnel (`*.neruds.org`) e hardening CF
+- [POCKETBASE_MIGRATION_AUDIT.md](POCKETBASE_MIGRATION_AUDIT.md) — estado das migrations/collections
+- `tooling/ci/smoke_staging.sh` — smoke pós-deploy
+- PocketBase backups API: `/api/backups` (list/create/upload/download/restore) — superuser only

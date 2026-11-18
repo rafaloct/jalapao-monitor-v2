@@ -8,6 +8,10 @@
   dart-define antigo. Trocar de ambiente = trocar o arquivo de configuração
   externo; nunca reeditar código, senha ou PIN.
 
+- **Atualização 2026-11-17 (loop):** domínios reais
+  `*.ipexdesenvolvimento.cloud` incorporados ao mapa §1.1 — os
+  `env/*.example.json` já estão versionados com eles.
+
 ## 1. Modelo
 
 | Camada | Configuração | Credencial |
@@ -19,16 +23,46 @@
 "Não há senha a trocar em staging vs produção" é uma propriedade **do modelo**:
 o build carrega apenas URLs; credenciais são emitidas pelo servidor e revogáveis.
 
+### 1.1 Domínios reais — mapa staging/produção
+
+Deploy canônico: **Dokploy** no host ipex (`46.202.150.132`), projeto
+`jalapao-monitor`, compose versionado em `ops/dokploy/docker-compose.yml`.
+DNS: records A proxied na zona Cloudflare `ipexdesenvolvimento.cloud`;
+TLS terminado pelo Traefik/Dokploy (Let's Encrypt). Fonte:
+[`ops/dokploy/README.md`](../../ops/dokploy/README.md).
+
+| Ambiente | App Flutter | `PB_URL` do app | Hub (dashboard) |
+|---|---|---|---|
+| staging | flavor `staging` → pacote `br.gov.to.jalapao.jalapao_monitor.staging` | `https://pb-jalapao-staging.ipexdesenvolvimento.cloud` | `https://jalapao-staging.ipexdesenvolvimento.cloud` |
+| production | flavor `production` → pacote `br.gov.to.jalapao.jalapao_monitor` | `https://pb-jalapao.ipexdesenvolvimento.cloud` | `https://jalapao.ipexdesenvolvimento.cloud` |
+
+- Os `env/*.example.json` versionados já carregam esses valores — a cópia
+  para `*.local.json` (§2) é o mecanismo de **override local**, não de
+  descoberta de hostname.
+- No Hub, `NEXT_PUBLIC_PB_URL` de cada ambiente é a URL pública do
+  PocketBase **do mesmo ambiente** (§4) — build-time, exige rebuild ao trocar.
+- Branch por ambiente no Dokploy (conforme comentário do compose): staging
+  ← `develop`, production ← `main` — confirmar no painel antes de deploy.
+- `*.neruds.org` aparece em `CLOUDFLARE_BACKEND.md`, `DEVELOPMENT.md`
+  (§Firebase) e `ops/firebase/app_test_cases.yaml`: é a implantação anterior
+  via Cloudflare Tunnel no VPS srv1011336 e backends **sintéticos** de teste
+  — não faz parte do mapa canônico app-facing acima.
+
 ## 2. Arquivos de ambiente do app
 
 ```bash
-cp env/staging.example.json    env/staging.local.json    # ajustar hostname
+cp env/staging.example.json    env/staging.local.json
 cp env/production.example.json env/production.local.json
 ```
 
-Os `*.local.json` são gitignored (`env/*.local.json`) — os hostnames reais
-ficam fora do repo. Conteúdo permitido: somente valores não secretos
-(`PB_URL`, futuros flags de ambiente).
+Os `*.example.json` já apontam para os domínios reais do mapa §1.1. Os
+`*.local.json` são gitignored (`env/*.local.json`) e servem para **override
+local**: backend sintético (`http://localhost:8090`), emulador Android
+(`http://10.0.2.2:8090`) ou qualquer PB de teste — edite apenas o
+`.local.json`, nunca o `.example.json`. Para override pontual sem arquivo,
+`--dart-define=PB_URL=...` também é aceito (ver DEVELOPMENT.md §E2E).
+Conteúdo permitido: somente valores não secretos (`PB_URL`, futuros flags
+de ambiente).
 
 ## 3. Builds
 
@@ -48,17 +82,39 @@ flutter build apk --release --flavor production \
   --dart-define-from-file=env/production.local.json
 ```
 
+Com flavors declarados em `android/app/build.gradle.kts`, `--flavor` é
+**obrigatório** em `flutter run`/`flutter build` — o comando sem flavor
+falha no Gradle. `--dart-define-from-file` carrega as chaves do JSON como
+dart-defines de build-time (`PB_URL` → `AppConfig.pbUrl`); trocar de
+ambiente = trocar flavor + arquivo, sem reeditar código.
+
 Critério de promoção: o build de produção difere do de staging **somente** no
 flavor e no arquivo `env/*.local.json`. Qualquer diferença além disso indica
 configuração vazada para o código — tratar como bug.
 
 ## 4. Hub
 
+Dev local:
+
 ```bash
 cd hub
-cp .env.example .env.local                    # desenvolvimento (127.0.0.1)
-# staging/produção: definir NEXT_PUBLIC_PB_URL no ambiente de deploy
-NEXT_PUBLIC_PB_URL=https://pb.SEU-DOMINIO npm run build
+cp .env.example .env.local    # NEXT_PUBLIC_PB_URL=http://127.0.0.1:8090
+```
+
+Staging/produção no Dokploy: `NEXT_PUBLIC_PB_URL` é variável de ambiente do
+serviço Compose **por ambiente** — chega ao `next build` via build arg
+(`ops/dokploy/docker-compose.yml` → `ops/dokploy/hub.Dockerfile`); valor em
+runtime não surte efeito no bundle. Valores do mapa §1.1:
+
+| Ambiente | `NEXT_PUBLIC_PB_URL` |
+|---|---|
+| staging | `https://pb-jalapao-staging.ipexdesenvolvimento.cloud` |
+| production | `https://pb-jalapao.ipexdesenvolvimento.cloud` |
+
+Build local de verificação apontando para staging:
+
+```bash
+cd hub && NEXT_PUBLIC_PB_URL=https://pb-jalapao-staging.ipexdesenvolvimento.cloud npm run build
 ```
 
 `NEXT_PUBLIC_PB_URL` carrega apenas a URL pública do backend — por definição
@@ -68,7 +124,7 @@ token.
 ## 5. Promoção staging → produção (checklist)
 
 - [ ] Mesmo SHA de código nos dois builds (só `env/*.local.json` difere)
-- [ ] `PB_URL` de produção é HTTPS via Cloudflare ([CLOUDFLARE_BACKEND.md](CLOUDFLARE_BACKEND.md))
+- [ ] `PB_URL`/`NEXT_PUBLIC_PB_URL` de produção usam os domínios HTTPS do mapa §1.1 — TLS via Traefik/Dokploy com DNS proxied no Cloudflare ([ops/dokploy/README.md](../../ops/dokploy/README.md)); caminho alternativo tunnel: [CLOUDFLARE_BACKEND.md](CLOUDFLARE_BACKEND.md)
 - [ ] Contas PocketBase de produção criadas como **individuais** (matriz §5.5)
       — staging usa contas sintéticas separadas, nunca as mesmas
 - [ ] Cleartext Android removido após cutover confirmado (CLOUDFLARE_BACKEND §5)

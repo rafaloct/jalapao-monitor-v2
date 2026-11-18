@@ -52,7 +52,7 @@ next_task() {
 }
 
 task_line_no() {
-  grep -nF "$1" "$FILA" | head -1 | cut -d: -f1
+  grep -nF -e "$1" "$FILA" | head -1 | cut -d: -f1
 }
 
 log "Loop Devin iniciado. Modelo: $MODEL. $(count_pending) tarefa(s) pendente(s). Protocolo: $PROTOCOL"
@@ -90,15 +90,22 @@ REGRAS DESTE CICLO:
 - Stage cirurgico: 'git add' APENAS dos arquivos da tarefa + o arquivo da fila. PROIBIDO 'git add -A' ou 'git add .' (ha arquivos nao relacionados no working tree).
 - Nunca commitar: .env*, chaves, tokens, segredos, dados pessoais.
 - Verificacao conforme protocolo secao 3 (flutter analyze/test, hub build, ou validacao doc/config). Registre comandos e exit codes; use NOT_RUN/BLOCKED quando nao executar — nunca declare PASS sem evidencia.
-- Fluxo de entrega: commit em develop → git push origin develop → garantir PR develop→main aberto (gh pr create se necessario) → aguardar checks (gh pr checks) → se TODOS verdes, 'gh pr merge --merge'. Se CI falhar, corrija em develop ou reverta o commit; NUNCA mergear com check vermelho, NUNCA usar --admin ou bypass.
+- Fluxo de entrega: commit em develop → git push origin develop → garantir PR develop→main aberto (gh pr create se necessario) → aguardar checks (gh pr checks).
+- MERGE: se TODOS os checks verdes, execute 'gh pr merge --merge'. O ruleset 'main-human-review' foi DESATIVADO pelo mantenedor (2026-11-18): o merge em main e autonomo como no Desenvolve TO. Se ainda assim o merge for bloqueado por policy, deixe o PR aberto, registre o motivo e NAO tente de novo, NAO use --admin, NAO contorne.
+- Se CI falhar: corrija em develop ou reverta o commit; NUNCA mergear com check vermelho, NUNCA usar --admin ou bypass.
 - O merge em main pode disparar deploy Dokploy — e o comportamento desejado; nao faca deploy manual.
 - Se encontrar contradicao entre issue/ADR/codigo, registre a divergencia e execute apenas a parte independente permitida.
 - Ao final imprima o resumo do ciclo conforme protocolo secao 6 (frente, arquivos, testes, PR/merge, proxima tarefa).
 PROMPT_EOF
 
-  "$DEVIN_BIN" -p "$(cat "$PROMPT_FILE")" \
+# NOTA: --permission-mode NAO se propaga ao processo filho ACP no Windows;
+# DEVIN_PERMISSION_MODE=dangerous no ambiente e o que efetivamente aprova
+# todas as tools em modo print (-p). Sem isso, tool calls que exigem
+# confirmacao sao rejeitadas e a sessao morre apos ~10s.
+export DEVIN_PERMISSION_MODE=dangerous
+
+"$DEVIN_BIN" -p "$(cat "$PROMPT_FILE")" \
     --model "$MODEL" \
-    --permission-mode dangerous \
     --respect-workspace-trust false \
     >> "$LOG" 2>&1
   RC=$?
