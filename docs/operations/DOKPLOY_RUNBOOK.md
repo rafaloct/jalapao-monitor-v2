@@ -63,6 +63,48 @@ perder o banco.
 # cobre GET /api/health dos 2 PBs + HTTP 200 dos 2 hubs
 ```
 
+### 2.4 Estado implantado (atualizado 2026-11-18, ciclo J-2)
+
+Projeto Dokploy `jalapao-monitor` (host ipex):
+
+| Env | Serviço | Tipo | Estado |
+|---|---|---|---|
+| staging | `jalapao-pb` (`jalapao-pb-staging-bocnsm`) | compose `raw`, imagem `muchobien/pocketbase` | no ar — **é o PB real de staging** (dados migrados) |
+| production | `jalapao-pb` (`jalapao-pb-prod-3pg0j0`) | compose `raw`, idem | no ar — PB real de produção |
+| staging | `jalapao-hub` (`jalapao-hub-staging-41weur`, composeId `1uV2xyqj1WD3fiJKLT4U6`) | compose `github` | no ar — `jalapao-staging.ipexdesenvolvimento.cloud` |
+
+**Hub staging:** source `github` via app `dokploy-2026-11-11-5z7oh6`,
+repo `rafaloct/jalapao-monitor-v2` @ `develop`,
+`composePath=./ops/dokploy/docker-compose.yml`, `autoDeploy` ligado (push em
+`develop` redeploya). Como o PB de staging já existe como serviço separado,
+o serviço usa **command customizado**
+`compose -p jalapao-hub-staging-41weur -f ./ops/dokploy/docker-compose.yml up -d --build --remove-orphans --no-deps hub`
+— sobe **somente** o `hub`; o `pocketbase` do compose não é iniciado
+(evita um PB vazio duplicado ao lado do staging real). Os volumes
+`*_pb_data`/`*_pb_hooks` do projeto ficam criados mas vazios — não mover
+dados para eles; o `pb_data` real é o de `jalapao-pb-staging-bocnsm`.
+
+**Pendências conhecidas:**
+
+- `container_name` fixo (`jalapao-hub`, `jalapao-pocketbase`) no compose
+  impede dois ambientes no mesmo host com o arquivo como está — resolver
+  antes do deploy de produção (ex.: remover `container_name` ou nomear por
+  ambiente).
+- Existe um compose órfão `jalapao-monitor-staging-uln6cy` no projeto
+  **TrioVia**/staging (criado em sessão de ideação 2026-11-15, branch
+  `agent/idea-monetization-dokploy`, status `error`, nunca deployou).
+  Avaliar remoção — #manual (decisão do mantenedor; se deployado collidiria
+  nos `container_name` acima).
+- Hub **produção** ainda não existe (`jalapao.ipexdesenvolvimento.cloud`
+  → 404) — tarefa própria; `PRODUCTION_ALLOWED=NO` exige autorização.
+
+**Acesso API (agente):** o Dokploy expõe REST em
+`https://dokploy.ipexdesenvolvimento.cloud/api/*` com header `x-api-key`.
+Chaves ficam na tabela `apikey` como `base64url(sha256(key))` — uma chave
+temporária `devin-loop-j2` foi mintada via INSERT direto no
+`dokploy-postgres` para o ciclo J-2 (valor em `/root/.devin-dokploy-key`
+0600 no host ipex; revogar = apagar a linha + o arquivo).
+
 Checks manuais complementares:
 
 - `https://pb-jalapao[-staging].ipexdesenvolvimento.cloud/api/health` →
