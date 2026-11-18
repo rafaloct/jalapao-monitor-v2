@@ -37,9 +37,10 @@
 - [ ] J-4 Reconciliar PRs abertas — Avaliar PRs #80, #81, #82 (drafts antigos): fechar obsoletos com comentario OU rebasear e concluir se ainda relevantes #P2 #docs
 - [ ] J-5 Smoke test pos-merge main — Validar que o merge #83+#84 nao quebrou o deploy Dokploy (pb prod + pb staging healthy, domains respondendo) #P1 #infra
 
+- [ ] J-6 E2E AWS Device Farm — Rodar integration_test do app Flutter em device FISICO real (us-west-2) via `aws devicefarm` profile `devicefarm` no runner: `create-upload` APK staging + instrumentation test APK, `schedule-run` no projeto arn:aws:devicefarm:us-west-2:634781127625:project:185c3d85-a571-4de0-b3d0-5ea33b4606cf (pool Top Devices, ex.: Pixel 8 Pro A14), `list-artifacts` p/ screenshots/logcat/video do agente. Budget cap US$50 armado; usar 1 device/run #P1 #infra #flutter
+
 ## Bloqueadas — exigem humano
 
-- [ ] J-6 E2E AWS Device Farm — Rodar integration_test do app Flutter em device FISICO real (Pixel/Galaxy, us-west-2) via `aws devicefarm` profile `devicefarm` no runner: upload APK staging + test APK (connectedAndroidTest), schedule-run em 1 device, coletar screenshots/logcat/video p/ inspecao do agente. PRE-REQ: humano ativar servico Device Farm no console AWS (1 clique); budget cap US$50 ja armado (deny auto em 100%%) #P1 #infra #flutter
 
 
 _(vazio — o loop move itens para cá com `#manual` + motivo)_
