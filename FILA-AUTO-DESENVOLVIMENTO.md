@@ -29,6 +29,14 @@
 - [x] Docs — Escrever `docs/operations/DOKPLOY_RUNBOOK.md`: deploy via `ops/dokploy`, volumes, domínios, backup de `pb_data`, rollback e procedimento de migração entre VPS #P1 #docs #infra → commit 3a910e8
 - [x] Ideação — Revisar epics #6–#15 e issues abertas e propor decomposição em tarefas `agent:ready` de escopo pequeno; registrar propostas como comentário nas issues ou draft PR de docs #P2 #docs → commit d85ff6f
 
+## Tarefas pendentes
+
+- [ ] J-1 Issues agent:ready — Converter a decomposicao dos epics (#6-#15, ver docs/ideation do commit d85ff6f) em issues GitHub `type:task` + `agent:ready` + criterios de aceite, alimentando a fila real do projeto #P1 #docs
+- [ ] J-2 Deploy Hub Next.js — Conectar source Git no Dokploy (compose `ops/dokploy` ja versionado), subir hub staging em `jalapao-staging.ipexdesenvolvimento.cloud` com `NEXT_PUBLIC_PB_URL` correto e validar /api/health + pagina inicial #P1 #infra
+- [ ] J-3 Verificacao app↔PB staging — Rodar app Flutter em modo staging contra `pb-jalapao-staging.ipexdesenvolvimento.cloud` com dados migrados (places/visits reais): login, lista de atrativos, check-in e sync offline→online #P1 #flutter
+- [ ] J-4 Reconciliar PRs abertas — Avaliar PRs #80, #81, #82 (drafts antigos): fechar obsoletos com comentario OU rebasear e concluir se ainda relevantes #P2 #docs
+- [ ] J-5 Smoke test pos-merge main — Validar que o merge #83+#84 nao quebrou o deploy Dokploy (pb prod + pb staging healthy, domains respondendo) #P1 #infra
+
 ## Bloqueadas — exigem humano
 
 _(vazio — o loop move itens para cá com `#manual` + motivo)_
