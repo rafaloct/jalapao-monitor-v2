@@ -1,0 +1,580 @@
+--------- beginning of main
+11-19 14:44:54.464   949  2049 I WifiHAL : Creating message to get link statistics; iface = 47
+11-19 14:44:54.616   949  2049 I WifiHAL : In GetLinkStatsCommand::handleResponse
+11-19 14:44:54.617   949  2049 E IPCThreadState: binder thread pool (1 threads) starved for 154 ms
+11-19 14:44:54.688  1552  1919 D ConnectivityService: NetReassign [no changes] [c 0] [a 1] [i 9]
+11-19 14:44:55.996 24350 24392 D TrafficStats: tagSocket(5) with statsTag=0xffffffff, statsUid=-1
+11-19 14:44:56.001 24350 27076 D Aatp    : /location
+11-19 14:44:56.005 24350 27076 D Aatp    : sha1: d34ba0e5ea84ef871659dccf164a67145a325ff5
+11-19 14:44:56.007 24350 27076 D AatpDeviceManager: k: lon v: -122.3491
+11-19 14:44:56.007 24350 27076 D AatpDeviceManager: k: NanoHttpd.QUERY_STRING v: lat=47.6216&lon=-122.3491
+11-19 14:44:56.007 24350 27076 D AatpDeviceManager: k: lat v: 47.6216
+11-19 14:44:56.017 24350 27077 W Notification: Use of stream types is deprecated for operations other than volume control
+11-19 14:44:56.017 24350 27077 W Notification: See the documentation of setSound() for what to use instead with android.media.AudioAttributes to qualify your playback use case
+--------- beginning of system
+11-19 14:44:56.019  1552  6227 W ActivityManager: Permission Denial: get/set setting for user asks to run as user -2 but is calling from uid u0a282; this requires android.permission.INTERACT_ACROSS_USERS_FULL
+11-19 14:44:56.020  1552  6227 E DatabaseUtils: Writing exception to parcel
+11-19 14:44:56.020  1552  6227 E DatabaseUtils: java.lang.SecurityException: Permission Denial: get/set setting for user asks to run as user -2 but is calling from uid u0a282; this requires android.permission.INTERACT_ACROSS_USERS_FULL
+11-19 14:44:56.020  1552  6227 E DatabaseUtils: 	at com.android.server.am.UserController.handleIncomingUser(UserController.java:2598)
+11-19 14:44:56.020  1552  6227 E DatabaseUtils: 	at com.android.server.am.ActivityManagerService.handleIncomingUser(ActivityManagerService.java:13824)
+11-19 14:44:56.020  1552  6227 E DatabaseUtils: 	at android.app.ActivityManager.handleIncomingUser(ActivityManager.java:5006)
+11-19 14:44:56.020  1552  6227 E DatabaseUtils: 	at com.android.providers.settings.SettingsProvider.resolveCallingUserIdEnforcingPermissions(SettingsProvider.java:2441)
+11-19 14:44:56.020  1552  6227 E DatabaseUtils: 	at com.android.providers.settings.SettingsProvider.getSecureSetting(SettingsProvider.java:1615)
+11-19 14:44:56.020  1552  6227 E DatabaseUtils: 	at com.android.providers.settings.SettingsProvider.call(SettingsProvider.java:443)
+11-19 14:44:56.020  1552  6227 E DatabaseUtils: 	at android.content.ContentProvider.call(ContentProvider.java:2704)
+11-19 14:44:56.020  1552  6227 E DatabaseUtils: 	at android.content.ContentProvider$Transport.call(ContentProvider.java:633)
+11-19 14:44:56.020  1552  6227 E DatabaseUtils: 	at android.content.ContentProviderNative.onTransact(ContentProviderNative.java:307)
+11-19 14:44:56.020  1552  6227 E DatabaseUtils: 	at android.os.Binder.execTransactInternal(Binder.java:1500)
+11-19 14:44:56.020  1552  6227 E DatabaseUtils: 	at android.os.Binder.execTransact(Binder.java:1444)
+11-19 14:44:56.020 24350 27076 D Aatp    : /task/d34ba0e5ea84ef871659dccf164a67145a325ff5
+11-19 14:44:56.022  1552  6227 W ActivityManager: Foreground service started from background can not have location/camera/microphone access: service com.amazon.aatp.aatpdevicemanager/.tasks.LocationProvider
+11-19 14:44:56.022  1552  6227 I ActivityManager: Background started FGS: Allowed [callingPackage: com.amazon.aatp.aatpdevicemanager; callingUid: 10282; uidState: FGS ; uidBFSL: [BFSL]; intent: Intent { cmp=com.amazon.aatp.aatpdevicemanager/.tasks.LocationProvider (has extras) }; code:PROC_STATE_FGS; tempAllowListReason:<null>; targetSdkVersion:23; callerTargetSdkVersion:23; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+11-19 14:44:56.023  1552  6227 W ForegroundServiceTypeLoggerModule: Foreground service start for UID: 10282 does not have any types
+11-19 14:44:56.024 24350 24350 D AatpDeviceManager: taskStatus update (d34ba0e5ea84ef871659dccf164a67145a325ff5: {"state":1})
+11-19 14:44:56.027  1552  1649 I ActivityManager: Deferring FGS notification in legacy app com.amazon.aatp.aatpdevicemanager/u0a282 : Notification(channel=null shortcut=null contentView=com.amazon.aatp.aatpdevicemanager/0x10900bb vibrate=null sound=null defaults=0x0 flags=0x60 color=0x00000000 vis=PRIVATE)
+11-19 14:44:56.030 24350 27077 D AatpDeviceManager: Enabling Mock Locations: Lat: 47.62160110473633 Lon: -122.3490982055664
+11-19 14:44:56.031 24350 24350 D AatpDeviceManager: taskStatus update (d34ba0e5ea84ef871659dccf164a67145a325ff5: {"result":"","state":2})
+11-19 14:44:56.034  1552  6227 D CompatibilityChangeReporter: Compat change id reported: 261072174; UID 10282; state: DISABLED
+11-19 14:44:56.034 24350 27077 D AatpDeviceManager: Waiting for mock location connection...
+11-19 14:44:56.044 24350 24350 D AatpDeviceManager: onConnected
+11-19 14:44:56.078 24350 24392 D TrafficStats: tagSocket(5) with statsTag=0xffffffff, statsUid=-1
+11-19 14:44:56.126 24350 27078 D Aatp    : /task/d34ba0e5ea84ef871659dccf164a67145a325ff5/status
+11-19 14:44:56.537 24350 27077 D AatpDeviceManager: Connection established
+11-19 14:44:56.568 21561 21661 I FusedLocation: (REDACTED) mock mode set to %b by %s
+11-19 14:44:56.586 21561 21661 I FusedLocation: (REDACTED) mock location %s injected by %s
+11-19 14:44:56.597  1552  4388 D CompatibilityChangeReporter: Compat change id reported: 151105954; UID 1000; state: ENABLED
+11-19 14:44:56.599  1552  4388 E AppOps  : attributionTag UwbCountryCode not declared in manifest of android
+11-19 14:44:56.605 21561 27016 I GmsCoreXrpcWrapper: (REDACTED) Returning a channel provider with trafficStatsTag=%d trafficStatsUid=%d
+11-19 14:44:56.658 21561 27016 E ibbn    : *~*~*~ Previous channel {0} was garbage collected without being shut down! ~*~*~*
+11-19 14:44:56.658 21561 27016 E ibbn    :     Make sure to call shutdown()/shutdownNow()
+11-19 14:44:56.658 21561 27016 E ibbn    : java.lang.RuntimeException: ManagedChannel allocation site
+11-19 14:44:56.658 21561 27016 E ibbn    : 	at ibbm.<init>(:com.google.android.gms@253434029@25.34.34 (190400-800653487):21)
+11-19 14:44:56.658 21561 27016 E ibbn    : 	at ibbn.<init>(:com.google.android.gms@253434029@25.34.34 (190400-800653487):10)
+11-19 14:44:56.658 21561 27016 E ibbn    : 	at ibbl.a(:com.google.android.gms@253434029@25.34.34 (190400-800653487):250)
+11-19 14:44:56.658 21561 27016 E ibbn    : 	at ialx.a(:com.google.android.gms@253434029@25.34.34 (190400-800653487):5)
+11-19 14:44:56.658 21561 27016 E ibbn    : 	at bbfn.a(:com.google.android.gms@253434029@25.34.34 (190400-800653487):70)
+11-19 14:44:56.658 21561 27016 E ibbn    : 	at bbfe.u(:com.google.android.gms@253434029@25.34.34 (190400-800653487):119)
+11-19 14:44:56.658 21561 27016 E ibbn    : 	at bbfe.e(:com.google.android.gms@253434029@25.34.34 (190400-800653487):5)
+11-19 14:44:56.658 21561 27016 E ibbn    : 	at btfe.a(:com.google.android.gms@253434029@25.34.34 (190400-800653487):678)
+11-19 14:44:56.658 21561 27016 E ibbn    : 	at bbej.call(:com.google.android.gms@253434029@25.34.34 (190400-800653487):3)
+11-19 14:44:56.658 21561 27016 E ibbn    : 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+11-19 14:44:56.658 21561 27016 E ibbn    : 	at bblo.c(:com.google.android.gms@253434029@25.34.34 (190400-800653487):50)
+11-19 14:44:56.658 21561 27016 E ibbn    : 	at bblo.run(:com.google.android.gms@253434029@25.34.34 (190400-800653487):89)
+11-19 14:44:56.658 21561 27016 E ibbn    : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-19 14:44:56.658 21561 27016 E ibbn    : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-19 14:44:56.658 21561 27016 E ibbn    : 	at bbrh.run(:com.google.android.gms@253434029@25.34.34 (190400-800653487):8)
+11-19 14:44:56.658 21561 27016 E ibbn    : 	at java.lang.Thread.run(Thread.java:1012)
+11-19 14:44:56.751 21561 22148 D TrafficStats: tagSocket(98) with statsTag=0xc000608, statsUid=1000
+11-19 14:44:56.847 21561 22148 I cn_CronetUrlRequestContext: destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@b13e33e
+11-19 14:44:56.849 21561 27016 W folb    : Primes not initialized, returning default (no-op) Primes instance which will ignore all calls. Please call Primes.initialize(...) before using any Primes API.
+11-19 14:44:56.853  1552  1991 D UwbCountryCode: Set location country code to: US
+11-19 14:44:56.853  1552  1991 I UwbCountryCode: Ignoring already set country code: US
+11-19 14:44:56.876 21561 22148 D TrafficStats: tagSocket(112) with statsTag=0xc000608, statsUid=1001
+11-19 14:44:56.938 21561 22148 I cn_CronetUrlRequestContext: destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@9395b25
+11-19 14:44:57.603 21561 21939 I FusedLocation: (REDACTED) mock location %s injected by %s
+11-19 14:44:57.676   949  2049 I WifiHAL : Creating message to get link statistics; iface = 47
+11-19 14:44:57.812   949  2049 I WifiHAL : In GetLinkStatsCommand::handleResponse
+11-19 14:44:57.813   949  2049 E IPCThreadState: binder thread pool (1 threads) starved for 138 ms
+11-19 14:44:57.869  1552  1919 D ConnectivityService: NetReassign [no changes] [c 1] [a 0] [i 6]
+11-19 14:44:58.268  1552  4386 D CompatibilityChangeReporter: Compat change id reported: 240618202; UID 2000; state: DISABLED
+11-19 14:44:58.387  1552  1722 I PackageManager: Integrity check passed for file:///data/app/vmdl1898615802.tmp
+11-19 14:44:58.619 21561 21661 I FusedLocation: (REDACTED) mock location %s injected by %s
+11-19 14:44:59.175  1552  1722 I PermissionManager: Permission ownership changed. Updating all permissions.
+11-19 14:44:59.179  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.181  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.182  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.185  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.185  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.187  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.188  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.191  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.192  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.373  1552  1552 W Looper  : Slow dispatch took 189ms main h=android.os.Handler c=null m=1
+11-19 14:44:59.389  1552  1552 W Looper  : Slow delivery took 209ms main h=android.os.Handler c=null m=1
+11-19 14:44:59.391  1552  1632 W Looper  : Slow dispatch took 198ms android.fg h=android.os.Handler c=<recycled PooledLambda@8f849d0> m=0
+11-19 14:44:59.392  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.394  1552  1632 W Looper  : Slow delivery took 204ms android.fg h=com.android.server.pm.permission.PermissionManagerServiceImpl$OnPermissionChangeListeners c=null m=1
+11-19 14:44:59.394  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.396  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.400  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.401  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.403  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.404  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.406  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.407  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.413  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.415  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.416  1552  1722 W PackageManager: User 0 is not ready. Restore at install didn't take place.
+11-19 14:44:59.416  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.418  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.420  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.421  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.422  1552  1722 I AppsFilter: interaction: PackageSetting{c2426b9 com.google.android.microdroid.empty_payload/10263} -> PackageSetting{f14fdc9 br.gov.to.jalapao.jalapao_monitor/10285} BLOCKED
+11-19 14:44:59.426  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.427  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.428  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.429  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.430  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.431  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.433  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.434  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.435  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.437  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.437  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.439  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.440  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.440  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.441  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.442  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.443  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.444  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.444  1552  1722 W MagnificationConnectionManager: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+11-19 14:44:59.444  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.445  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.445  1552  1722 E AppOps  : Trying to set mode for unknown uid 10285.
+11-19 14:44:59.446  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.446  1552  1722 D PackageInstallerSession: Marking session 1898615802 as applied
+11-19 14:44:59.447  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.448  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.449  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.450  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.451  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.451 12005 12130 I AiAiEcho: (REDACTED) Settings changed for uri: %s
+11-19 14:44:59.452  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.452  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.453  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.453 12005 12038 I AiAiEcho: (REDACTED) Predicting[%d]: %s
+11-19 14:44:59.453 12005 12038 I AiAiEcho: (REDACTED) EchoTargets: %s
+11-19 14:44:59.453 12005 12038 I AiAiEcho: Filtered by AiAi flag check: %s
+11-19 14:44:59.453  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.454 12005 12038 I AiAiEcho: (REDACTED) Ranked targets strategy: %s, count: %d, ranking metadata: %s
+11-19 14:44:59.454  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.454  9419 12236 D MediaGrants: Removed 0 media_grants for 0 user for [br.gov.to.jalapao.jalapao_monitor]. Reason: Mode changed: android:read_external_storage
+11-19 14:44:59.455  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.455 12005 12038 I AiAiEcho: (REDACTED) Predicting[%d]: %s
+11-19 14:44:59.455  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.455 12005 12038 I AiAiEcho: (REDACTED) EchoTargets: %s
+11-19 14:44:59.455 12005 12038 I AiAiEcho: Filtered by AiAi flag check: %s
+11-19 14:44:59.456 12005 12038 I AiAiEcho: (REDACTED) Ranked targets strategy: %s, count: %d, ranking metadata: %s
+11-19 14:44:59.456  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.456  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.456  9419 12236 D MediaGrants: Removed 0 media_grants for 0 user for [br.gov.to.jalapao.jalapao_monitor]. Reason: Mode changed: android:read_external_storage
+11-19 14:44:59.456 12005 12038 I AiAiEcho: (REDACTED) Predicting[%d]: %s
+11-19 14:44:59.457 12005 12038 I AiAiEcho: (REDACTED) EchoTargets: %s
+11-19 14:44:59.457 12005 12038 I AiAiEcho: Filtered by AiAi flag check: %s
+11-19 14:44:59.457 12005 12038 I AiAiEcho: (REDACTED) Ranked targets strategy: %s, count: %d, ranking metadata: %s
+11-19 14:44:59.457  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.457  1552  1649 W ProcessStats: Tracking association SourceState{cdb6300 com.google.android.gms/10181 BTop #24299} whose proc state 2 is better than process ProcessState{6210c48 com.google.android.gms.persistent/10181 pkg=com.google.android.gms} proc state 14 (292 skipped)
+11-19 14:44:59.457  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.458  1552  1722 D CompatibilityChangeReporter: Compat change id reported: 168419799; UID 10285; state: DISABLED
+11-19 14:44:59.458  1552  1722 D CompatibilityChangeReporter: Compat change id reported: 273564678; UID 10285; state: DISABLED
+11-19 14:44:59.458  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.459  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.459  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.460  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.461  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.461  1552  1722 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.461  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.462  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.462  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.463  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.463  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.464  1552  1801 E AtomicFile: Failed to rename /data/system/install_sessions.xml.new to /data/system/install_sessions.xml
+11-19 14:44:59.464  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.464  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.464 11085 11106 D SessionCommitReceiver: Removing PromiseIcon for package: br.gov.to.jalapao.jalapao_monitor, install reason: 0, alreadyAddedPromiseIcon: false
+11-19 14:44:59.465  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.465  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.466  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.466  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.466  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.467  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.468  1552  1632 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.468  2328  2328 D CarrierSvcBindHelper: onPackageAdded: br.gov.to.jalapao.jalapao_monitor
+11-19 14:44:59.468  2328  2622 D EuiccConnector: handleMessage: E msg.what=1
+11-19 14:44:59.468  2328  2622 D EuiccConnector: processMsg: AvailableState
+11-19 14:44:59.468  2328  2622 D EuiccConnector: processMsg: UnavailableState
+11-19 14:44:59.469  2328  2328 D CarrierSvcBindHelper: No carrier app for: 0
+11-19 14:44:59.469  2328  2328 D CarrierSvcBindHelper: No carrier app for: 1
+11-19 14:44:59.469  2328  2622 D EuiccConnector: transitionTo: destState=AvailableState
+11-19 14:44:59.469 12005 12038 I AiAiEcho: (REDACTED) #postPredictionTargets: Sending updates to UISurface %s with targets# %s (types=[%s])
+11-19 14:44:59.470 12005 12038 I AiAiEcho: (REDACTED) #postPredictionTargets: Sending updates to UISurface %s with targets# %s (types=[%s])
+11-19 14:44:59.470  2328  2622 D EuiccConnector: handleMessage: new destination call exit/enter
+11-19 14:44:59.470  2328  2622 D EuiccConnector: setupTempStateStackWithStatesToEnter: X mTempStateStackCount=1,curStateInfo: state=UnavailableState,active=true,parent=null
+11-19 14:44:59.470  2328  2622 D EuiccConnector: invokeExitMethods: AvailableState
+11-19 14:44:59.470  2328  2622 D EuiccConnector: moveTempStackToStateStack: i=0,j=1
+11-19 14:44:59.470  2328  2622 D EuiccConnector: moveTempStackToStateStack: X mStateStackTop=1,startingIndex=1,Top=AvailableState
+11-19 14:44:59.470  2328  2622 D EuiccConnector: invokeEnterMethods: AvailableState
+11-19 14:44:59.470  2328  2622 D EuiccConnector: handleMessage: X
+11-19 14:44:59.470  2328  2699 D ImsResolver: maybeAddedImsService, packageName: br.gov.to.jalapao.jalapao_monitor
+11-19 14:44:59.471  1552  1649 D ActivityManager: sync unfroze 10315 com.google.android.permissioncontroller for 3
+11-19 14:44:59.472 11085 11085 D SsBaseTemplateCard: No text view can be set up
+11-19 14:44:59.472  3064  3064 I RegisteredComponentCache: New Components =>
+11-19 14:44:59.472  3064  3064 I RegisteredComponentCache: ComponentInfo: ResolveInfo{4803dcf com.google.android.tag/com.android.apps.tag.TagViewer m=0x108000 userHandle=UserHandle{0}}, techs: android.nfc.tech.Ndef,
+11-19 14:44:59.472  3064  3064 I RegisteredComponentCache: Removed Components =>
+11-19 14:44:59.472  3064  3064 I RegisteredComponentCache: ComponentInfo: ResolveInfo{fb3eca0 com.google.android.tag/com.android.apps.tag.TagViewer m=0x108000 userHandle=UserHandle{0}}, techs: android.nfc.tech.Ndef,
+11-19 14:44:59.472 11085 11085 D SsBaseTemplateCard: Passed-in item info is null
+11-19 14:44:59.472 11085 11085 D SsBaseTemplateCard: Passed-in item info is null
+11-19 14:44:59.472 11085 11085 D SsBaseTemplateCard: Passed-in item info is null
+11-19 14:44:59.472 11085 11085 I SsBaseTemplateCard: Secondary card pane is null
+11-19 14:44:59.472  2018  2018 D SsMediaDataProvider: Forwarding Smartspace updates []
+11-19 14:44:59.473  2328  2622 D EuiccConnector: handleMessage: E msg.what=103
+11-19 14:44:59.473  2328  2622 D EuiccConnector: processMsg: AvailableState
+11-19 14:44:59.473  2328  2622 D EuiccConnector: deferMessage: msg=103
+11-19 14:44:59.473  2328  2622 D EuiccConnector: transitionTo: destState=BindingState
+11-19 14:44:59.473  2328  2622 D EuiccConnector: handleMessage: new destination call exit/enter
+11-19 14:44:59.473  2328  2622 D EuiccConnector: setupTempStateStackWithStatesToEnter: X mTempStateStackCount=1,curStateInfo: null
+11-19 14:44:59.473  2328  2622 D EuiccConnector: invokeExitMethods: AvailableState
+11-19 14:44:59.473  2328  2622 D EuiccConnector: invokeExitMethods: UnavailableState
+11-19 14:44:59.473  2328  2622 D EuiccConnector: moveTempStackToStateStack: i=0,j=0
+11-19 14:44:59.473  2328  2622 D EuiccConnector: moveTempStackToStateStack: X mStateStackTop=0,startingIndex=0,Top=BindingState
+11-19 14:44:59.473  2328  2622 D EuiccConnector: invokeEnterMethods: BindingState
+11-19 14:44:59.474 12005 12038 I AiAiEcho: (REDACTED) #postPredictionTargets: Sending updates to UISurface %s with targets# %s (types=[%s])
+11-19 14:44:59.476  2018  2018 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+11-19 14:44:59.478  1552  1552 W HealthFirstGrantTimeMan: onPermissionsChanged: no known packages for UID: 10149
+11-19 14:44:59.479  1552  1649 D GrammaticalInflection: The flag must be enabled to allow calling the API.
+11-19 14:44:59.484  1552  1648 W PackageManager: Failed registering loading progress callback. Package is fully loaded.
+11-19 14:44:59.485 11085 11106 D PackageUpdatedTask: mAllAppsList.addPackage br.gov.to.jalapao.jalapao_monitor
+11-19 14:44:59.486  1552  1649 D CompatibilityChangeReporter: Compat change id reported: 135634846; UID 10085; state: DISABLED
+11-19 14:44:59.486  1552  1649 D CompatibilityChangeReporter: Compat change id reported: 177438394; UID 10085; state: DISABLED
+11-19 14:44:59.486  2989 27030 I WS1_AfwUtils: Hub app user id: 0
+11-19 14:44:59.486  1552  1649 D CompatibilityChangeReporter: Compat change id reported: 135772972; UID 10085; state: DISABLED
+11-19 14:44:59.486  1552  1649 D CompatibilityChangeReporter: Compat change id reported: 135754954; UID 10085; state: ENABLED
+11-19 14:44:59.487  1552  1650 D CompatibilityChangeReporter: Compat change id reported: 143937733; UID 10085; state: ENABLED
+11-19 14:44:59.489  1552  4382 D ActivityManager: sync unfroze 14827 com.google.android.euicc for 6
+11-19 14:44:59.490 12005 12005 I AiAiEcho: (REDACTED) AppFetcherImplV2 updateApps package:[%s], userId:[%d], reason:[%s].
+11-19 14:44:59.490  2328  2622 D EuiccConnector: transitionTo: destState=DisconnectedState
+11-19 14:44:59.490  2328  2622 D EuiccConnector: moveDeferredMessageAtFrontOfQueue; what=103
+11-19 14:44:59.490  2328  2622 D EuiccConnector: handleMessage: new destination call exit/enter
+11-19 14:44:59.490  2328  2622 D EuiccConnector: setupTempStateStackWithStatesToEnter: X mTempStateStackCount=1,curStateInfo: null
+11-19 14:44:59.490  2328  2622 D EuiccConnector: invokeExitMethods: BindingState
+11-19 14:44:59.490  2328  2622 D EuiccConnector: moveTempStackToStateStack: i=0,j=0
+11-19 14:44:59.490  2328  2622 D EuiccConnector: moveTempStackToStateStack: X mStateStackTop=0,startingIndex=0,Top=DisconnectedState
+11-19 14:44:59.490  2328  2622 D EuiccConnector: invokeEnterMethods: DisconnectedState
+11-19 14:44:59.490  2328  2622 D EuiccConnector: handleMessage: X
+11-19 14:44:59.490  2328  2622 D EuiccConnector: handleMessage: E msg.what=103
+11-19 14:44:59.490  2328  2622 D EuiccConnector: processMsg: DisconnectedState
+11-19 14:44:59.490  2328  2622 D EuiccConnector: deferMessage: msg=103
+11-19 14:44:59.490  2328  2622 D EuiccConnector: handleMessage: X
+11-19 14:44:59.490  1552  1975 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10285, mPackageName='br.gov.to.jalapao.jalapao_monitor, mAppProcessToken='null'}
+11-19 14:44:59.493  1552  1632 W Looper  : Drained
+11-19 14:44:59.494  1552  1925 D CompatibilityChangeReporter: Compat change id reported: 151105954; UID 1001; state: ENABLED
+11-19 14:44:59.495  1552  1925 E AppOps  : attributionTag VCN not declared in manifest of android
+11-19 14:44:59.495  1552  1877 I InputReader: Reconfiguring input devices, changes=KEYBOARD_LAYOUTS
+11-19 14:44:59.497 11085 11085 D StatsLog: LAUNCHER_ALLAPPS_COUNT
+11-19 14:44:59.500   853   853 D Zygote  : Forked child process 27106
+11-19 14:44:59.500  1552  1650 I ActivityManager: Start proc 27106:com.google.android.packageinstaller/u0a85 for broadcast {com.google.android.packageinstaller/com.android.packageinstaller.PackageInstalledReceiver}
+11-19 14:44:59.501  2989 27030 I WS1_AfwUtils: isWorkHubDiscoverable - false
+11-19 14:44:59.501  2989 27030 I WS1_SamplingManager: Sampling has been requested:SampleRequest{moduleTypes=[2, 14], forceSampling=false, resetHash=true, initiatorId=Package added}
+11-19 14:44:59.501  2989 27030 I WS1_TransmissionManager: isPaused(), trackingUser.getDeferralTrackingUserId  3, deferralTracker false
+11-19 14:44:59.502  2989 27030 W WS1_SamplerHashUtility: setCounterOfSamplersToRefernceCounter, Reference counter value is: 12
+11-19 14:44:59.506  2989 27030 W WS1_SamplerHashUtility: setCounterOfSamplersToRefernceCounter, Reference counter value is: 12
+11-19 14:44:59.507 27106 27106 I ackageinstaller: Using CollectorTypeCMC GC.
+11-19 14:44:59.507  1552  1635 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.507  1552  1635 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.508  2989 27030 I WS1_SamplingManager: Sampling based on throttle
+11-19 14:44:59.508  2989 27030 I WS1_Throttle: Event occurred at: 1795099499508  19/11/2026 14:44:59.508
+11-19 14:44:59.513 27106 27106 E ackageinstaller: Not starting debugger since process cannot load the jdwp agent.
+11-19 14:44:59.515 14827 14827 I EuiccGoogle: [2] NetworkCache.getFirstActiveEuiccSlotId: isRemovableEsimDefault: false
+11-19 14:44:59.515  3064  3064 E ApduServiceInfo: Not adding <aid-group> with empty or invalid AIDs
+11-19 14:44:59.516 14827 14827 I EuiccGoogle: [2] EuiccServiceImpl.onCreate: onCreate DSDS mode: simCardState is 11
+11-19 14:44:59.516 14827 14827 I EuiccGoogle: [2] Partner.getResourceEntry$ar$ds$ar$class_merging$ar$class_merging: Partner app=com.google.android.euiccoverlay, Resource name=esim_supported_countries, type=string, partnerResId = 0
+11-19 14:44:59.516 14827 14827 I EuiccGoogle: [2] Partner.getResourceEntry$ar$ds$ar$class_merging$ar$class_merging: Partner app=com.google.android.euiccoverlay, Resource name=esim_unsupported_countries, type=string, partnerResId = 2131689520
+11-19 14:44:59.516  1552  1552 W HealthFirstGrantTimeMan: onPermissionsChanged: no known packages for UID: 10142
+11-19 14:44:59.517  3064  3064 I RegisteredServicesCache: current user: 0, is managed profile : false
+11-19 14:44:59.517  3064  3064 I RegisteredServicesCache: New Other Services =>
+11-19 14:44:59.517  3064  3064 I RegisteredServicesCache: Removed Other Services =>
+11-19 14:44:59.519  3064  3064 I RegisteredServicesCache: New Services =>
+11-19 14:44:59.519  3064  3064 I RegisteredServicesCache: Removed Services =>
+11-19 14:44:59.520  2252 10213 D SecureElementService: getReaders() for com.android.nfc
+11-19 14:44:59.520  2328  2622 D EuiccConnector: handleMessage: E msg.what=4
+11-19 14:44:59.520  2328  2622 D EuiccConnector: processMsg: DisconnectedState
+11-19 14:44:59.520  2328  2622 D EuiccConnector: transitionTo: destState=ConnectedState
+11-19 14:44:59.520  2328  2622 D EuiccConnector: handleMessage: new destination call exit/enter
+11-19 14:44:59.520  2328  2622 D EuiccConnector: setupTempStateStackWithStatesToEnter: X mTempStateStackCount=1,curStateInfo: state=DisconnectedState,active=true,parent=null
+11-19 14:44:59.520  2328  2622 D EuiccConnector: moveTempStackToStateStack: i=0,j=1
+11-19 14:44:59.520  2328  2622 D EuiccConnector: moveTempStackToStateStack: X mStateStackTop=1,startingIndex=1,Top=ConnectedState
+11-19 14:44:59.520  2328  2622 D EuiccConnector: invokeEnterMethods: ConnectedState
+11-19 14:44:59.520  2328  2622 D EuiccConnector: moveDeferredMessageAtFrontOfQueue; what=103
+11-19 14:44:59.520  2328  2622 D EuiccConnector: handleMessage: X
+11-19 14:44:59.520  2328  2622 D EuiccConnector: handleMessage: E msg.what=103
+11-19 14:44:59.520  2328  2622 D EuiccConnector: processMsg: ConnectedState
+11-19 14:44:59.521  2328  2622 D EuiccConnector: handleMessage: X
+11-19 14:44:59.521 14827 27126 I EuiccGoogle: [115] EuiccServiceImpl.onGetEuiccProfileInfoList: onGetEuiccProfileInfoList: slotId = 0
+11-19 14:44:59.522  2252 10213 I SecureElement-Terminal-SIM2: isNfcEventAllowed: No access rules for checking.
+11-19 14:44:59.523 14827 27126 I EuiccGoogle: [115] EuiccServiceImpl.onGetEuiccProfileInfoList: slotId = 0, isRemovable = false
+11-19 14:44:59.523 14827 27126 I EuiccGoogle: [115] EuiccServiceImpl.onGetEuiccProfileInfoList: onGetEuiccProfileInfoList: isRemovable = false.
+11-19 14:44:59.523 14827 27126 I EuiccGoogle: [115] EuiccServiceImpl.onGetEuiccProfileInfoList: getSimCardState for slotId: 0
+11-19 14:44:59.527 10315 10315 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: br.gov.to.jalapao.jalapao_monitor, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
+11-19 14:44:59.528 14827 27126 I EuiccGoogle: [115] EuiccServiceImpl.onGetEuiccProfileInfoList: GetEuiccProfileInfoListResult: simCardState :11and simCardStateAtTelephony:11 for slot:0
+11-19 14:44:59.528 14827 27126 I EuiccGoogle: [115] EuiccServiceImpl.getProfileInfoList: getProfileInfoList: slotId = 0.
+11-19 14:44:59.528 14827 27126 I EuiccGoogle: [115] EuiccServiceImpl.getEidFromSlotId: getEidFromSlotId: slotId = 0.
+11-19 14:44:59.528 14827 27126 I EuiccGoogle: [115] NetworkCache.getEidForSlot: getEidForSlot: 0
+11-19 14:44:59.528  1552  1648 W MagnificationConnectionManager: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+11-19 14:44:59.529 14827 27126 I EuiccGoogle: [115] BlockingEuiccCardManager.requestAllProfiles: requestAllProfiles: cardId = [4LBvJ7hHeDqd3Lq3YmHGihBfqg8]
+11-19 14:44:59.529  1552  4388 D CompatibilityChangeReporter: Compat change id reported: 168419799; UID 10085; state: DISABLED
+11-19 14:44:59.529  1552  4388 D CompatibilityChangeReporter: Compat change id reported: 273564678; UID 10085; state: DISABLED
+11-19 14:44:59.531  1552  1849 D CompatibilityChangeReporter: Compat change id reported: 265195908; UID 10085; state: ENABLED
+11-19 14:44:59.531  1552  1552 W HealthFirstGrantTimeMan: onPermissionsChanged: no known packages for UID: 10212
+11-19 14:44:59.532 27106 27106 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10085; state: ENABLED
+11-19 14:44:59.532 27106 27106 D CompatibilityChangeReporter: Compat change id reported: 242716250; UID 10085; state: ENABLED
+11-19 14:44:59.532  1552  1552 W HealthFirstGrantTimeMan: onPermissionsChanged: no known packages for UID: 10200
+11-19 14:44:59.533  1552  6227 D CompatibilityChangeReporter: Compat change id reported: 170503758; UID 10085; state: ENABLED
+11-19 14:44:59.536 27106 27106 D nativeloader: Configuring clns-shared-6 for other apk /system/priv-app/GooglePackageInstaller/GooglePackageInstaller.apk. target_sdk_version=34, uses_libraries=, library_path=/system/priv-app/GooglePackageInstaller/lib/arm64:/system/lib64:/system_ext/lib64, permitted_path=/data:/mnt/expand:/data/user_de/0/com.google.android.packageinstaller:/system/priv-app/GooglePackageInstaller:/system/lib64:/system_ext/lib64
+11-19 14:44:59.536  1552  1552 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.536  1552  1552 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.536  1552  1552 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.536  1552  1552 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.541  1552  1552 W AccountManagerService: isPrivileged#Package not found com.google.android.dialer
+11-19 14:44:59.541  1552  1552 W AccountManagerService: isPreOApplication#Package not found com.google.android.dialer
+11-19 14:44:59.544  1552  1552 W AccountManagerService: isPrivileged#Package not found com.google.android.contacts
+11-19 14:44:59.545  1552  1552 W AccountManagerService: isPreOApplication#Package not found com.google.android.contacts
+11-19 14:44:59.547 27106 27106 V GraphicsEnvironment: Currently set values for:
+11-19 14:44:59.547 27106 27106 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[com.android.angle, com.linecorp.b612.android, com.campmobile.snow, com.google.android.apps.tachyon]
+11-19 14:44:59.547 27106 27106 V GraphicsEnvironment:   angle_gl_driver_selection_values=[angle, native, native, native]
+11-19 14:44:59.547 27106 27106 V GraphicsEnvironment: com.google.android.packageinstaller is not listed in per-application setting
+11-19 14:44:59.547 27106 27106 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+11-19 14:44:59.554  1552  1552 W HealthFirstGrantTimeMan: onPermissionsChanged: no known packages for UID: 10218
+11-19 14:44:59.559  1552  1649 D GrammaticalInflection: The flag must be enabled to allow calling the API.
+11-19 14:44:59.559  1552  1649 D CompatibilityChangeReporter: Compat change id reported: 135634846; UID 10272; state: DISABLED
+11-19 14:44:59.559  1552  1649 D CompatibilityChangeReporter: Compat change id reported: 177438394; UID 10272; state: DISABLED
+11-19 14:44:59.559  1552  1649 D CompatibilityChangeReporter: Compat change id reported: 135772972; UID 10272; state: DISABLED
+11-19 14:44:59.559  1552  1649 D CompatibilityChangeReporter: Compat change id reported: 135754954; UID 10272; state: ENABLED
+11-19 14:44:59.560  1552  1650 D CompatibilityChangeReporter: Compat change id reported: 143937733; UID 10272; state: ENABLED
+11-19 14:44:59.560 12005 12063 I AiAiEcho: (REDACTED) EchoSearch: WidgetFetcherImpl is initialized with [%d] widgets [reason=%s]
+11-19 14:44:59.565  1552  1552 W HealthFirstGrantTimeMan: onPermissionsChanged: no known packages for UID: 10145
+11-19 14:44:59.567  1552  1552 W HealthFirstGrantTimeMan: onPermissionsChanged: no known packages for UID: 10216
+11-19 14:44:59.569   853   853 D Zygote  : Forked child process 27132
+11-19 14:44:59.570  1552  1650 I ActivityManager: Start proc 27132:com.google.android.adservices.api/u0a272 for broadcast {com.google.android.adservices.api/com.android.adservices.service.common.PackageChangedReceiver}
+11-19 14:44:59.574  1552  1552 D TransparencyService: Not an update. Skipping...
+11-19 14:44:59.575  1552  1552 I AppsFilter: interaction: PackageSetting{fd0861f com.google.android.microdroid.empty_payload/10263} -> PackageSetting{fa0bd6c br.gov.to.jalapao.jalapao_monitor/10285} BLOCKED
+11-19 14:44:59.575  1552  1552 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.575  1552  1552 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.575  1552  1552 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.575  1552  1552 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.576  1552  1552 W Looper  : Drained
+11-19 14:44:59.577  1552  1862 I RoleService: Granting default roles...
+11-19 14:44:59.582  1552  1849 D CompatibilityChangeReporter: Compat change id reported: 218533173; UID 10285; state: ENABLED
+11-19 14:44:59.582  1552  1849 D CompatibilityChangeReporter: Compat change id reported: 262645982; UID 10285; state: ENABLED
+11-19 14:44:59.582  1552  1722 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.584  2328  2328 D CarrierSvcBindHelper: onPackageModified: br.gov.to.jalapao.jalapao_monitor
+11-19 14:44:59.584  2328  2622 D EuiccConnector: handleMessage: E msg.what=1
+11-19 14:44:59.584  2328  2622 D EuiccConnector: processMsg: ConnectedState
+11-19 14:44:59.584  2328  2622 D EuiccConnector: processMsg: DisconnectedState
+11-19 14:44:59.584  2328  2328 D CarrierSvcBindHelper: No carrier app for: 0
+11-19 14:44:59.584  2328  2328 D CarrierSvcBindHelper: No carrier app for: 1
+11-19 14:44:59.584  2328  2622 D EuiccConnector: handleMessage: X
+11-19 14:44:59.584 27130 27130 I artd    : Starting artd
+11-19 14:44:59.585 27130 27130 I AidlLazyServiceRegistrar: Registering service artd
+11-19 14:44:59.586  3064  3064 I RegisteredComponentCache: New Components =>
+11-19 14:44:59.586  3064  3064 I RegisteredComponentCache: ComponentInfo: ResolveInfo{b6cc64a com.google.android.tag/com.android.apps.tag.TagViewer m=0x108000 userHandle=UserHandle{0}}, techs: android.nfc.tech.Ndef,
+11-19 14:44:59.586  3064  3064 I RegisteredComponentCache: Removed Components =>
+11-19 14:44:59.586  3064  3064 I RegisteredComponentCache: ComponentInfo: ResolveInfo{4803dcf com.google.android.tag/com.android.apps.tag.TagViewer m=0x108000 userHandle=UserHandle{0}}, techs: android.nfc.tech.Ndef,
+11-19 14:44:59.586 27130 27130 I AidlLazyServiceRegistrar: Process has 1 (of 1 available) client(s) in use after notification artd has clients: 1
+11-19 14:44:59.586  2328  2699 D ImsResolver: maybeAddedImsService, packageName: br.gov.to.jalapao.jalapao_monitor
+11-19 14:44:59.586  2156  2403 D BusinessScope: Start running the #324 block
+11-19 14:44:59.586  2156  2403 D BusinessScope: Finish running the #324 block
+11-19 14:44:59.587 10315 27102 I PermissionControllerServiceImpl: Updating user sensitive for uid 10285
+11-19 14:44:59.588 27132 27132 I .adservices.api: Using CollectorTypeCMC GC.
+11-19 14:44:59.589  3064  3064 E ApduServiceInfo: Not adding <aid-group> with empty or invalid AIDs
+11-19 14:44:59.591  3064  3064 I RegisteredServicesCache: current user: 0, is managed profile : false
+11-19 14:44:59.591  3064  3064 I RegisteredServicesCache: New Other Services =>
+11-19 14:44:59.591  3064  3064 I RegisteredServicesCache: Removed Other Services =>
+11-19 14:44:59.592  1552  1877 I InputReader: Reconfiguring input devices, changes=KEYBOARD_LAYOUTS
+11-19 14:44:59.592  3064  3064 I RegisteredServicesCache: New Services =>
+11-19 14:44:59.592  3064  3064 I RegisteredServicesCache: Removed Services =>
+11-19 14:44:59.593  2252 10213 D SecureElementService: getReaders() for com.android.nfc
+11-19 14:44:59.594  2252 10213 I SecureElement-Terminal-SIM2: isNfcEventAllowed: No access rules for checking.
+11-19 14:44:59.595 27132 27132 E .adservices.api: Not starting debugger since process cannot load the jdwp agent.
+11-19 14:44:59.596 10315 27137 W Role    : Cannot get ApplicationInfo for default holder: com.google.android.contacts
+11-19 14:44:59.597 11085 11085 D QuickstepLauncher: Bind extra container items. ContainerId = -103
+11-19 14:44:59.597 11085 11085 D QuickstepLauncher: Bind extra container item is hotseat prediction
+11-19 14:44:59.598 11085 11085 D HotseatPredictionController: Predicted items: [WorkspaceItemInfo(id=-1 type=APP container=# com.android.launcher3.logger.LauncherAtom$ContainerInfo@19f79dd targetComponent=ComponentInfo{com.android.settings/com.android.settings.Settings} screen=-1 cell(-1,-1) span(1,1) minSpan(1,1) rank=0 user=UserHandle{0} title=Settings), WorkspaceItemInfo(id=-1 type=APP container=# com.android.launcher3.logger.LauncherAtom$ContainerInfo@19f79dd targetComponent=ComponentInfo{br.gov.to.jalapao.jalapao_monitor/br.gov.to.jalapao.jalapao_monitor.MainActivity} screen=-1 cell(-1,-1) span(1,1) minSpan(1,1) rank=0 user=UserHandle{0} title=jalapao_monitor), WorkspaceItemInfo(id=-1 type=APP container=# com.android.launcher3.logger.LauncherAtom$ContainerInfo@19f79dd targetComponent=ComponentInfo{com.android.vending/com.android.vending.AssetBrowserActivity} screen=-1 cell(-1,-1) span(1,1) minSpan(1,1) rank=0 user=UserHandle{0} title=Play Store), WorkspaceItemInfo(id=-1 type=APP container=# com.android.launcher3.logger.LauncherAtom$ContainerInfo@19f79dd targetComponent=ComponentInfo{com.google.android.apps.tachyon/com.google.android.apps.tachyon.MainActivity} screen=-1 cell(-1,-1) span(1,1) minSpan(1,1) rank=0 user=UserHandle{0} title=Meet)]
+11-19 14:44:59.598 11085 11085 D HotseatPredictionController: fillGapsWithPrediction flags:
+11-19 14:44:59.598 11085 11085 D HotseatPredictionController: Hotseat app child is: com.android.launcher3.uioverrides.PredictedAppIcon{1e027f0 VFED..CL. ........ 0,0-149,168 aid=1073741848} and isPredictedIcon() evaluates to: true
+11-19 14:44:59.598 11085 11085 D HotseatPredictionController: Predicted item is: WorkspaceItemInfo(id=-1 type=APP container=# com.android.launcher3.logger.LauncherAtom$ContainerInfo@19f79dd targetComponent=ComponentInfo{com.android.settings/com.android.settings.Settings} screen=-1 cell(-1,-1) span(1,1) minSpan(1,1) rank=0 user=UserHandle{0} title=Settings)
+11-19 14:44:59.598 11085 11085 D HotseatPredictionController: Predicted item is enabled: true
+11-19 14:44:59.598 12005 12005 I AiAiEcho: (REDACTED) AppFetcherImpl onPackageChanged %s.
+11-19 14:44:59.599 12005 27103 I AiAiEcho: (REDACTED) AppIndexer Package:[%s] UserProfile:[%d] Enabled:[%s].
+11-19 14:44:59.599 12005 27103 I AiAiEcho: (REDACTED) AppFetcherImplV2 updateApps package:[%s], userId:[%d], reason:[%s].
+11-19 14:44:59.601 11085 11085 D HotseatPredictionController: Hotseat app child is: com.android.launcher3.uioverrides.PredictedAppIcon{c3c5169 VFED..CL. ........ 232,0-381,168 aid=1073741849} and isPredictedIcon() evaluates to: true
+11-19 14:44:59.601  1552  1635 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.601 11085 11085 D HotseatPredictionController: Predicted item is: WorkspaceItemInfo(id=-1 type=APP container=# com.android.launcher3.logger.LauncherAtom$ContainerInfo@19f79dd targetComponent=ComponentInfo{br.gov.to.jalapao.jalapao_monitor/br.gov.to.jalapao.jalapao_monitor.MainActivity} screen=-1 cell(-1,-1) span(1,1) minSpan(1,1) rank=0 user=UserHandle{0} title=jalapao_monitor)
+11-19 14:44:59.601 11085 11085 D HotseatPredictionController: Predicted item is enabled: true
+11-19 14:44:59.601  1552  1635 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.602 11085 11085 D HotseatPredictionController: Hotseat app child is: com.android.launcher3.views.DoubleShadowBubbleTextView{3ad3a26 VFED..CL. ........ 464,0-613,168 #1 aid=1073741846} and isPredictedIcon() evaluates to: false
+11-19 14:44:59.602 11085 11085 D HotseatPredictionController: Hotseat app child is: com.android.launcher3.views.DoubleShadowBubbleTextView{7dd8667 VFED..CL. ........ 696,0-845,168 #2 aid=1073741847} and isPredictedIcon() evaluates to: false
+11-19 14:44:59.602 11085 11085 D HotseatPredictionController: bindItems to hotseat: []
+11-19 14:44:59.602  1552  1648 W MagnificationConnectionManager: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+11-19 14:44:59.603 10315 26597 I PermissionControllerServiceImpl: Updating user sensitive for uid 10285
+11-19 14:44:59.608  1552  1552 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.608  1552  1552 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.608  1552  1552 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.608  1552  1552 W IPCThreadState: Sending oneway calls to frozen process.
+11-19 14:44:59.611 10315 27137 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+11-19 14:44:59.623  1552  6227 D CompatibilityChangeReporter: Compat change id reported: 168419799; UID 10272; state: DISABLED
+11-19 14:44:59.623  1552  6227 D CompatibilityChangeReporter: Compat change id reported: 273564678; UID 10272; state: DISABLED
+11-19 14:44:59.624 11085 11106 D PackageUpdatedTask: mAllAppsList.updatePackage br.gov.to.jalapao.jalapao_monitor
+11-19 14:44:59.626  1552  1849 D CompatibilityChangeReporter: Compat change id reported: 265195908; UID 10272; state: ENABLED
+11-19 14:44:59.628 27132 27132 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10272; state: ENABLED
+11-19 14:44:59.628 27132 27132 D CompatibilityChangeReporter: Compat change id reported: 242716250; UID 10272; state: ENABLED
+11-19 14:44:59.628  2328  2622 D EuiccConnector: handleMessage: E msg.what=6
+11-19 14:44:59.628  2328  2622 D EuiccConnector: processMsg: ConnectedState
+11-19 14:44:59.628  2328  2622 D EuiccConnector: handleMessage: X
+11-19 14:44:59.634 21561 21939 I FusedLocation: (REDACTED) mock location %s injected by %s
+11-19 14:44:59.635  1552  4382 D CompatibilityChangeReporter: Compat change id reported: 170503758; UID 10272; state: ENABLED
+11-19 14:44:59.642 27132 27132 D nativeloader: Configuring clns-shared-6 for other apk /apex/com.android.adservices/priv-app/AdServicesApkGoogle@341316030/AdServicesApkGoogle.apk. target_sdk_version=34, uses_libraries=, library_path=/apex/com.android.adservices/priv-app/AdServicesApkGoogle@341316030/lib/arm64:/system/lib64:/system_ext/lib64, permitted_path=/data:/mnt/expand:/data/user/0/com.google.android.adservices.api:/apex/com.android.adservices/priv-app/AdServicesApkGoogle@341316030:/system/lib64:/system_ext/lib64
+11-19 14:44:59.643 27132 27132 D nativeloader: InitApexLibraries:
+11-19 14:44:59.643 27132 27132 D nativeloader:   com_android_adservices: libhpke_jni.so:libtflite_support_classifiers_native.so
+11-19 14:44:59.643 27132 27132 D nativeloader:   com_android_appsearch: libicing.so
+11-19 14:44:59.643 27132 27132 D nativeloader:   com_android_art: libartservice.so
+11-19 14:44:59.643 27132 27132 D nativeloader:   com_android_btservices: libbluetooth_jni.so
+11-19 14:44:59.643 27132 27132 D nativeloader:   com_android_conscrypt: libjavacrypto.so
+11-19 14:44:59.643 27132 27132 D nativeloader:   com_android_os_statsd: libstats_jni.so
+11-19 14:44:59.643 27132 27132 D nativeloader:   com_android_tethering: libandroid_net_connectivity_com_android_net_module_util_jni.so:libframework-connectivity-jni.so:libframework-connectivity-tiramisu-jni.so:libmainlinecronet.114.0.5735.84.so:libservice-connectivity.so
+11-19 14:44:59.643 27132 27132 D nativeloader:   com_android_uwb: libuwb_uci_jni_rust.so
+11-19 14:44:59.643 27132 27132 D nativeloader:   com_android_virt: libvirtualizationservice_jni.so:libvirtualmachine_jni.so
+11-19 14:44:59.648 11085 11085 D QuickstepLauncher: Bind extra container items. ContainerId = -102
+11-19 14:44:59.650 11085 11085 D StatsLog: LAUNCHER_ALLAPPS_COUNT
+11-19 14:44:59.650 11085 11085 D QuickstepLauncher: Bind extra container items. ContainerId = -103
+11-19 14:44:59.650 11085 11085 D QuickstepLauncher: Bind extra container item is hotseat prediction
+11-19 14:44:59.651 11085 11085 D HotseatPredictionController: Predicted items: [WorkspaceItemInfo(id=-1 type=APP container=# com.android.launcher3.logger.LauncherAtom$ContainerInfo@1a1bf6a targetComponent=ComponentInfo{com.android.settings/com.android.settings.Settings} screen=0 cell(0,0) span(1,1) minSpan(1,1) rank=0 user=UserHandle{0} title=Settings), WorkspaceItemInfo(id=-1 type=APP container=# com.android.launcher3.logger.LauncherAtom$ContainerInfo@1a404f7 targetComponent=ComponentInfo{br.gov.to.jalapao.jalapao_monitor/br.gov.to.jalapao.jalapao_monitor.MainActivity} screen=1 cell(1,0) span(1,1) minSpan(1,1) rank=1 user=UserHandle{0} title=jalapao_monitor), WorkspaceItemInfo(id=-1 type=APP container=# com.android.launcher3.logger.LauncherAtom$ContainerInfo@19f79dd targetComponent=ComponentInfo{com.android.vending/com.android.vending.AssetBrowserActivity} screen=-1 cell(-1,-1) span(1,1) minSpan(1,1) rank=0 user=UserHandle{0} title=Play Store), WorkspaceItemInfo(id=-1 type=APP container=# com.android.launcher3.logger.LauncherAtom$ContainerInfo@19f79dd targetComponent=ComponentInfo{com.google.android.apps.tachyon/com.google.android.apps.tachyon.MainActivity} screen=-1 cell(-1,-1) span(1,1) minSpan(1,1) rank=0 user=UserHandle{0} title=Meet)]
+11-19 14:44:59.651 11085 11085 D HotseatPredictionController: fillGapsWithPrediction flags:
+11-19 14:44:59.651 11085 11085 D HotseatPredictionController: Hotseat app child is: com.android.launcher3.uioverrides.PredictedAppIcon{1e027f0 VFED..CL. ........ 0,0-149,168 aid=1073741848} and isPredictedIcon() evaluates to: true
+11-19 14:44:59.651 11085 11085 D HotseatPredictionController: Predicted item is: WorkspaceItemInfo(id=-1 type=APP container=# com.android.launcher3.logger.LauncherAtom$ContainerInfo@1a1bf6a targetComponent=ComponentInfo{com.android.settings/com.android.settings.Settings} screen=0 cell(0,0) span(1,1) minSpan(1,1) rank=0 user=UserHandle{0} title=Settings)
+11-19 14:44:59.651 11085 11085 D HotseatPredictionController: Predicted item is enabled: true
+11-19 14:44:59.652 11085 11085 D HotseatPredictionController: Hotseat app child is: com.android.launcher3.uioverrides.PredictedAppIcon{c3c5169 VFED..CL. ........ 232,0-381,168 aid=1073741849} and isPredictedIcon() evaluates to: true
+11-19 14:44:59.652 11085 11085 D HotseatPredictionController: Predicted item is: WorkspaceItemInfo(id=-1 type=APP container=# com.android.launcher3.logger.LauncherAtom$ContainerInfo@1a404f7 targetComponent=ComponentInfo{br.gov.to.jalapao.jalapao_monitor/br.gov.to.jalapao.jalapao_monitor.MainActivity} screen=1 cell(1,0) span(1,1) minSpan(1,1) rank=1 user=UserHandle{0} title=jalapao_monitor)
+11-19 14:44:59.652 11085 11085 D HotseatPredictionController: Predicted item is enabled: true
+11-19 14:44:59.653 11085 11085 D HotseatPredictionController: Hotseat app child is: com.android.launcher3.views.DoubleShadowBubbleTextView{3ad3a26 VFED..CL. ........ 464,0-613,168 #1 aid=1073741846} and isPredictedIcon() evaluates to: false
+11-19 14:44:59.653 11085 11085 D HotseatPredictionController: Hotseat app child is: com.android.launcher3.views.DoubleShadowBubbleTextView{7dd8667 VFED..CL. ........ 696,0-845,168 #2 aid=1073741847} and isPredictedIcon() evaluates to: false
+11-19 14:44:59.653 11085 11085 D HotseatPredictionController: bindItems to hotseat: []
+11-19 14:44:59.654 27132 27132 V GraphicsEnvironment: Currently set values for:
+11-19 14:44:59.654 27132 27132 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[com.android.angle, com.linecorp.b612.android, com.campmobile.snow, com.google.android.apps.tachyon]
+11-19 14:44:59.654 27132 27132 V GraphicsEnvironment:   angle_gl_driver_selection_values=[angle, native, native, native]
+11-19 14:44:59.654 27132 27132 V GraphicsEnvironment: com.google.android.adservices.api is not listed in per-application setting
+11-19 14:44:59.654 27132 27132 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+11-19 14:44:59.667  1552  1649 D GrammaticalInflection: The flag must be enabled to allow calling the API.
+11-19 14:44:59.667  1552  1649 D CompatibilityChangeReporter: Compat change id reported: 177438394; UID 10128; state: DISABLED
+11-19 14:44:59.667  1552  1649 D CompatibilityChangeReporter: Compat change id reported: 135772972; UID 10128; state: DISABLED
+11-19 14:44:59.667  1552  1649 D CompatibilityChangeReporter: Compat change id reported: 135754954; UID 10128; state: ENABLED
+11-19 14:44:59.668  1552  1650 D CompatibilityChangeReporter: Compat change id reported: 143937733; UID 10128; state: ENABLED
+11-19 14:44:59.675   853   853 D Zygote  : Forked child process 27161
+11-19 14:44:59.676  1552  1650 I ActivityManager: Start proc 27161:com.google.android.apps.nbu.files/u0a128 for broadcast {com.google.android.apps.nbu.files/com.google.android.apps.nbu.files.documentbrowser.browselanding.rootcontainerlist.receiver.PackageChangeReceiver_Receiver}
+11-19 14:44:59.686 27132 27132 E adservices: Measurement Install Attribution Receiver is disabled
+11-19 14:44:59.688 10315 27137 W Role    : Cannot get ApplicationInfo for default holder: com.google.android.apps.photos
+11-19 14:44:59.690  1552  4386 I ActivityManager: Killing 15129:com.google.android.rkpdapp/u0a270 (adj 975): empty #17
+11-19 14:44:59.693  1552  1595 I system_server: Background concurrent mark compact GC freed 2502710(80MB) AllocSpace objects, 131(3676KB) LOS objects, 69% free, 42MB/138MB, paused 1.597ms,2.534ms total 246.881ms
+11-19 14:44:59.693 27161 27161 I .apps.nbu.files: Using CollectorTypeCMC GC.
+11-19 14:44:59.700  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~MZZUyn5A2u2unDt56QcIIQ==/com.google.android.gms-e2JqHi9v3WU-2UZA_5k6dQ==/base.apk' with 1 weak references
+11-19 14:44:59.701  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/InputDevices/InputDevices.apk' with 1 weak references
+11-19 14:44:59.701  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/LatinIMEGooglePrebuilt/LatinIMEGooglePrebuilt.apk' with 1 weak references
+11-19 14:44:59.701  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~MZZUyn5A2u2unDt56QcIIQ==/com.google.android.gms-e2JqHi9v3WU-2UZA_5k6dQ==/split_AdsDynamite_installtime.apk' with 1 weak references
+11-19 14:44:59.701  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~MZZUyn5A2u2unDt56QcIIQ==/com.google.android.gms-e2JqHi9v3WU-2UZA_5k6dQ==/split_CronetDynamite_installtime.apk' with 1 weak references
+11-19 14:44:59.701  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~MZZUyn5A2u2unDt56QcIIQ==/com.google.android.gms-e2JqHi9v3WU-2UZA_5k6dQ==/split_DynamiteLoader_installtime.apk' with 1 weak references
+11-19 14:44:59.701  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~MZZUyn5A2u2unDt56QcIIQ==/com.google.android.gms-e2JqHi9v3WU-2UZA_5k6dQ==/split_DynamiteModulesA_installtime.apk' with 1 weak references
+11-19 14:44:59.701  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~MZZUyn5A2u2unDt56QcIIQ==/com.google.android.gms-e2JqHi9v3WU-2UZA_5k6dQ==/split_DynamiteModulesC_installtime.apk' with 1 weak references
+11-19 14:44:59.702  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~MZZUyn5A2u2unDt56QcIIQ==/com.google.android.gms-e2JqHi9v3WU-2UZA_5k6dQ==/split_GoogleCertificates_installtime.apk' with 1 weak references
+11-19 14:44:59.702  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~MZZUyn5A2u2unDt56QcIIQ==/com.google.android.gms-e2JqHi9v3WU-2UZA_5k6dQ==/split_MapsDynamite_installtime.apk' with 1 weak references
+11-19 14:44:59.702  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~MZZUyn5A2u2unDt56QcIIQ==/com.google.android.gms-e2JqHi9v3WU-2UZA_5k6dQ==/split_MeasurementDynamite_installtime.apk' with 1 weak references
+11-19 14:44:59.702  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~MZZUyn5A2u2unDt56QcIIQ==/com.google.android.gms-e2JqHi9v3WU-2UZA_5k6dQ==/split_all_locale_splits.apk' with 1 weak references
+11-19 14:44:59.702  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~MZZUyn5A2u2unDt56QcIIQ==/com.google.android.gms-e2JqHi9v3WU-2UZA_5k6dQ==/split_config.de.apk' with 1 weak references
+11-19 14:44:59.702  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~MZZUyn5A2u2unDt56QcIIQ==/com.google.android.gms-e2JqHi9v3WU-2UZA_5k6dQ==/split_config.en.apk' with 1 weak references
+11-19 14:44:59.702  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~MZZUyn5A2u2unDt56QcIIQ==/com.google.android.gms-e2JqHi9v3WU-2UZA_5k6dQ==/split_config.es.apk' with 1 weak references
+11-19 14:44:59.702  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~MZZUyn5A2u2unDt56QcIIQ==/com.google.android.gms-e2JqHi9v3WU-2UZA_5k6dQ==/split_config.ja.apk' with 1 weak references
+11-19 14:44:59.702  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~MZZUyn5A2u2unDt56QcIIQ==/com.google.android.gms-e2JqHi9v3WU-2UZA_5k6dQ==/split_config.ko.apk' with 1 weak references
+11-19 14:44:59.702  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~MZZUyn5A2u2unDt56QcIIQ==/com.google.android.gms-e2JqHi9v3WU-2UZA_5k6dQ==/split_config.xxhdpi.apk' with 1 weak references
+11-19 14:44:59.702  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~UXpsXfiR29hdHhwpsdy_Tg==/com.google.android.apps.tachyon-KRtp0Bwz2yw0q1vOp5ZqZQ==/base.apk' with 1 weak references
+11-19 14:44:59.702  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~UXpsXfiR29hdHhwpsdy_Tg==/com.google.android.apps.tachyon-KRtp0Bwz2yw0q1vOp5ZqZQ==/split_config.arm64_v8a.apk' with 1 weak references
+11-19 14:44:59.702  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~UXpsXfiR29hdHhwpsdy_Tg==/com.google.android.apps.tachyon-KRtp0Bwz2yw0q1vOp5ZqZQ==/split_config.en.apk' with 1 weak references
+11-19 14:44:59.702  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~UXpsXfiR29hdHhwpsdy_Tg==/com.google.android.apps.tachyon-KRtp0Bwz2yw0q1vOp5ZqZQ==/split_config.xxhdpi.apk' with 1 weak references
+11-19 14:44:59.702 27161 27161 E .apps.nbu.files: Not starting debugger since process cannot load the jdwp agent.
+11-19 14:44:59.707  1552  1597 W System  : A resource failed to call close.
+11-19 14:44:59.708  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/app/AccessibilityMenu/AccessibilityMenu.apk' with 1 weak references
+11-19 14:44:59.708  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '/product/overlay/AccessibilityMenu__husky__auto_generated_rro_product.apk' with 1 weak references
+11-19 14:44:59.708  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~JTMS2SKLBJ61DQ-UVEuA_w==/com.google.android.accessibility.switchaccess-B2UuxHdHiyGHnt1pjQgeoA==/base.apk' with 1 weak references
+11-19 14:44:59.709  1552  4386 D CompatibilityChangeReporter: Compat change id reported: 168419799; UID 10128; state: DISABLED
+11-19 14:44:59.709  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~JTMS2SKLBJ61DQ-UVEuA_w==/com.google.android.accessibility.switchaccess-B2UuxHdHiyGHnt1pjQgeoA==/split_config.arm64_v8a.apk' with 1 weak references
+11-19 14:44:59.709  1552  4386 D CompatibilityChangeReporter: Compat change id reported: 273564678; UID 10128; state: DISABLED
+11-19 14:44:59.709  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~D2tTnqMj6e4Jdo99gjkruw==/com.google.android.apps.accessibility.voiceaccess-l0fkXZ7l7AT3ztEc6Ifttw==/base.apk' with 1 weak references
+11-19 14:44:59.709  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~D2tTnqMj6e4Jdo99gjkruw==/com.google.android.apps.accessibility.voiceaccess-l0fkXZ7l7AT3ztEc6Ifttw==/split_config.arm64_v8a.apk' with 1 weak references
+11-19 14:44:59.709  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~D2tTnqMj6e4Jdo99gjkruw==/com.google.android.apps.accessibility.voiceaccess-l0fkXZ7l7AT3ztEc6Ifttw==/split_voiceaccess_deepclu_feature_module.apk' with 1 weak references
+11-19 14:44:59.709  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~D2tTnqMj6e4Jdo99gjkruw==/com.google.android.apps.accessibility.voiceaccess-l0fkXZ7l7AT3ztEc6Ifttw==/split_voiceaccess_deepclu_feature_module.config.arm64_v8a.apk' with 1 weak references
+11-19 14:44:59.711 27161 27161 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10128; state: ENABLED
+11-19 14:44:59.711 27161 27161 D CompatibilityChangeReporter: Compat change id reported: 242716250; UID 10128; state: ENABLED
+11-19 14:44:59.713  1552  1849 D CompatibilityChangeReporter: Compat change id reported: 265195908; UID 10128; state: ENABLED
+11-19 14:44:59.713  1552  4364 D CompatibilityChangeReporter: Compat change id reported: 170503758; UID 10128; state: ENABLED
+11-19 14:44:59.713  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~D2tTnqMj6e4Jdo99gjkruw==/com.google.android.apps.accessibility.voiceaccess-l0fkXZ7l7AT3ztEc6Ifttw==/split_voiceaccess_icon_native_feature_module.apk' with 1 weak references
+11-19 14:44:59.713  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~D2tTnqMj6e4Jdo99gjkruw==/com.google.android.apps.accessibility.voiceaccess-l0fkXZ7l7AT3ztEc6Ifttw==/split_voiceaccess_icon_native_feature_module.config.arm64_v8a.apk' with 1 weak references
+11-19 14:44:59.713  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~wBJQRUWyvPvXT5L3Wc1Ljg==/com.google.android.marvin.talkback-roS7hAGIxxebACLQCOcJYQ==/base.apk' with 1 weak references
+11-19 14:44:59.714  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~wBJQRUWyvPvXT5L3Wc1Ljg==/com.google.android.marvin.talkback-roS7hAGIxxebACLQCOcJYQ==/split_config.arm64_v8a.apk' with 1 weak references
+11-19 14:44:59.714 27161 27161 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.extensions.jar
+11-19 14:44:59.714 27161 27161 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.sidecar.jar
+11-19 14:44:59.724 27161 27161 W ziparchive: Unable to open '/data/app/~~IRyz5vmDlXWH4akTCLv5MQ==/com.google.android.apps.nbu.files-IPdHs7Y-RNSKtgnn5VOS4Q==/split_config.arm64_v8a.dm': No such file or directory
+11-19 14:44:59.724 27161 27161 W ziparchive: Unable to open '/data/app/~~IRyz5vmDlXWH4akTCLv5MQ==/com.google.android.apps.nbu.files-IPdHs7Y-RNSKtgnn5VOS4Q==/split_config.arm64_v8a.dm': No such file or directory
+11-19 14:44:59.725 27161 27161 W .apps.nbu.files: Entry not found
+11-19 14:44:59.725 27161 27161 W ziparchive: Unable to open '/data/app/~~IRyz5vmDlXWH4akTCLv5MQ==/com.google.android.apps.nbu.files-IPdHs7Y-RNSKtgnn5VOS4Q==/split_config.en.dm': No such file or directory
+11-19 14:44:59.725 27161 27161 W ziparchive: Unable to open '/data/app/~~IRyz5vmDlXWH4akTCLv5MQ==/com.google.android.apps.nbu.files-IPdHs7Y-RNSKtgnn5VOS4Q==/split_config.en.dm': No such file or directory
+11-19 14:44:59.726 27161 27161 W .apps.nbu.files: Entry not found
+11-19 14:44:59.726 27161 27161 W ziparchive: Unable to open '/data/app/~~IRyz5vmDlXWH4akTCLv5MQ==/com.google.android.apps.nbu.files-IPdHs7Y-RNSKtgnn5VOS4Q==/split_config.xxhdpi.dm': No such file or directory
+11-19 14:44:59.726 27161 27161 W ziparchive: Unable to open '/data/app/~~IRyz5vmDlXWH4akTCLv5MQ==/com.google.android.apps.nbu.files-IPdHs7Y-RNSKtgnn5VOS4Q==/split_config.xxhdpi.dm': No such file or directory
+11-19 14:44:59.726 27161 27161 W .apps.nbu.files: Entry not found
+11-19 14:44:59.727 27161 27161 D nativeloader: Configuring clns-6 for other apk /data/app/~~IRyz5vmDlXWH4akTCLv5MQ==/com.google.android.apps.nbu.files-IPdHs7Y-RNSKtgnn5VOS4Q==/base.apk:/data/app/~~IRyz5vmDlXWH4akTCLv5MQ==/com.google.android.apps.nbu.files-IPdHs7Y-RNSKtgnn5VOS4Q==/split_config.arm64_v8a.apk:/data/app/~~IRyz5vmDlXWH4akTCLv5MQ==/com.google.android.apps.nbu.files-IPdHs7Y-RNSKtgnn5VOS4Q==/split_config.en.apk:/data/app/~~IRyz5vmDlXWH4akTCLv5MQ==/com.google.android.apps.nbu.files-IPdHs7Y-RNSKtgnn5VOS4Q==/split_config.xxhdpi.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~IRyz5vmDlXWH4akTCLv5MQ==/com.google.android.apps.nbu.files-IPdHs7Y-RNSKtgnn5VOS4Q==/lib/arm64:/data/app/~~IRyz5vmDlXWH4akTCLv5MQ==/com.google.android.apps.nbu.files-IPdHs7Y-RNSKtgnn5VOS4Q==/base.apk!/lib/arm64-v8a:/data/app/~~IRyz5vmDlXWH4akTCLv5MQ==/com.google.android.apps.nbu.files-IPdHs7Y-RNSKtgnn5VOS4Q==/split_config.arm64_v8a.apk!/lib/arm64-v8a:/data/app/~~IRyz5vmDlXWH4akTCLv5MQ==/com.google.android.apps.nbu.files-IPdHs7Y-RNSKtgnn5VOS4Q==/split_config
+11-19 14:44:59.736 27161 27161 V GraphicsEnvironment: Currently set values for:
+11-19 14:44:59.736 27161 27161 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[com.android.angle, com.linecorp.b612.android, com.campmobile.snow, com.google.android.apps.tachyon]
+11-19 14:44:59.736 27161 27161 V GraphicsEnvironment:   angle_gl_driver_selection_values=[angle, native, native, native]
+11-19 14:44:59.736 27161 27161 V GraphicsEnvironment: com.google.android.apps.nbu.files is not listed in per-application setting
+11-19 14:44:59.736 27161 27161 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+11-19 14:44:59.746  1552  1633 D DisplayManagerService: Drop pending events for gone uid 10270
+11-19 14:44:59.748  1552  1671 I libprocessgroup: Removed cgroup /sys/fs/cgroup/uid_10270/pid_15129
+11-19 14:44:59.748  1552  4382 I ActivityManager: Killing 21909:com.google.android.gms.unstable/u0a181 (adj 985): empty #17
+11-19 14:44:59.749   853   853 I Zygote  : Process 15129 exited due to signal 9 (Killed)
+11-19 14:44:59.769 10315 27137 W Role    : Cannot get ApplicationInfo for default holder: com.google.android.apps.messaging
+11-19 14:44:59.779 27161 27161 D CompatibilityChangeReporter: Compat change id reported: 183155436; UID 10128; state: ENABLED
+11-19 14:44:59.780  1552  6123 D CompatibilityChangeReporter: Compat change id reported: 161145287; UID 10128; state: ENABLED
+11-19 14:44:59.781 27161 27161 W ComponentDiscovery: Class com.google.firebase.installations.FirebaseInstallationsKtxRegistrar is not an found.
+11-19 14:44:59.792  1552  3133 D CompatibilityChangeReporter: Compat change id reported: 261072174; UID 10128; state: ENABLED
+11-19 14:44:59.794 10315 27137 W Role    : Cannot get ApplicationInfo for default holder: com.google.android.dialer
+11-19 14:44:59.800 27161 27186 W .apps.nbu.files: ClassLoaderContext classpath size mismatch. expected=14, found=0 (DLC[];PCL[base.apk*876004972:base.apk!classes2.dex*3571272842:base.apk!classes3.dex*378955044:base.apk!classes4.dex*4286002535:base.apk!classes5.dex*419250942:base.apk!classes6.dex*2343378710:base.apk!classes7.dex*2138003180:base.apk!classes8.dex*771222601:base.apk!classes9.dex*1199315125:base.apk!classes10.dex*3488103833:base.apk!classes11.dex*4057088295:base.apk!classes12.dex*4217134078:base.apk!classes13.dex*1948613020:base.apk!classes14.dex*507066651]{PCL[/system/framework/org.apache.http.legacy.jar*1096660761]#PCL[/system/framework/com.android.media.remotedisplay.jar*3355806333]#PCL[/system/framework/com.android.location.provider.jar*2324294294]#PCL[/system_ext/framework/org.carconnectivity.android.digitalkey.timesync.jar*968449808]#PCL[/system_ext/framework/androidx.window.extensions.jar*1758491580]#PCL[/system_ext/framework/androidx.window.sidecar.jar*517665867]} | DLC[];PCL[])
+11-19 14:44:59.815 27161 27198 D CompatibilityChangeReporter: Compat change id reported: 247079863; UID 10128; state: ENABLED
+11-19 14:44:59.832  1552  1671 I libprocessgroup: Removed cgroup /sys/fs/cgroup/uid_10181/pid_21909
+11-19 14:44:59.834  1552  1919 D ConnectivityService: releasing NetworkRequest [ REQUEST id=336, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10181 RequestorUid: 10181 RequestorPkg: com.google.android.gms UnderlyingNetworks: Null] ] (release request)
+11-19 14:44:59.834 21561 21561 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.clearcut.service.START dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentDirectBootAwareApiService }
+11-19 14:44:59.837   853   853 I Zygote  : Process 21909 exited due to signal 9 (Killed)
+11-19 14:44:59.838 27161 27195 I FA      : App measurement initialized, version: 176001
+11-19 14:44:59.838 27161 27195 I FA      : To enable debug logging run: adb shell setprop log.tag.FA VERBOSE
+11-19 14:44:59.838 27161 27195 I FA      : To enable faster debug mode event logging run:
+11-19 14:44:59.838 27161 27195 I FA      :   adb shell setprop debug.firebase.analytics.app com.google.android.apps.nbu.files
+11-19 14:44:59.845  1552  6123 I ActivityManager: Killing 17651:com.android.providers.calendar/u0a90 (adj 975): empty #17
+11-19 14:44:59.866 27161 27201 W oev     : Error reading dmabuf proc dmabuf_rss [CONTEXT ratelimit_period="1 MINUTES" ]
+11-19 14:44:59.866 27161 27201 W oev     : java.io.FileNotFoundException: /proc/27161/dmabuf_rss: open failed: ENOENT (No such file or directory)
+11-19 14:44:59.866 27161 27201 W oev     : 	at libcore.io.IoBridge.open(IoBridge.java:574)
+11-19 14:44:59.866 27161 27201 W oev     : 	at java.io.FileInputStream.<init>(FileInputStream.java:160)
+11-19 14:44:59.866 27161 27201 W oev     : 	at sbt.a(PG:8)
+11-19 14:44:59.866 27161 27201 W oev     : 	at okh.d(PG:34)
+11-19 14:44:59.866 27161 27201 W oev     : 	at okc.a(PG:224)
+11-19 14:44:59.866 27161 27201 W oev     : 	at ser.e(PG:3)
+11-19 14:44:59.866 27161 27201 W oev     : 	at set.run(PG:47)
+11-19 14:44:59.866 27161 27201 W oev     : 	at shk.run(PG:357)
+11-19 14:44:59.866 27161 27201 W oev     : 	at mnf.run(PG:5)
+11-19 14:44:59.866 27161 27201 W oev     : 	at sca.run(PG:44)
+11-19 14:44:59.866 27161 27201 W oev     : 	at jhc.run(PG:604)
+11-19 14:44:59.866 27161 27201 W oev     : 	at java.lang.Thread.run(Thread.java:1012)
+11-19 14:44:59.866 27161 27201 W oev     : 	at mnz.run(PG:61)
+11-19 14:44:59.866 27161 27201 W oev     : Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+11-19 14:44:59.866 27161 27201 W oev     : 	at libcore.io.Linux.open(Native Method)
+11-19 14:44:59.866 27161 27201 W oev     : 	at libcore.io.ForwardingOs.open(ForwardingOs.java:563)
+11-19 14:44:59.866 27161 27201 W oev     : 	at libcore.io.BlockGuardOs.open(BlockGuardOs.java:274)
+11-19 14:44:59.866 27161 27201 W oev     : 	at libcore.io.ForwardingOs.open(ForwardingOs.java:563)
+11-19 14:44:59.866 27161 27201 W oev     : 	at android.app.ActivityThread$AndroidOs.open(ActivityThread.java:8478)
+11-19 14:44:59.866 27161 27201 W oev     : 	at libcore.io.IoBridge.open(IoBridge.java:560)
+11-19 14:44:59.866 27161 27201 W oev     : 	... 12 more
+11-19 14:44:59.875  1552  1671 I libprocessgroup: Removed cgroup /sys/fs/cgroup/uid_10090/pid_17651
+11-19 14:44:59.876   853   853 I Zygote  : Process 17651 exited due to signal 9 (Killed)
+11-19 14:44:59.876  1552  1633 D DisplayManagerService: Drop pending events for gone uid 10090
+11-19 14:44:59.890 25466 25466 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.measurement.START pkg=com.google.android.gms }
+11-19 14:44:59.890 25466 25466 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.measurement.START pkg=com.google.android.gms }
+11-19 14:44:59.903 25466 27219 I FA-SVC  : App measurement initialized, version: 253434
+11-19 14:44:59.912 24350 24392 D TrafficStats: tagSocket(5) with statsTag=0xffffffff, statsUid=-1
+11-19 14:44:59.913 24350 27221 D Aatp    : /track-package
+11-19 14:44:59.915 24350 27221 D AatpDeviceManager: Tracking package br.gov.to.jalapao.jalapao_monitor with UID 10285

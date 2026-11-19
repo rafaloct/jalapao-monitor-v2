@@ -1,0 +1,22 @@
+{
+  "arn": "arn:aws:devicefarm:us-west-2:634781127625:run:185c3d85-a571-4de0-b3d0-5ea33b4606cf/b263d2ef-82d4-4494-8d01-f1a8695726b6",
+  "status": "COMPLETED",
+  "result": "PASSED",
+  "counters": {
+    "total": 3,
+    "passed": 3,
+    "failed": 0,
+    "warned": 0,
+    "errored": 0,
+    "stopped": 0,
+    "skipped": 0
+  },
+  "totalJobs": 1,
+  "completedJobs": 1,
+  "deviceMinutes": {
+    "total": 3.72,
+    "metered": 3.46,
+    "unmetered": 0.0
+  },
+  "billingMethod": "METERED"
+}
