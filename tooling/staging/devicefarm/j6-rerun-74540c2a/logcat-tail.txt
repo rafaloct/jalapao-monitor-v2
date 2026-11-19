@@ -45,9 +45,9 @@
 11-19 17:26:25.817  3130  3280 I SimManager<0>: hasIsim: [false]
 11-19 17:26:25.818  3130  3280 I SimManager: mSimState:UNKNOWN, mIsimLoaded:false, hasIsim():false
 11-19 17:26:25.818  3130  3280 I WfcEpdgManager: Enter [Connecting] connecting epdg service
-11-19 17:26:25.818  3130  3280 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.startService:1894 android.content.ContextWrapper.startService:793 com.sec.epdg.EpdgManager.startService:219 com.sec.internal.ims.core.WfcEpdgManager$Connecting.enter:663 com.sec.internal.helper.StateMachine$SmHandler.invokeEnterMethods:1007 
+11-19 17:26:25.818  3130  3280 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.startService:1894 android.content.ContextWrapper.startService:793 com.sec.epdg.EpdgManager.startService:219 com.sec.internal.ims.core.WfcEpdgManager$Connecting.enter:663 com.sec.internal.helper.StateMachine$SmHandler.invokeEnterMethods:1007
 11-19 17:26:25.819  2175  4410 W ActivityManager: Unable to start service Intent { act=com.samsung.intent.action.SETTINGS_NETWORK_RESET flg=0x1000010 cmp=com.sec.epdg/.EpdgService (has extras) } U=0: not found
-11-19 17:26:25.820  3130  3280 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.bindService:1991 android.content.ContextWrapper.bindService:829 com.sec.epdg.EpdgManager.connectService:241 com.sec.internal.ims.core.WfcEpdgManager$Connecting.enter:664 com.sec.internal.helper.StateMachine$SmHandler.invokeEnterMethods:1007 
+11-19 17:26:25.820  3130  3280 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.bindService:1991 android.content.ContextWrapper.bindService:829 com.sec.epdg.EpdgManager.connectService:241 com.sec.internal.ims.core.WfcEpdgManager$Connecting.enter:664 com.sec.internal.helper.StateMachine$SmHandler.invokeEnterMethods:1007
 11-19 17:26:25.820  2175  4410 W ActivityManager: Unable to start service Intent { cmp=com.sec.epdg/.EpdgService } U=0: not found
 11-19 17:26:25.907  2175  2201 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=0.0
 11-19 17:26:26.148  1433  1433 I DisplayDevice: ActiveConfigToHWC, ID : 2, Display : 4630947232161729154
@@ -59,9 +59,9 @@
 11-19 17:26:26.151  1365  1613 I SDM     : HWDeviceDRM::SetDisplaySwitchMode: [DispConfigs] Set mode index:2 1600x2560x60xvidNS, hs_mode(1), found_mode(0)
 11-19 17:26:26.151  1365  1613 I SDM     : HWDeviceDRM::UpdateMixerAttributes: Mixer WxH 1600x2560-1 for Peripheral
 11-19 17:26:26.151  1365  1613 I SDM     : HWCDisplay::SubmitDisplayConfig: Active configuration changed from config 0 to 2
-11-19 17:26:26.157  1433  3438 D NativeSemDvfsManager: acquire:: timeout = 2000 mIsAcquired = 1  mTagName : SurfaceFlinger 
+11-19 17:26:26.157  1433  3438 D NativeSemDvfsManager: acquire:: timeout = 2000 mIsAcquired = 1  mTagName : SurfaceFlinger
 11-19 17:26:26.157  1433  3438 E NativeCustomFrequencyManager: [NativeCFMS] BpCustomFrequencyManager::acquire()
-11-19 17:26:26.158  1349  1383 I HYPER-HAL: [RequestManager.cpp]acquire(): Acquired ID : 2961961  [1433 / 1000]    HINT : SF_GPU_MINLOCK    list : [TIMEOUT / 2000] 
+11-19 17:26:26.158  1349  1383 I HYPER-HAL: [RequestManager.cpp]acquire(): Acquired ID : 2961961  [1433 / 1000]    HINT : SF_GPU_MINLOCK    list : [TIMEOUT / 2000]
 11-19 17:26:26.257  2175  2201 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=1.0
 11-19 17:26:26.367  1433  1433 I DisplayDevice: ActiveConfigToHWC, ID : 0, Display : 4630947232161729154
 11-19 17:26:26.367  1433  1433 I LayerHistory: SurfaceView - br.gov.to.jalapao.jalapao_monitor.staging/br.gov.to.jalapao.jalapao_monitor.MainActivity@2d1ddd8@0(BLAST)#0 Max (can't resolve refresh rate)
@@ -118,7 +118,7 @@
 11-19 17:26:27.428  1433  1433 D SurfaceFlinger: GPIS:: requestGPIS
 11-19 17:26:27.480  1329 11871 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Received IBS_WAKE_IND: 0xFD
 11-19 17:26:27.480  1329 11871 D vendor.qti.bluetooth@1.0-ibs_handler: SerialClockVote: vote for UART CLK ON
-11-19 17:26:27.481  1329 11871 D vendor.qti.bluetooth@1.0-wake_lock: Acquire wakelock is acquired 
+11-19 17:26:27.481  1329 11871 D vendor.qti.bluetooth@1.0-wake_lock: Acquire wakelock is acquired
 11-19 17:26:27.481  1329 11871 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Writing IBS_WAKE_ACK
 11-19 17:26:27.490 11777 11817 D ScanFilter: manu data matches
 11-19 17:26:27.491 11777 11817 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=633AF3_D, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-97, periodicAdvInt=0x0, originalAddress=633AF3_D
@@ -264,11 +264,11 @@
 11-19 17:26:27.695  2175  2976 D SLocation: ARDistanceBigData - BIGDATA ARD - receive location
 11-19 17:26:27.695  2175  2976 D SLocation: ARDistanceBigData - BIGDATA ARD disabled, onReceiveLocation
 11-19 17:26:27.696  2175  2976 D SLocation: PositionManager - receive fused location
-11-19 17:26:27.812  1329 11845 D vendor.qti.bluetooth@1.0-wake_lock: Release wakelock is released 
+11-19 17:26:27.812  1329 11845 D vendor.qti.bluetooth@1.0-wake_lock: Release wakelock is released
 11-19 17:26:27.945  1433  1433 D SurfaceFlinger: GPIS:: requestGPIS
-11-19 17:26:27.951  1433  3438 D NativeSemDvfsManager: acquire:: timeout = 2000 mIsAcquired = 1  mTagName : SurfaceFlinger 
+11-19 17:26:27.951  1433  3438 D NativeSemDvfsManager: acquire:: timeout = 2000 mIsAcquired = 1  mTagName : SurfaceFlinger
 11-19 17:26:27.951  1433  3438 E NativeCustomFrequencyManager: [NativeCFMS] BpCustomFrequencyManager::acquire()
-11-19 17:26:27.952  1349  1383 I HYPER-HAL: [RequestManager.cpp]acquire(): Acquired ID : 2961961  [1433 / 1000]    HINT : SF_GPU_MINLOCK    list : [TIMEOUT / 2000] 
+11-19 17:26:27.952  1349  1383 I HYPER-HAL: [RequestManager.cpp]acquire(): Acquired ID : 2961961  [1433 / 1000]    HINT : SF_GPU_MINLOCK    list : [TIMEOUT / 2000]
 11-19 17:26:28.008  2175  2201 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=1.0
 11-19 17:26:28.012  2175  2681 D SemNscXgbMsL1: Probability - Cloud gaming: [0.04415229]
 11-19 17:26:28.013  2175  2681 D SemNscXgbMsL1: Probability - Real time: [0.10864212]
@@ -367,7 +367,7 @@
 11-19 17:26:30.269  9613  9653 I SemMediaResourceHelper: onState
 11-19 17:26:30.269  9613  9653 I DrmMediaResourceHelper: onStateChanged size = 1
 11-19 17:26:30.270  9613  9653 I DrmMediaResourceHelper: resource type: 2,,,isSecured :  falseIsEncoder : truegetCodecState : 0getpid : 27809
-11-19 17:26:30.270  1349  1383 I HYPER-HAL: [RequestManager.cpp]acquire(): Acquired ID : 8134581  [4013 / 20]    HINT :      list : [TABoost / 1] 
+11-19 17:26:30.270  1349  1383 I HYPER-HAL: [RequestManager.cpp]acquire(): Acquired ID : 8134581  [4013 / 20]    HINT :      list : [TABoost / 1]
 11-19 17:26:30.457  2175  2201 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=1.0
 11-19 17:26:30.551  1047  1047 D io_stats: !@   8,0 r 181009 7001701 w 136986 2313072 d 40689 3265768 f 0 13812 iot 148116 0 th 0 0 0 pt 0 inp 0 0 2474.973
 11-19 17:26:30.720 23219 23364 I FusedLocation: (REDACTED) mock location %s injected by %s
@@ -385,9 +385,9 @@
 11-19 17:26:30.830  3130  3280 I SimManager<0>: hasIsim: [false]
 11-19 17:26:30.830  3130  3280 I SimManager: mSimState:UNKNOWN, mIsimLoaded:false, hasIsim():false
 11-19 17:26:30.832  3130  3280 I WfcEpdgManager: Enter [Connecting] connecting epdg service
-11-19 17:26:30.833  3130  3280 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.startService:1894 android.content.ContextWrapper.startService:793 com.sec.epdg.EpdgManager.startService:219 com.sec.internal.ims.core.WfcEpdgManager$Connecting.enter:663 com.sec.internal.helper.StateMachine$SmHandler.invokeEnterMethods:1007 
+11-19 17:26:30.833  3130  3280 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.startService:1894 android.content.ContextWrapper.startService:793 com.sec.epdg.EpdgManager.startService:219 com.sec.internal.ims.core.WfcEpdgManager$Connecting.enter:663 com.sec.internal.helper.StateMachine$SmHandler.invokeEnterMethods:1007
 11-19 17:26:30.834  2175  4393 W ActivityManager: Unable to start service Intent { act=com.samsung.intent.action.SETTINGS_NETWORK_RESET flg=0x1000010 cmp=com.sec.epdg/.EpdgService (has extras) } U=0: not found
-11-19 17:26:30.835  3130  3280 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.bindService:1991 android.content.ContextWrapper.bindService:829 com.sec.epdg.EpdgManager.connectService:241 com.sec.internal.ims.core.WfcEpdgManager$Connecting.enter:664 com.sec.internal.helper.StateMachine$SmHandler.invokeEnterMethods:1007 
+11-19 17:26:30.835  3130  3280 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.bindService:1991 android.content.ContextWrapper.bindService:829 com.sec.epdg.EpdgManager.connectService:241 com.sec.internal.ims.core.WfcEpdgManager$Connecting.enter:664 com.sec.internal.helper.StateMachine$SmHandler.invokeEnterMethods:1007
 11-19 17:26:30.836  2175  4393 W ActivityManager: Unable to start service Intent { cmp=com.sec.epdg/.EpdgService } U=0: not found
 11-19 17:26:30.881 23544 27910 D Aatp    : /orientation
 11-19 17:26:30.886 23544 27910 D Aatp    : sha1: c7ac327fabfd7bce7c5734b727d7bf0e10519911
@@ -403,7 +403,7 @@
 11-19 17:26:30.904  2175  2215 D ApplicationPolicy: isStatusBarNotificationAllowedAsUser: packageName = com.amazon.aatp.aatpdevicemanager,userId = 0
 11-19 17:26:30.924  1329 11871 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Received IBS_WAKE_IND: 0xFD
 11-19 17:26:30.924  1329 11871 D vendor.qti.bluetooth@1.0-ibs_handler: SerialClockVote: vote for UART CLK ON
-11-19 17:26:30.925  1329 11871 D vendor.qti.bluetooth@1.0-wake_lock: Acquire wakelock is acquired 
+11-19 17:26:30.925  1329 11871 D vendor.qti.bluetooth@1.0-wake_lock: Acquire wakelock is acquired
 11-19 17:26:30.925  1329 11871 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Writing IBS_WAKE_ACK
 11-19 17:26:30.933 11777 11817 D ScanFilter: manu data matches
 11-19 17:26:30.934 11777 11817 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=5F3173_0, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-86, periodicAdvInt=0x0, originalAddress=5F3173_0
@@ -549,7 +549,7 @@
 11-19 17:26:31.106  1329 11871 D vendor.qti.bluetooth@1.0-ibs_handler: SerialClockVote: vote for UART CLK OFF
 11-19 17:26:31.107  2175  2175 I NotificationService: Cannot find enqueued record for key: 0|com.amazon.aatp.aatpdevicemanager|1096041653|null|10250
 11-19 17:26:31.158  2175  2201 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=1.0
-11-19 17:26:31.256  1329 11845 D vendor.qti.bluetooth@1.0-wake_lock: Release wakelock is released 
+11-19 17:26:31.256  1329 11845 D vendor.qti.bluetooth@1.0-wake_lock: Release wakelock is released
 11-19 17:26:31.258  2175  2647 D UsbStatsMonitor: 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 79568564125722
 11-19 17:26:31.461 26795 26795 I flutter : [SCREEN_CAPTURE]: 99_fim_walkthrough
 11-19 17:26:31.507  2175  2201 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=1.0
@@ -642,7 +642,7 @@
 11-19 17:26:33.540 26795 26795 I MonitoringInstr: Activities that are still in CREATED to STOPPED: 1
 11-19 17:26:33.540 26795 26795 I MonitoringInstr: Finishing activity: br.gov.to.jalapao.jalapao_monitor.MainActivity@d34363a
 11-19 17:26:33.541  2175  4764 D InputDispatcher: Focused application set to (0): 878a6ae
-11-19 17:26:33.543  2175  4764 V WindowManager: Changing focus from Window{6feacca u0 br.gov.to.jalapao.jalapao_monitor.staging/br.gov.to.jalapao.jalapao_monitor.MainActivity} to null displayId=0 Callers=com.android.server.wm.RootWindowContainer.updateFocusedWindowLocked:605 com.android.server.wm.WindowManagerService.updateFocusedWindowLocked:6634 com.android.server.wm.ActivityTaskManagerService.setResumedActivityUncheckLocked:5572 com.android.server.wm.ActivityRecord.moveFocusableActivityToTop:3637 
+11-19 17:26:33.543  2175  4764 V WindowManager: Changing focus from Window{6feacca u0 br.gov.to.jalapao.jalapao_monitor.staging/br.gov.to.jalapao.jalapao_monitor.MainActivity} to null displayId=0 Callers=com.android.server.wm.RootWindowContainer.updateFocusedWindowLocked:605 com.android.server.wm.WindowManagerService.updateFocusedWindowLocked:6634 com.android.server.wm.ActivityTaskManagerService.setResumedActivityUncheckLocked:5572 com.android.server.wm.ActivityRecord.moveFocusableActivityToTop:3637
 11-19 17:26:33.543  2175  4764 D MARsPolicyManager: onPackageResumedFG pkgName = br.gov.to.jalapao.jalapao_monitor.staging, userId = 0
 11-19 17:26:33.543  2175  4764 D StatusBarManagerService: notifyRequestedSystemKey recent=false home=false
 11-19 17:26:33.544  2175  4764 D SGM:GameManager: TaskStackListener.onTaskFocusChanged(), taskId=2422, focused=false
@@ -652,7 +652,7 @@
 11-19 17:26:33.544  2175  2579 D SGM:GameManager: handleTaskFocused().
 11-19 17:26:33.544  2175  2579 D SGM:GameManager: sendFocusOutConditionally() - mPrevNotiPkg: (unknown), userId: 0
 11-19 17:26:33.544  2175  2579 D SGM:GameManager:   handleTaskFocused(), pkgName: com.sec.android.app.launcher, userID:0 mResumedPkgMap does not containsKey.
-11-19 17:26:33.545  2175  4764 W WindowManager: Prepare app transition: mNextAppTransitionRequests=[TRANSIT_CLOSE], mNextAppTransitionFlags=, displayId: 0 Callers=com.android.server.wm.DisplayContent.prepareAppTransition:6537 com.android.server.wm.DisplayContent.prepareAppTransition:6532 com.android.server.wm.ActivityRecord.finishIfPossible:3923 com.android.server.wm.ActivityClientController.finishActivity:541 android.app.IActivityClientController$Stub.onTransact:732 
+11-19 17:26:33.545  2175  4764 W WindowManager: Prepare app transition: mNextAppTransitionRequests=[TRANSIT_CLOSE], mNextAppTransitionFlags=, displayId: 0 Callers=com.android.server.wm.DisplayContent.prepareAppTransition:6537 com.android.server.wm.DisplayContent.prepareAppTransition:6532 com.android.server.wm.ActivityRecord.finishIfPossible:3923 com.android.server.wm.ActivityClientController.finishActivity:541 android.app.IActivityClientController$Stub.onTransact:732
 11-19 17:26:33.545  2175  4764 D RestrictionPolicy: isScreenCaptureEnabled : ret=true userId=0
 11-19 17:26:33.547  1433  1433 I Layer   : id=907 Destroyed Screenshot Parent
 11-19 17:26:33.561 26795 26814 I MonitoringInstr: Unstopped activity count: 1
@@ -660,10 +660,10 @@
 11-19 17:26:33.561  2175  2740 I AdrenoGLES-0: QUALCOMM build                   : b8e5a4d0d5, Ib45df4a8b0
 11-19 17:26:33.561  2175  2740 I AdrenoGLES-0: Build Date                       : 07/11/22
 11-19 17:26:33.561  2175  2740 I AdrenoGLES-0: OpenGL ES Shader Compiler Version: EV031.36.08.09
-11-19 17:26:33.561  2175  2740 I AdrenoGLES-0: Local Branch                     : 
-11-19 17:26:33.561  2175  2740 I AdrenoGLES-0: Remote Branch                    : 
-11-19 17:26:33.561  2175  2740 I AdrenoGLES-0: Remote Branch                    : 
-11-19 17:26:33.561  2175  2740 I AdrenoGLES-0: Reconstruct Branch               : 
+11-19 17:26:33.561  2175  2740 I AdrenoGLES-0: Local Branch                     :
+11-19 17:26:33.561  2175  2740 I AdrenoGLES-0: Remote Branch                    :
+11-19 17:26:33.561  2175  2740 I AdrenoGLES-0: Remote Branch                    :
+11-19 17:26:33.561  2175  2740 I AdrenoGLES-0: Reconstruct Branch               :
 11-19 17:26:33.561  2175  2740 I AdrenoGLES-0: Build Config                     : S P 12.1.1 AArch64
 11-19 17:26:33.561  2175  2740 I AdrenoGLES-0: Driver Path                      : /vendor/lib64/egl/libGLESv2_adreno.so
 11-19 17:26:33.561  2175  2740 I AdrenoGLES-0: Driver Version                   : 0615.0
@@ -672,27 +672,27 @@
 11-19 17:26:33.565  1433  1433 D SurfaceFlinger: GPIS:: requestGPIS
 11-19 17:26:33.565 26795 26795 D LifecycleMonitor: running callback: androidx.test.rule.ActivityTestRule$LifecycleCallback@161f481
 11-19 17:26:33.565 26795 26795 D LifecycleMonitor: callback completes: androidx.test.rule.ActivityTestRule$LifecycleCallback@161f481
-11-19 17:26:33.570  2777  3562 E TaskStackListenerAbstract: onTaskSnapshotChanged called by Binder.getCallingPid() 0 android.app.ITaskStackListener$Stub.onTransact:593 android.os.Binder.execTransactInternal:1220 android.os.Binder.execTransact:1179 <bottom of call stack> 
-11-19 17:26:33.573  4013  9678 E TaskStackListenerAbstract: onTaskSnapshotChanged called by Binder.getCallingPid() 0 android.app.ITaskStackListener$Stub.onTransact:593 android.os.Binder.execTransactInternal:1220 android.os.Binder.execTransact:1179 <bottom of call stack> 
-11-19 17:26:33.574  2777  2929 E TaskStackListenerAbstract: onTaskSnapshotChanged called by Binder.getCallingPid() 0 android.app.ITaskStackListener$Stub.onTransact:593 android.os.Binder.execTransactInternal:1220 android.os.Binder.execTransact:1179 <bottom of call stack> 
+11-19 17:26:33.570  2777  3562 E TaskStackListenerAbstract: onTaskSnapshotChanged called by Binder.getCallingPid() 0 android.app.ITaskStackListener$Stub.onTransact:593 android.os.Binder.execTransactInternal:1220 android.os.Binder.execTransact:1179 <bottom of call stack>
+11-19 17:26:33.573  4013  9678 E TaskStackListenerAbstract: onTaskSnapshotChanged called by Binder.getCallingPid() 0 android.app.ITaskStackListener$Stub.onTransact:593 android.os.Binder.execTransactInternal:1220 android.os.Binder.execTransact:1179 <bottom of call stack>
+11-19 17:26:33.574  2777  2929 E TaskStackListenerAbstract: onTaskSnapshotChanged called by Binder.getCallingPid() 0 android.app.ITaskStackListener$Stub.onTransact:593 android.os.Binder.execTransactInternal:1220 android.os.Binder.execTransact:1179 <bottom of call stack>
 11-19 17:26:33.575  2175  2578 V ActivityManager: Changed top to ProcessRecord{ba2b563 3048:com.sec.android.app.launcher/u0a117}
-11-19 17:26:33.580 19549 20536 E TaskStackListenerAbstract: onTaskSnapshotChanged called by Binder.getCallingPid() 0 android.app.ITaskStackListener$Stub.onTransact:593 android.os.Binder.execTransactInternal:1220 android.os.Binder.execTransact:1179 <bottom of call stack> 
+11-19 17:26:33.580 19549 20536 E TaskStackListenerAbstract: onTaskSnapshotChanged called by Binder.getCallingPid() 0 android.app.ITaskStackListener$Stub.onTransact:593 android.os.Binder.execTransactInternal:1220 android.os.Binder.execTransact:1179 <bottom of call stack>
 11-19 17:26:33.581  2175  4393 V MARsPolicyManager: Current Home Package com.sec.android.app.launcher Resumed
 11-19 17:26:33.582  2175  4393 D MARsPolicyManager: onPackageResumedFG pkgName = com.sec.android.app.launcher, userId = 0
 11-19 17:26:33.582  2175  4393 I SemDvfsHyPerManager: acquire hyper - AMS_APP_HOME/2175@30, type = -999
 11-19 17:26:33.582  2175  4764 D InputDispatcher: Focus left window (0): 6feacca br.gov.to.jalapao.jalapao_monitor.staging/br.gov.to.jalapao.jalapao_monitor.MainActivity
-11-19 17:26:33.582  1349  1383 I HYPER-HAL: [RequestManager.cpp]acquire(): Acquired ID : 2432145  [2175 / 30]    HINT : AMS_APP_HOME    list : 
+11-19 17:26:33.582  1349  1383 I HYPER-HAL: [RequestManager.cpp]acquire(): Acquired ID : 2432145  [2175 / 30]    HINT : AMS_APP_HOME    list :
 11-19 17:26:33.585  4013  4013 I SemDvfsHyPerManager: acquire hyper - APP_START_SHORT/4013@17, type = -999
-11-19 17:26:33.586  1349  1383 I HYPER-HAL: [RequestManager.cpp]acquire(): Acquired ID : 8122482  [4013 / 17]    HINT : APP_START    list : [TIMEOUT / 1500] 
+11-19 17:26:33.586  1349  1383 I HYPER-HAL: [RequestManager.cpp]acquire(): Acquired ID : 8122482  [4013 / 17]    HINT : APP_START    list : [TIMEOUT / 1500]
 11-19 17:26:33.589  2175  4393 D ActivityManagerPerformance: AMP_acquire() HOME
-11-19 17:26:33.589  2175  4393 W WindowManager: Prepare app transition: mNextAppTransitionRequests=[TRANSIT_CLOSE, TRANSIT_CLOSE], mNextAppTransitionFlags=, displayId: 0 Callers=com.android.server.wm.DisplayContent.prepareAppTransition:6537 com.android.server.wm.DisplayContent.prepareAppTransition:6532 com.android.server.wm.TaskFragment.resumeTopActivity:1469 com.android.server.wm.TaskFragment.resumeTopActivity:1229 com.android.server.wm.Task.resumeTopActivityInnerLocked:6803 
-11-19 17:26:33.590  2175  4393 V WindowManager: Setting visibility of Window{a0fd82f u0 com.sec.android.app.launcher/com.sec.android.app.launcher.activities.LauncherActivity}: true, caller=com.android.server.wm.WindowContainer.sendAppVisibilityToClients:1120 com.android.server.wm.WindowToken.setClientVisible:445 com.android.server.wm.ActivityRecord.setClientVisible:7420 com.android.server.wm.ActivityRecord.setVisibility:5822 com.android.server.wm.ActivityRecord.setVisibility:5710 
+11-19 17:26:33.589  2175  4393 W WindowManager: Prepare app transition: mNextAppTransitionRequests=[TRANSIT_CLOSE, TRANSIT_CLOSE], mNextAppTransitionFlags=, displayId: 0 Callers=com.android.server.wm.DisplayContent.prepareAppTransition:6537 com.android.server.wm.DisplayContent.prepareAppTransition:6532 com.android.server.wm.TaskFragment.resumeTopActivity:1469 com.android.server.wm.TaskFragment.resumeTopActivity:1229 com.android.server.wm.Task.resumeTopActivityInnerLocked:6803
+11-19 17:26:33.590  2175  4393 V WindowManager: Setting visibility of Window{a0fd82f u0 com.sec.android.app.launcher/com.sec.android.app.launcher.activities.LauncherActivity}: true, caller=com.android.server.wm.WindowContainer.sendAppVisibilityToClients:1120 com.android.server.wm.WindowToken.setClientVisible:445 com.android.server.wm.ActivityRecord.setClientVisible:7420 com.android.server.wm.ActivityRecord.setVisibility:5822 com.android.server.wm.ActivityRecord.setVisibility:5710
 11-19 17:26:33.590  2175  4393 D NetworkPolicy: onUidStateChanged() uid: 10117, isForeground(true, 2)
 11-19 17:26:33.591  2175  4393 V WindowManager: rotationForOrientation(orient=SCREEN_ORIENTATION_UNSPECIFIED (-1), last=ROTATION_90 (1)); user=ROTATION_0 (0) USER_ROTATION_LOCKED
 11-19 17:26:33.591  2175  4393 D WindowManager: rotationForOrientation, orientationSource=ActivityRecord{878a6ae u0 com.sec.android.app.launcher/.activities.LauncherActivity t2399}
 11-19 17:26:33.591  2175  2740 I AdrenoGLES-0: PFP: 0x01730155, ME: 0x00000000
 11-19 17:26:33.591  3048  3048 I ViewRootImpl@c9f749[LauncherActivity]: handleAppVisibility mAppVisible=false visible=true
-11-19 17:26:33.592  2175  4393 D ActivityTaskManager: applyFixedRotationTransform, r=ActivityRecord{878a6ae u0 com.sec.android.app.launcher/.activities.LauncherActivity t2399}, caller=com.android.server.wm.DisplayContent.startFixedRotationTransform:2301 com.android.server.wm.DisplayContent.setFixedRotationLaunchingApp:2237 com.android.server.wm.DisplayContent.handleTopActivityLaunchingInDifferentOrientation:2143 com.android.server.wm.DisplayContent.updateOrientation:2005 com.android.server.wm.DisplayContent.updateOrientation:1947 
+11-19 17:26:33.592  2175  4393 D ActivityTaskManager: applyFixedRotationTransform, r=ActivityRecord{878a6ae u0 com.sec.android.app.launcher/.activities.LauncherActivity t2399}, caller=com.android.server.wm.DisplayContent.startFixedRotationTransform:2301 com.android.server.wm.DisplayContent.setFixedRotationLaunchingApp:2237 com.android.server.wm.DisplayContent.handleTopActivityLaunchingInDifferentOrientation:2143 com.android.server.wm.DisplayContent.updateOrientation:2005 com.android.server.wm.DisplayContent.updateOrientation:1947
 11-19 17:26:33.595   393   393 I hwservicemanager: getTransport: Cannot find entry vendor.qti.qspmhal@1.0::IQspmhal/default in either framework or device VINTF manifest.
 11-19 17:26:33.596  2175  2740 W Adreno-AppProfiles: Could not find QSPM HAL service. Skipping adreno profile processing.
 11-19 17:26:33.597  2175  4393 D WindowManager: FadeRotationAnimationController, added w=Window{a23c373 u0 LockscreenShortcutBlur}
@@ -704,7 +704,7 @@
 11-19 17:26:33.598  2777  2777 I ImageWallpaper[GLEngine]: onFixedRotationStarted display id 0, rotateion 0 , {1.0 ?mcc?mnc [en_US] ldltr sw752dp w1204dp h680dp 340dpi lrg land finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 2560, 1600) mAppBounds=Rect(0, 0 - 2560, 1498) mMaxBounds=Rect(0, 0 - 2560, 1600) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_90 mPopOver=off mFreeformTaskPinningState=unpinned mFreeformStashState=-1} s.165 fontWeightAdjustment=0 ff=0 bf=0 bts=0 desktop/d dm/n dc/d ?dcui ?dcaf enb/d themeSeq=0}
 11-19 17:26:33.600  2175  4393 I WindowManager: Reparenting to leash, surface=Surface(name=WindowToken{9069515 android.os.BinderProxy@917becc})/@0xd0fb76e, leashParent=Surface(name=Leaf:20:23)/@0x6a8ce0f
 11-19 17:26:33.600  1433  1883 I SurfaceFlinger: id=909 createSurf (0x0),-1 flag=24000, Surface(name=WindowToken{9069515 android.os.BinderProxy@917becc})/@0xd0fb76e - animation-leash of fixed_rotation#0
-11-19 17:26:33.600  2175  2504 D WALLPAPER_SVC:WallpaperManagerService: getWallpaperSafeLocked, userId = 0, which = 1, caller = com.android.server.wallpaper.WallpaperManagerService.semGetWallpaperType:6306 
+11-19 17:26:33.600  2175  2504 D WALLPAPER_SVC:WallpaperManagerService: getWallpaperSafeLocked, userId = 0, which = 1, caller = com.android.server.wallpaper.WallpaperManagerService.semGetWallpaperType:6306
 11-19 17:26:33.600  2175  2504 D WallpaperManagerService: which : 1, return type : 0 (called by userId= 0)
 11-19 17:26:33.600  2175  4393 D WindowManager: makeSurface duration=1 leash=Surface(name=Surface(name=WindowToken{9069515 android.os.BinderProxy@917becc})/@0xd0fb76e - animation-leash of fixed_rotation)/@0x11dba9d
 11-19 17:26:33.600  2175  2740 D OpenGLRenderer: RenderThread::setGrContext()
@@ -714,10 +714,10 @@
 11-19 17:26:33.600  2777  2777 W PipTaskOrganizer: onFixedRotationStarted: failed, leash is null, state=UNDEFINED
 11-19 17:26:33.600  1433  1883 I SurfaceFlinger: id=910 createSurf (0x0),-1 flag=24000, Surface(name=WindowToken{91953e2 android.os.BinderProxy@dc834ad})/@0x213a7f0 - animation-leash of fixed_rotation#0
 11-19 17:26:33.600  2175  4393 D WindowManager: makeSurface duration=0 leash=Surface(name=Surface(name=WindowToken{91953e2 android.os.BinderProxy@dc834ad})/@0x213a7f0 - animation-leash of fixed_rotation)/@0xaf27b12
-11-19 17:26:33.601  2175  4393 D WindowManager: setFixedRotationLaunchingAppUnchecked, rotation=0, r=ActivityRecord{878a6ae u0 com.sec.android.app.launcher/.activities.LauncherActivity t2399}, caller=com.android.server.wm.DisplayContent.setFixedRotationLaunchingApp:2239 com.android.server.wm.DisplayContent.handleTopActivityLaunchingInDifferentOrientation:2143 com.android.server.wm.DisplayContent.updateOrientation:2005 com.android.server.wm.DisplayContent.updateOrientation:1947 com.android.server.wm.RootWindowContainer.ensureVisibilityAndConfig:2229 
+11-19 17:26:33.601  2175  4393 D WindowManager: setFixedRotationLaunchingAppUnchecked, rotation=0, r=ActivityRecord{878a6ae u0 com.sec.android.app.launcher/.activities.LauncherActivity t2399}, caller=com.android.server.wm.DisplayContent.setFixedRotationLaunchingApp:2239 com.android.server.wm.DisplayContent.handleTopActivityLaunchingInDifferentOrientation:2143 com.android.server.wm.DisplayContent.updateOrientation:2005 com.android.server.wm.DisplayContent.updateOrientation:1947 com.android.server.wm.RootWindowContainer.ensureVisibilityAndConfig:2229
 11-19 17:26:33.602  2175  4393 D TspStateManager: updateCustomValue customSetting=
 11-19 17:26:33.602  2175  4393 D TspStateManager: updateCustomValue customSetting=
-11-19 17:26:33.604  2175  4393 W WindowManager: Execute app transition: mNextAppTransitionRequests=[TRANSIT_CLOSE, TRANSIT_CLOSE], mNextAppTransitionFlags=, displayId: 0 Callers=com.android.server.wm.RootWindowContainer.executeAppTransitionForAllDisplay:2768 com.android.server.wm.ActivityTaskSupervisor.reportResumedActivityLocked:2259 com.android.server.wm.ActivityRecord.completeResumeLocked:6733 com.android.server.wm.TaskFragment.resumeTopActivity:1649 com.android.server.wm.TaskFragment.resumeTopActivity:1229 
+11-19 17:26:33.604  2175  4393 W WindowManager: Execute app transition: mNextAppTransitionRequests=[TRANSIT_CLOSE, TRANSIT_CLOSE], mNextAppTransitionFlags=, displayId: 0 Callers=com.android.server.wm.RootWindowContainer.executeAppTransitionForAllDisplay:2768 com.android.server.wm.ActivityTaskSupervisor.reportResumedActivityLocked:2259 com.android.server.wm.ActivityRecord.completeResumeLocked:6733 com.android.server.wm.TaskFragment.resumeTopActivity:1649 com.android.server.wm.TaskFragment.resumeTopActivity:1229
 11-19 17:26:33.604  2175  4393 D WindowManagerServiceExt: notifyOccludeChangeNotice: reset
 11-19 17:26:33.606  2175  4764 V WindowManager: Relayout Window{a0fd82f u0 com.sec.android.app.launcher/com.sec.android.app.launcher.activities.LauncherActivity}: viewVisibility=4 req=1600x2560 d0
 11-19 17:26:33.606 26795 26795 I ViewRootImpl@3126325[MainActivity]: MSG_WINDOW_FOCUS_CHANGED 0 1
@@ -741,7 +741,7 @@
 11-19 17:26:33.614  1433  1433 D SurfaceFlinger:      DEVICE | 0xb4000078c3528f90 | 0100 | RGBA_8888    |    0.0    0.0  152.0   67.0 | 1023 2493 1175 2560 | com.samsung.android.app.cocktailbars[...]rservice.CocktailBarService$_13185#0
 11-19 17:26:33.614  1433  1433 D SurfaceFlinger:      DEVICE | 0xb4000078c3538c20 | 0100 | RGBA_8888    |    0.0    0.0 1600.0 2560.0 |    0    0 1600 2560 | Taskbar$_3048#0
 11-19 17:26:33.614  1433  1433 D SurfaceFlinger:      DEVICE | 0xb4000078c351d8c0 | 0100 | RGBA_8888    |    0.0    0.0 1600.0 2560.0 |    0    0 1600 2560 | LockscreenShortcutBlur$_2777#0
-11-19 17:26:33.614  1433  1433 D SurfaceFlinger: 
+11-19 17:26:33.614  1433  1433 D SurfaceFlinger:
 11-19 17:26:33.615  3048  3048 I Launcher: !@Boot_DEBUG: Launcher.onStart()
 11-19 17:26:33.615  3048  3048 I Launcher: !@Boot_EBS_D: Launcher.onStart()
 11-19 17:26:33.615  3048  3048 I BaseActivity: addActivityFlags, flags : 1
@@ -750,7 +750,7 @@
 11-19 17:26:33.617  2175  2201 D EnterpriseDeviceManagerService: isMdmAdminPresentInternal() : MDM Admin Found - com.samsung.android.knox.containercore
 11-19 17:26:33.617  2175  2201 I GameSDK@LifeCycle: noteResumeComponent(): package name  : com.sec.android.app.launcher
 11-19 17:26:33.617  3048  3048 I MSHandlerLifeCycle: check: windowingMode=1 isFullSize=true isPopOver=false allowedPopOver=false isHidden=false skipActivityType=true isHandlerType=true this: DecorView@2040066[LauncherActivity]
-11-19 17:26:33.617  3048  3048 I MSHandlerLifeCycle: check: return. pkg=com.sec.android.app.launcher callers=com.android.internal.policy.DecorView.setVisibility:4437 android.app.Activity.makeVisible:6525 android.app.ActivityThread.updateVisibility:5935 android.app.ActivityThread.handleStartActivity:4298 android.app.servertransaction.TransactionExecutor.performLifecycleSequence:221 
+11-19 17:26:33.617  3048  3048 I MSHandlerLifeCycle: check: return. pkg=com.sec.android.app.launcher callers=com.android.internal.policy.DecorView.setVisibility:4437 android.app.Activity.makeVisible:6525 android.app.ActivityThread.updateVisibility:5935 android.app.ActivityThread.handleStartActivity:4298 android.app.servertransaction.TransactionExecutor.performLifecycleSequence:221
 11-19 17:26:33.617  3048  3048 I MSHandlerLifeCycle: removeMultiSplitHandler: no exist. decor=DecorView@2040066[LauncherActivity]
 11-19 17:26:33.617  3048  3048 I ViewRootImpl@c9f749[LauncherActivity]: stopped(false) old=false
 11-19 17:26:33.617  3048  3048 I Launcher: !@Boot_DEBUG: Launcher.onResume()
@@ -812,7 +812,7 @@
 11-19 17:26:33.623  3048  3048 I Launcher: com.android.homescreen.home.WorkspaceCellLayout{7c8b5df V.ED..CL. ........ 1609,258-3149,1973}[a=1.0,v=0,sId=1] com.android.launcher3.ShortcutAndWidgetContainer{159922c V.E...... ........ 10,9-1530,1706}[a=1.0,v=0]
 11-19 17:26:33.623  3048  3087 I SPayUpdater: updateSpayHandler, show = true, defaultPage = true
 11-19 17:26:33.623  3048  3048 I MSHandlerLifeCycle: check: windowingMode=1 isFullSize=true isPopOver=false allowedPopOver=false isHidden=false skipActivityType=true isHandlerType=true this: DecorView@2040066[LauncherActivity]
-11-19 17:26:33.623  3048  3048 I MSHandlerLifeCycle: check: return. pkg=com.sec.android.app.launcher callers=com.android.internal.policy.DecorView.setVisibility:4437 android.app.Activity.makeVisible:6525 android.app.ActivityThread.handleResumeActivity:5569 android.app.servertransaction.ResumeActivityItem.execute:54 android.app.servertransaction.ActivityTransactionItem.execute:45 
+11-19 17:26:33.623  3048  3048 I MSHandlerLifeCycle: check: return. pkg=com.sec.android.app.launcher callers=com.android.internal.policy.DecorView.setVisibility:4437 android.app.Activity.makeVisible:6525 android.app.ActivityThread.handleResumeActivity:5569 android.app.servertransaction.ResumeActivityItem.execute:54 android.app.servertransaction.ActivityTransactionItem.execute:45
 11-19 17:26:33.623  3048  3048 I MSHandlerLifeCycle: removeMultiSplitHandler: no exist. decor=DecorView@2040066[LauncherActivity]
 11-19 17:26:33.624  3048  3048 I Launcher: first doFrame
 11-19 17:26:33.625  2175  4430 V WindowManager: Relayout Window{a0fd82f u0 com.sec.android.app.launcher/com.sec.android.app.launcher.activities.LauncherActivity}: viewVisibility=0 req=1600x2560 d0
@@ -820,7 +820,7 @@
 11-19 17:26:33.626  2175  4430 D WindowManager: makeSurface duration=1 name=com.sec.android.app.launcher/com.sec.android.app.launcher.activities.LauncherActivity$_3048
 11-19 17:26:33.628  3048  3052 W id.app.launche: Reducing the number of considered missed Gc histogram windows from 198 to 100
 11-19 17:26:33.628 13185 13185 I ActivityUtils: HomePackage : com.sec.android.app.launcher, resumePackageName : com.sec.android.app.launcher
-11-19 17:26:33.628  2175  4430 V WindowManager: Changing focus from null to Window{a0fd82f u0 com.sec.android.app.launcher/com.sec.android.app.launcher.activities.LauncherActivity} displayId=0 Callers=com.android.server.wm.RootWindowContainer.updateFocusedWindowLocked:605 com.android.server.wm.WindowManagerService.updateFocusedWindowLocked:6634 com.android.server.wm.WindowManagerService.relayoutWindow:2818 com.android.server.wm.Session.relayout:242 
+11-19 17:26:33.628  2175  4430 V WindowManager: Changing focus from null to Window{a0fd82f u0 com.sec.android.app.launcher/com.sec.android.app.launcher.activities.LauncherActivity} displayId=0 Callers=com.android.server.wm.RootWindowContainer.updateFocusedWindowLocked:605 com.android.server.wm.WindowManagerService.updateFocusedWindowLocked:6634 com.android.server.wm.WindowManagerService.relayoutWindow:2818 com.android.server.wm.Session.relayout:242
 11-19 17:26:33.628  3048  8221 I ViewRootImpl@c9f749[LauncherActivity]: Resizing android.view.ViewRootImpl@9416112: frame=[0,0][1600,2560] reportDraw=true forceLayout=true backDropFrame=Rect(0, 0 - 1600, 2560)
 11-19 17:26:33.628  2175  4430 D StatusBarManagerService: notifyRequestedSystemKey recent=false home=false
 11-19 17:26:33.629  2175  4430 V WindowManager: Relayout hash=a0fd82f, pid=3048: mAttrs={(0,0)(fillxfill) sim={adjust=nothing forwardNavigation} layoutInDisplayCutoutMode=shortEdges ty=BASE_APPLICATION fmt=TRANSPARENT wanim=0x10302f2
@@ -831,7 +831,7 @@
 11-19 17:26:33.629  2175  4430 V WindowManager:   fitSides= naviIconColor=0}
 11-19 17:26:33.630  2175  2199 D SSRM:LoadDetectMonitor: PID = 3048, UID = 10117
 11-19 17:26:33.630  3048  3048 I ViewRootImpl@c9f749[LauncherActivity]: Relayout returned: old=(0,0,1600,2560) new=(0,0,1600,2560) req=(1600,2560)0 dur=5 res=0x7 s={true 0xb400007411856be0} ch=true fn=-1
-11-19 17:26:33.630  3048  3048 I ViewRootImpl@c9f749[LauncherActivity]: [DP] dp(1) 1 android.view.ViewRootImpl.reportNextDraw:11612 android.view.ViewRootImpl.performTraversals:4248 android.view.ViewRootImpl.doTraversal:2948 
+11-19 17:26:33.630  3048  3048 I ViewRootImpl@c9f749[LauncherActivity]: [DP] dp(1) 1 android.view.ViewRootImpl.reportNextDraw:11612 android.view.ViewRootImpl.performTraversals:4248 android.view.ViewRootImpl.doTraversal:2948
 11-19 17:26:33.630  2175  2199 D NetworkPolicy: onUidStateChanged() uid: 10215, isForeground(true, 3)
 11-19 17:26:33.630  1433  1627 I SurfaceFlinger: id=912 createSurf (0x0),-1 flag=24000, OneUiHome-BlurLayer#0
 11-19 17:26:33.633  2175  2201 I ActivityManager: Changes in 10319 2 to 4, 15 to 14
@@ -841,8 +841,8 @@
 11-19 17:26:33.635  2175  2175 I Pageboost: package null
 11-19 17:26:33.635  2777  2777 D TaskbarDelegate: onSystemBarAttributesChanged() -  displayId:0, appearance:0, navbarColorManagedByIme:false
 11-19 17:26:33.635  3490  3490 E pageboostd: Received HALT command code 2
-11-19 17:26:33.636  3048  3048 I ViewRootImpl@c9f749[LauncherActivity]: [DP] pdf(0)  mWindowCallbacks.size= 1  fn= mFrameNumberandroid.view.ViewRootImpl.lambda$addFrameCompleteCallbackIfNeeded$3$ViewRootImpl:5102 android.view.ViewRootImpl$$ExternalSyntheticLambda16.run:6 android.os.Handler.handleCallback:938 
-11-19 17:26:33.636  3048  3048 I ViewRootImpl@c9f749[LauncherActivity]: [DP] rdf (fn= -1) 
+11-19 17:26:33.636  3048  3048 I ViewRootImpl@c9f749[LauncherActivity]: [DP] pdf(0)  mWindowCallbacks.size= 1  fn= mFrameNumberandroid.view.ViewRootImpl.lambda$addFrameCompleteCallbackIfNeeded$3$ViewRootImpl:5102 android.view.ViewRootImpl$$ExternalSyntheticLambda16.run:6 android.os.Handler.handleCallback:938
+11-19 17:26:33.636  3048  3048 I ViewRootImpl@c9f749[LauncherActivity]: [DP] rdf (fn= -1)
 11-19 17:26:33.636  3048  3048 I BaseActivity: addActivityFlags, flags : 4
 11-19 17:26:33.636  3048  3048 I Launcher: onDeferredResumed
 11-19 17:26:33.636  2175  2199 D NetworkPolicy: onUidStateChanged() uid: 10319, isForeground(true, 4)
@@ -854,7 +854,7 @@
 11-19 17:26:33.637  3048  3088 I InstallShortcutReceiver: flushQueueInBackground 0
 11-19 17:26:33.637  3048  3048 W LauncherAppWidgetHost: startListening, mFlags:15 isFront:false
 11-19 17:26:33.638  3048  3048 I ViewRootImpl@c9f749[LauncherActivity]: handleResized, msg = 5 frames=ClientWindowFrames{frame=[0,0][1600,2560] display=[0,0][1600,2560] backdrop=[0,0][1600,2560]} forceNextWindowRelayout=true displayId=0 frameChanged=false backdropFrameChanged=false configChanged=false displayChanged=false mNextDrawUseBlastSync=false mergedConfiguration={mGlobalConfig={1.0 ?mcc?mnc [en_US] ldltr sw752dp w752dp h1132dp 340dpi lrg port finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1600, 2560) mAppBounds=Rect(0, 0 - 1600, 2458) mMaxBounds=Rect(0, 0 - 1600, 2560) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mPopOver=off mFreeformTaskPinningState=unpinned mFreeformStashState=-1} s.164 fontWeightAdjustment=0 ff=0 bf=0 bts=0 desktop/d dm/n dc/d ?dcui ?dcaf enb/d themeSeq=0} mOverrideConfig={1.0 ?mcc?mnc [en_US] ldltr sw752dp w752dp h1132dp 340dpi lrg port finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1600, 2560) mAppBounds=Rect(0, 0 - 1600, 2458) mMaxBounds=Rect(0, 0 - 1600, 2560) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=home mAlwaysOnTop=undefined mRotation=ROTATION_0 mPopOver=off mFreeformTaskPinningState=unpinned mFreeformStashState=-1} s.5 fontWeightAdjustment=0 ff=0 bf=0 bts=0 desktop/d dm/n dc/d ?dcui ?dcaf enb/d themeSeq=0}}
-11-19 17:26:33.638  3048  3048 I ViewRootImpl@c9f749[LauncherActivity]: [DP] dp(1) 1 android.view.ViewRootImpl.reportNextDraw:11612 android.view.ViewRootImpl.handleResized:2308 android.view.ViewRootImpl.access$1200:303 
+11-19 17:26:33.638  3048  3048 I ViewRootImpl@c9f749[LauncherActivity]: [DP] dp(1) 1 android.view.ViewRootImpl.reportNextDraw:11612 android.view.ViewRootImpl.handleResized:2308 android.view.ViewRootImpl.access$1200:303
 11-19 17:26:33.638  3048  3048 I Launcher: onOccludeChangeNotice: cn = null, fullscreen: false
 11-19 17:26:33.638  3048  3048 I Launcher: onOccludeChangeNotice return by resume
 11-19 17:26:33.638  3048  3048 I BaseActivity: removeActivityFlags, flags : 1024
@@ -863,7 +863,7 @@
 11-19 17:26:33.638  3048  3048 I TaskbarDragLayerController: updateTaskbarAppearance not change bg
 11-19 17:26:33.638  3048  3115 I TouchInteractionService: onSystemUiStateChanged, stateFlags : 0
 11-19 17:26:33.640  2175  4410 D WindowManager: finishDrawingWindow: Window{a0fd82f u0 com.sec.android.app.launcher/com.sec.android.app.launcher.activities.LauncherActivity} mDrawState=DRAW_PENDING
-11-19 17:26:33.640  2175  2202 V WindowManager: Setting visibility of Window{13bf919 u0 com.android.systemui.ImageWallpaper}: true, caller=com.android.server.wm.WindowContainer.sendAppVisibilityToClients:1120 com.android.server.wm.WindowToken.setClientVisible:445 com.android.server.wm.WallpaperWindowToken.setVisible:162 com.android.server.wm.WallpaperWindowToken.commitVisibility:202 com.android.server.wm.WallpaperWindowToken.setVisibility:187 
+11-19 17:26:33.640  2175  2202 V WindowManager: Setting visibility of Window{13bf919 u0 com.android.systemui.ImageWallpaper}: true, caller=com.android.server.wm.WindowContainer.sendAppVisibilityToClients:1120 com.android.server.wm.WindowToken.setClientVisible:445 com.android.server.wm.WallpaperWindowToken.setVisible:162 com.android.server.wm.WallpaperWindowToken.commitVisibility:202 com.android.server.wm.WallpaperWindowToken.setVisibility:187
 11-19 17:26:33.640  2777  6374 D WallpaperService: dispatchAppVisibility onVisibilityChanged(): true
 11-19 17:26:33.640  2777  2777 D WallpaperService: updateSurface forceRelayout=true forceReport=false redrawNeeded=false myWidth=2560 myHeight=2560 fixedSize=true x = 0 y = 0 mWidth=2560 mHeight=2560 mIsSleepMode=false
 11-19 17:26:33.640  2777  2777 D WallpaperService: mDeviceHeight : 1600, mDeviceWidth : 2560,mDeviceRotation  : 1
@@ -891,7 +891,7 @@
 11-19 17:26:33.643  2175  2202 I WindowManager: Reparenting to leash, surface=Surface(name=WallpaperWindowToken{9a1877e token=android.os.Binder@1d1fa32})/@0xba77a12, leashParent=Surface(name=Leaf:0:1)/@0x96ca5e3
 11-19 17:26:33.643  1433  1433 I DisplayDevice: ActiveConfigToHWC, ID : 0, Display : 4630947232161729154
 11-19 17:26:33.643  1433  1883 I SurfaceFlinger: id=915 createSurf (0x0),-1 flag=24000, Surface(name=WallpaperWindowToken{9a1877e token=android.os.Binder@1d1fa32})/@0xba77a12 - animation-leash of window_animation#0
-11-19 17:26:33.643  1433  1433 I LayerHistory: StatusBar$_2777#0 voted 1 
+11-19 17:26:33.643  1433  1433 I LayerHistory: StatusBar$_2777#0 voted 1
 11-19 17:26:33.643  1433  1433 I SurfaceFlinger: getBestRefreshRateLocked TouchBoost - choose [1600_120]
 11-19 17:26:33.643  2175  2202 D WindowManager: makeSurface duration=0 leash=Surface(name=Surface(name=WallpaperWindowToken{9a1877e token=android.os.Binder@1d1fa32})/@0xba77a12 - animation-leash of window_animation)/@0x6b46509
 11-19 17:26:33.643  2175  2202 D WindowManager: startAnimation
@@ -954,26 +954,26 @@
 11-19 17:26:33.649  2777  3007 I ImageWallpaper[GLEngine]:  onVisibilityChanged true , 0
 11-19 17:26:33.649  2777  2777 D WallpaperService: updateSurface forceRelayout=true forceReport=false redrawNeeded=false myWidth=2560 myHeight=2560 fixedSize=true x = 0 y = 0 mWidth=2560 mHeight=2560 mIsSleepMode=false
 11-19 17:26:33.649  2777  2777 D WallpaperService: mDeviceHeight : 1600, mDeviceWidth : 2560,mDeviceRotation  : 1
-11-19 17:26:33.649  2175  4389 D WALLPAPER_SVC:WallpaperManagerService: getWallpaperSafeLocked, userId = 0, which = 1, caller = com.android.server.wallpaper.WallpaperManagerService.semGetWallpaperType:6306 
+11-19 17:26:33.649  2175  4389 D WALLPAPER_SVC:WallpaperManagerService: getWallpaperSafeLocked, userId = 0, which = 1, caller = com.android.server.wallpaper.WallpaperManagerService.semGetWallpaperType:6306
 11-19 17:26:33.649  2175  4389 D WallpaperManagerService: which : 1, return type : 0 (called by userId= 0)
 11-19 17:26:33.649  2777  3007 I ImageWallpaperRenderer: updateWallpaperOffset 0 lastCropOffset 0 wp Type , 0 , rotation == 0 Do not change Display offset 0
 11-19 17:26:33.650 14795 14812 D KnoxHelper: getActivityList callingUserId: 0, target user: 0
 11-19 17:26:33.650 14795 14812 D KnoxHelper: getActivityList callingUserId: 0, target user: 0
 11-19 17:26:33.651 14795 14812 D KnoxHelper: getActivityList callingUserId: 0, target user: 0
 11-19 17:26:33.651 14795 14812 D KnoxHelper: getActivityList callingUserId: 0, target user: 0
-11-19 17:26:33.652  2175  2201 V WindowManager: Computed rotation=ROTATION_0 (0) for display id=0 based on lastOrientation=SCREEN_ORIENTATION_UNSPECIFIED (-1) and oldRotation=ROTATION_90 (1), caller=com.android.server.wm.DisplayRotation.updateOrientation:414 com.android.server.wm.DisplayContent.continueUpdateOrientationForDiffOrienLaunchingApp:2258 com.android.server.wm.DisplayContent$FixedRotationTransitionListener.onAppTransitionFinishedLocked:7813 com.android.server.wm.AppTransition.notifyAppTransitionFinishedLocked:573 com.android.server.wm.ActivityRecord.onAnimationFinished:8334 com.android.server.wm.WindowContainer.doAnimationFinished:3245 
+11-19 17:26:33.652  2175  2201 V WindowManager: Computed rotation=ROTATION_0 (0) for display id=0 based on lastOrientation=SCREEN_ORIENTATION_UNSPECIFIED (-1) and oldRotation=ROTATION_90 (1), caller=com.android.server.wm.DisplayRotation.updateOrientation:414 com.android.server.wm.DisplayContent.continueUpdateOrientationForDiffOrienLaunchingApp:2258 com.android.server.wm.DisplayContent$FixedRotationTransitionListener.onAppTransitionFinishedLocked:7813 com.android.server.wm.AppTransition.notifyAppTransitionFinishedLocked:573 com.android.server.wm.ActivityRecord.onAnimationFinished:8334 com.android.server.wm.WindowContainer.doAnimationFinished:3245
 11-19 17:26:33.652  2175  2201 D PhoneWindowManagerExt: setRotation: rotation=0
 11-19 17:26:33.652  2175  2201 D PhoneWindowManagerExt: mSemRotationBooster.acquire()
 11-19 17:26:33.652  2175  2201 I SemDvfsHyPerManager: acquire hyper - PWM_ROTATION/2175@13, type = -999
 11-19 17:26:33.652 14795 14812 D KnoxHelper: getActivityList callingUserId: 0, target user: 0
 11-19 17:26:33.652  1433  1433 I Scheduler: DisplayModeChanged : 0
 11-19 17:26:33.652  1433  1433 I SurfaceFlinger: [a0fd82f com.sec.android.app.launcher/com.sec.android.app.launcher.activities.LauncherActivity#0] FrameRatePriority: 1
-11-19 17:26:33.652  1349  1383 I HYPER-HAL: [RequestManager.cpp]acquire(): Acquired ID : 2394779  [2175 / 13]    HINT : PWM_ROTATION    list : 
+11-19 17:26:33.652  1349  1383 I HYPER-HAL: [RequestManager.cpp]acquire(): Acquired ID : 2394779  [2175 / 13]    HINT : PWM_ROTATION    list :
 11-19 17:26:33.653  2175  2201 D WindowManager: 	container=Task{644c8ce #1 type=home ?? U=0 visible=true mode=fullscreen translucent=false sz=1}
 11-19 17:26:33.653  2175  4430 D InputDispatcher: Focus request (0): a0fd82f com.sec.android.app.launcher/com.sec.android.app.launcher.activities.LauncherActivity but waiting because NO_WINDOW
 11-19 17:26:33.653  2175  2201 I WindowManager: Reparenting to original parent: Surface(name=DefaultTaskDisplayArea)/@0x8f6a74f, destroy=true, surface=Surface(name=Task=2422)/@0x2932d9d
 11-19 17:26:33.653  2175  4389 D InputDispatcher: Focus entered window (0): a0fd82f com.sec.android.app.launcher/com.sec.android.app.launcher.activities.LauncherActivity
-11-19 17:26:33.653  2175  2201 V WindowManager: Setting visibility of Window{6feacca u0 br.gov.to.jalapao.jalapao_monitor.staging/br.gov.to.jalapao.jalapao_monitor.MainActivity}: false, caller=com.android.server.wm.WindowContainer.sendAppVisibilityToClients:1120 com.android.server.wm.WindowToken.setClientVisible:445 com.android.server.wm.ActivityRecord.setClientVisible:7420 com.android.server.wm.ActivityRecord.onAnimationFinished:8300 com.android.server.wm.WindowContainer.doAnimationFinished:3245 
+11-19 17:26:33.653  2175  2201 V WindowManager: Setting visibility of Window{6feacca u0 br.gov.to.jalapao.jalapao_monitor.staging/br.gov.to.jalapao.jalapao_monitor.MainActivity}: false, caller=com.android.server.wm.WindowContainer.sendAppVisibilityToClients:1120 com.android.server.wm.WindowToken.setClientVisible:445 com.android.server.wm.ActivityRecord.setClientVisible:7420 com.android.server.wm.ActivityRecord.onAnimationFinished:8300 com.android.server.wm.WindowContainer.doAnimationFinished:3245
 11-19 17:26:33.653  2175  2201 D WindowManager: 	container=Task{794ee13 #2422 type=standard I=br.gov.to.jalapao.jalapao_monitor.staging/br.gov.to.jalapao.jalapao_monitor.MainActivity U=0 visible=false mode=fullscreen translucent=true sz=1}
 11-19 17:26:33.653  2175  2201 I WindowManager: Reparenting to original parent: Surface(name=Leaf:0:1)/@0x96ca5e3, destroy=true, surface=Surface(name=WallpaperWindowToken{9a1877e token=android.os.Binder@1d1fa32})/@0xba77a12
 11-19 17:26:33.653  2175  2201 D WindowManager: 	wallpaper=WallpaperWindowToken{9a1877e token=android.os.Binder@1d1fa32}
@@ -1019,8 +1019,8 @@
 11-19 17:26:33.659  1426 14490 D DlbEndpointParamCache: doCommit() Committed 1 parameters out of 4.
 11-19 17:26:33.659  1426 14490 D DlbEndpointParamCache: commit() Overriding parameters for current device 0x00000002
 11-19 17:26:33.659  1426 14490 D DlbEndpointParamCache: doCommit() Committed 0 parameters out of 30.
-11-19 17:26:33.659  3048  3048 I ViewRootImpl@c9f749[LauncherActivity]: [DP] pdf(0)  mWindowCallbacks.size= 1  fn= mFrameNumberandroid.view.ViewRootImpl.lambda$addFrameCompleteCallbackIfNeeded$3$ViewRootImpl:5102 android.view.ViewRootImpl$$ExternalSyntheticLambda16.run:6 android.os.Handler.handleCallback:938 
-11-19 17:26:33.660  3048  3048 I ViewRootImpl@c9f749[LauncherActivity]: [DP] rdf (fn= 2) 
+11-19 17:26:33.659  3048  3048 I ViewRootImpl@c9f749[LauncherActivity]: [DP] pdf(0)  mWindowCallbacks.size= 1  fn= mFrameNumberandroid.view.ViewRootImpl.lambda$addFrameCompleteCallbackIfNeeded$3$ViewRootImpl:5102 android.view.ViewRootImpl$$ExternalSyntheticLambda16.run:6 android.os.Handler.handleCallback:938
+11-19 17:26:33.660  3048  3048 I ViewRootImpl@c9f749[LauncherActivity]: [DP] rdf (fn= 2)
 11-19 17:26:33.660  1328  2632 D DlbEndpointParamCache: commitChangedParams()
 11-19 17:26:33.660  1328  2632 D DlbEndpointParamCache: commit() Applying parameters for device 0x40000000
 11-19 17:26:33.660  2175  2199 E Native_CFMS: nativePerfMgrRemoveTask    Fail    tid : 26795    return : -1
@@ -1045,7 +1045,7 @@
 11-19 17:26:33.663  1433  1433 D SurfaceFlinger:      DEVICE | 0xb4000078c3528f90 | 0100 | RGBA_8888    |    0.0    0.0  152.0   67.0 | 1023 2493 1175 2560 | com.samsung.android.app.cocktailbars[...]rservice.CocktailBarService$_13185#0
 11-19 17:26:33.663  1433  1433 D SurfaceFlinger:      DEVICE | 0xb4000078c35225d0 | 0100 | RGBA_8888    |    0.0    0.0 1600.0 2560.0 |    0    0 1600 2560 | Taskbar$_3048#0
 11-19 17:26:33.663  1433  1433 D SurfaceFlinger:      DEVICE | 0xb4000078c351d8c0 | 0100 | RGBA_8888    |    0.0    0.0 1600.0 2560.0 |    0    0 1600 2560 | LockscreenShortcutBlur$_2777#0
-11-19 17:26:33.663  1433  1433 D SurfaceFlinger: 
+11-19 17:26:33.663  1433  1433 D SurfaceFlinger:
 11-19 17:26:33.663  3048  3048 I TaskbarActivityContext: Skip adding navAllAppsButton anim, launcher is resumed
 11-19 17:26:33.664  3048  3048 I PopupDataProvider: onNotificationFullRefresh prev dotInfoSize : 2
 11-19 17:26:33.664 26795 26814 I MonitoringInstr: Unstopped activity count: 1
@@ -1059,10 +1059,10 @@
 11-19 17:26:33.665  3048  3048 W AppTransitionAnimatorImpl: closing animation without icon
 11-19 17:26:33.665  3048  3048 I AppTransitionAnimatorImpl: window bounds: Rect(0, 0 - 1600, 2560), target bounds: RectF(0.0, 0.0, 1600.0, 2560.0)
 11-19 17:26:33.665  1426 14490 D DlbEndpointParamCache: commitChangedParams()
-11-19 17:26:33.665  1433  3438 D NativeSemDvfsManager: acquire:: timeout = 2000 mIsAcquired = 1  mTagName : SurfaceFlinger 
+11-19 17:26:33.665  1433  3438 D NativeSemDvfsManager: acquire:: timeout = 2000 mIsAcquired = 1  mTagName : SurfaceFlinger
 11-19 17:26:33.665  1426 14490 D DlbEndpointParamCache: commit() Applying parameters for device 0x40000000
 11-19 17:26:33.665  1426 14490 D DlbDap2Process: setParam(slrp = #1[0])
-11-19 17:26:33.666  1349  1383 I HYPER-HAL: [RequestManager.cpp]acquire(): Acquired ID : 2961961  [1433 / 1000]    HINT : SF_GPU_MINLOCK    list : [TIMEOUT / 2000] 
+11-19 17:26:33.666  1349  1383 I HYPER-HAL: [RequestManager.cpp]acquire(): Acquired ID : 2961961  [1433 / 1000]    HINT : SF_GPU_MINLOCK    list : [TIMEOUT / 2000]
 11-19 17:26:33.666 14795 14812 D KnoxHelper: getActivityList callingUserId: 0, target user: 0
 11-19 17:26:33.667  1433  3438 E NativeCustomFrequencyManager: [NativeCFMS] BpCustomFrequencyManager::acquire()
 11-19 17:26:33.667  3048  3087 I DisplayController: Global displayType : -1
@@ -1093,32 +1093,32 @@
 11-19 17:26:33.669  2175  4386 D InputTransport: Input channel constructed: 'ClientS', fd=838
 11-19 17:26:33.669  2175  4386 D InputTransport: Input channel destroyed: 'ClientS', fd=838
 11-19 17:26:33.670  3048  3048 I AppTransitionAnimatorImpl: resetContentView
-11-19 17:26:33.670 19638 19638 I HBD     : HoneyBoardService onFinishInput 
+11-19 17:26:33.670 19638 19638 I HBD     : HoneyBoardService onFinishInput
 11-19 17:26:33.670  2175  4764 D WifiDisplayAdapter: getWifiDisplayStatusLocked: result=WifiDisplayStatus{featureState=2, scanState=0, activeDisplayState=0, activeDisplay=null, displays=[]}
-11-19 17:26:33.671  3048  4653 I ViewRootImpl@c9f749[LauncherActivity]: mWNT: t = android.view.SurfaceControl$Transaction@58324d fn = 3 com.android.systemui.shared.system.ViewRootImplCompat.mergeWithNextTransaction:2 com.android.quickstep.util.SurfaceTransactionApplier.lambda$scheduleApply$0:9 com.android.quickstep.util.SurfaceTransactionApplier.a:0 
+11-19 17:26:33.671  3048  4653 I ViewRootImpl@c9f749[LauncherActivity]: mWNT: t = android.view.SurfaceControl$Transaction@58324d fn = 3 com.android.systemui.shared.system.ViewRootImplCompat.mergeWithNextTransaction:2 com.android.quickstep.util.SurfaceTransactionApplier.lambda$scheduleApply$0:9 com.android.quickstep.util.SurfaceTransactionApplier.a:0
 11-19 17:26:33.671  3048  4653 I ViewRootImpl@c9f749[LauncherActivity]: mWNT: merge t to BBQ
 11-19 17:26:33.671 19638 19638 I HBD     : a IC have been unbinding,  InputConnectionWrapper{idHash=#17acf67 mMissingMethods=}
-11-19 17:26:33.671 19638 19638 I HBD     : HoneyBoardService [PF_CL][onFinishInput]  1 ms 
-11-19 17:26:33.671 19638 19638 I HBD     : HoneyBoardService [IMI] onStartInput - caller pid : 3048 , caller uid : 10117 
-11-19 17:26:33.671 19638 19638 I HBD     : j updateConfigs 
-11-19 17:26:33.671  3048  4653 I ViewRootImpl@c9f749[LauncherActivity]: mWNT: t = android.view.SurfaceControl$Transaction@96f1102 fn = 3 com.android.systemui.shared.system.ViewRootImplCompat.mergeWithNextTransaction:2 com.android.quickstep.util.SurfaceTransactionApplier.lambda$scheduleApply$0:9 com.android.quickstep.util.SurfaceTransactionApplier.a:0 
-11-19 17:26:33.671 19638 19638 I HBD     : j isEnabledNightMode : false 
+11-19 17:26:33.671 19638 19638 I HBD     : HoneyBoardService [PF_CL][onFinishInput]  1 ms
+11-19 17:26:33.671 19638 19638 I HBD     : HoneyBoardService [IMI] onStartInput - caller pid : 3048 , caller uid : 10117
+11-19 17:26:33.671 19638 19638 I HBD     : j updateConfigs
+11-19 17:26:33.671  3048  4653 I ViewRootImpl@c9f749[LauncherActivity]: mWNT: t = android.view.SurfaceControl$Transaction@96f1102 fn = 3 com.android.systemui.shared.system.ViewRootImplCompat.mergeWithNextTransaction:2 com.android.quickstep.util.SurfaceTransactionApplier.lambda$scheduleApply$0:9 com.android.quickstep.util.SurfaceTransactionApplier.a:0
+11-19 17:26:33.671 19638 19638 I HBD     : j isEnabledNightMode : false
 11-19 17:26:33.671  3048  4653 I ViewRootImpl@c9f749[LauncherActivity]: mWNT: merge t to BBQ
-11-19 17:26:33.671 19638 19638 I HBD     : a IC have been binding, InputConnectionWrapper{idHash=#66eca09 mMissingMethods=} 
+11-19 17:26:33.671 19638 19638 I HBD     : a IC have been binding, InputConnectionWrapper{idHash=#66eca09 mMissingMethods=}
 11-19 17:26:33.671 19638 19638 I HBD     : h [EditorInputType]setPrivateImeOptionsToTable privateImeOptions ( null )
-11-19 17:26:33.671 19638 19638 I HBD     : b incognitoMode : false 
-11-19 17:26:33.671 19638 19638 I HBD     : a needOff = true , isForceOff = false, isNullInputClass : true 
-11-19 17:26:33.672 19638 19638 I HBD     : h getDefaultInputRange : UNKNOWN 
+11-19 17:26:33.671 19638 19638 I HBD     : b incognitoMode : false
+11-19 17:26:33.671 19638 19638 I HBD     : a needOff = true , isForceOff = false, isNullInputClass : true
+11-19 17:26:33.672 19638 19638 I HBD     : h getDefaultInputRange : UNKNOWN
 11-19 17:26:33.672  1433  1433 I Layer   : id=914 removedFromDrawingState Surface(name=Task=1)/@0x6a2508f - animation-leash of app_transition#0 (113)
-11-19 17:26:33.672 19638 19638 I HBD     : h getDefaultInputRange : UNKNOWN 
-11-19 17:26:33.672 19638 19638 I HBD     : h getDefaultInputRange : UNKNOWN 
+11-19 17:26:33.672 19638 19638 I HBD     : h getDefaultInputRange : UNKNOWN
+11-19 17:26:33.672 19638 19638 I HBD     : h getDefaultInputRange : UNKNOWN
 11-19 17:26:33.672  1433  1433 I Layer   : id=913 removedFromDrawingState Surface(name=Task=2422)/@0x2932d9d - animation-leash of app_transition#0 (113)
 11-19 17:26:33.672  1433  1433 I Layer   : id=915 removedFromDrawingState Surface(name=WallpaperWindowToken{9a1877e token=android.os.Binder@1d1fa32})/@0xba77a12 - animation-leash of window_animation#0 (113)
 11-19 17:26:33.672  2175  4764 D DARUtil : is enterprise user : 0
-11-19 17:26:33.672 19638 19638 I HBD     : a needOff = true , isForceOff = false, isNullInputClass : true 
-11-19 17:26:33.672 19638 19638 I HBD     : a update cached prediction status : false 
-11-19 17:26:33.673 19638 19638 I HBD     : h getDefaultInputRange : UNKNOWN 
-11-19 17:26:33.673 19638 19638 I HBD     : a currentState : 0 
+11-19 17:26:33.672 19638 19638 I HBD     : a needOff = true , isForceOff = false, isNullInputClass : true
+11-19 17:26:33.672 19638 19638 I HBD     : a update cached prediction status : false
+11-19 17:26:33.673 19638 19638 I HBD     : h getDefaultInputRange : UNKNOWN
+11-19 17:26:33.673 19638 19638 I HBD     : a currentState : 0
 11-19 17:26:33.673  1426 14490 D DlbEndpointParamCache: doCommit() Committed 0 parameters out of 30.
 11-19 17:26:33.673  1426 14490 D DlbEndpointParamCache: commitChangedParams()
 11-19 17:26:33.673  1426 14490 D DlbEndpointParamCache: commit() Applying parameters for device 0x40000000
@@ -1162,34 +1162,34 @@
 11-19 17:26:33.673  1328  2632 D AHAL: AudioDevice: SetParameters: 2247: exit: g_hw_display_rotation=0
 11-19 17:26:33.674  1433  1884 I SurfaceFlinger: id=916 createSurf (0x0),-1 flag=24004, Surface(name=acae66 InputMethod)/@0x424fa54 - animation-leash of insets_animation#0
 11-19 17:26:33.674 14795 14812 D KnoxHelper: getActivityList callingUserId: 0, target user: 0
-11-19 17:26:33.674 19638 19638 I HBD     : h load selected json path : /data/data/com.samsung.android.honeyboard/files/selected.json 
-11-19 17:26:33.674 19638 19638 I HBD     : h load selected json info : {"version":"4.1","currentLanguageOrder":0,"selected":[{"activeOptionList":["auto_replace","auto_spacing","writing_assistant"],"engName":"English","id":65537,"inputType":"qwerty","isUsed":true}]} 
+11-19 17:26:33.674 19638 19638 I HBD     : h load selected json path : /data/data/com.samsung.android.honeyboard/files/selected.json
+11-19 17:26:33.674 19638 19638 I HBD     : h load selected json info : {"version":"4.1","currentLanguageOrder":0,"selected":[{"activeOptionList":["auto_replace","auto_spacing","writing_assistant"],"engName":"English","id":65537,"inputType":"qwerty","isUsed":true}]}
 11-19 17:26:33.674  2175  2191 D WindowManager: makeSurface duration=1 leash=Surface(name=Surface(name=acae66 InputMethod)/@0x424fa54 - animation-leash of insets_animation)/@0xa98add4
 11-19 17:26:33.674 26795 26824 I SurfaceView@2d1ddd8: 230750567 wPL, frameNr = 0
-11-19 17:26:33.674 26795 26824 I SurfaceView@2d1ddd8: aOrMT: uB = true t = android.view.SurfaceControl$Transaction@3d1c314 fN = 0 android.view.SurfaceView.access$400:124 android.view.SurfaceView$SurfaceViewPositionUpdateListener.positionLost:1756 android.graphics.RenderNode$CompositePositionUpdateListener.positionLost:330 
+11-19 17:26:33.674 26795 26824 I SurfaceView@2d1ddd8: aOrMT: uB = true t = android.view.SurfaceControl$Transaction@3d1c314 fN = 0 android.view.SurfaceView.access$400:124 android.view.SurfaceView$SurfaceViewPositionUpdateListener.positionLost:1756 android.graphics.RenderNode$CompositePositionUpdateListener.positionLost:330
 11-19 17:26:33.674 26795 26824 I SurfaceView@2d1ddd8: aOrMT: vR.mWNT, vR = ViewRootImpl@3126325[MainActivity]
-11-19 17:26:33.675 26795 26824 I ViewRootImpl@3126325[MainActivity]: mWNT: t = android.view.SurfaceControl$Transaction@3d1c314 fn = 0 android.view.SurfaceView.applyOrMergeTransaction:1615 android.view.SurfaceView.access$400:124 android.view.SurfaceView$SurfaceViewPositionUpdateListener.positionLost:1756 
+11-19 17:26:33.675 26795 26824 I ViewRootImpl@3126325[MainActivity]: mWNT: t = android.view.SurfaceControl$Transaction@3d1c314 fn = 0 android.view.SurfaceView.applyOrMergeTransaction:1615 android.view.SurfaceView.access$400:124 android.view.SurfaceView$SurfaceViewPositionUpdateListener.positionLost:1756
 11-19 17:26:33.675 26795 26824 I ViewRootImpl@3126325[MainActivity]: mWNT: merge t to BBQ
 11-19 17:26:33.675 26795 26795 I SurfaceView@2d1ddd8: windowStopped(true) false io.flutter.embedding.android.FlutterSurfaceView{2d1ddd8 V.E...... ........ 0,0-2560,1498} of ViewRootImpl@3126325[MainActivity]
 11-19 17:26:33.675 14795 14812 D KnoxHelper: getActivityList callingUserId: 0, target user: 0
 11-19 17:26:33.675 26795 26795 I SurfaceView@2d1ddd8: Changes: creating=false format=false size=false visible=true alpha=false hint=false mUseAlpha=false visible=true left=false top=false
 11-19 17:26:33.675 26795 26795 I SurfaceView@2d1ddd8: Cur surface: Surface(name=null)/@0xb3b0f68
 11-19 17:26:33.675 26795 26795 I SurfaceView@2d1ddd8: pST: mTmpTransaction.apply, mTmpTransaction = android.view.SurfaceControl$Transaction@9476f81
-11-19 17:26:33.675 19638 19638 I HBD     : a [UpdatePolicy] [post] a: 0 cl: 65537 kit: [0/0] vt: 0 ir: 1 
+11-19 17:26:33.675 19638 19638 I HBD     : a [UpdatePolicy] [post] a: 0 cl: 65537 kit: [0/0] vt: 0 ir: 1
 11-19 17:26:33.676 26795 26795 I SurfaceView@2d1ddd8: surfaceDestroyed
 11-19 17:26:33.676 26795 26795 I SurfaceView@2d1ddd8: surfaceDestroyed callback.size 1 #1 io.flutter.embedding.android.FlutterSurfaceView{2d1ddd8 V.E...... ........ 0,0-2560,1498}
-11-19 17:26:33.676 19638 19638 I HBD     : a [NRIC] resetNoResponseState 
-11-19 17:26:33.676 19638 19638 I HBD     : a needOff = true , isForceOff = false, isNullInputClass : true 
-11-19 17:26:33.676 19638 19638 I HBD     : a update cached prediction status : false 
+11-19 17:26:33.676 19638 19638 I HBD     : a [NRIC] resetNoResponseState
+11-19 17:26:33.676 19638 19638 I HBD     : a needOff = true , isForceOff = false, isNullInputClass : true
+11-19 17:26:33.676 19638 19638 I HBD     : a update cached prediction status : false
 11-19 17:26:33.676  1433  1433 D SurfaceFlinger: Display 4630947232161729154 HWC layers:
 11-19 17:26:33.676  1433  1433 D SurfaceFlinger:      CLIENT | 0xb4000078c351def0 | 0100 | RGBx_8888    |    0.0  480.0 2560.0 2080.0 |    0    0 1600 2560 | Wallpaper BBQ wrapper#0
 11-19 17:26:33.676  1433  1433 D SurfaceFlinger:      DEVICE | 0xb4000078c3530eb0 | 0100 | RGBA_8888    |    0.0    0.0 1600.0 2560.0 |    0    0 1600 2560 | com.sec.android.app.launcher/com.sec[...].activities.LauncherActivity$_3048#0
 11-19 17:26:33.676  1433  1433 D SurfaceFlinger:      DEVICE | 0xb4000078c3528f90 | 0100 | RGBA_8888    |    0.0    0.0  152.0   67.0 | 1023 2493 1175 2560 | com.samsung.android.app.cocktailbars[...]rservice.CocktailBarService$_13185#0
 11-19 17:26:33.676  1433  1433 D SurfaceFlinger:      DEVICE | 0xb4000078c3538a70 | 0100 | RGBA_8888    |    0.0    0.0 1600.0 2560.0 |    0    0 1600 2560 | Taskbar$_3048#0
 11-19 17:26:33.676  1433  1433 D SurfaceFlinger:      DEVICE | 0xb4000078c351d8c0 | 0100 | RGBA_8888    |    0.0    0.0 1600.0 2560.0 |    0    0 1600 2560 | LockscreenShortcutBlur$_2777#0
-11-19 17:26:33.676  1433  1433 D SurfaceFlinger: 
+11-19 17:26:33.676  1433  1433 D SurfaceFlinger:
 11-19 17:26:33.676  2777  2777 D DisplayLifecycle: updateDisplay id = 0
-11-19 17:26:33.677 19638 19638 I HBD     : HoneyBoardService [PF_OP][onStartInput]  6 ms 
+11-19 17:26:33.677 19638 19638 I HBD     : HoneyBoardService [PF_OP][onStartInput]  6 ms
 11-19 17:26:33.678 14795 14812 D KnoxHelper: getActivityList callingUserId: 0, target user: 0
 11-19 17:26:33.680  2175  3271 D InputMethodManagerServicePhysicalKey: isConnectedDexOnPC false
 11-19 17:26:33.683  2175  2201 D TspStateManager: updateCustomValue customSetting=
@@ -1213,16 +1213,16 @@
 11-19 17:26:33.693 26795 26795 D LifecycleMonitor: running callback: androidx.test.rule.ActivityTestRule$LifecycleCallback@161f481
 11-19 17:26:33.694 26795 26795 D LifecycleMonitor: callback completes: androidx.test.rule.ActivityTestRule$LifecycleCallback@161f481
 11-19 17:26:33.696  3964  3964 D SysHelperService: onConfigurationChanged, ACTION_SHUTDOWN
-11-19 17:26:33.697  2175  2201 D WindowManager: markForSeamlessRotation, seamlesslyRotated=true, w=Window{a23c373 u0 LockscreenShortcutBlur}, caller=com.android.server.wm.WindowState.seamlesslyRotateIfAllowed:1095 com.android.server.wm.DisplayContent.lambda$applyRotation$12:2445 com.android.server.wm.DisplayContent$$ExternalSyntheticLambda18.accept:10 
+11-19 17:26:33.697  2175  2201 D WindowManager: markForSeamlessRotation, seamlesslyRotated=true, w=Window{a23c373 u0 LockscreenShortcutBlur}, caller=com.android.server.wm.WindowState.seamlesslyRotateIfAllowed:1095 com.android.server.wm.DisplayContent.lambda$applyRotation$12:2445 com.android.server.wm.DisplayContent$$ExternalSyntheticLambda18.accept:10
 11-19 17:26:33.697  2175  2201 I WindowManager: Cancelling animation restarting=false, leash=Surface(name=Surface(name=95964f4 Taskbar)/@0xaa94692 - animation-leash of insets_animation)/@0x7a33a1
 11-19 17:26:33.697  2175  2201 I WindowManager: Reparenting to original parent: Surface(name=WindowToken{8bc76c7 android.os.BinderProxy@7aa3006})/@0x47fb863, destroy=false, surface=Surface(name=95964f4 Taskbar)/@0xaa94692
-11-19 17:26:33.697  2175  2201 D WindowManager: markForSeamlessRotation, seamlesslyRotated=true, w=Window{95964f4 u0 Taskbar}, caller=com.android.server.wm.WindowState.seamlesslyRotateIfAllowed:1095 com.android.server.wm.DisplayContent.lambda$applyRotation$12:2445 com.android.server.wm.DisplayContent$$ExternalSyntheticLambda18.accept:10 
-11-19 17:26:33.697  2175  2201 D WindowManager: markForSeamlessRotation, seamlesslyRotated=true, w=Window{c78102a u0 com.samsung.android.app.cocktailbarservice/com.samsung.android.app.cocktailbarservice.CocktailBarService}, caller=com.android.server.wm.WindowState.seamlesslyRotateIfAllowed:1095 com.android.server.wm.DisplayContent.lambda$applyRotation$12:2445 com.android.server.wm.DisplayContent$$ExternalSyntheticLambda18.accept:10 
+11-19 17:26:33.697  2175  2201 D WindowManager: markForSeamlessRotation, seamlesslyRotated=true, w=Window{95964f4 u0 Taskbar}, caller=com.android.server.wm.WindowState.seamlesslyRotateIfAllowed:1095 com.android.server.wm.DisplayContent.lambda$applyRotation$12:2445 com.android.server.wm.DisplayContent$$ExternalSyntheticLambda18.accept:10
+11-19 17:26:33.697  2175  2201 D WindowManager: markForSeamlessRotation, seamlesslyRotated=true, w=Window{c78102a u0 com.samsung.android.app.cocktailbarservice/com.samsung.android.app.cocktailbarservice.CocktailBarService}, caller=com.android.server.wm.WindowState.seamlesslyRotateIfAllowed:1095 com.android.server.wm.DisplayContent.lambda$applyRotation$12:2445 com.android.server.wm.DisplayContent$$ExternalSyntheticLambda18.accept:10
 11-19 17:26:33.697  2175  2201 I WindowManager: Cancelling animation restarting=false, leash=Surface(name=Surface(name=b1ff753 StatusBar)/@0x1c5f98e - animation-leash of insets_animation)/@0x1fc9317
 11-19 17:26:33.697  2175  2201 I WindowManager: Reparenting to original parent: Surface(name=WindowToken{d186b42 android.os.BinderProxy@429ee24})/@0x528b5af, destroy=false, surface=Surface(name=b1ff753 StatusBar)/@0x1c5f98e
-11-19 17:26:33.697  2175  2201 D WindowManager: markForSeamlessRotation, seamlesslyRotated=true, w=Window{b1ff753 u0 StatusBar}, caller=com.android.server.wm.WindowState.seamlesslyRotateIfAllowed:1095 com.android.server.wm.DisplayContent.lambda$applyRotation$12:2445 com.android.server.wm.DisplayContent$$ExternalSyntheticLambda18.accept:10 
+11-19 17:26:33.697  2175  2201 D WindowManager: markForSeamlessRotation, seamlesslyRotated=true, w=Window{b1ff753 u0 StatusBar}, caller=com.android.server.wm.WindowState.seamlesslyRotateIfAllowed:1095 com.android.server.wm.DisplayContent.lambda$applyRotation$12:2445 com.android.server.wm.DisplayContent$$ExternalSyntheticLambda18.accept:10
 11-19 17:26:33.697  2175  2201 D SurfaceControl: setDisplayProjection, displayToken=android.os.BinderProxy@c99bbfa, orientation=0, layerStackRect=Rect(0, 0 - 1600, 2560), displayRect=Rect(0, 0 - 1600, 2560)
-11-19 17:26:33.698  2175  2201 D WindowManager: setFixedRotationLaunchingAppUnchecked, rotation=-1, r=null, caller=com.android.server.wm.DisplayContent.setFixedRotationLaunchingAppUnchecked:2182 com.android.server.wm.DisplayContent.applyRotationAndFinishFixedRotation:7412 com.android.server.wm.DisplayContent.onRequestedOverrideConfigurationChanged:7387 com.android.server.wm.DisplayContent.performDisplayOverrideConfigUpdate:7272 com.android.server.wm.RootWindowContainer.dispatchConfigurationToChild:817 
+11-19 17:26:33.698  2175  2201 D WindowManager: setFixedRotationLaunchingAppUnchecked, rotation=-1, r=null, caller=com.android.server.wm.DisplayContent.setFixedRotationLaunchingAppUnchecked:2182 com.android.server.wm.DisplayContent.applyRotationAndFinishFixedRotation:7412 com.android.server.wm.DisplayContent.onRequestedOverrideConfigurationChanged:7387 com.android.server.wm.DisplayContent.performDisplayOverrideConfigUpdate:7272 com.android.server.wm.RootWindowContainer.dispatchConfigurationToChild:817
 11-19 17:26:33.699  3964  3964 D SYS_EVENT: [qc debug] send event 32 notification to client
 11-19 17:26:33.701  3048  3048 I DisplayController: onConfigurationChanged {1.0 ?mcc?mnc [en_US] ldltr sw752dp w752dp h1132dp 340dpi lrg port finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1600, 2560) mAppBounds=Rect(0, 0 - 1600, 2458) mMaxBounds=Rect(0, 0 - 1600, 2560) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mPopOver=off mFreeformTaskPinningState=unpinned mFreeformStashState=-1} s.222 fontWeightAdjustment=0 ff=0 bf=0 bts=0 desktop/d dm/n dc/d ?dcui ?dcaf enb/d themeSeq=0}
 11-19 17:26:33.701 13185 13185 I CocktailBarUiController: onConfigurationChanged : orientation = true densityDpi = false sw = false darkMode = false navigation = false h = true w = true
@@ -1270,7 +1270,7 @@
 11-19 17:26:33.705  2175  2504 D RestrictionPolicy: isSettingsChangesAllowedAsUser, userId 0 : true
 11-19 17:26:33.705  2175  2504 D SettingsProvider: ret = 1
 11-19 17:26:33.706  2175  4410 D SettingsProvider: isChangeAllowed() : name = edge_panel_scaled_width
-11-19 17:26:33.706  1349  1383 I HYPER-HAL: [RequestManager.cpp]acquire(): Acquired ID : 2396969  [2175 / 14]    HINT : AMS_RELAUNCH_RESUME    list : 
+11-19 17:26:33.706  1349  1383 I HYPER-HAL: [RequestManager.cpp]acquire(): Acquired ID : 2396969  [2175 / 14]    HINT : AMS_RELAUNCH_RESUME    list :
 11-19 17:26:33.706  2175  4410 D SettingsProvider: edmUri: content://com.sec.knox.provider/RestrictionPolicy3
 11-19 17:26:33.706  2175  4410 D SettingsProvider: projectionArgs: isSettingsChangesAllowed
 11-19 17:26:33.706  2175  4410 D SettingsProvider: selectionArgs: false
@@ -1287,13 +1287,13 @@
 11-19 17:26:33.708  2175  2201 D InputManager-JNI: Viewport [0] type:1, displayId=0, uniqueId=local:4630947232161729154, orientation=0, logicalFrame=[0, 0][1600, 2560], physicalFrame=[0, 0][1600, 2560], deviceSize=[1600, 2560]
 11-19 17:26:33.708  3048  3058 I ViewRootImpl@c9f749[LauncherActivity]: Resizing android.view.ViewRootImpl@9416112: frame=[0,0][1600,2560] reportDraw=false forceLayout=true backDropFrame=Rect(0, 0 - 1600, 2560)
 11-19 17:26:33.708  2175  3271 D InputMethodManagerService: isImeSwitcherDisabledPackage : false
-11-19 17:26:33.709 19638 19638 I HBD     : HoneyBoardService onConfigurationChanged: newConfig = {1.0 ?mcc?mnc [en_US] ldltr sw752dp w752dp h1132dp 340dpi lrg port finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1600, 2560) mAppBounds=Rect(0, 0 - 1600, 2458) mMaxBounds=Rect(0, 0 - 1600, 2560) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mPopOver=off mFreeformTaskPinningState=unpinned mFreeformStashState=-1} s.222 fontWeightAdjustment=0 ff=0 bf=0 bts=0 desktop/d dm/n dc/d ?dcui ?dcaf enb/d themeSeq=0} 
-11-19 17:26:33.709 19638 19638 I HBD     : j isEnabledNightMode : false 
+11-19 17:26:33.709 19638 19638 I HBD     : HoneyBoardService onConfigurationChanged: newConfig = {1.0 ?mcc?mnc [en_US] ldltr sw752dp w752dp h1132dp 340dpi lrg port finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1600, 2560) mAppBounds=Rect(0, 0 - 1600, 2458) mMaxBounds=Rect(0, 0 - 1600, 2560) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mPopOver=off mFreeformTaskPinningState=unpinned mFreeformStashState=-1} s.222 fontWeightAdjustment=0 ff=0 bf=0 bts=0 desktop/d dm/n dc/d ?dcui ?dcaf enb/d themeSeq=0}
+11-19 17:26:33.709 19638 19638 I HBD     : j isEnabledNightMode : false
 11-19 17:26:33.709  2175  2175 D SGM:GameManager: onDisplayChanged. displyId: 0, state: 2
 11-19 17:26:33.709  2175  2175 D AODManagerService: requestReCalToTSP IsSingleTouchMode = false / previousDisplayState = ON
 11-19 17:26:33.709  2175  2175 D BrightnessSynchronizer: onDisplayChanged() : displayId=0
 11-19 17:26:33.709  2175  3544 D LiftUpHandler: already ended..
-11-19 17:26:33.709 19638 19638 I HBD     : a updatePredictionStatus : 8, editorOpt 
+11-19 17:26:33.709 19638 19638 I HBD     : a updatePredictionStatus : 8, editorOpt
 11-19 17:26:33.709  2175  2175 D BrightnessSynchronizer: updateScreenBrightness: type=2 mPreferredSettingValue=0.027450982(7) currentBrightnessInt=7 currentBrightnessIntFromFloat=7(0.027450982)
 11-19 17:26:33.710  2175  2191 D SettingsProvider: isChangeAllowed() : name = edge_handle_size_percent
 11-19 17:26:33.710  2175  2191 D SettingsProvider: edmUri: content://com.sec.knox.provider/RestrictionPolicy3
@@ -1310,17 +1310,17 @@
 11-19 17:26:33.711  1433  1433 I Layer   : id=906 removedFromDrawingState Surface(name=95964f4 Taskbar)/@0xaa94692 - animation-leash of insets_animation#0 (114)
 11-19 17:26:33.711  2175  2554 D SensorService: Motion injection
 11-19 17:26:33.711  2175  2554 E SensorService: setSContextDataLocked
-11-19 17:26:33.711  2175  2175 D SEP_UNION_CoverManager_ResolutionMonitor: onReceive 536872064 
+11-19 17:26:33.711  2175  2175 D SEP_UNION_CoverManager_ResolutionMonitor: onReceive 536872064
 11-19 17:26:33.711  1433  1433 I Layer   : id=872 removedFromDrawingState Surface(name=b1ff753 StatusBar)/@0x1c5f98e - animation-leash of insets_animation#1 (114)
 11-19 17:26:33.711  2777  6197 I ViewRootImpl@3640188[StatusBar]: Resizing android.view.ViewRootImpl@d674ca6: frame=[0,0][1600,51] reportDraw=true forceLayout=true backDropFrame=Rect(0, 0 - 1600, 51)
 11-19 17:26:33.711 13185 13213 I HandleSettingUtils: cs : 7.028218, cl : 19.505852, ch : 12.324845, ps : 7.028218, pl : 19.505852, ph : 12.324845, ah : 2194
 11-19 17:26:33.711 13185 13185 I CocktailBarSettingsObserver: dispatchChange : same value
 11-19 17:26:33.711 13185 13213 I CocktailProvider: call method=updateHandlerSizeHistory
-11-19 17:26:33.711  2175  2175 D WALLPAPER_SVC:SemWallpaperManagerService: onReceive: android.intent.action.CONFIGURATION_CHANGED, densityDpi=340, orientation [old=2, new=1] 
-11-19 17:26:33.711  2175  2175 D WALLPAPER_SVC:WallpaperManagerService: orientation is changed, notifySemColorListeners 
+11-19 17:26:33.711  2175  2175 D WALLPAPER_SVC:SemWallpaperManagerService: onReceive: android.intent.action.CONFIGURATION_CHANGED, densityDpi=340, orientation [old=2, new=1]
+11-19 17:26:33.711  2175  2175 D WALLPAPER_SVC:WallpaperManagerService: orientation is changed, notifySemColorListeners
 11-19 17:26:33.712  2777  3430 D PrivacyDotViewController: updateRotation: 0
-11-19 17:26:33.713  2777  3430 D PrivacyDotViewController: scheduleUpdate: 
-11-19 17:26:33.713 19638 19638 I HBD     : a [UpdatePolicy] [post] a: 2 cl: 65537 kit: [0/0] vt: 0 ir: 1 
+11-19 17:26:33.713  2777  3430 D PrivacyDotViewController: scheduleUpdate:
+11-19 17:26:33.713 19638 19638 I HBD     : a [UpdatePolicy] [post] a: 2 cl: 65537 kit: [0/0] vt: 0 ir: 1
 11-19 17:26:33.713  2175  2579 D SGM:GameManager: onLooperPrepared(), msg: MSG_LCD_ON
 11-19 17:26:33.714  2175  2567 I InputReader: Reconfiguring input devices, changes=DISPLAY_INFO |  4
 11-19 17:26:33.714  2175  2567 D InputManager: notifyDisplayIdChangedByUser: 0
@@ -1341,17 +1341,17 @@
 11-19 17:26:33.716  3048  3048 I ConfigurationWrapper: getChangePinMode mExtraNavBarEnabled = 1
 11-19 17:26:33.716  3048  3048 I ConfigurationWrapper: getChangePinMode extraNavMode = 1
 11-19 17:26:33.716 14795 14812 D KnoxHelper: getActivityList callingUserId: 0, target user: 0
-11-19 17:26:33.716 19638 19638 I HBD     : HoneyBoardService [IMI] onStartInput - caller pid : 3048 , caller uid : 10117 
-11-19 17:26:33.716 19638 19638 I HBD     : j updateConfigs 
-11-19 17:26:33.716 19638 19638 I HBD     : j isEnabledNightMode : false 
-11-19 17:26:33.716 19638 19638 I HBD     : a IC have been binding, InputConnectionWrapper{idHash=#66eca09 mMissingMethods=} 
+11-19 17:26:33.716 19638 19638 I HBD     : HoneyBoardService [IMI] onStartInput - caller pid : 3048 , caller uid : 10117
+11-19 17:26:33.716 19638 19638 I HBD     : j updateConfigs
+11-19 17:26:33.716 19638 19638 I HBD     : j isEnabledNightMode : false
+11-19 17:26:33.716 19638 19638 I HBD     : a IC have been binding, InputConnectionWrapper{idHash=#66eca09 mMissingMethods=}
 11-19 17:26:33.717 19638 19638 I HBD     : h [EditorInputType]setPrivateImeOptionsToTable privateImeOptions ( null )
-11-19 17:26:33.717 19638 19638 I HBD     : b incognitoMode : false 
-11-19 17:26:33.717 19638 19638 I HBD     : a needOff = true , isForceOff = false, isNullInputClass : true 
+11-19 17:26:33.717 19638 19638 I HBD     : b incognitoMode : false
+11-19 17:26:33.717 19638 19638 I HBD     : a needOff = true , isForceOff = false, isNullInputClass : true
 11-19 17:26:33.717  3048  3048 I TaskbarManager: onConfigurationChanged : {1.0 ?mcc?mnc [en_US] ldltr sw752dp w752dp h1132dp 340dpi lrg port finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1600, 2560) mAppBounds=Rect(0, 0 - 1600, 2458) mMaxBounds=Rect(0, 0 - 1600, 2560) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mPopOver=off mFreeformTaskPinningState=unpinned mFreeformStashState=-1} s.222 fontWeightAdjustment=0 ff=0 bf=0 bts=0 desktop/d dm/n dc/d ?dcui ?dcaf enb/d themeSeq=0}
 11-19 17:26:33.717  3048  3048 I TaskbarManager: onConfigurationChanged 20000480
 11-19 17:26:33.717  3048  3048 I ColorThemeHelper: isNeededToClearIconCache : false
-11-19 17:26:33.717 19638 19638 I HBD     : h getDefaultInputRange : UNKNOWN 
+11-19 17:26:33.717 19638 19638 I HBD     : h getDefaultInputRange : UNKNOWN
 11-19 17:26:33.717  3048  3048 I HsDeviceProfile: updateTaskbarPresent : true
 11-19 17:26:33.718  3048  3048 I HsDeviceProfile: availableWidthPx: 1600, availableHeightPx: 2458, widthPx: 1600, heightPx: 2560, isLandscape: false, isMultiWindowMode: false
 11-19 17:26:33.718  3048  3048 I Launcher.Utilities: getInitialDisplaySize: 1600, 2560, smallestSize: 1600, isFrontDisplay: false
@@ -1361,38 +1361,38 @@
 11-19 17:26:33.718 13185 13185 I Utils   : isCurrentUser current = 0, ownerId = 0
 11-19 17:26:33.718 13185 13185 I TrayVisibilityController: getComputedTrayVisible : keyguardState = 1
 11-19 17:26:33.718 13185 13185 I TrayVisibilityController: updateTrayVisible: State=1 visible=1 mCurrentVisible=1 specificMode=0
-11-19 17:26:33.718 19638 19638 I HBD     : h getDefaultInputRange : UNKNOWN 
+11-19 17:26:33.718 19638 19638 I HBD     : h getDefaultInputRange : UNKNOWN
 11-19 17:26:33.718 14795 14812 D KnoxHelper: getActivityList callingUserId: 0, target user: 0
-11-19 17:26:33.718 19638 19638 I HBD     : h getDefaultInputRange : UNKNOWN 
+11-19 17:26:33.718 19638 19638 I HBD     : h getDefaultInputRange : UNKNOWN
 11-19 17:26:33.718 13185 13185 I TrayStateController: onNotifyUpdateTray: state=0
 11-19 17:26:33.718 13185 13185 I TrayStateTrigger: requestShowTriggerView
 11-19 17:26:33.718 13185 13185 I TrayStateController: setUiState 0 :  already 0
 11-19 17:26:33.719  2175  4410 D DARUtil : is enterprise user : 0
 11-19 17:26:33.719  1329 11871 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Received IBS_WAKE_IND: 0xFD
 11-19 17:26:33.719  1329 11871 D vendor.qti.bluetooth@1.0-ibs_handler: SerialClockVote: vote for UART CLK ON
-11-19 17:26:33.719 19638 19638 I HBD     : a needOff = true , isForceOff = false, isNullInputClass : true 
-11-19 17:26:33.719 19638 19638 I HBD     : a update cached prediction status : false 
-11-19 17:26:33.719 19638 19638 I HBD     : a [NRIC] resetNoResponseState 
-11-19 17:26:33.719 19638 19638 I HBD     : a needOff = true , isForceOff = false, isNullInputClass : true 
-11-19 17:26:33.719 19638 19638 I HBD     : a update cached prediction status : false 
-11-19 17:26:33.719  1329 11871 D vendor.qti.bluetooth@1.0-wake_lock: Acquire wakelock is acquired 
+11-19 17:26:33.719 19638 19638 I HBD     : a needOff = true , isForceOff = false, isNullInputClass : true
+11-19 17:26:33.719 19638 19638 I HBD     : a update cached prediction status : false
+11-19 17:26:33.719 19638 19638 I HBD     : a [NRIC] resetNoResponseState
+11-19 17:26:33.719 19638 19638 I HBD     : a needOff = true , isForceOff = false, isNullInputClass : true
+11-19 17:26:33.719 19638 19638 I HBD     : a update cached prediction status : false
+11-19 17:26:33.719  1329 11871 D vendor.qti.bluetooth@1.0-wake_lock: Acquire wakelock is acquired
 11-19 17:26:33.719  1329 11871 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Writing IBS_WAKE_ACK
-11-19 17:26:33.720 19638 19638 I HBD     : HoneyBoardService [PF_OP][onStartInput]  4 ms 
-11-19 17:26:33.720 19638 19638 I HBD     : a updatePredictionStatus : 9, editorOpt 
+11-19 17:26:33.720 19638 19638 I HBD     : HoneyBoardService [PF_OP][onStartInput]  4 ms
+11-19 17:26:33.720 19638 19638 I HBD     : a updatePredictionStatus : 9, editorOpt
 11-19 17:26:33.720 14795 14812 D KnoxHelper: getActivityList callingUserId: 0, target user: 0
 11-19 17:26:33.721 13185 13185 I ViewRootImpl@24262b5[CocktailBarService]: handleResized, msg = 5 frames=ClientWindowFrames{frame=[1533,425][1600,577] display=[0,0][1600,2560] backdrop=[0,0][67,152]} forceNextWindowRelayout=true displayId=0 frameChanged=false backdropFrameChanged=true configChanged=true displayChanged=false mNextDrawUseBlastSync=false mergedConfiguration={mGlobalConfig={1.0 ?mcc?mnc [en_US] ldltr sw752dp w752dp h1132dp 340dpi lrg port finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1600, 2560) mAppBounds=Rect(0, 0 - 1600, 2458) mMaxBounds=Rect(0, 0 - 1600, 2560) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mPopOver=off mFreeformTaskPinningState=unpinned mFreeformStashState=-1} s.260 fontWeightAdjustment=0 ff=0 bf=0 bts=0 desktop/d dm/n dc/d ?dcui ?dcaf enb/d themeSeq=0} mOverrideConfig={1.0 ?mcc?mnc [en_US] ldltr sw752dp w752dp h1132dp 340dpi lrg port finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1600, 2560) mAppBounds=Rect(0, 0 - 1600, 2458) mMaxBounds=Rect(0, 0 - 1600, 2560) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mPopOver=off mFreeformTaskPinningState=unpinned mFreeformStashState=-1} s.222 fontWeightAdjustment=0 ff=0 bf=0 bts=0 desktop/d dm/n dc/d ?dcui ?dcaf enb/d themeSeq=0}}
 11-19 17:26:33.721 13185 13185 I DecorView: getCurrentDensityDpi: from app context. densityDpi=340 msg=remove_caption
 11-19 17:26:33.721 13185 13185 I DecorView: [INFO] isPopOver=false, config=true
 11-19 17:26:33.721 13185 13185 I DecorView: updateCaptionType >> DecorView@2d90f4[CocktailBarService], isFloating=false, isApplication=false, hasWindowControllerCallback=false, hasWindowDecorCaption=false
-11-19 17:26:33.721 13185 13185 I MSHandlerLifeCycle: check: return. pkg=com.samsung.android.app.cocktailbarservice isActivity=false callers=com.android.internal.policy.DecorView.onConfigurationChanged:3462 android.view.View.dispatchConfigurationChanged:15764 android.view.ViewGroup.dispatchConfigurationChanged:1659 android.view.ViewRootImpl.updateConfiguration:6320 android.view.ViewRootImpl.performConfigurationChange:6283 
+11-19 17:26:33.721 13185 13185 I MSHandlerLifeCycle: check: return. pkg=com.samsung.android.app.cocktailbarservice isActivity=false callers=com.android.internal.policy.DecorView.onConfigurationChanged:3462 android.view.View.dispatchConfigurationChanged:15764 android.view.ViewGroup.dispatchConfigurationChanged:1659 android.view.ViewRootImpl.updateConfiguration:6320 android.view.ViewRootImpl.performConfigurationChange:6283
 11-19 17:26:33.721 13185 13185 I MSHandlerLifeCycle: removeMultiSplitHandler: no exist. decor=DecorView@2d90f4[CocktailBarService]
 11-19 17:26:33.721 26795 26795 I MSHandlerLifeCycle: removeMultiSplitHandler: no exist. decor=DecorView@5e28ff0[MainActivity]
-11-19 17:26:33.721 13185 13185 I ViewRootImpl@24262b5[CocktailBarService]: [DP] dp(1) 1 android.view.ViewRootImpl.reportNextDraw:11612 android.view.ViewRootImpl.handleResized:2308 android.view.ViewRootImpl.access$1200:303 
-11-19 17:26:33.722 19638 19638 I MSHandlerLifeCycle: check: return. pkg=com.samsung.android.honeyboard isActivity=false callers=com.android.internal.policy.DecorView.setVisibility:4437 android.app.Dialog.hide:751 android.inputmethodservice.InputMethodService.removeImeSurface:1127 android.inputmethodservice.InputMethodService.scheduleImeSurfaceRemoval:1120 android.inputmethodservice.InputMethodService.access$1500:354 
+11-19 17:26:33.721 13185 13185 I ViewRootImpl@24262b5[CocktailBarService]: [DP] dp(1) 1 android.view.ViewRootImpl.reportNextDraw:11612 android.view.ViewRootImpl.handleResized:2308 android.view.ViewRootImpl.access$1200:303
+11-19 17:26:33.722 19638 19638 I MSHandlerLifeCycle: check: return. pkg=com.samsung.android.honeyboard isActivity=false callers=com.android.internal.policy.DecorView.setVisibility:4437 android.app.Dialog.hide:751 android.inputmethodservice.InputMethodService.removeImeSurface:1127 android.inputmethodservice.InputMethodService.scheduleImeSurfaceRemoval:1120 android.inputmethodservice.InputMethodService.access$1500:354
 11-19 17:26:33.722 19638 19638 I MSHandlerLifeCycle: removeMultiSplitHandler: no exist. decor=DecorView@5ac4cf7[InputMethod]
 11-19 17:26:33.723 14795 14812 D KnoxHelper: getActivityList callingUserId: 0, target user: 0
 11-19 17:26:33.724  3048  3058 I RecentTasksList: getTaskKeys, numTasks :3 callback : com.android.quickstep.v4@5050a13
-11-19 17:26:33.724 19638 19638 I HBD     : b inset is lower than 0 
+11-19 17:26:33.724 19638 19638 I HBD     : b inset is lower than 0
 11-19 17:26:33.724  2777  2777 D LockscreenNotificationManager: Orientation updated : 1
 11-19 17:26:33.724  2777  2777 V Navbar.Store: handleEvent [EventType] ON_CONFIG_CHANGED [Module] NavigationBarController  KEYS_CONFIGURATION={1.0 ?mcc?mnc [en_US] ldltr sw752dp w752dp h1132dp 340dpi lrg port finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1600, 2560) mAppBounds=Rect(0, 0 - 1600, 2458) mMaxBounds=Rect(0, 0 - 1600, 2560) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mPopOver=off mFreeformTaskPinningState=unpinned mFreeformStashState=-1} s.223 fontWeightAdjustment=0 ff=0 bf=0 bts=0 desktop/d dm/n dc/d ?dcui ?dcaf enb/d themeSeq=0}
 11-19 17:26:33.724  2777  2777 V Navbar.Store: --[Band]CONFIG_PACK_OPEN_THEME_CHANGED
@@ -1476,7 +1476,7 @@
 11-19 17:26:33.736  3048  3048 I NavbarButtonsViewController: marqueeNavigationBarIcon shift : 7
 11-19 17:26:33.736  3048  3048 I ViewRootImpl@111d36c[Taskbar]: handleResized, msg = 5 frames=ClientWindowFrames{frame=[0,960][1600,2560] display=[0,0][1600,2560] backdrop=[0,0][1600,1600]} forceNextWindowRelayout=true displayId=0 frameChanged=true backdropFrameChanged=true configChanged=true displayChanged=false mNextDrawUseBlastSync=false mergedConfiguration={mGlobalConfig={1.0 ?mcc?mnc [en_US] ldltr sw752dp w752dp h1132dp 340dpi lrg port finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1600, 2560) mAppBounds=Rect(0, 0 - 1600, 2458) mMaxBounds=Rect(0, 0 - 1600, 2560) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mPopOver=off mFreeformTaskPinningState=unpinned mFreeformStashState=-1} s.222 fontWeightAdjustment=0 ff=0 bf=0 bts=0 desktop/d dm/n dc/d ?dcui ?dcaf enb/d themeSeq=0} mOverrideConfig={1.0 ?mcc?mnc [en_US] ldltr sw752dp w752dp h1132dp 340dpi lrg port finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1600, 2560) mAppBounds=Rect(0, 0 - 1600, 2458) mMaxBounds=Rect(0, 0 - 1600, 2560) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mPopOver=off mFreeformTaskPinningState=unpinned mFreeformStashState=-1} s.222 fontWeightAdjustment=0 ff=0 bf=0 bts=0 desktop/d dm/n dc/d ?dcui ?dcaf enb/d themeSeq=0}}
 11-19 17:26:33.736 11777 11817 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=750B9D_D, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-78, periodicAdvInt=0x0, originalAddress=750B9D_D
-11-19 17:26:33.736  3048  3048 I ViewRootImpl@111d36c[Taskbar]: [DP] dp(1) 0 android.view.ViewRootImpl.reportNextDraw:11612 android.view.ViewRootImpl.handleResized:2308 android.view.ViewRootImpl.access$1200:303 
+11-19 17:26:33.736  3048  3048 I ViewRootImpl@111d36c[Taskbar]: [DP] dp(1) 0 android.view.ViewRootImpl.reportNextDraw:11612 android.view.ViewRootImpl.handleResized:2308 android.view.ViewRootImpl.access$1200:303
 11-19 17:26:33.736  3048  3048 I ViewRootImpl@c9f749[LauncherActivity]: handleResized, msg = 4 frames=ClientWindowFrames{frame=[0,0][1600,2560] display=[0,0][1600,2560] backdrop=[0,0][1600,2560]} forceNextWindowRelayout=true displayId=0 frameChanged=false backdropFrameChanged=false configChanged=false displayChanged=false mNextDrawUseBlastSync=false mergedConfiguration={mGlobalConfig={1.0 ?mcc?mnc [en_US] ldltr sw752dp w752dp h1132dp 340dpi lrg port finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1600, 2560) mAppBounds=Rect(0, 0 - 1600, 2458) mMaxBounds=Rect(0, 0 - 1600, 2560) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mPopOver=off mFreeformTaskPinningState=unpinned mFreeformStashState=-1} s.222 fontWeightAdjustment=0 ff=0 bf=0 bts=0 desktop/d dm/n dc/d ?dcui ?dcaf enb/d themeSeq=0} mOverrideConfig={1.0 ?mcc?mnc [en_US] ldltr sw752dp w752dp h1132dp 340dpi lrg port finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1600, 2560) mAppBounds=Rect(0, 0 - 1600, 2458) mMaxBounds=Rect(0, 0 - 1600, 2560) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=home mAlwaysOnTop=undefined mRotation=ROTATION_0 mPopOver=off mFreeformTaskPinningState=unpinned mFreeformStashState=-1} s.6 fontWeightAdjustment=0 ff=0 bf=0 bts=0 desktop/d dm/n dc/d ?dcui ?dcaf enb/d themeSeq=0}}
 11-19 17:26:33.736  3048  3048 I Launcher.Model: onReceive intent=Intent { act=android.intent.action.CONFIGURATION_CHANGED flg=0x70200010 }
 11-19 17:26:33.736  3048  3048 I TaskbarRecentView: onTaskStackChanged() called
@@ -1490,7 +1490,7 @@
 11-19 17:26:33.738  2175  4386 D ActivityTaskManager: getRecentPairTasks() maxNum :2147483647 from 10117
 11-19 17:26:33.740 14795 14812 D KnoxHelper: getActivityList callingUserId: 0, target user: 0
 11-19 17:26:33.740  2777  3430 D ScreenDecorations: shouldDrawCutout = false
-11-19 17:26:33.740  2175  2504 D WALLPAPER_SVC:WallpaperManagerService: getWallpaperSafeLocked, userId = 0, which = 1, caller = com.android.server.wallpaper.WallpaperManagerService.semGetWallpaperType:6306 
+11-19 17:26:33.740  2175  2504 D WALLPAPER_SVC:WallpaperManagerService: getWallpaperSafeLocked, userId = 0, which = 1, caller = com.android.server.wallpaper.WallpaperManagerService.semGetWallpaperType:6306
 11-19 17:26:33.740  2175  2504 D WallpaperManagerService: which : 1, return type : 0 (called by userId= 0)
 11-19 17:26:33.741  2175  3271 V WindowManager: Relayout hash=c78102a, pid=13185: mAttrs={(0,425)(67x152) gr=TOP RIGHT CENTER sim={adjust=nothing} layoutInDisplayCutoutMode=shortEdges ty=2226 fmt=TRANSPARENT
 11-19 17:26:33.741  2175  3271 V WindowManager:   fl=81800508
@@ -1511,9 +1511,9 @@
 11-19 17:26:33.743  2777  3007 I ImageWallpaperRenderer: updateWallpaperOffset 0 lastCropOffset 0 wp Type , 0 , rotation == 0 Do not change Display offset 0
 11-19 17:26:33.743  2777  3007 I ImageWallpaperRenderer:  onConfigurationChanged   {1.0 ?mcc?mnc [en_US] ldltr sw752dp w752dp h1132dp 340dpi lrg port finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1600, 2560) mAppBounds=Rect(0, 0 - 1600, 2458) mMaxBounds=Rect(0, 0 - 1600, 2560) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mPopOver=off mFreeformTaskPinningState=unpinned mFreeformStashState=-1} s.223 fontWeightAdjustment=0 ff=0 bf=0 bts=0 desktop/d dm/n dc/d ?dcui ?dcaf enb/d themeSeq=0} isNeedReDraw false
 11-19 17:26:33.745 23219 26400 I FusedLocation: (REDACTED) mock location %s injected by %s
-11-19 17:26:33.745 19638 19638 I HBD     : a currentConnectionState : false 
-11-19 17:26:33.745 19638 19638 I HBD     : a currentConnectionState : false 
-11-19 17:26:33.745 19638 19638 I HBD     : a currentConnectionState : false 
+11-19 17:26:33.745 19638 19638 I HBD     : a currentConnectionState : false
+11-19 17:26:33.745 19638 19638 I HBD     : a currentConnectionState : false
+11-19 17:26:33.745 19638 19638 I HBD     : a currentConnectionState : false
 11-19 17:26:33.746 23219 26400 I FusedLocation: (REDACTED) location delivery to %s blocked - too fast
 11-19 17:26:33.747 11777 11817 D ScanFilter: manu data matches
 11-19 17:26:33.748 13185 13234 I BufferQueueProducer: [ViewRootImpl@24262b5[CocktailBarService]#2(BLAST Consumer)2](id:338100000002,api:1,p:13185,c:13185) queueBuffer: queued for the first time.
@@ -1541,8 +1541,8 @@
 11-19 17:26:33.752 26795 26795 E FlutterGeolocator: Geolocator position updates stopped
 11-19 17:26:33.752 26795 26795 D FlutterGeolocator: Stopping location service.
 11-19 17:26:33.753  3048  3088 I AppInfo : set ComponentInfo{com.android.chrome/com.google.android.apps.chrome.Main} app progress level to 100
-11-19 17:26:33.753 13185 13185 I ViewRootImpl@24262b5[CocktailBarService]: [DP] pdf(0)  mWindowCallbacks.size= 1  fn= mFrameNumberandroid.view.ViewRootImpl.lambda$addFrameCompleteCallbackIfNeeded$3$ViewRootImpl:5102 android.view.ViewRootImpl$$ExternalSyntheticLambda16.run:6 android.os.Handler.handleCallback:938 
-11-19 17:26:33.753 13185 13185 I ViewRootImpl@24262b5[CocktailBarService]: [DP] rdf (fn= 5) 
+11-19 17:26:33.753 13185 13185 I ViewRootImpl@24262b5[CocktailBarService]: [DP] pdf(0)  mWindowCallbacks.size= 1  fn= mFrameNumberandroid.view.ViewRootImpl.lambda$addFrameCompleteCallbackIfNeeded$3$ViewRootImpl:5102 android.view.ViewRootImpl$$ExternalSyntheticLambda16.run:6 android.os.Handler.handleCallback:938
+11-19 17:26:33.753 13185 13185 I ViewRootImpl@24262b5[CocktailBarService]: [DP] rdf (fn= 5)
 11-19 17:26:33.754  3048  4299 I BufferQueueProducer: [ViewRootImpl@111d36c[Taskbar]#1(BLAST Consumer)1](id:be800000001,api:1,p:3048,c:3048) queueBuffer: queued for the first time.
 11-19 17:26:33.755  2175  4393 V WindowManager: Relayout Window{a0fd82f u0 com.sec.android.app.launcher/com.sec.android.app.launcher.activities.LauncherActivity}: viewVisibility=0 req=1600x2560 d0
 11-19 17:26:33.755  3048  3088 I AppInfo : set ComponentInfo{com.android.vending/com.android.vending.AssetBrowserActivity} app progress level to 100
@@ -1565,10 +1565,10 @@
 11-19 17:26:33.757  2777  2777 I SplitScreenCtrl: , mPrimary=Rect(809, 51 - 1600, 2458), mSecondary=Rect(0, 51 - 792, 2458), mAdjustedPrimary=null, mAdjustedSecondary=null
 11-19 17:26:33.757  2777  2777 I SplitScreenCtrl:   mDisplayLayout=com.android.wm.shell.common.DisplayLayout@34fc88f
 11-19 17:26:33.757  2777  2777 I SplitScreenCtrl: { mWidth=1600, mHeight=2560, mRotation=0, mNonDecorInsets=Rect(0, 0 - 0, 102), mStableInsets=Rect(0, 51 - 0, 102), mStableInsetsWithoutCutout=Rect(0, 51 - 0, 102), mHasNavigationBar=true, mExtraStableInsets=Rect(0, 0 - 0, 0), mHasTaskBar=false, mImmersiveStableInsetsRect(0, 0 - 0, 0) }  }
-11-19 17:26:33.757  3048  3048 I ViewRootImpl@111d36c[Taskbar]: [DP] pdf(0)  mWindowCallbacks.size= 0  fn= mFrameNumberandroid.view.ViewRootImpl.lambda$addFrameCompleteCallbackIfNeeded$3$ViewRootImpl:5102 android.view.ViewRootImpl$$ExternalSyntheticLambda16.run:6 android.os.Handler.handleCallback:938 
-11-19 17:26:33.757  3048  3048 I ViewRootImpl@111d36c[Taskbar]: [DP] rdf (fn= 1208) 
+11-19 17:26:33.757  3048  3048 I ViewRootImpl@111d36c[Taskbar]: [DP] pdf(0)  mWindowCallbacks.size= 0  fn= mFrameNumberandroid.view.ViewRootImpl.lambda$addFrameCompleteCallbackIfNeeded$3$ViewRootImpl:5102 android.view.ViewRootImpl$$ExternalSyntheticLambda16.run:6 android.os.Handler.handleCallback:938
+11-19 17:26:33.757  3048  3048 I ViewRootImpl@111d36c[Taskbar]: [DP] rdf (fn= 1208)
 11-19 17:26:33.758 13185 13185 I DecorView: notifyKeepScreenOnChanged: keepScreenOn=false
-11-19 17:26:33.758  2175  3271 D WindowManager: markForSeamlessRotation, seamlesslyRotated=false, w=Window{c78102a u0 com.samsung.android.app.cocktailbarservice/com.samsung.android.app.cocktailbarservice.CocktailBarService}, caller=com.android.server.wm.WindowState.finishSeamlessRotation:1114 com.android.server.wm.WindowState.lambda$new$0$WindowState:976 com.android.server.wm.WindowState$$ExternalSyntheticLambda2.accept:4 
+11-19 17:26:33.758  2175  3271 D WindowManager: markForSeamlessRotation, seamlesslyRotated=false, w=Window{c78102a u0 com.samsung.android.app.cocktailbarservice/com.samsung.android.app.cocktailbarservice.CocktailBarService}, caller=com.android.server.wm.WindowState.finishSeamlessRotation:1114 com.android.server.wm.WindowState.lambda$new$0$WindowState:976 com.android.server.wm.WindowState$$ExternalSyntheticLambda2.accept:4
 11-19 17:26:33.758  2777  2777 I ImageWallpaper[GLEngine]: onDisplayConfigurationChanged {1.0 ?mcc?mnc [en_US] ldltr sw752dp w752dp h1132dp 340dpi lrg port finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1600, 2560) mAppBounds=Rect(0, 0 - 1600, 2458) mMaxBounds=Rect(0, 0 - 1600, 2560) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mPopOver=off mFreeformTaskPinningState=unpinned mFreeformStashState=-1} s.222 fontWeightAdjustment=0 ff=0 bf=0 bts=0 desktop/d dm/n dc/d ?dcui ?dcaf enb/d themeSeq=0}
 11-19 17:26:33.758  2175  3271 D SurfaceComposerClient: setTransactionState with buffer. layerId: 743, frameNumber: 5, barrierFrameNumber: 4
 11-19 17:26:33.758  3048  3048 I TaskbarRecentView: raw task : ComponentInfo{com.android.settings/com.android.settings.Settings$AccountDashboardActivity}
@@ -1588,7 +1588,7 @@
 11-19 17:26:33.759  2175  4393 D WindowManager: finishDrawingWindow: Window{95964f4 u0 Taskbar} mDrawState=HAS_DRAWN
 11-19 17:26:33.759  3048  3048 I ViewRootImpl@111d36c[Taskbar]: handleResized, msg = 4 frames=ClientWindowFrames{frame=[0,0][1600,2560] display=[0,0][1600,2560] backdrop=[0,0][1600,2560]} forceNextWindowRelayout=true displayId=0 frameChanged=false backdropFrameChanged=false configChanged=false displayChanged=false mNextDrawUseBlastSync=true mergedConfiguration={mGlobalConfig={1.0 ?mcc?mnc [en_US] ldltr sw752dp w752dp h1132dp 340dpi lrg port finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1600, 2560) mAppBounds=Rect(0, 0 - 1600, 2458) mMaxBounds=Rect(0, 0 - 1600, 2560) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mPopOver=off mFreeformTaskPinningState=unpinned mFreeformStashState=-1} s.222 fontWeightAdjustment=0 ff=0 bf=0 bts=0 desktop/d dm/n dc/d ?dcui ?dcaf enb/d themeSeq=0} mOverrideConfig={1.0 ?mcc?mnc [en_US] ldltr sw752dp w752dp h1132dp 340dpi lrg port finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1600, 2560) mAppBounds=Rect(0, 0 - 1600, 2458) mMaxBounds=Rect(0, 0 - 1600, 2560) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mPopOver=off mFreeformTaskPinningState=unpinned mFreeformStashState=-1} s.222 fontWeightAdjustment=0 ff=0 bf=0 bts=0 desktop/d dm/n dc/d ?dcui ?dcaf enb/d themeSeq=0}}
 11-19 17:26:33.759  3048  3048 W ViewRootImpl@111d36c[Taskbar]: Can't perform draw while waiting for a transaction complete
-11-19 17:26:33.759  2175  4393 D WindowManager: markForSeamlessRotation, seamlesslyRotated=false, w=Window{95964f4 u0 Taskbar}, caller=com.android.server.wm.WindowState.finishSeamlessRotation:1114 com.android.server.wm.WindowState.lambda$new$0$WindowState:976 com.android.server.wm.WindowState$$ExternalSyntheticLambda2.accept:4 
+11-19 17:26:33.759  2175  4393 D WindowManager: markForSeamlessRotation, seamlesslyRotated=false, w=Window{95964f4 u0 Taskbar}, caller=com.android.server.wm.WindowState.finishSeamlessRotation:1114 com.android.server.wm.WindowState.lambda$new$0$WindowState:976 com.android.server.wm.WindowState$$ExternalSyntheticLambda2.accept:4
 11-19 17:26:33.759  2175  4393 D SurfaceComposerClient: setTransactionState with buffer. layerId: 151, frameNumber: 1208, barrierFrameNumber: 1207
 11-19 17:26:33.759  1433  1883 D SurfaceFlinger: [Taskbar$_3048#0] setTransactionState with buffer. barrierFrameNumber: 1207
 11-19 17:26:33.759  3048  3088 I AppInfo : set ComponentInfo{com.android.settings/com.android.settings.Settings} app progress level to 100
@@ -1619,7 +1619,7 @@
 11-19 17:26:33.769  2777  2777 D WallpaperService: updateSurface redrawNeeded=false didSurface=false , mDestroyed = false
 11-19 17:26:33.769  2777  2777 I ViewRootImpl@59df5ed[LockscreenShortcutBlur]: handleResized, msg = 5 frames=ClientWindowFrames{frame=[0,0][1600,2560] display=[0,0][1600,2560] backdrop=[0,0][1600,2560]} forceNextWindowRelayout=true displayId=0 frameChanged=true backdropFrameChanged=true configChanged=true displayChanged=false mNextDrawUseBlastSync=false mergedConfiguration={mGlobalConfig={1.0 ?mcc?mnc [en_US] ldltr sw752dp w752dp h1132dp 340dpi lrg port finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1600, 2560) mAppBounds=Rect(0, 0 - 1600, 2458) mMaxBounds=Rect(0, 0 - 1600, 2560) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mPopOver=off mFreeformTaskPinningState=unpinned mFreeformStashState=-1} s.223 fontWeightAdjustment=0 ff=0 bf=0 bts=0 desktop/d dm/n dc/d ?dcui ?dcaf enb/d themeSeq=0} mOverrideConfig={1.0 ?mcc?mnc [en_US] ldltr sw752dp w752dp h1132dp 340dpi lrg port finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1600, 2560) mAppBounds=Rect(0, 0 - 1600, 2458) mMaxBounds=Rect(0, 0 - 1600, 2560) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mPopOver=off mFreeformTaskPinningState=unpinned mFreeformStashState=-1} s.222 fontWeightAdjustment=0 ff=0 bf=0 bts=0 desktop/d dm/n dc/d ?dcui ?dcaf enb/d themeSeq=0}}
 11-19 17:26:33.769  2175  3271 V WindowManager: Relayout Window{95964f4 u0 Taskbar}: viewVisibility=0 req=1600x2560 d0
-11-19 17:26:33.770  2777  2777 I ViewRootImpl@59df5ed[LockscreenShortcutBlur]: [DP] dp(1) 0 android.view.ViewRootImpl.reportNextDraw:11612 android.view.ViewRootImpl.handleResized:2308 android.view.ViewRootImpl.access$1200:303 
+11-19 17:26:33.770  2777  2777 I ViewRootImpl@59df5ed[LockscreenShortcutBlur]: [DP] dp(1) 0 android.view.ViewRootImpl.reportNextDraw:11612 android.view.ViewRootImpl.handleResized:2308 android.view.ViewRootImpl.access$1200:303
 11-19 17:26:33.770  2777  2777 D DisplayLifecycle: updateDisplay id = 0
 11-19 17:26:33.770  2175  2504 D WifiDisplayAdapter: isFitToActiveDisplayLocked : false
 11-19 17:26:33.770  2777  2777 D DisplayLifecycle: updateSmartViewFitToActiveDisplay : false
@@ -1647,16 +1647,16 @@
 11-19 17:26:33.774  2175  4389 V WindowManager:   bhv=SHOW_TRANSIENT_BARS_BY_SWIPE
 11-19 17:26:33.774  2175  4389 V WindowManager:   fitTypes=STATUS_BARS CAPTION_BAR dimAmount=0.0 dimDuration=0 naviIconColor=0
 11-19 17:26:33.774  2175  4389 V WindowManager:   sfl=200000}
-11-19 17:26:33.774  2777  2777 D PrivacyDotViewController: scheduleUpdate: 
+11-19 17:26:33.774  2777  2777 D PrivacyDotViewController: scheduleUpdate:
 11-19 17:26:33.774  2777  2777 D IndicatorBasicGardener: PhoneStatusBarView is done to update (IndicatorGardenModel) lp:44, lc:1327, cc:504, rc:1382, rp:44, h:51, ctm:false, ctms:0, dotTopMargin:32
 11-19 17:26:33.775 13185 13185 I ViewRootImpl@24262b5[CocktailBarService]: Relayout returned: old=(1533,425,1600,577) new=(1533,583,1600,853) req=(67,270)0 dur=6 res=0x81 s={true 0xb4000074118328d0} ch=false fn=6
-11-19 17:26:33.775 13185 13185 I ViewRootImpl@24262b5[CocktailBarService]: [DP] dp(1) 1 android.view.ViewRootImpl.reportNextDraw:11612 android.view.ViewRootImpl.performTraversals:3742 android.view.ViewRootImpl.doTraversal:2948 
-11-19 17:26:33.775  2777  2777 I ViewRootImpl@3640188[StatusBar]: [DP] dp(1) 0 android.view.ViewRootImpl.reportNextDraw:11612 android.view.ViewRootImpl.handleResized:2308 android.view.ViewRootImpl.access$1200:303 
+11-19 17:26:33.775 13185 13185 I ViewRootImpl@24262b5[CocktailBarService]: [DP] dp(1) 1 android.view.ViewRootImpl.reportNextDraw:11612 android.view.ViewRootImpl.performTraversals:3742 android.view.ViewRootImpl.doTraversal:2948
+11-19 17:26:33.775  2777  2777 I ViewRootImpl@3640188[StatusBar]: [DP] dp(1) 0 android.view.ViewRootImpl.reportNextDraw:11612 android.view.ViewRootImpl.handleResized:2308 android.view.ViewRootImpl.access$1200:303
 11-19 17:26:33.777 11777 11817 D ScanFilter: manu data matches
 11-19 17:26:33.778 11777 11817 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=445C04_8, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-76, periodicAdvInt=0x0, originalAddress=445C04_8
 11-19 17:26:33.779 13185 13234 I BufferQueueProducer: [ViewRootImpl@24262b5[CocktailBarService]#2(BLAST Consumer)2](id:338100000002,api:1,p:13185,c:13185) queueBuffer: queued for the first time.
-11-19 17:26:33.782 13185 13185 I ViewRootImpl@24262b5[CocktailBarService]: [DP] pdf(0)  mWindowCallbacks.size= 1  fn= mFrameNumberandroid.view.ViewRootImpl.lambda$addFrameCompleteCallbackIfNeeded$3$ViewRootImpl:5102 android.view.ViewRootImpl$$ExternalSyntheticLambda16.run:6 android.os.Handler.handleCallback:938 
-11-19 17:26:33.782 13185 13185 I ViewRootImpl@24262b5[CocktailBarService]: [DP] rdf (fn= 6) 
+11-19 17:26:33.782 13185 13185 I ViewRootImpl@24262b5[CocktailBarService]: [DP] pdf(0)  mWindowCallbacks.size= 1  fn= mFrameNumberandroid.view.ViewRootImpl.lambda$addFrameCompleteCallbackIfNeeded$3$ViewRootImpl:5102 android.view.ViewRootImpl$$ExternalSyntheticLambda16.run:6 android.os.Handler.handleCallback:938
+11-19 17:26:33.782 13185 13185 I ViewRootImpl@24262b5[CocktailBarService]: [DP] rdf (fn= 6)
 11-19 17:26:33.783 11777 11817 D ScanFilter: manu data matches
 11-19 17:26:33.783 11777 11817 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=62F2AC_3, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-75, periodicAdvInt=0x0, originalAddress=62F2AC_3
 11-19 17:26:33.783 11777 11817 D ScanFilter: manu data matches
@@ -1687,8 +1687,8 @@
 11-19 17:26:33.790  2777  2777 V Navbar.Store: ----getValue(BOOL_NAVBAR_GESTURAL_MODE)=false
 11-19 17:26:33.792  2175  2794 D MdnieScenarioControlService:  packageName : com.sec.android.app.launcher    className : com.android.launcher3.uioverrides.QuickstepLauncher
 11-19 17:26:33.792  2175  2794 V MdnieScenarioControlService: setUIMode from UI function(3)
-11-19 17:26:33.792  2777  2777 D ScrollView:  onsize change changed 
-11-19 17:26:33.793  2777  2777 D ScrollView:  onsize change changed 
+11-19 17:26:33.792  2777  2777 D ScrollView:  onsize change changed
+11-19 17:26:33.793  2777  2777 D ScrollView:  onsize change changed
 11-19 17:26:33.793  2777  2777 D QS      : setQSExpansion 0.0 -100.274994
 11-19 17:26:33.793  2777  2777 V SecQSFragmentAnimatorBase: setQsExpansionPosition 0.0
 11-19 17:26:33.793  2777  2777 V QsExpandAnimator: setQsExpansionPosition 0.0 0
@@ -1747,7 +1747,7 @@
 11-19 17:26:33.812  2777  2777 D DeviceState: getDeviceResolutionPixelSize - currentDensity = 340 deviceDensity = 340 initialDisplaySizeFactor = 1600 currentDisplaySizeFactor = 1600 initialDisplayDensity = 340 proportionalDensity = 340 proportionalPixel = 0
 11-19 17:26:33.812  2777  2777 D DeviceState: getDeviceResolutionPixelSize - currentDensity = 340 deviceDensity = 340 initialDisplaySizeFactor = 1600 currentDisplaySizeFactor = 1600 initialDisplayDensity = 340 proportionalDensity = 340 proportionalPixel = 0
 11-19 17:26:33.812  2777  2777 D DeviceState: getDeviceResolutionPixelSize - currentDensity = 340 deviceDensity = 340 initialDisplaySizeFactor = 1600 currentDisplaySizeFactor = 1600 initialDisplayDensity = 340 proportionalDensity = 340 proportionalPixel = 0
-11-19 17:26:33.813  2777  2777 D PrivacyDotViewController: scheduleUpdate: 
+11-19 17:26:33.813  2777  2777 D PrivacyDotViewController: scheduleUpdate:
 11-19 17:26:33.813 11777 11817 D ScanFilter: manu data matches
 11-19 17:26:33.813  2175  2504 V WindowManager: Relayout Window{b1ff753 u0 StatusBar}: viewVisibility=0 req=1600x51 d0
 11-19 17:26:33.814 11777 11817 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=44EE7A_2, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-69, periodicAdvInt=0x0, originalAddress=44EE7A_2
@@ -1770,7 +1770,7 @@
 11-19 17:26:33.817  2777  2777 D DeviceState: getDeviceResolutionPixelSize - currentDensity = 340 deviceDensity = 340 initialDisplaySizeFactor = 1600 currentDisplaySizeFactor = 1600 initialDisplayDensity = 340 proportionalDensity = 340 proportionalPixel = 0
 11-19 17:26:33.817  2777  2777 D DeviceState: getDeviceResolutionPixelSize - currentDensity = 340 deviceDensity = 340 initialDisplaySizeFactor = 1600 currentDisplaySizeFactor = 1600 initialDisplayDensity = 340 proportionalDensity = 340 proportionalPixel = 0
 11-19 17:26:33.817  2777  2777 D DeviceState: getDeviceResolutionPixelSize - currentDensity = 340 deviceDensity = 340 initialDisplaySizeFactor = 1600 currentDisplaySizeFactor = 1600 initialDisplayDensity = 340 proportionalDensity = 340 proportionalPixel = 0
-11-19 17:26:33.817  2777  2777 D PrivacyDotViewController: scheduleUpdate: 
+11-19 17:26:33.817  2777  2777 D PrivacyDotViewController: scheduleUpdate:
 11-19 17:26:33.817  2777  2777 D ViewRootImpl@3640188[StatusBar]: Creating frameDrawingCallback nextDrawUseBlastSync=true reportNextDraw=true hasBlurUpdates=false
 11-19 17:26:33.817  2777  2777 D ViewRootImpl@3640188[StatusBar]: Creating frameCompleteCallback
 11-19 17:26:33.818  2777  3335 D ViewRootImpl@3640188[StatusBar]: Received frameDrawingCallback frameNum=1719. Creating transactionCompleteCallback=true
@@ -1790,28 +1790,28 @@
 11-19 17:26:33.821  2777  2949 D BLASTBufferQueue: [ViewRootImpl@3640188[StatusBar]#2](f:0,a:2) onFrameAvailable FrameBooster is not running
 11-19 17:26:33.821  2777  2949 D OpenGLRenderer: DrawFrameTask::run() invoke frameCompleteCallback
 11-19 17:26:33.821  2777  2949 D ViewRootImpl@3640188[StatusBar]: Received frameCompleteCallback  lastAcquiredFrameNum=1719 lastAttemptedDrawFrameNum=1719
-11-19 17:26:33.822  2777  2777 I ViewRootImpl@3640188[StatusBar]: [DP] pdf(0)  mWindowCallbacks.size= 0  fn= mFrameNumberandroid.view.ViewRootImpl.lambda$addFrameCompleteCallbackIfNeeded$3$ViewRootImpl:5102 android.view.ViewRootImpl$$ExternalSyntheticLambda16.run:6 android.os.Handler.handleCallback:938 
-11-19 17:26:33.822  2777  2777 I ViewRootImpl@3640188[StatusBar]: [DP] rdf (fn= 1719) 
-11-19 17:26:33.822  2777  2777 D ViewRootImpl@3640188[StatusBar]: reportDrawFinished (fn= 1719) 
-11-19 17:26:33.822  2777  2777 I ViewRootImpl@59df5ed[LockscreenShortcutBlur]: [DP] pdf(0)  mWindowCallbacks.size= 0  fn= mFrameNumberandroid.view.ViewRootImpl.lambda$addFrameCompleteCallbackIfNeeded$3$ViewRootImpl:5102 android.view.ViewRootImpl$$ExternalSyntheticLambda16.run:6 android.os.Handler.handleCallback:938 
-11-19 17:26:33.822  2777  2777 I ViewRootImpl@59df5ed[LockscreenShortcutBlur]: [DP] rdf (fn= 5) 
-11-19 17:26:33.822  2777  2777 D ViewRootImpl@59df5ed[LockscreenShortcutBlur]: reportDrawFinished (fn= 5) 
+11-19 17:26:33.822  2777  2777 I ViewRootImpl@3640188[StatusBar]: [DP] pdf(0)  mWindowCallbacks.size= 0  fn= mFrameNumberandroid.view.ViewRootImpl.lambda$addFrameCompleteCallbackIfNeeded$3$ViewRootImpl:5102 android.view.ViewRootImpl$$ExternalSyntheticLambda16.run:6 android.os.Handler.handleCallback:938
+11-19 17:26:33.822  2777  2777 I ViewRootImpl@3640188[StatusBar]: [DP] rdf (fn= 1719)
+11-19 17:26:33.822  2777  2777 D ViewRootImpl@3640188[StatusBar]: reportDrawFinished (fn= 1719)
+11-19 17:26:33.822  2777  2777 I ViewRootImpl@59df5ed[LockscreenShortcutBlur]: [DP] pdf(0)  mWindowCallbacks.size= 0  fn= mFrameNumberandroid.view.ViewRootImpl.lambda$addFrameCompleteCallbackIfNeeded$3$ViewRootImpl:5102 android.view.ViewRootImpl$$ExternalSyntheticLambda16.run:6 android.os.Handler.handleCallback:938
+11-19 17:26:33.822  2777  2777 I ViewRootImpl@59df5ed[LockscreenShortcutBlur]: [DP] rdf (fn= 5)
+11-19 17:26:33.822  2777  2777 D ViewRootImpl@59df5ed[LockscreenShortcutBlur]: reportDrawFinished (fn= 5)
 11-19 17:26:33.823  2175  2504 D WindowManager: finishDrawingWindow: Window{b1ff753 u0 StatusBar} mDrawState=HAS_DRAWN
 11-19 17:26:33.823  2777  2777 D QSCinemaProvider: orientation is changed ! 2 >> 1
 11-19 17:26:33.823  2777  2777 V SecQSFragmentAnimatorBase: onConfigurationChanged
-11-19 17:26:33.823  2175  2504 D WindowManager: markForSeamlessRotation, seamlesslyRotated=false, w=Window{b1ff753 u0 StatusBar}, caller=com.android.server.wm.WindowState.finishSeamlessRotation:1114 com.android.server.wm.WindowState.lambda$new$0$WindowState:976 com.android.server.wm.WindowState$$ExternalSyntheticLambda2.accept:4 
+11-19 17:26:33.823  2175  2504 D WindowManager: markForSeamlessRotation, seamlesslyRotated=false, w=Window{b1ff753 u0 StatusBar}, caller=com.android.server.wm.WindowState.finishSeamlessRotation:1114 com.android.server.wm.WindowState.lambda$new$0$WindowState:976 com.android.server.wm.WindowState$$ExternalSyntheticLambda2.accept:4
 11-19 17:26:33.823  2175  2504 D SurfaceComposerClient: setTransactionState with buffer. layerId: 88, frameNumber: 1719, barrierFrameNumber: 1718
 11-19 17:26:33.823  2777  2777 V QsExpandAnimator: updateAnimators
-11-19 17:26:33.823  2777  2777 V QsExpandAnimator: clearAnimationState 
+11-19 17:26:33.823  2777  2777 V QsExpandAnimator: clearAnimationState
 11-19 17:26:33.823  1433  1884 D SurfaceFlinger: [StatusBar$_2777#0] setTransactionState with buffer. barrierFrameNumber: 1718
 11-19 17:26:33.824 11777 11817 D ScanFilter: manu data matches
 11-19 17:26:33.824 11777 11817 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=6E68AB_E, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-82, periodicAdvInt=0x0, originalAddress=6E68AB_E
 11-19 17:26:33.824  2175  4389 D WindowManager: finishDrawingWindow: Window{a23c373 u0 LockscreenShortcutBlur} mDrawState=HAS_DRAWN
-11-19 17:26:33.824  2175  4389 D WindowManager: markForSeamlessRotation, seamlesslyRotated=false, w=Window{a23c373 u0 LockscreenShortcutBlur}, caller=com.android.server.wm.WindowState.finishSeamlessRotation:1114 com.android.server.wm.WindowState.lambda$new$0$WindowState:976 com.android.server.wm.WindowState$$ExternalSyntheticLambda2.accept:4 
+11-19 17:26:33.824  2175  4389 D WindowManager: markForSeamlessRotation, seamlesslyRotated=false, w=Window{a23c373 u0 LockscreenShortcutBlur}, caller=com.android.server.wm.WindowState.finishSeamlessRotation:1114 com.android.server.wm.WindowState.lambda$new$0$WindowState:976 com.android.server.wm.WindowState$$ExternalSyntheticLambda2.accept:4
 11-19 17:26:33.824  2777  2777 V QsExpandAnimator: setQsExpansionPosition 0.0 0
 11-19 17:26:33.824  2777  2777 W ViewRootImpl@3640188[StatusBar]: Can't perform draw while waiting for a transaction complete
 11-19 17:26:33.824  2777  2777 V QsExpandAnimator: updateAnimators
-11-19 17:26:33.824  2777  2777 V QsExpandAnimator: clearAnimationState 
+11-19 17:26:33.824  2777  2777 V QsExpandAnimator: clearAnimationState
 11-19 17:26:33.825  2777  2777 V QsExpandAnimator: setQsExpansionPosition 0.0 0
 11-19 17:26:33.825 11777 11817 D ScanFilter: manu data matches
 11-19 17:26:33.825 11777 11817 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=69B157_2, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-84, periodicAdvInt=0x0, originalAddress=69B157_2
@@ -1834,7 +1834,7 @@
 11-19 17:26:33.829  2175  4389 D WindowManager: makeSurface duration=0 leash=Surface(name=Surface(name=WindowToken{91953e2 android.os.BinderProxy@dc834ad})/@0x213a7f0 - animation-leash of fixed_rotation)/@0xcd227b1
 11-19 17:26:33.829  2175  4389 V WindowManager: rotationForOrientation(orient=SCREEN_ORIENTATION_UNSPECIFIED (-1), last=ROTATION_0 (0)); user=ROTATION_0 (0) USER_ROTATION_LOCKED
 11-19 17:26:33.829  2175  4389 D WindowManager: rotationForOrientation, orientationSource=ActivityRecord{878a6ae u0 com.sec.android.app.launcher/.activities.LauncherActivity t2399}
-11-19 17:26:33.829  2175  4389 V WindowManager: Computed rotation=ROTATION_0 (0) for display id=0 based on lastOrientation=SCREEN_ORIENTATION_UNSPECIFIED (-1) and oldRotation=ROTATION_0 (0), caller=com.android.server.wm.DisplayRotation.updateRotationAndSendNewConfigIfChanged:423 com.android.server.wm.DisplayRotation.markForSeamlessRotation:892 com.android.server.wm.WindowState.finishSeamlessRotation:1114 com.android.server.wm.WindowState.lambda$new$0$WindowState:976 com.android.server.wm.WindowState$$ExternalSyntheticLambda2.accept:4 com.android.server.wm.WindowState.executeDrawHandlers:7654 
+11-19 17:26:33.829  2175  4389 V WindowManager: Computed rotation=ROTATION_0 (0) for display id=0 based on lastOrientation=SCREEN_ORIENTATION_UNSPECIFIED (-1) and oldRotation=ROTATION_0 (0), caller=com.android.server.wm.DisplayRotation.updateRotationAndSendNewConfigIfChanged:423 com.android.server.wm.DisplayRotation.markForSeamlessRotation:892 com.android.server.wm.WindowState.finishSeamlessRotation:1114 com.android.server.wm.WindowState.lambda$new$0$WindowState:976 com.android.server.wm.WindowState$$ExternalSyntheticLambda2.accept:4 com.android.server.wm.WindowState.executeDrawHandlers:7654
 11-19 17:26:33.829  2175  4389 D SurfaceComposerClient: setTransactionState with buffer. layerId: 87, frameNumber: 5, barrierFrameNumber: 4
 11-19 17:26:33.829  1433  1884 D SurfaceFlinger: [LockscreenShortcutBlur$_2777#0] setTransactionState with buffer. barrierFrameNumber: 4
 11-19 17:26:33.829 11777 11817 D ScanFilter: manu data matches
@@ -1860,7 +1860,7 @@
 11-19 17:26:33.840  1433  1433 D SurfaceFlinger:      CLIENT | 0xb4000078c351def0 | 0100 | RGBx_8888    |    0.0  480.0 2560.0 2080.0 |    0    0 1600 2560 | Wallpaper BBQ wrapper#0
 11-19 17:26:33.840  1433  1433 D SurfaceFlinger:      DEVICE | 0xb4000078c3525cf0 | 0100 | RGBA_8888    |    0.0    0.0 1600.0 2560.0 |    0    0 1600 2560 | com.sec.android.app.launcher/com.sec[...].activities.LauncherActivity$_3048#0
 11-19 17:26:33.840  1433  1433 D SurfaceFlinger:      DEVICE | 0xb4000078c3528210 | 0100 | RGBA_8888    |    0.0    0.0 1600.0 2560.0 |    0    0 1600 2560 | Taskbar$_3048#0
-11-19 17:26:33.840  1433  1433 D SurfaceFlinger: 
+11-19 17:26:33.840  1433  1433 D SurfaceFlinger:
 11-19 17:26:33.840  2777  2933 D ViewRootImpl@59df5ed[LockscreenShortcutBlur]: Received transactionCompleteCallback fn=5
 11-19 17:26:33.840  2777  2777 D ViewRootImpl@59df5ed[LockscreenShortcutBlur]: Scheduling a traversal=false due to a previous skipped traversal.
 11-19 17:26:33.850 11777 11817 D ScanFilter: manu data matches
@@ -1874,7 +1874,7 @@
 11-19 17:26:33.857  1433  1433 D SurfaceFlinger:      DEVICE | 0xb4000078c351fba0 | 0100 | RGBA_8888    |    0.0    0.0   67.0  270.0 | 1533  583 1600  853 | com.samsung.android.app.cocktailbars[...]rservice.CocktailBarService$_13185#0
 11-19 17:26:33.857  1433  1433 D SurfaceFlinger:      DEVICE | 0xb4000078c3528210 | 0100 | RGBA_8888    |    0.0    0.0 1600.0 2560.0 |    0    0 1600 2560 | Taskbar$_3048#0
 11-19 17:26:33.857  1433  1433 D SurfaceFlinger:      DEVICE | 0xb4000078c3533b20 | 0100 | RGBA_8888    |    0.0    0.0 1600.0 2560.0 |    0    0 1600 2560 | LockscreenShortcutBlur$_2777#0
-11-19 17:26:33.857  1433  1433 D SurfaceFlinger: 
+11-19 17:26:33.857  1433  1433 D SurfaceFlinger:
 11-19 17:26:33.858 11777 11817 D ScanFilter: manu data matches
 11-19 17:26:33.858 11777 11817 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=611A93_2, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-80, periodicAdvInt=0x0, originalAddress=611A93_2
 11-19 17:26:33.879 26795 26795 D LifecycleMonitor: Lifecycle status change: br.gov.to.jalapao.jalapao_monitor.MainActivity@d34363a in: DESTROYED
@@ -1896,7 +1896,7 @@
 11-19 17:26:33.884  2175  4389 W InputManager-JNI: Input channel object '6feacca br.gov.to.jalapao.jalapao_monitor.staging/br.gov.to.jalapao.jalapao_monitor.MainActivity (client)' was disposed without first being removed with the input manager!
 11-19 17:26:33.884  2175  4389 D InputTransport: Input channel destroyed: '6feacca', fd=754
 11-19 17:26:33.884  2175  4389 D RestrictionPolicy: isScreenCaptureEnabled : ret=true userId=0
-11-19 17:26:33.884  2175  4389 I WindowManager: Destroying surface Surface(name=br.gov.to.jalapao.jalapao_monitor.staging/br.gov.to.jalapao.jalapao_monitor.MainActivity$_26795)/@0xe308ded called by com.android.server.wm.WindowStateAnimator.destroySurface:981 com.android.server.wm.WindowStateAnimator.destroySurfaceLocked:512 com.android.server.wm.WindowState.removeImmediately:3000 com.android.server.wm.WindowState.removeIfPossible:3207 com.android.server.wm.WindowState.removeIfPossible:3024 com.android.server.wm.WindowManagerService.removeWindow:2299 com.android.server.wm.Session.remove:225 android.view.IWindowSession$Stub.onTransact:756 
+11-19 17:26:33.884  2175  4389 I WindowManager: Destroying surface Surface(name=br.gov.to.jalapao.jalapao_monitor.staging/br.gov.to.jalapao.jalapao_monitor.MainActivity$_26795)/@0xe308ded called by com.android.server.wm.WindowStateAnimator.destroySurface:981 com.android.server.wm.WindowStateAnimator.destroySurfaceLocked:512 com.android.server.wm.WindowState.removeImmediately:3000 com.android.server.wm.WindowState.removeIfPossible:3207 com.android.server.wm.WindowState.removeIfPossible:3024 com.android.server.wm.WindowManagerService.removeWindow:2299 com.android.server.wm.Session.remove:225 android.view.IWindowSession$Stub.onTransact:756
 11-19 17:26:33.885  2175  4389 I WindowManager: Reparenting to leash, surface=Surface(name=b1ff753 StatusBar)/@0x1c5f98e, leashParent=Surface(name=WindowToken{d186b42 android.os.BinderProxy@429ee24})/@0x528b5af
 11-19 17:26:33.885  1433  1626 I SurfaceFlinger: id=921 createSurf (0x0),-1 flag=24000, Surface(name=b1ff753 StatusBar)/@0x1c5f98e - animation-leash of insets_animation#0
 11-19 17:26:33.885  2175  4389 D WindowManager: makeSurface duration=0 leash=Surface(name=Surface(name=b1ff753 StatusBar)/@0x1c5f98e - animation-leash of insets_animation)/@0x838d422
@@ -1910,7 +1910,7 @@
 11-19 17:26:33.886  1433  1433 I Layer   : id=874 Destroyed Bounds for - br.gov.to.jalapao.jalapao_monitor.staging/br.gov.to.jalapao.jalapao_monitor.MainActivity@0#0
 11-19 17:26:33.887 26795 26795 D InputTransport: Input channel destroyed: '6feacca', fd=116
 11-19 17:26:33.889 26795 26795 D InputTransport: Input channel destroyed: 'ClientS', fd=153
-11-19 17:26:33.889  2175  2504 I ActivityTaskManager: Removing activity ActivityRecord{6800502 u0 br.gov.to.jalapao.jalapao_monitor.staging/br.gov.to.jalapao.jalapao_monitor.MainActivity t2422 f}}(activityDestroyed)  from stack callers=com.android.server.wm.ActivityRecord.destroyed:4410 com.android.server.wm.ActivityClientController.activityDestroyed:295 android.app.IActivityClientController$Stub.onTransact:630 com.android.server.wm.ActivityClientController.onTransact:134 android.os.Binder.execTransactInternal:1220 
+11-19 17:26:33.889  2175  2504 I ActivityTaskManager: Removing activity ActivityRecord{6800502 u0 br.gov.to.jalapao.jalapao_monitor.staging/br.gov.to.jalapao.jalapao_monitor.MainActivity t2422 f}}(activityDestroyed)  from stack callers=com.android.server.wm.ActivityRecord.destroyed:4410 com.android.server.wm.ActivityClientController.activityDestroyed:295 android.app.IActivityClientController$Stub.onTransact:630 com.android.server.wm.ActivityClientController.onTransact:134 android.os.Binder.execTransactInternal:1220
 11-19 17:26:33.890 26795 26795 D FlutterGeolocator: Unbinding from location service.
 11-19 17:26:33.890 26795 26795 D FlutterGeolocator: Destroying location service.
 11-19 17:26:33.890 26795 26795 D FlutterGeolocator: Stopping location service.
@@ -1949,7 +1949,7 @@
 11-19 17:26:34.041  3490 27939 E pageboostd: prefetch start : app comandroidvending
 11-19 17:26:34.044  3490 27939 E pageboostd: comandroidvending, amt 0 scnt 3 fcnt 0
 11-19 17:26:34.044  3490 27939 E pageboostd: prefetch end : app comandroidvending data_amount 0
-11-19 17:26:34.048  1329 11845 D vendor.qti.bluetooth@1.0-wake_lock: Release wakelock is released 
+11-19 17:26:34.048  1329 11845 D vendor.qti.bluetooth@1.0-wake_lock: Release wakelock is released
 11-19 17:26:34.065 26795 26814 I MonitoringInstr: waitForActivitiesToComplete() took: 0ms
 11-19 17:26:34.066  2175  3271 I ActivityManager: Force stopping br.gov.to.jalapao.jalapao_monitor.staging appid=10319 user=0: finished inst
 11-19 17:26:34.066  2175  3271 I ActivityManager: Killing 26795:br.gov.to.jalapao.jalapao_monitor.staging/u0a319 (adj 0): stop br.gov.to.jalapao.jalapao_monitor.staging due to finished inst
@@ -1973,7 +1973,7 @@
 11-19 17:26:34.102  1433  1433 E BpTransactionCompletedListener: Failed to transact (-32)
 11-19 17:26:34.102  1433  1433 I Layer   : id=876 Destroyed SurfaceView - br.gov.to.jalapao.jalapao_monitor.staging/br.gov.to.jalapao.jalapao_monitor.MainActivity@2d1ddd8@0(BLAST)#0
 11-19 17:26:34.103  1267  1267 I Zygote  : Process 26795 exited due to signal 9 (Killed)
-11-19 17:26:34.118  2777  3430 D PrivacyDotViewController: processNextViewState: 
+11-19 17:26:34.118  2777  3430 D PrivacyDotViewController: processNextViewState:
 11-19 17:26:34.118  2777  3430 D PrivacyDotViewController: resolveState ViewState(viewInitialized=true, havingInset=false, isEdgeActive=false, dotTopMargin=32, systemPrivacyEventIsActive=false, shadeExpanded=false, qsExpanded=false, portraitRect=Rect(0, 0 - 1591, 51), landscapeRect=Rect(0, 0 - 2551, 51), upsideDownRect=Rect(0, 0 - 1591, 51), seascapeRect=Rect(0, 0 - 2551, 51), layoutRtl=false, rotation=0, height=51, cornerIndex=1, designatedCorner=android.widget.FrameLayout{a6a0fb7 I.E...... ......ID 1565,32-1574,83 #7f0b06a6 app:id/privacy_dot_right_container})
 11-19 17:26:34.178  2175 27942 D TspStateManager: update cmd=set_grip_data,1,50,18,18,0
 11-19 17:26:34.306  2175  2201 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=0.0
@@ -2077,16 +2077,16 @@
 11-19 17:26:35.446  4013  6370 I SDHMS:b :  LoadsFreqs:LoadsFreqs = 118:0:0:2995200:2995200:806400:2496000:2496000:633600:421:421:285
 11-19 17:26:35.446  4013  4013 I SDHMS:LOAD: type: LoadsFreqs, value: 118:0:0:2995200:2995200:806400:2496000:2496000:633600:421:421:285
 11-19 17:26:35.594 14113 14162 I MediaProvider: Begin Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///sdcard/j6-final.png flg=0x1400010 cmp=com.google.android.providers.media.module/com.android.providers.media.MediaService }
-11-19 17:26:35.598 16169 16169 I SCS@AiSearch user 0: (ObserverWorker::AOSP_MP) [main] entering in startWork():  
-11-19 17:26:35.599 16169 16169 I SCS@AiSearch user 0: (BaseCollector::AOSP_MP) [main] entering in onChange():  
-11-19 17:26:35.600 16169 16469 I SCS@AiSearch user 0: (BaseCollector::AOSP_MP) [AOSP_MP-0] entering in collectChanges():  
+11-19 17:26:35.598 16169 16169 I SCS@AiSearch user 0: (ObserverWorker::AOSP_MP) [main] entering in startWork():
+11-19 17:26:35.599 16169 16169 I SCS@AiSearch user 0: (BaseCollector::AOSP_MP) [main] entering in onChange():
+11-19 17:26:35.600 16169 16469 I SCS@AiSearch user 0: (BaseCollector::AOSP_MP) [AOSP_MP-0] entering in collectChanges():
 11-19 17:26:35.604  2175  4389 D PackageManager: setEnabledSetting : userId = 0 packageName = com.samsung.android.scs cmp = androidx.work.impl.background.systemalarm.RescheduleReceiver newState = 1 callingPackage = 10089/com.samsung.android.scs
 11-19 17:26:35.611 14113 14162 I MediaProvider: End Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///sdcard/j6-final.png flg=0x1400010 cmp=com.google.android.providers.media.module/com.android.providers.media.MediaService }
 11-19 17:26:35.613 16169 16469 I SCS@AiSearch user 0: (BaseCollector::AOSP_MP) fetchInternal values : maxSyncId: 1004419028 indexCount: 25 sourceCount: 25
 11-19 17:26:35.621 14113 14153 D WM-SystemJobScheduler: Scheduling work ID 1fe5f291-5685-4d5b-9bdf-2e29393be3e1Job ID 17
 11-19 17:26:35.622 14113 14153 D WM-GreedyScheduler: Ignoring {WorkSpec: 32e778ef-15dc-45b0-9905-7555fbd30b61}. Requires device idle.
 11-19 17:26:35.622 14113 14153 D WM-GreedyScheduler: Ignoring {WorkSpec: 1ad15fe1-b7cf-40ae-9bf4-1571acc11ead}. Requires device idle.
-11-19 17:26:35.624 16169 16469 I SCS@AiSearch user 0: (IndexManager) [AOSP_MP-0] entering in addIndex():  
+11-19 17:26:35.624 16169 16469 I SCS@AiSearch user 0: (IndexManager) [AOSP_MP-0] entering in addIndex():
 11-19 17:26:35.626 16169 16469 I SCS@AiSearch user 0: (BaseCollector::AOSP_MP) fetch: fetching took  19 ms
 11-19 17:26:35.626 16169 16469 I SCS@AiSearch user 0: (BaseCollector::AOSP_MP) fetchChanges: applied 0 items
 11-19 17:26:35.626 16169 16469 I SCS@AiSearch user 0: (BaseCollector::AOSP_MP) Collect finished. Result: true
@@ -2104,11 +2104,11 @@
 11-19 17:26:35.672 16473 27976 D LocationManager: LocationTask: 5ms
 11-19 17:26:35.672 16473 27976 D LocationService: End: com.samsung.intent.action.UPDATE_LOCATION
 11-19 17:26:35.674 16473 16573 D MediaParser: scanItem: 1
-11-19 17:26:35.678 16169 16169 I SCS@AiSearch user 0: (ObserverWorker::DOCUMENTS) [main] entering in startWork():  
+11-19 17:26:35.678 16169 16169 I SCS@AiSearch user 0: (ObserverWorker::DOCUMENTS) [main] entering in startWork():
 11-19 17:26:35.679 14556 27975 I MediaContentSyncTask: [#CMH#] No of Row (SEC MP :  1, Max Id : 2147483656) (CMH : 0, Max Id : 0) - Time :3
-11-19 17:26:35.679 16169 16169 I SCS@AiSearch user 0: (BaseCollector::DOCUMENTS) [main] entering in onChange():  
-11-19 17:26:35.680 16169 16471 I SCS@AiSearch user 0: (BaseCollector::DOCUMENTS) [DOCUMENTS-0] entering in collectChanges():  
-11-19 17:26:35.681 16169 16471 E SCS@AiSearch user 0: (BaseCollector::DOCUMENTS) canSkipCurrentList: 
+11-19 17:26:35.679 16169 16169 I SCS@AiSearch user 0: (BaseCollector::DOCUMENTS) [main] entering in onChange():
+11-19 17:26:35.680 16169 16471 I SCS@AiSearch user 0: (BaseCollector::DOCUMENTS) [DOCUMENTS-0] entering in collectChanges():
+11-19 17:26:35.681 16169 16471 E SCS@AiSearch user 0: (BaseCollector::DOCUMENTS) canSkipCurrentList:
 11-19 17:26:35.682 16169 16471 I SCS@AiSearch user 0: (BaseCollector::DOCUMENTS) fetch: fetching took  1 ms
 11-19 17:26:35.682 16169 16471 I SCS@AiSearch user 0: (BaseCollector::DOCUMENTS) fetchChanges: applied 0 items
 11-19 17:26:35.682 16169 16471 I SCS@AiSearch user 0: (BaseCollector::DOCUMENTS) Collect finished. Result: true
@@ -2117,13 +2117,13 @@
 11-19 17:26:35.686  3048  3088 I WidgetsPredictionUpdateTask: execute(), info: PendingAddWidgetInfo(id=-1 type=WIDGET container=# com.android.launcher3.logger.LauncherAtom$ContainerInfo@7ba6f targetComponent=ComponentInfo{com.android.chrome/org.chromium.chrome.browser.searchwidget.SearchWidgetProvider} screen=-1 cell(-1,-1) span(3,1) minSpan(3,1) rank=0 rankOfList=-1 user=UserHandle{0} title=null hidden=0 screenType=0 componentName=ComponentInfo{com.android.chrome/org.chromium.chrome.browser.searchwidget.SearchWidgetProvider}), info: PendingAddWidgetInfo(id=-1 type=WIDGET container=# com.android.launcher3.logger.LauncherAtom$ContainerInfo@7ba6f targetComponent=ComponentInfo{com.android.vending/com.google.android.finsky.rubiks.cubes.widget.ContentForwardWidgetProvider} screen=-1 cell(-1,-1) span(4,2) minSpan(2,1) rank=0 rankOfList=-1 user=UserHandle{0} title=null hidden=0 screenType=0 componentName=ComponentInfo{com.android.vending/com.google.android.finsky.rubiks.cubes.widget.ContentForwardWidgetProvider})
 11-19 17:26:35.690 16169 16192 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=78fa57d1-39a6-4790-b374-515fd48d65fc, tags={ com.samsung.android.scs.documents, com.samsung.android.scs.ai.search.data.collector.ObserverWorker } ]
 11-19 17:26:35.690 14556 27975 I MediaContentSyncTask: [#CMH#] Rebuilding contents count 1
-11-19 17:26:35.691 14556 27975 I ImageFeatures: [#CMH#] Not support file type 
+11-19 17:26:35.691 14556 27975 I ImageFeatures: [#CMH#] Not support file type
 11-19 17:26:35.698 14556 27975 I MediaContentSyncTask: [#CMH#] Insert ITEM :  1
 11-19 17:26:35.706  1336  3502 I sensors-hal: handle_sns_std_sensor_event:335, [SSC_LIGHT] P: 0(0),ch0:0,ch1:0,c:1,w:1,l:0,m:0,br:0,c1:0,c2:0,i:0
 11-19 17:26:35.706  2175  2201 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=0.0
 11-19 17:26:35.708 14556 27975 I MediaContentSyncLocation: [#CMH#] Location Count MP :  0, CMH : 0
 11-19 17:26:35.708 14556 27975 I BaseThreadPoolExecutor: [#CMH#] afterExecute FutureTask
-11-19 17:26:35.708 14556 27975 I ControllerEventHandler: [#CMH#] New Task for wait content sync job 
+11-19 17:26:35.708 14556 27975 I ControllerEventHandler: [#CMH#] New Task for wait content sync job
 11-19 17:26:35.708 14556 27975 I BaseThreadPoolExecutor: [#CMH#] Task com.samsung.cmh.core.r.e@10174bb is submitted
 11-19 17:26:35.716 14556 27975 I MediaContentSyncTask: [#CMH#] No of Row (SEC MP :  1, Max Id : 2147483656) (CMH : 1, Max Id : 2147483656) - Time :2
 11-19 17:26:35.723 14556 27975 I MediaContentSyncTask: [#CMH#] MP time stamp :  1795109195672, CMH time stamp : 0
@@ -2166,9 +2166,9 @@
 11-19 17:26:35.840  3130  3280 I SimManager<0>: hasIsim: [false]
 11-19 17:26:35.841  3130  3280 I SimManager: mSimState:UNKNOWN, mIsimLoaded:false, hasIsim():false
 11-19 17:26:35.842  3130  3280 I WfcEpdgManager: Enter [Connecting] connecting epdg service
-11-19 17:26:35.843  3130  3280 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.startService:1894 android.content.ContextWrapper.startService:793 com.sec.epdg.EpdgManager.startService:219 com.sec.internal.ims.core.WfcEpdgManager$Connecting.enter:663 com.sec.internal.helper.StateMachine$SmHandler.invokeEnterMethods:1007 
+11-19 17:26:35.843  3130  3280 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.startService:1894 android.content.ContextWrapper.startService:793 com.sec.epdg.EpdgManager.startService:219 com.sec.internal.ims.core.WfcEpdgManager$Connecting.enter:663 com.sec.internal.helper.StateMachine$SmHandler.invokeEnterMethods:1007
 11-19 17:26:35.845  2175  2191 W ActivityManager: Unable to start service Intent { act=com.samsung.intent.action.SETTINGS_NETWORK_RESET flg=0x1000010 cmp=com.sec.epdg/.EpdgService (has extras) } U=0: not found
-11-19 17:26:35.845  3130  3280 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.bindService:1991 android.content.ContextWrapper.bindService:829 com.sec.epdg.EpdgManager.connectService:241 com.sec.internal.ims.core.WfcEpdgManager$Connecting.enter:664 com.sec.internal.helper.StateMachine$SmHandler.invokeEnterMethods:1007 
+11-19 17:26:35.845  3130  3280 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.bindService:1991 android.content.ContextWrapper.bindService:829 com.sec.epdg.EpdgManager.connectService:241 com.sec.internal.ims.core.WfcEpdgManager$Connecting.enter:664 com.sec.internal.helper.StateMachine$SmHandler.invokeEnterMethods:1007
 11-19 17:26:35.847  2777  2777 D DisplayLifecycle: updateDisplay id = 0
 11-19 17:26:35.847  2175  2788 W ActivityManager: Unable to start service Intent { cmp=com.sec.epdg/.EpdgService } U=0: not found
 11-19 17:26:35.850  2175  3544 D LiftUpHandler: already ended..

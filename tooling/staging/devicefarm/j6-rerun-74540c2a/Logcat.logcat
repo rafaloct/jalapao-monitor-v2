@@ -7,7 +7,7 @@
 11-19 17:22:54.158  2175  2201 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=0.0
 11-19 17:22:54.511  2175  2201 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=0.0
 11-19 17:22:54.672  3837  3837 I wpa_supplicant: Heartbeat 223
-11-19 17:22:54.709  1318  1508 E sec_channel  : Modemcomm: Init Instance on handle:0 failed with -3 
+11-19 17:22:54.709  1318  1508 E sec_channel  : Modemcomm: Init Instance on handle:0 failed with -3
 11-19 17:22:54.710  1318  1508 E sec_channel  : Modemcomm: Failed to get handle of SSGSCA service as well - exiting
 11-19 17:22:54.860  1336  2756 I sensors-hal: handle_sns_std_sensor_event:148, [SSC_LIGHT] ambient_light lux: 0, ts=2259281545083
 11-19 17:22:54.861  2175  2201 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=0.0
@@ -18,13 +18,13 @@
 11-19 17:22:55.251  3130  3280 I SimManager<0>: hasIsim: [false]
 11-19 17:22:55.252  3130  3280 I SimManager: mSimState:UNKNOWN, mIsimLoaded:false, hasIsim():false
 11-19 17:22:55.254  3130  3280 I WfcEpdgManager: Enter [Connecting] connecting epdg service
-11-19 17:22:55.254  3130  3280 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.startService:1894 android.content.ContextWrapper.startService:793 com.sec.epdg.EpdgManager.startService:219 com.sec.internal.ims.core.WfcEpdgManager$Connecting.enter:663 com.sec.internal.helper.StateMachine$SmHandler.invokeEnterMethods:1007 
+11-19 17:22:55.254  3130  3280 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.startService:1894 android.content.ContextWrapper.startService:793 com.sec.epdg.EpdgManager.startService:219 com.sec.internal.ims.core.WfcEpdgManager$Connecting.enter:663 com.sec.internal.helper.StateMachine$SmHandler.invokeEnterMethods:1007
 11-19 17:22:55.256  2175  4764 W ActivityManager: Unable to start service Intent { act=com.samsung.intent.action.SETTINGS_NETWORK_RESET flg=0x1000010 cmp=com.sec.epdg/.EpdgService (has extras) } U=0: not found
-11-19 17:22:55.257  3130  3280 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.bindService:1991 android.content.ContextWrapper.bindService:829 com.sec.epdg.EpdgManager.connectService:241 com.sec.internal.ims.core.WfcEpdgManager$Connecting.enter:664 com.sec.internal.helper.StateMachine$SmHandler.invokeEnterMethods:1007 
+11-19 17:22:55.257  3130  3280 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.bindService:1991 android.content.ContextWrapper.bindService:829 com.sec.epdg.EpdgManager.connectService:241 com.sec.internal.ims.core.WfcEpdgManager$Connecting.enter:664 com.sec.internal.helper.StateMachine$SmHandler.invokeEnterMethods:1007
 11-19 17:22:55.258  2175  4764 W ActivityManager: Unable to start service Intent { cmp=com.sec.epdg/.EpdgService } U=0: not found
 11-19 17:22:55.425  1329 11871 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Received IBS_WAKE_IND: 0xFD
 11-19 17:22:55.425  1329 11871 D vendor.qti.bluetooth@1.0-ibs_handler: SerialClockVote: vote for UART CLK ON
-11-19 17:22:55.427  1329 11871 D vendor.qti.bluetooth@1.0-wake_lock: Acquire wakelock is acquired 
+11-19 17:22:55.427  1329 11871 D vendor.qti.bluetooth@1.0-wake_lock: Acquire wakelock is acquired
 11-19 17:22:55.427  1329 11871 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Writing IBS_WAKE_ACK
 11-19 17:22:55.431 11777 11817 D ScanFilter: manu data matches
 11-19 17:22:55.436 11777 11817 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=6C338F_1, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-91, periodicAdvInt=0x0, originalAddress=6C338F_1
@@ -182,14 +182,14 @@
 11-19 17:22:56.609  1336  3502 I sensors-hal: handle_sns_std_sensor_event:335, [SSC_LIGHT] P: 0(0),ch0:0,ch1:0,c:0,w:1,l:0,m:0,br:0,c1:0,c2:0,i:0
 11-19 17:22:56.610  2175  2201 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=0.0
 11-19 17:22:56.645  2175  2211 E Watchdog: !@Sync: 75 heap: 81 / 84 [2026-11-19 17:22:56.644] sdogWay: softdog FD: 883
-11-19 17:22:56.729  1329 11845 D vendor.qti.bluetooth@1.0-wake_lock: Release wakelock is released 
+11-19 17:22:56.729  1329 11845 D vendor.qti.bluetooth@1.0-wake_lock: Release wakelock is released
 11-19 17:22:56.961  2175  2201 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=0.0
 11-19 17:22:57.074  2175  2788 D ActivityManager: AMS.dump() called by uid=2000 pid=26336
 11-19 17:22:57.074  2175  2788 W ActivityManager: Unable to start service Intent { cmp=com.samsung.knox.securefolder/.common.provider.DebugService } U=0: not found
 11-19 17:22:57.190 26343 26343 W cmd     : Can't find service nfc
 11-19 17:22:57.201 11777 12659 D BluetoothSettingsProvider: query
 11-19 17:22:57.203 11777 12659 D BluetoothSettingsProvider: Created cursor android.database.sqlite.SQLiteCursor@7196a55
-11-19 17:22:57.209 11777 12659 D LeAppInfo: dump() 
+11-19 17:22:57.209 11777 12659 D LeAppInfo: dump()
 11-19 17:22:57.214 11777 12659 D BtGatt.ScanManager: dump: 2 Regular Scan Clients
 11-19 17:22:57.215 11777 12659 D BtGatt.ScanManager: dump: 0 Batch Scan Clients
 11-19 17:22:57.218 11777 12659 E BtGatt.ContextMap: Context not found for name com.google.uid.shared
@@ -228,7 +228,7 @@
 11-19 17:22:58.711  2175  2201 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=0.0
 11-19 17:22:58.776  1329 11871 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Received IBS_WAKE_IND: 0xFD
 11-19 17:22:58.776  1329 11871 D vendor.qti.bluetooth@1.0-ibs_handler: SerialClockVote: vote for UART CLK ON
-11-19 17:22:58.777  1329 11871 D vendor.qti.bluetooth@1.0-wake_lock: Acquire wakelock is acquired 
+11-19 17:22:58.777  1329 11871 D vendor.qti.bluetooth@1.0-wake_lock: Acquire wakelock is acquired
 11-19 17:22:58.777  1329 11871 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Writing IBS_WAKE_ACK
 11-19 17:22:58.785 11777 11817 D ScanFilter: manu data matches
 11-19 17:22:58.786 11777 11817 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=655461_2, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-69, periodicAdvInt=0x0, originalAddress=655461_2
@@ -360,7 +360,7 @@
 11-19 17:22:58.961  1329 11871 D vendor.qti.bluetooth@1.0-ibs_handler: SerialClockVote: vote for UART CLK OFF
 11-19 17:22:59.061  2175  2201 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=0.0
 11-19 17:22:59.062  2175  2175 I NotificationService: Cannot find enqueued record for key: 0|com.amazon.aatp.aatpdevicemanager|1096041550|null|10250
-11-19 17:22:59.114  1329 11845 D vendor.qti.bluetooth@1.0-wake_lock: Release wakelock is released 
+11-19 17:22:59.114  1329 11845 D vendor.qti.bluetooth@1.0-wake_lock: Release wakelock is released
 11-19 17:22:59.180  2175  4764 D RestrictionPolicy: isMockLocationEnabled : true
 11-19 17:22:59.201 23544 26383 D Aatp    : /location
 11-19 17:22:59.217 23544 26383 D Aatp    : sha1: 3cf09391efcf384a1a4437765b53507bd07d4711
@@ -524,7 +524,7 @@
 11-19 17:22:59.846  2175  2543 I CAE     : parse(SensorHubParserProvider.java:201) - 1, 1, 55, 5, 2, 3, 0, 0, 0,
 11-19 17:22:59.846  2175  2543 I CAE     : parse(SLocationRunner.java:101) - SLocationRunner parse start : 3
 11-19 17:22:59.846  2175  2543 I CAE     : parse(SLocationRunner.java:110) - SLocationRunner packet Length : 5packet total size : 9
-11-19 17:22:59.846  2175  2543 I CAE     : parse(SLocationRunner.java:136) - SLocationRunner packet : 2, 3, 0, 0, 0, 
+11-19 17:22:59.846  2175  2543 I CAE     : parse(SLocationRunner.java:136) - SLocationRunner packet : 2, 3, 0, 0, 0,
 11-19 17:22:59.847  2175  2543 D CAE     : display(ContextProvider.java:375) - ================= SLOCATION_RUNNER =================
 11-19 17:22:59.847  2175  2543 I CAE     : display(ContextProvider.java:391) - ExtraDataArray=[2, 3, 0, 0, 0]
 11-19 17:22:59.847  2175  2543 I CAE     : parse(SLocationRunner.java:141) - SLocationRunner parse end:9
@@ -550,11 +550,11 @@
 11-19 17:23:00.048  2777  2777 D DeviceState: getDeviceResolutionPixelSize - currentDensity = 340 deviceDensity = 340 initialDisplaySizeFactor = 1600 currentDisplaySizeFactor = 1600 initialDisplayDensity = 340 proportionalDensity = 340 proportionalPixel = 0
 11-19 17:23:00.048  2777  2777 D DeviceState: getDeviceResolutionPixelSize - currentDensity = 340 deviceDensity = 340 initialDisplaySizeFactor = 1600 currentDisplaySizeFactor = 1600 initialDisplayDensity = 340 proportionalDensity = 340 proportionalPixel = 0
 11-19 17:23:00.048  2777  2777 D DeviceState: getDeviceResolutionPixelSize - currentDensity = 340 deviceDensity = 340 initialDisplaySizeFactor = 1600 currentDisplaySizeFactor = 1600 initialDisplayDensity = 340 proportionalDensity = 340 proportionalPixel = 0
-11-19 17:23:00.048  2777  2777 D PrivacyDotViewController: scheduleUpdate: 
-11-19 17:23:00.049  2777  3430 D PrivacyDotViewController: processNextViewState: 
+11-19 17:23:00.048  2777  2777 D PrivacyDotViewController: scheduleUpdate:
+11-19 17:23:00.049  2777  3430 D PrivacyDotViewController: processNextViewState:
 11-19 17:23:00.050  2777  3430 D PrivacyDotViewController: resolveState ViewState(viewInitialized=true, havingInset=false, isEdgeActive=false, dotTopMargin=32, systemPrivacyEventIsActive=false, shadeExpanded=false, qsExpanded=false, portraitRect=Rect(0, 0 - 1591, 51), landscapeRect=Rect(0, 0 - 2551, 51), upsideDownRect=Rect(0, 0 - 1591, 51), seascapeRect=Rect(0, 0 - 2551, 51), layoutRtl=false, rotation=0, height=0, cornerIndex=1, designatedCorner=android.widget.FrameLayout{a6a0fb7 I.E...... .......D 1565,32-1574,83 #7f0b06a6 app:id/privacy_dot_right_container})
 11-19 17:23:00.050  2777  2777 V QsExpandAnimator: updateAnimators
-11-19 17:23:00.050  2777  2777 V QsExpandAnimator: clearAnimationState 
+11-19 17:23:00.050  2777  2777 V QsExpandAnimator: clearAnimationState
 11-19 17:23:00.051  2777  3430 D PrivacyDotViewController: resolveState: skipping
 11-19 17:23:00.053  2777  2777 V QsExpandAnimator: setQsExpansionPosition 0.0 0
 11-19 17:23:00.057  1433  1433 I SurfaceFlinger: SFWD update time=2264486502729
@@ -565,9 +565,9 @@
 11-19 17:23:00.268  3130  3280 I SimManager<0>: hasIsim: [false]
 11-19 17:23:00.269  3130  3280 I SimManager: mSimState:UNKNOWN, mIsimLoaded:false, hasIsim():false
 11-19 17:23:00.271  3130  3280 I WfcEpdgManager: Enter [Connecting] connecting epdg service
-11-19 17:23:00.272  3130  3280 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.startService:1894 android.content.ContextWrapper.startService:793 com.sec.epdg.EpdgManager.startService:219 com.sec.internal.ims.core.WfcEpdgManager$Connecting.enter:663 com.sec.internal.helper.StateMachine$SmHandler.invokeEnterMethods:1007 
+11-19 17:23:00.272  3130  3280 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.startService:1894 android.content.ContextWrapper.startService:793 com.sec.epdg.EpdgManager.startService:219 com.sec.internal.ims.core.WfcEpdgManager$Connecting.enter:663 com.sec.internal.helper.StateMachine$SmHandler.invokeEnterMethods:1007
 11-19 17:23:00.273  2175  4764 W ActivityManager: Unable to start service Intent { act=com.samsung.intent.action.SETTINGS_NETWORK_RESET flg=0x1000010 cmp=com.sec.epdg/.EpdgService (has extras) } U=0: not found
-11-19 17:23:00.274  3130  3280 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.bindService:1991 android.content.ContextWrapper.bindService:829 com.sec.epdg.EpdgManager.connectService:241 com.sec.internal.ims.core.WfcEpdgManager$Connecting.enter:664 com.sec.internal.helper.StateMachine$SmHandler.invokeEnterMethods:1007 
+11-19 17:23:00.274  3130  3280 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.bindService:1991 android.content.ContextWrapper.bindService:829 com.sec.epdg.EpdgManager.connectService:241 com.sec.internal.ims.core.WfcEpdgManager$Connecting.enter:664 com.sec.internal.helper.StateMachine$SmHandler.invokeEnterMethods:1007
 11-19 17:23:00.275  2175  4764 W ActivityManager: Unable to start service Intent { cmp=com.sec.epdg/.EpdgService } U=0: not found
 11-19 17:23:00.458  2175  2201 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=0.0
 11-19 17:23:00.806 23219 26400 I FusedLocation: (REDACTED) mock location %s injected by %s
@@ -592,7 +592,7 @@
 11-19 17:23:01.259  2175  2543 I CAE     : parse(SensorHubParserProvider.java:201) - 1, 1, 55, 1, 5, 8, 0, 0, 0, 0, 0, 0, 34, 88, -8,
 11-19 17:23:01.260  2175  2543 I CAE     : parse(SLocationRunner.java:101) - SLocationRunner parse start : 3
 11-19 17:23:01.260  2175  2543 I CAE     : parse(SLocationRunner.java:110) - SLocationRunner packet Length : 1packet total size : 15
-11-19 17:23:01.261  2175  2543 I CAE     : parse(SLocationRunner.java:136) - SLocationRunner packet : 5, 8, 0, 0, 0, 0, 0, 0, 34, 88, -8, 
+11-19 17:23:01.261  2175  2543 I CAE     : parse(SLocationRunner.java:136) - SLocationRunner packet : 5, 8, 0, 0, 0, 0, 0, 0, 34, 88, -8,
 11-19 17:23:01.261  2175  2543 D CAE     : display(ContextProvider.java:375) - ================= SLOCATION_RUNNER =================
 11-19 17:23:01.262  2175  2543 I CAE     : display(ContextProvider.java:391) - ExtraDataArray=[5, 8, 0, 0, 0, 0, 0, 0, 34, 88, -8]
 11-19 17:23:01.262  2175  2543 I CAE     : parse(SLocationRunner.java:141) - SLocationRunner parse end:15
@@ -622,7 +622,7 @@
 11-19 17:23:01.857  2175  2201 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=0.0
 11-19 17:23:01.998  1329 11871 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Received IBS_WAKE_IND: 0xFD
 11-19 17:23:01.998  1329 11871 D vendor.qti.bluetooth@1.0-ibs_handler: SerialClockVote: vote for UART CLK ON
-11-19 17:23:01.999  1329 11871 D vendor.qti.bluetooth@1.0-wake_lock: Acquire wakelock is acquired 
+11-19 17:23:01.999  1329 11871 D vendor.qti.bluetooth@1.0-wake_lock: Acquire wakelock is acquired
 11-19 17:23:01.999  1329 11871 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Writing IBS_WAKE_ACK
 11-19 17:23:02.007 11777 11817 D ScanFilter: manu data matches
 11-19 17:23:02.008 11777 11817 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=6EF73D_6, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-90, periodicAdvInt=0x0, originalAddress=6EF73D_6
@@ -772,7 +772,7 @@
 11-19 17:23:02.207  2175  2201 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=0.0
 11-19 17:23:02.319  2175  4759 D ActivityManager: AMS.dump() called by uid=2000 pid=26418
 11-19 17:23:02.320  2175  4759 W ActivityManager: Unable to start service Intent { cmp=com.samsung.knox.securefolder/.common.provider.DebugService } U=0: not found
-11-19 17:23:02.333  1329 11845 D vendor.qti.bluetooth@1.0-wake_lock: Release wakelock is released 
+11-19 17:23:02.333  1329 11845 D vendor.qti.bluetooth@1.0-wake_lock: Release wakelock is released
 11-19 17:23:02.557  2175  2201 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=0.0
 11-19 17:23:02.825 23219 26400 I FusedLocation: (REDACTED) mock location %s injected by %s
 11-19 17:23:02.827 23219 26400 I FusedLocation: (REDACTED) location delivery to %s blocked - too fast
@@ -820,7 +820,7 @@
 11-19 17:23:04.849  2175  2976 D SLocation: PositionManager - receive fused location
 11-19 17:23:04.926  1329 11871 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Received IBS_WAKE_IND: 0xFD
 11-19 17:23:04.926  1329 11871 D vendor.qti.bluetooth@1.0-ibs_handler: SerialClockVote: vote for UART CLK ON
-11-19 17:23:04.927  1329 11871 D vendor.qti.bluetooth@1.0-wake_lock: Acquire wakelock is acquired 
+11-19 17:23:04.927  1329 11871 D vendor.qti.bluetooth@1.0-wake_lock: Acquire wakelock is acquired
 11-19 17:23:04.927  1329 11871 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Writing IBS_WAKE_ACK
 11-19 17:23:04.936 11777 11817 D ScanFilter: manu data matches
 11-19 17:23:04.937 11777 11817 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=71F284_2, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-87, periodicAdvInt=0x0, originalAddress=71F284_2
@@ -920,16 +920,16 @@
 11-19 17:23:05.073 11777 11817 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=6C983F_4, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-83, periodicAdvInt=0x0, originalAddress=6C983F_4
 11-19 17:23:05.112  1329 11871 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Received IBS_SLEEP_IND: 0xFE
 11-19 17:23:05.112  1329 11871 D vendor.qti.bluetooth@1.0-ibs_handler: SerialClockVote: vote for UART CLK OFF
-11-19 17:23:05.262  1329 11845 D vendor.qti.bluetooth@1.0-wake_lock: Release wakelock is released 
+11-19 17:23:05.262  1329 11845 D vendor.qti.bluetooth@1.0-wake_lock: Release wakelock is released
 11-19 17:23:05.279  3130  3280 I WfcEpdgManager: [Connecting] processMessage STATE_TIMEOUT
 11-19 17:23:05.279  3130  3280 I WfcEpdgManager: Enter [Disconnected]
 11-19 17:23:05.280  3130  3280 I SimManager: getRilSimOperator: ETC
 11-19 17:23:05.281  3130  3280 I SimManager<0>: hasIsim: [false]
 11-19 17:23:05.281  3130  3280 I SimManager: mSimState:UNKNOWN, mIsimLoaded:false, hasIsim():false
 11-19 17:23:05.282  3130  3280 I WfcEpdgManager: Enter [Connecting] connecting epdg service
-11-19 17:23:05.282  3130  3280 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.startService:1894 android.content.ContextWrapper.startService:793 com.sec.epdg.EpdgManager.startService:219 com.sec.internal.ims.core.WfcEpdgManager$Connecting.enter:663 com.sec.internal.helper.StateMachine$SmHandler.invokeEnterMethods:1007 
+11-19 17:23:05.282  3130  3280 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.startService:1894 android.content.ContextWrapper.startService:793 com.sec.epdg.EpdgManager.startService:219 com.sec.internal.ims.core.WfcEpdgManager$Connecting.enter:663 com.sec.internal.helper.StateMachine$SmHandler.invokeEnterMethods:1007
 11-19 17:23:05.283  2175  2788 W ActivityManager: Unable to start service Intent { act=com.samsung.intent.action.SETTINGS_NETWORK_RESET flg=0x1000010 cmp=com.sec.epdg/.EpdgService (has extras) } U=0: not found
-11-19 17:23:05.284  3130  3280 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.bindService:1991 android.content.ContextWrapper.bindService:829 com.sec.epdg.EpdgManager.connectService:241 com.sec.internal.ims.core.WfcEpdgManager$Connecting.enter:664 com.sec.internal.helper.StateMachine$SmHandler.invokeEnterMethods:1007 
+11-19 17:23:05.284  3130  3280 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.bindService:1991 android.content.ContextWrapper.bindService:829 com.sec.epdg.EpdgManager.connectService:241 com.sec.internal.ims.core.WfcEpdgManager$Connecting.enter:664 com.sec.internal.helper.StateMachine$SmHandler.invokeEnterMethods:1007
 11-19 17:23:05.285  2175  2788 W ActivityManager: Unable to start service Intent { cmp=com.sec.epdg/.EpdgService } U=0: not found
 11-19 17:23:05.357  2175  2201 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=0.0
 11-19 17:23:05.706  1336  3502 I sensors-hal: handle_sns_std_sensor_event:335, [SSC_LIGHT] P: 0(0),ch0:0,ch1:0,c:0,w:1,l:0,m:0,br:0,c1:0,c2:0,i:0
@@ -972,7 +972,7 @@
 11-19 17:23:07.722  1047  1047 D io_stats: !@ Write_top(KB): kworker/u16:11(3792) 49188 kworker/u16:2(26008) 44952 kworker/u16:6(263) 16384
 11-19 17:23:07.738  1329 11871 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Received IBS_WAKE_IND: 0xFD
 11-19 17:23:07.738  1329 11871 D vendor.qti.bluetooth@1.0-ibs_handler: SerialClockVote: vote for UART CLK ON
-11-19 17:23:07.738  1329 11871 D vendor.qti.bluetooth@1.0-wake_lock: Acquire wakelock is acquired 
+11-19 17:23:07.738  1329 11871 D vendor.qti.bluetooth@1.0-wake_lock: Acquire wakelock is acquired
 11-19 17:23:07.738  1329 11871 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Writing IBS_WAKE_ACK
 11-19 17:23:07.747 11777 11817 D ScanFilter: manu data matches
 11-19 17:23:07.748 11777 11817 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=67DF7C_9, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-89, periodicAdvInt=0x0, originalAddress=67DF7C_9
@@ -1115,7 +1115,7 @@
 11-19 17:23:07.883 11777 11817 D BtGatt.GattService: onScanResult to scannerId: 5- eventType=0x10, addressType=1, address=686A9E_9, primaryPhy=1, secondaryPhy=0, advertisingSid=0xff, txPower=127, rssi=-72, periodicAdvInt=0x0, originalAddress=686A9E_9
 11-19 17:23:07.922  1329 11871 I vendor.qti.bluetooth@1.0-ibs_handler: ProcessIbsCmd: Received IBS_SLEEP_IND: 0xFE
 11-19 17:23:07.922  1329 11871 D vendor.qti.bluetooth@1.0-ibs_handler: SerialClockVote: vote for UART CLK OFF
-11-19 17:23:08.072  1329 11845 D vendor.qti.bluetooth@1.0-wake_lock: Release wakelock is released 
+11-19 17:23:08.072  1329 11845 D vendor.qti.bluetooth@1.0-wake_lock: Release wakelock is released
 11-19 17:23:08.157  2175  2201 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=0.0
 11-19 17:23:08.400  1230  1230 E audit   : type=1400 audit(1795108988.397:7807): avc:  denied  { getopt } for  pid=2175 comm="Binder:2175_20" scontext=u:r:system_server:s0 tcontext=u:r:shell:s0 tclass=unix_stream_socket permissive=0 SEPF_SM-X700_12_0001 audit_filtered
 11-19 17:23:08.506  2175  2201 D DisplayModeDirector: onBrightnessChangedLocked, brightness=2, lux=0.0
@@ -1162,7 +1162,7 @@
 11-19 17:23:08.708  2175  9611 D NandswapHandler: nandswap end for non-activity 18148 com.samsung.android.game.gos ret:2147479552 adj:500 sadj:500
 11-19 17:23:08.714 18148 18154 W ndroid.game.go: Reducing the number of considered missed Gc histogram windows from 178 to 100
 11-19 17:23:08.758  2175  2382 W EnterpriseLicenseService: updateAdminPermissions() :com.airwatch.androidagent
-11-19 17:23:08.758  2175  2382 I PackageManager: setLicensePermissions 
+11-19 17:23:08.758  2175  2382 I PackageManager: setLicensePermissions
 11-19 17:23:08.758  2175  2382 I PackageManager: setLicensePermissions : packageName = com.airwatch.androidagent(com.android.server.utils.WatchedArrayMap@2aebcccc)
 11-19 17:23:08.758  2175  2382 D EnterpriseLicenseService: getPermissions() - deserializeObject
 11-19 17:23:08.770  2175  2382 W PackageSettings: Skipping PackageSetting{c739426 com.samsung.android.app.telephonyui.en/10285} due to missing metadata
@@ -1188,7 +1188,7 @@
 11-19 17:23:08.815  2175  2744 E AppOps  : User 0, OP 16 is restricted by 1000
 11-19 17:23:08.815  2175  2744 E AppOps  : User 0, OP 16 is restricted by 1000
 11-19 17:23:08.815  2175  2744 W Looper  : Slow dispatch took 121ms android.perm h=android.os.Handler c=<recycled PooledLambda@58dca2b> m=0
-11-19 17:23:08.825  1334  1362 D BatteryDump: wait_for_battery_event : occurred : change@/devices/virtual/xt_idletimer/timers 
+11-19 17:23:08.825  1334  1362 D BatteryDump: wait_for_battery_event : occurred : change@/devices/virtual/xt_idletimer/timers
 11-19 17:23:08.832  2175  2382 D AASA_ASKSManager_RESTRICTED: There is no restricted rule.
 11-19 17:23:08.833  2175  2382 D PackageManager: Skip dexopt
 11-19 17:23:08.834  2175  2382 I SPEG    : Feature is disabled due to dexopt skipped
@@ -1240,7 +1240,7 @@
 11-19 17:23:08.846  3048  3088 I SessionCommitReceiver: onReceive() intent.getAction : android.content.pm.action.SESSION_COMMITTED
 11-19 17:23:08.846  3048  3088 W SessionCommitReceiver: onReceive() !isEnabled()
 11-19 17:23:08.846  2175  2382 D CompatibilityChangeReporter: Compat change id reported: 168419799; UID 10319; state: DISABLED
-11-19 17:23:08.853  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: onReceive : android.intent.action.PACKAGE_ADDED, userId = 0 
+11-19 17:23:08.853  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: onReceive : android.intent.action.PACKAGE_ADDED, userId = 0
 11-19 17:23:08.856  1336  3502 I sensors-hal: handle_sns_std_sensor_event:335, [SSC_LIGHT] P: 0(0),ch0:0,ch1:0,c:1,w:1,l:0,m:0,br:0,c1:0,c2:0,i:0
 11-19 17:23:08.858  2175  2475 D OverlayManager: reconcileSettingsForPackage pkgName=br.gov.to.jalapao.jalapao_monitor.staging userId=0
 11-19 17:23:08.859  2175  2475 I OverlayManager: updateOverlaysForTarget() called with: targetPackage = [br.gov.to.jalapao.jalapao_monitor.staging], userId = [0], flags = [0], skipUpdateState = [false]
@@ -1304,7 +1304,7 @@
 11-19 17:23:08.889  2175  3366 I Telecom:SamsungAllowedPhoneAccountFilterManager: filterSalesCode - salesCodesOption : INCLUDE / allowedPhoneAccount : SamsungCsvPhoneAccount { RawData : com.skt.prod.together,,include:SKC;KOO,,SKC:100 / PackageName : com.skt.prod.together / ComponentName :  / Component : null / SalesCodesOption : INCLUDE / SalesCodeList : [SKC, KOO] / ModelNameOption : ALL / ModelNameList : [] / OrdersMap : {SKC=100} / Order : 1000 / PhoneAccount : null / SelfManaged : false / Allowed : true
 11-19 17:23:08.889  2175  3366 I Telecom:SamsungAllowedPhoneAccountFilterManager: filterSalesCode - salesCodesOption : INCLUDE / allowedPhoneAccount : SamsungCsvPhoneAccount { RawData : com.kt.narle,,include:KTC,,KTC:300 / PackageName : com.kt.narle / ComponentName :  / Component : null / SalesCodesOption : INCLUDE / SalesCodeList : [KTC] / ModelNameOption : ALL / ModelNameList : [] / OrdersMap : {KTC=300} / Order : 1000 / PhoneAccount : null / SelfManaged : false / Allowed : true
 11-19 17:23:08.889  2175  2527 D ActivityManager: Received SERVICE intent 0x2ca7226 Key{startService pkg=com.samsung.android.localeoverlaymanager intent=act=com.samsung.android.localeoverlaymanager.action.PACKAGE_ADDED cmp=com.samsung.android.localeoverlaymanager/.ResourceOverlayService flags=0x2000000 u=0} requestCode=2 from uid 1000
-11-19 17:23:08.889  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: sendIntentAction() action = android.intent.action.PACKAGE_ADDED, tag =  
+11-19 17:23:08.889  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: sendIntentAction() action = android.intent.action.PACKAGE_ADDED, tag =
 11-19 17:23:08.891  3899 26432 W dpcsupport: Account management allowlist has not been set up
 11-19 17:23:08.891  3899 26430 I WS1_AfwUtils: Hub app user id: 0
 11-19 17:23:08.891  2764  2764 E PhoneInterfaceManager: [PhoneIntfMgr] getCarrierPackageNamesForIntentAndPhone: No UICC
@@ -1324,11 +1324,11 @@
 11-19 17:23:08.893  2175  2765 D SGM:PkgDataHelper: getGamePkgData(). br.gov.to.jalapao.jalapao_monitor.staging
 11-19 17:23:08.893  2175  2765 D SGM:SemGameManager: isGamePackage(), pkgName=br.gov.to.jalapao.jalapao_monitor.staging, ret=false
 11-19 17:23:08.893  2764  2764 I VvmPkgInstalledRcvr: onReceive(): android.intent.action.PACKAGE_ADDED
-11-19 17:23:08.893  2175  2765 I Pageboost: Reset this app info : br.gov.to.jalapao.jalapao_monitor.staging 
+11-19 17:23:08.893  2175  2765 I Pageboost: Reset this app info : br.gov.to.jalapao.jalapao_monitor.staging
 11-19 17:23:08.894 24697 24697 I ResourceOverlayService_0: onCreate() called. UserId: 0
 11-19 17:23:08.895  2175  2788 I Telecom:SamsungTelecomServiceImpl: getSystemDialerPackage - callingPid : 2764 / processName : sts
 11-19 17:23:08.896  2764  2764 I VvmPkgInstalledRcvr: packageName: br.gov.to.jalapao.jalapao_monitor.staging, systemDialer: com.samsung.android.dialer
-11-19 17:23:08.896 24697 24697 I SEP_UNION_SemUnionManager: getUnionService(semeventdelegator) 
+11-19 17:23:08.896 24697 24697 I SEP_UNION_SemUnionManager: getUnionService(semeventdelegator)
 11-19 17:23:08.896  2175  4389 I Telecom:SamsungTelecomServiceImpl: getCallCapablePhoneAccounts - includeDisabledAccounts : false / callingPackage : com.android.phone
 11-19 17:23:08.896  2764  2764 I VvmPkgInstalledRcvr: capablePhoneAccounts : [ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, ***, UserHandle{0}]
 11-19 17:23:08.896  2764  2764 I VvmPkgInstalledRcvr: capablePhoneAccounts.size : 1
@@ -1336,7 +1336,7 @@
 11-19 17:23:08.896  2764  2764 I VvmPkgInstalledRcvr: phoneAccountHandle : ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, ***, UserHandle{0}
 11-19 17:23:08.898 24854 24854 I Finsky:background: [2] aods - Received: android.intent.action.PACKAGE_ADDED, [6mlbTrVb1OJaRjI793U0CjkRThJjPWo8T5SCkE6KIos]
 11-19 17:23:08.898 24697 24697 I ResourceOverlayService_0: initManager thread creation
-11-19 17:23:08.898  2175  2191 D SEP_UNION_SemDeviceInfoManagerService: registerPendingIntentForUriAsUser() uri = content://settings/global/device_provisioned, callingPackage = com.samsung.android.localeoverlaymanager, tag = , userId = 0 
+11-19 17:23:08.898  2175  2191 D SEP_UNION_SemDeviceInfoManagerService: registerPendingIntentForUriAsUser() uri = content://settings/global/device_provisioned, callingPackage = com.samsung.android.localeoverlaymanager, tag = , userId = 0
 11-19 17:23:08.899  2175  2765 I Pageboost: db create : CREATE TABLE IF NOT EXISTS brgovtojalapaojalapao_monitorstaging (FILENAME TEXT, OFFSET INTEGER, SIZE INTEGER, FORVRAMDISK INTEGER, BITMAP BLOB, unique (FILENAME, OFFSET) );
 11-19 17:23:08.899  2175  2567 I InputReader: Reconfiguring input devices, changes=KEYBOARD_LAYOUTS |  16
 11-19 17:23:08.901  2764  2764 D PhoneUtils: getPhoneFromIccId, null
@@ -1380,7 +1380,7 @@
 11-19 17:23:08.911  2175  2744 W Looper  : Slow delivery took 200ms android.perm h=android.os.Handler c=<recycled PooledLambda@7e490fc> m=0
 11-19 17:23:08.911  2175  2215 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:br.gov.to.jalapao.jalapao_monitor.staging flg=0x4000010 (has extras) } to com.android.vending/com.google.android.finsky.packagemonitor.impl.PackageMonitorReceiverImpl$RegisteredReceiver
 11-19 17:23:08.912  2175  2527 D ActivityManager: Received BROADCAST intent 0x369e322 Key{broadcastIntent pkg=com.sec.android.diagmonagent intent=act=com.sec.android.diagmonagent.intent.PACKAGE_ADDED pkg=com.sec.android.diagmonagent cmp=com.sec.android.diagmonagent/.sa.datalogging.monitor.AppInstallationMonitor$AppInstallationBroadcastReceiver flags=0x2000000 u=0} requestCode=0 sent=0 from uid 1000
-11-19 17:23:08.912  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: sendIntentAction() action = android.intent.action.PACKAGE_ADDED, tag =  
+11-19 17:23:08.912  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: sendIntentAction() action = android.intent.action.PACKAGE_ADDED, tag =
 11-19 17:23:08.913  2175  2765 I Pageboost: add app to global @ runtime: br.gov.to.jalapao.jalapao_monitor.staging
 11-19 17:23:08.916 24250 24250 I Finsky  : [2] AIM: AppInfoCacheUpdater -> invalidating apps: [br.gov.to.jalapao.jalapao_monitor.staging]
 11-19 17:23:08.916 24250 24250 I Finsky  : [2] AIM: AppInfoManager-Perf > getApps > called for 1 apps
@@ -1405,9 +1405,9 @@
 11-19 17:23:08.928 24697 26437 I LocaleOverlayManager_0: Handler ready Handler (com.samsung.android.localeoverlaymanager.LocaleOverlayManager$OverlayHandler) {5e1168a}
 11-19 17:23:08.935  2175  2254 D MARsPolicyManager: updateMARsTargetPackages mMARsTargetPackages.size-13
 11-19 17:23:08.936  2175  2527 D ActivityManager: Received BROADCAST intent 0x1f27c1d Key{broadcastIntent pkg=com.android.systemui intent=act=com.samsung.android.app.edgelighting.PACKAGE_ADDED cmp=com.android.systemui/.edgelighting.EdgeLightingReceiver$1 flags=0x2000000 u=0} requestCode=0 sent=0 from uid 1000
-11-19 17:23:08.936  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: sendIntentAction() action = android.intent.action.PACKAGE_ADDED, tag =  
+11-19 17:23:08.936  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: sendIntentAction() action = android.intent.action.PACKAGE_ADDED, tag =
 11-19 17:23:08.936  2175  2527 D ActivityManager: Received BROADCAST intent 0xd9d6035 Key{broadcastIntent pkg=com.samsung.android.provider.filterprovider intent=act=com.samsung.android.provider.filterprovider.INTENT_PACKAGE_ADDED cmp=com.samsung.android.provider.filterprovider/.PackageIntentReceiver flags=0x2000000 u=0} requestCode=0 sent=0 from uid 1000
-11-19 17:23:08.936  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: sendIntentAction() action = android.intent.action.PACKAGE_ADDED, tag =  
+11-19 17:23:08.936  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: sendIntentAction() action = android.intent.action.PACKAGE_ADDED, tag =
 11-19 17:23:08.941  2175  2215 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:br.gov.to.jalapao.jalapao_monitor.staging flg=0x4000010 (has extras) } to com.android.vending/com.google.android.finsky.packagemonitor.backgroundimpl.BackgroundPackageMonitorReceiverImpl$RegisteredReceiver
 11-19 17:23:08.941  2175  2215 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:br.gov.to.jalapao.jalapao_monitor.staging flg=0x4000010 (has extras) } to com.google.android.gms/.gass.chimera.PackageChangeBroadcastReceiver
 11-19 17:23:08.949 24250 24284 I Finsky  : [80] AIM: AppInfoManager-Perf > ItemModel > CacheSize=5, cacheHitCount=0, cacheMissCount=0, total appsWithNoServerDataCount=0. Missed  in cache (limit 10) : []
@@ -1478,17 +1478,17 @@
 11-19 17:23:09.010  2175  2744 E AppOps  : User 0, OP 6 is restricted by 1000
 11-19 17:23:09.010  2175  2744 E AppOps  : User 0, OP 6 is restricted by 1000
 11-19 17:23:09.010  2175  2527 D ActivityManager: Received SERVICE intent 0xf1ae40c Key{startService pkg=com.samsung.android.app.galaxyfinder intent=act=package_changed cmp=com.samsung.android.app.galaxyfinder/.acceleration.AppCoreService flags=0x0 u=0} requestCode=0 from uid 1000
-11-19 17:23:09.011  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: sendIntentAction() action = android.intent.action.PACKAGE_ADDED, tag =  
+11-19 17:23:09.011  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: sendIntentAction() action = android.intent.action.PACKAGE_ADDED, tag =
 11-19 17:23:09.011  2175  2527 D ActivityManager: Received BROADCAST intent 0x4a392a5 Key{broadcastIntent pkg=com.android.settings intent=act=com.samsung.android.settings.intent.action.PACKAGE_ADDED flg=0x10000000 cmp=com.android.settings/com.samsung.android.settings.applications.cachedb.AppListCacheReceiver flags=0x2000000 u=0} requestCode=0 sent=0 from uid 1000
-11-19 17:23:09.011  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: sendIntentAction() action = android.intent.action.PACKAGE_ADDED, tag =  
+11-19 17:23:09.011  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: sendIntentAction() action = android.intent.action.PACKAGE_ADDED, tag =
 11-19 17:23:09.012  2175  2215 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:br.gov.to.jalapao.jalapao_monitor.staging flg=0x4000010 (has extras) } to com.airwatch.androidagent/com.airwatch.agent.Receiver
 11-19 17:23:09.016  2175  2215 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:br.gov.to.jalapao.jalapao_monitor.staging flg=0x4000010 (has extras) } to com.airwatch.androidagent/com.airwatch.agent.malware.MalwareDetectionReceiver
 11-19 17:23:09.016  1267  1267 D Zygote  : Forked child process 26470
-11-19 17:23:09.016  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: onReceive : android.intent.action.PACKAGE_CHANGED, userId = 0 
-11-19 17:23:09.017  2175  2191 D SEP_UNION_SemDeviceInfoManagerService: PendingIntentWithConditions added f=0 
+11-19 17:23:09.016  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: onReceive : android.intent.action.PACKAGE_CHANGED, userId = 0
+11-19 17:23:09.017  2175  2191 D SEP_UNION_SemDeviceInfoManagerService: PendingIntentWithConditions added f=0
 11-19 17:23:09.018  2175  2216 I ActivityManager: Start proc 26470:com.samsung.android.app.galaxyfinder:appservice/u0a57 for service {com.samsung.android.app.galaxyfinder/com.samsung.android.app.galaxyfinder.acceleration.AppCoreService}
 11-19 17:23:09.018  2175  2527 D ActivityManager: Received SERVICE intent 0xf1ae40c Key{startService pkg=com.samsung.android.app.galaxyfinder intent=act=package_changed cmp=com.samsung.android.app.galaxyfinder/.acceleration.AppCoreService flags=0x0 u=0} requestCode=0 from uid 1000
-11-19 17:23:09.018  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: sendIntentAction() action = android.intent.action.PACKAGE_CHANGED, tag =  
+11-19 17:23:09.018  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: sendIntentAction() action = android.intent.action.PACKAGE_CHANGED, tag =
 11-19 17:23:09.019 23544 23544 D AatpInstallReceiver: [br.gov.to.jalapao.jalapao_monitor.staging]: Checking signature: 308202e4308201cc020101300d06092a864886f70d01010b050030373116301406035504030c0d416e64726f69642044656275673110300e060355040a0c07416e64726f6964310b30090603550406130255533020170d3236313131373139353135315a180f32303536313130393139353135315a30373116301406035504030c0d416e64726f69642044656275673110300e060355040a0c07416e64726f6964310b300906035504061302555330820122300d06092a864886f70d01010105000382010f003082010a028201010098005478fa4e27c13d753581e2dfa2be220b74adce5eb678dfe315c96986ccb4d2c4a9eb5df511dd235f754e6af4e6db6662d8129ca036d9438b33b6291aa8e08a97b838a9936411ac7b9be90bd08bc04573a2e85a230577cbebfc3e010c81b3d6f6d0860c6eff329d229bc501c71d88793b1c70e137c68bf30a50fa63d9141e4ad364bd41ec83a3eed40ba0036f01d0db77b0f884fc715e6408b5c0d1f7db5a21cab8c542b6e4629e8c308a74209af67a9010f1cd96e2963ce37bedfa458c15515d32aaa8fe0815b2447bdf92fc181a526c74919c18fce3ae23fd0c7cf2e9bf0dd540a52a377343a596f095f64bec73f909f720806c30ef369a1bd4435914bb0203010001300d06092a864886f70d01010b0500038201010084b0c9f6bf5ee4f87071e6e30b595edbf9dd3f18e7d1aa8073e29aab81c9f9ba5faddca5fd52a624ac8664348149f6231be75fcff6a66e878b4e2999e6194b21c7f12987b9785f663b39675936a86c5db4080d568a430183f968ff0ad49dbd30d4b2f19fa5353541cf9d07f69c125600210ffb89fad120c7192f3e0c1b7be94c07a640d50e0c8ff4d826504023f2bbceed4be9ce5e4185717de0257e7eec45be5210725ad4afe60e761cfc224dd0bf7cc1f6f5cd9f46ac81634cf09b929b2e7dc9a3478aac8354420abd6da42c37a32f98b9ddcc43574d6e746d68f57fbe0ac3646f9f9a09c8b28936da3c77863db9a8075c857a1d24b9e3c5fde2de5c4f7f7e
 11-19 17:23:09.019 23544 23544 D AatpInstallReceiver: Didn't find matching signature for package: br.gov.to.jalapao.jalapao_monitor.staging
 11-19 17:23:09.021  2175  2744 E AppOps  : User 0, OP 16 is restricted by 1000
@@ -1516,17 +1516,17 @@
 11-19 17:23:09.028 24697 26437 I LocaleOverlayManager_0: cleanLocaleOverlayForDisable: com.samsung.android.localeoverlaymanager.OverlayManager@c115918, packageName : br.gov.to.jalapao.jalapao_monitor.staging
 11-19 17:23:09.028 24697 26437 I OverlayManager: getLocaleOverlayInfosForTarget []
 11-19 17:23:09.028 24697 26437 I LocaleOverlayManager_0: cleanLocaleOverlayForDisable() overlayPackages:[]
-11-19 17:23:09.028 24697 26437 I LocaleOverlayManager_0: handleTaskComplete -- callers: com.samsung.android.localeoverlaymanager.LocaleOverlayManager.cleanLocaleOverlayForDisable:515 com.samsung.android.localeoverlaymanager.LocaleOverlayManager.access$700:36 
+11-19 17:23:09.028 24697 26437 I LocaleOverlayManager_0: handleTaskComplete -- callers: com.samsung.android.localeoverlaymanager.LocaleOverlayManager.cleanLocaleOverlayForDisable:515 com.samsung.android.localeoverlaymanager.LocaleOverlayManager.access$700:36
 11-19 17:23:09.028 24697 26437 I PreferenceUtils: getPreferences() called with: userId = [0], context: android.app.Application@874a5e8
 11-19 17:23:09.028  3899  5426 I WS1_PrioritySerialExecutor: Picking from Q :LOWEST
 11-19 17:23:09.028  3899  5426 I WS1_AppManagerFactory: getApplicationManager() IN
 11-19 17:23:09.029 24697 26437 I LocaleOverlayManager_0: callbackObserver. mCurrentObserver: null
 11-19 17:23:09.030 24697 26437 I ResourceOverlayService_0: waitAndQuit called
-11-19 17:23:09.031 24697 24697 I ResourceOverlayService_0: onDestroy 
+11-19 17:23:09.031 24697 24697 I ResourceOverlayService_0: onDestroy
 11-19 17:23:09.031 24697 24697 I ResourceOverlayService_0: setProcessForeground: false
 11-19 17:23:09.031 24697 26437 I ResourceOverlayService_0: Stopself..
 11-19 17:23:09.032 24697 24697 I LocaleOverlayManager_0: quit() called
-11-19 17:23:09.032 24697 24697 I LocaleOverlayManager_0: quit() called no pending messages to remove 
+11-19 17:23:09.032 24697 24697 I LocaleOverlayManager_0: quit() called no pending messages to remove
 11-19 17:23:09.035  3899  5265 D WM-SystemJobScheduler: Scheduling work ID 8859c549-5764-423c-b3df-70c84662a11bJob ID 652356
 11-19 17:23:09.037 26470 26470 I nder:appservic: Using CollectorTypeCMC GC.
 11-19 17:23:09.039 26470 26470 E nder:appservic: Not starting debugger since process cannot load the jdwp agent.
@@ -1535,11 +1535,11 @@
 11-19 17:23:09.041 26470 26470 D ActivityThread: setConscryptValidator - put
 11-19 17:23:09.052 24854 26468 I Finsky:background: [142] Wrote row to frosting DB: 483
 11-19 17:23:09.052  2175  2186 I system_server: Background concurrent mark compact GC freed 14MB AllocSpace bytes, 55(3296KB) LOS objects, 23% free, 79MB/103MB, paused 3.450ms,2.718ms total 213.637ms
-11-19 17:23:09.060  2175  2188 W System  : A resource failed to call close. 
-11-19 17:23:09.062  2175  2188 W System  : A resource failed to call close. 
+11-19 17:23:09.060  2175  2188 W System  : A resource failed to call close.
+11-19 17:23:09.062  2175  2188 W System  : A resource failed to call close.
 11-19 17:23:09.067  2175  2380 W PackageSettings: -- writeStateForUserSyncLPr(0)
 11-19 17:23:09.068  2175  4386 D PackageManager: setEnabledSetting : userId = 0 packageName = com.samsung.android.scs cmp = androidx.work.impl.background.systemalarm.RescheduleReceiver newState = 1 callingPackage = 10089/com.samsung.android.scs
-11-19 17:23:09.068  2175  2788 D SEP_UNION_SemDeviceInfoManagerService: unregisterPendingIntentForUriAsUser() uri = content://settings/global/device_provisioned, userId = 0 
+11-19 17:23:09.068  2175  2788 D SEP_UNION_SemDeviceInfoManagerService: unregisterPendingIntentForUriAsUser() uri = content://settings/global/device_provisioned, userId = 0
 11-19 17:23:09.069  3899  5426 I WS1_AppDbAdapter: getAppListWithWhereClause() out: total count 0
 11-19 17:23:09.069  3899  5426 I WS1_ApplicationManager: br.gov.to.jalapao.jalapao_monitor.staging is not a managed app.
 11-19 17:23:09.069  3899  5426 I WS1_AppManagerFactory: getApplicationManager() IN
@@ -1551,24 +1551,24 @@
 11-19 17:23:09.074  2175  4235 I ActivityManager: DSS OFF for com.samsung.android.app.galaxyfinder
 11-19 17:23:09.074  3899  5426 I WS1_AppDbAdapter: getAppListWithWhereClause() out: total count 0
 11-19 17:23:09.074  3899  5426 I WS1     : ClientAppRequestManagernotifyClientAppState() : appInfo is NULL for package br.gov.to.jalapao.jalapao_monitor.staging
-11-19 17:23:09.075  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.075  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.075  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.075  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.075  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:09.075  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.075  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.075  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.075  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.075  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:09.075  3899  5426 I WS1_AppManagerFactory: getApplicationManager() IN
-11-19 17:23:09.078  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.078  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.078  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.078  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.078  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:09.078  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.078  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.078  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.078  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.078  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:09.078  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.078  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.078  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.078  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.078  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:09.078  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.078  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.078  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.078  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.078  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:09.079  2175  4235 D ActivityManager: attachApplicationLocked() app=ProcessRecord{74945b6 26470:com.samsung.android.app.galaxyfinder:appservice/u0a57} app.isolatedEntryPoint=null instr2=null
 11-19 17:23:09.079  2175  2744 E AppOps  : User 0, OP 16 is restricted by 1000
@@ -1607,93 +1607,93 @@
 11-19 17:23:09.080  2175  2744 E AppOps  : User 0, OP 14 is restricted by 1000
 11-19 17:23:09.080  2175  2744 E AppOps  : User 0, OP 7 is restricted by 1000
 11-19 17:23:09.080  2175  2744 E AppOps  : User 0, OP 7 is restricted by 1000
-11-19 17:23:09.083  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.083  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.083  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.083  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.083  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:09.084  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.084  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.084  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.084  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.084  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:09.085  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.085  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.085  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.085  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.085  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:09.085  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.085  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.085  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.085  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.085  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:09.085  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.085  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.085  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.085  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.085  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:09.085  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.085  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.085  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.085  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.085  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:09.087 26470 26470 D ActivityThread: handleBindApplication()++ app=com.samsung.android.app.galaxyfinder:appservice
-11-19 17:23:09.087  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.087  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.087  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.087  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.087  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:09.087  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.087  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.087  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.087  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.087  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:09.087 26470 26470 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10057; state: DISABLED
 11-19 17:23:09.087  2175  2199 D NetworkPolicy: onUidStateChanged() uid: 10057, isForeground(false, 10)
-11-19 17:23:09.087  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.087  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.087  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.087  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.087  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:09.088  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.088  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.088  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.088  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.088  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:09.088  3899  5426 I WS1_SamsungLicenseManager: Activate license from non-enrollment flow
 11-19 17:23:09.090 24729 24793 D AppListCacheIndexingManager: insertPackage() success
-11-19 17:23:09.090  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.090  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.090  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.090  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.090  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:09.091  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.091  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.091  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.091  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.091  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:09.091  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.091  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.091  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.091  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.091  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:09.091  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.091  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.091  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.091  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.091  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:09.092  3899  5265 D WM-GreedyScheduler: Starting work for 8859c549-5764-423c-b3df-70c84662a11b
 11-19 17:23:09.093  3899  5265 D WM-Processor: Work WorkGenerationalId(workSpecId=a77d5f44-0f8a-4e7b-b3e3-29d7b55aa7cf, generation=0) is already enqueued for processing
-11-19 17:23:09.093  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.093  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.093  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.093  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.093  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:09.093  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.093  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.093  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.093  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.093  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:09.093  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.093  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.093  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.093  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.093  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:09.093  3899  5265 D WM-Processor: Processor: processing WorkGenerationalId(workSpecId=8859c549-5764-423c-b3df-70c84662a11b, generation=0)
-11-19 17:23:09.093  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.093  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.093  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.093  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.093  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:09.094  3899  5426 I WS1_SamsungLicenseManager: Activate license from non-enrollment flow
 11-19 17:23:09.094  3899  5265 W WS1_SE_SmpWrkFct_8ZCV3F: com.airwatch.agent.intent.processors.IntentProcessorWorker not resolved in SamplingWorkerFactory
-11-19 17:23:09.094  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.094  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.094  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.094  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.094  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:09.094  3899  3899 D WM-SystemJobService: onStartJob for WorkGenerationalId(workSpecId=8859c549-5764-423c-b3df-70c84662a11b, generation=0)
-11-19 17:23:09.094  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.094  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.094  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.094  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.094  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:09.094  3899  3899 D WM-WorkerWrapper: Starting work for com.airwatch.agent.intent.processors.IntentProcessorWorker
 11-19 17:23:09.095  3899  5428 I WS1_IntentProcessorWorker: doWork started for intent action: android.intent.action.PACKAGE_CHANGED
-11-19 17:23:09.095  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.095  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.095  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.095  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.095  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:09.095  3899  5428 I WS1_AppManagerFactory: getApplicationManager() IN
-11-19 17:23:09.095  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.095  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.095  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.095  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.095  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:09.096 24854 26468 I Finsky:background: [142] Wrote row to frosting DB: 484
 11-19 17:23:09.097  3899 26484 I WS1_SamsungLicenseManager: getAndActivateKnoxLicenseKey returning; updatingLicense true updateCheck false
-11-19 17:23:09.097  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.097  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.097  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.097  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.097  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:09.097  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.097  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.097  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.097  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.097  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:09.099  2175  2744 E AppOps  : User 0, OP 6 is restricted by 1000
 11-19 17:23:09.099  2175  2744 E AppOps  : User 0, OP 6 is restricted by 1000
@@ -1701,54 +1701,54 @@
 11-19 17:23:09.099  2175  2744 E AppOps  : User 0, OP 14 is restricted by 1000
 11-19 17:23:09.106  3899  5265 D WM-Processor: Work WorkGenerationalId(workSpecId=8859c549-5764-423c-b3df-70c84662a11b, generation=0) is already enqueued for processing
 11-19 17:23:09.107  3899  5265 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=8859c549-5764-423c-b3df-70c84662a11b, tags={ com.airwatch.agent.intent.processors.IntentProcessorWorker,intent_processor_work,android.intent.action.PACKAGE_CHANGED } ]
-11-19 17:23:09.107  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.107  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.107  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.107  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.107  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:09.107  3899  3899 D WM-Processor: Processor 8859c549-5764-423c-b3df-70c84662a11b executed; reschedule = false
 11-19 17:23:09.107  3899  3899 D WM-SystemJobService: 8859c549-5764-423c-b3df-70c84662a11b executed on JobScheduler
-11-19 17:23:09.107  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.107  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.107  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.107  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.107  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:09.108  3899 26484 I WS1_SamsungLicenseManager: getAndActivateKnoxLicenseKey returning; updatingLicense true updateCheck false
-11-19 17:23:09.108  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.108  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.108  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.108  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.108  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:09.109  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.109  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.109  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.109  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.109  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:09.109  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.109  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.109  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.109  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.109  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:09.109  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.109  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.109  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.109  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.109  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:09.111  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.111  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.111  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.111  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.111  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:09.111  2175  2375 E VerityUtils: Failed to measure fs-verity, errno 1: /data/app/~~OWhKtK48rNRIhn0N6Jv34g==/br.gov.to.jalapao.jalapao_monitor.staging-R_O_HHDDpqL76s63j_MmAg==/base.apk
-11-19 17:23:09.112  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.112  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.112  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.112  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.112  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:09.112  3899  5265 D WM-GreedyScheduler: Cancelling work ID 8859c549-5764-423c-b3df-70c84662a11b
-11-19 17:23:09.112  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.112  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.112  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.112  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.112  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:09.113  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.113  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.113  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.113  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.113  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:09.113  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.113  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.113  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.113  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.113  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:09.113  3899  5426 I WS1_SamsungLicenseManager: Activate license from non-enrollment flow
 11-19 17:23:09.113  3899  5426 I WS1_SamsungELMManager: Knox Update : Needs Actiovation - Knox? true ELM? true
-11-19 17:23:09.115  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.115  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.115  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.115  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.115  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:09.117  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.117  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.117  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.117  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.117  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:09.117  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.117  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.117  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.117  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.117  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:09.118  3899 26484 I WS1_SamsungLicenseManager: getAndActivateKnoxLicenseKey returning; updatingLicense true updateCheck false
 11-19 17:23:09.119  2175  2686 W SemWifiTransportLayerUtils: getApplicationCategory - IOException br.gov.to.jalapao.jalapao_monitor.staging
@@ -1816,55 +1816,55 @@
 11-19 17:23:09.158  2175  2175 D EdgeLightingManager: hideForNotification : packageName = com.airwatch.androidagent
 11-19 17:23:09.158  2175  2175 D EdgeLightingPolicyManager:NotificationGroup: remove : sbn : StatusBarNotification(pkg=com.airwatch.androidagent user=UserHandle{0} id=133765002 tag=null key=0|com.airwatch.androidagent|133765002|null|10289: Notification(channel=com.airwatch.androidagent shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x0 color=0x00000000 vis=PRIVATE semFlags=0x0 semPriority=0 semMissedCount=0))
 11-19 17:23:09.158  2175  4393 D ApplicationPolicy: isStatusBarNotificationAllowedAsUser: packageName = com.airwatch.androidagent,userId = 0
-11-19 17:23:09.158  2175  2175 D EdgeLightingPolicyManager.NotificationGroup: group key = 0|com.samsung.android.knox.containercore|1108|null|5250 ,value= summary : null , child : 1key = 0|com.samsung.android.knox.containercore|1108|null|5250 , value =  NotificationData { tag= null } , } 
+11-19 17:23:09.158  2175  2175 D EdgeLightingPolicyManager.NotificationGroup: group key = 0|com.samsung.android.knox.containercore|1108|null|5250 ,value= summary : null , child : 1key = 0|com.samsung.android.knox.containercore|1108|null|5250 , value =  NotificationData { tag= null } , }
 11-19 17:23:09.158  2175  2175 D EdgeLightingManager: hideForNotification : isOngoing is false
 11-19 17:23:09.158  2175  4393 D ApplicationPolicy: isStatusBarNotificationAllowedAsUser: packageName = com.airwatch.androidagent,userId = 0
 11-19 17:23:09.158  2175  2175 I EasyMuteController: UnRegister failed. no registered
-11-19 17:23:09.160  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.160  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.160  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.160  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.160  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:09.160  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.160  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.160  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.160  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.160  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:09.160  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.160  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.160  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.160  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.160  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:09.160  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.160  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.160  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.160  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.160  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:09.161  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.161  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.161  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.161  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.161  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:09.161  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.161  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.161  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.161  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.161  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:09.162  2777  2777 D FaceWidgetNotificationManager: removeFaceWidgetMusicNotification() key : 0|com.airwatch.androidagent|133765002|null|10289
-11-19 17:23:09.162  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.162  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.162  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.162  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.162  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:09.162  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.162  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.162  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.162  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.162  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:09.162  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.162  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.162  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.162  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.162  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:09.163  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.163  3899  5426 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.163  3899  5426 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.163  3899  5426 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.163  3899  5426 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:09.163  3899  5426 I WS1_SamsungLicenseManager: Activate license from non-enrollment flow
-11-19 17:23:09.164  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.164  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.164  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.164  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.164  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:09.164  2175  4410 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@59a1a06
 11-19 17:23:09.165 23219 26490 I Fitness : (REDACTED) OnPackageChangedOperation got intent: %s
 11-19 17:23:09.167  3048  3048 I IconView: applyDotState itemInfo : Hub display : 1 screenType : 0 count : 1
-11-19 17:23:09.168  3899  5426 I WS1_AetherPalRemoteManager: getRemoteManagementPackage package found: false, package: 
+11-19 17:23:09.168  3899  5426 I WS1_AetherPalRemoteManager: getRemoteManagementPackage package found: false, package:
 11-19 17:23:09.169 24250 24286 I Finsky  : [82] SCH: Scheduling phonesky job Id: 37-2, CT: 1795108988970, Constraints: [{ L: 0, D: 0, C: CHARGING_NONE, I: IDLE_NONE, N: NET_NONE, B: BATTERY_ANY }, { L: 0, D: 0, C: CHARGING_NONE, I: IDLE_NONE, N: NET_NONE, B: BATTERY_ANY }]
 11-19 17:23:09.169  3899  5426 I WS1_AwServiceConnection: com.airwatch.agent.remote.service.IRemoteManagerAgentService service is not available.
 11-19 17:23:09.169  3899  5426 E WS1_RemoteManager: Failed to bind to remote management service.
 11-19 17:23:09.169 24250 24273 I Finsky  : [70] [ContentSync] finished, scheduled=true
-11-19 17:23:09.170  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:09.170  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:09.170  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:09.170  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:09.170  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:09.170  3899  5426 I WS1_AwServiceConnection: com.airwatch.admin.motorolamx.IMotorolaMXAdminService service is not available.
 11-19 17:23:09.171  2175  2744 E AppOps  : User 0, OP 6 is restricted by 1000
@@ -1937,8 +1937,8 @@
 11-19 17:23:09.177  2777  2777 D DeviceState: getDeviceResolutionPixelSize - currentDensity = 340 deviceDensity = 340 initialDisplaySizeFactor = 1600 currentDisplaySizeFactor = 1600 initialDisplayDensity = 340 proportionalDensity = 340 proportionalPixel = 0
 11-19 17:23:09.177  2777  2777 D DeviceState: getDeviceResolutionPixelSize - currentDensity = 340 deviceDensity = 340 initialDisplaySizeFactor = 1600 currentDisplaySizeFactor = 1600 initialDisplayDensity = 340 proportionalDensity = 340 proportionalPixel = 0
 11-19 17:23:09.177  2777  2777 D DeviceState: getDeviceResolutionPixelSize - currentDensity = 340 deviceDensity = 340 initialDisplaySizeFactor = 1600 currentDisplaySizeFactor = 1600 initialDisplayDensity = 340 proportionalDensity = 340 proportionalPixel = 0
-11-19 17:23:09.178  2777  2777 D PrivacyDotViewController: scheduleUpdate: 
-11-19 17:23:09.178  2777  3430 D PrivacyDotViewController: processNextViewState: 
+11-19 17:23:09.178  2777  2777 D PrivacyDotViewController: scheduleUpdate:
+11-19 17:23:09.178  2777  3430 D PrivacyDotViewController: processNextViewState:
 11-19 17:23:09.178  2777  3430 D PrivacyDotViewController: resolveState ViewState(viewInitialized=true, havingInset=false, isEdgeActive=false, dotTopMargin=32, systemPrivacyEventIsActive=false, shadeExpanded=false, qsExpanded=false, portraitRect=Rect(0, 0 - 1591, 51), landscapeRect=Rect(0, 0 - 2551, 51), upsideDownRect=Rect(0, 0 - 1591, 51), seascapeRect=Rect(0, 0 - 2551, 51), layoutRtl=false, rotation=0, height=0, cornerIndex=1, designatedCorner=android.widget.FrameLayout{a6a0fb7 I.E...... .......D 1565,32-1574,83 #7f0b06a6 app:id/privacy_dot_right_container})
 11-19 17:23:09.178  2777  3430 D PrivacyDotViewController: resolveState: skipping
 11-19 17:23:09.180  3899  5426 I WS1_ApplicationUtility: Ignoring always on VPN flow via AppRestriction
@@ -2229,7 +2229,7 @@
 11-19 17:23:09.375  3048  3088 I GameLauncherManagerImp: bindAppsVisibilityQuery start
 11-19 17:23:09.375  2175  2554 D SensorService: Calling batch handle==1601008243 flags=0 rate=200000000 timeout== 0
 11-19 17:23:09.376  2175  2554 D MotionEngine: [MotionEngine]->Build Binary Type(user):0
-11-19 17:23:09.376  2175  2554 D MotionEngine: [@@@ Motion Engine @@@] InitializeMotionManager.... GetNumberOfUsingPrimitive 
+11-19 17:23:09.376  2175  2554 D MotionEngine: [@@@ Motion Engine @@@] InitializeMotionManager.... GetNumberOfUsingPrimitive
 11-19 17:23:09.376  2175  2554 D MotionEngine: [@@@ Motion Engine @@@] InitializeMotionManager ALL, DPS setting 2
 11-19 17:23:09.376  2777 26561 V MediaPlayer-JNI: setParameter: key 1400
 11-19 17:23:09.376  2777 26561 V MediaPlayerNative: MediaPlayer::setParameter(1400)
@@ -2261,8 +2261,8 @@
 11-19 17:23:09.378  3048  3048 I Launcher.NotificationListener: onNotificationPosted : com.airwatch.androidagent number : 0
 11-19 17:23:09.378  1336  1336 I sensors-hal: get_qmi_debug_flag:239, support_qmi_debug : false
 11-19 17:23:09.378  2175  2214 D AccessibilityManagerService: readAccessibilityDirectAccessSettingLocked currentTargets : [] targetsFromSetting : []
-11-19 17:23:09.378  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: UnionContentObserver onChange: content://com.sec.android.app.launcher.settings/hiddenApps 
-11-19 17:23:09.378  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: Uri matches exactly. Reporting chagnes... 
+11-19 17:23:09.378  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: UnionContentObserver onChange: content://com.sec.android.app.launcher.settings/hiddenApps
+11-19 17:23:09.378  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: Uri matches exactly. Reporting chagnes...
 11-19 17:23:09.379  3048  3088 I AppsModelWriter: changeItemsVisibility(start) : hiddenFlag = 4
 11-19 17:23:09.379  2175  2974 D MediaFocusControl: The time required is 0.002 seconds.
 11-19 17:23:09.379  3048  3088 I AppsModelWriter: normalizeVisibleItems : [matched = true] col = 6, raw : 5
@@ -2280,7 +2280,7 @@
 11-19 17:23:09.379  3048  3088 I AppsModelWriter: updateItemsInDataBase : Invalid updateItems
 11-19 17:23:09.380  2175  2527 D ActivityManager: Received SERVICE intent 0x2059751 Key{startService pkg=com.samsung.android.app.galaxyfinder intent=act=hide_apps cmp=com.samsung.android.app.galaxyfinder/.acceleration.AppCoreService flags=0x0 u=0} requestCode=0 from uid 1000
 11-19 17:23:09.380  3048  3088 I AppsModelWriter: bindAppsItems : Visible items are empty!!
-11-19 17:23:09.380  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: reportUriChanged() uri = content://com.sec.android.app.launcher.settings/hiddenApps, tag =  
+11-19 17:23:09.380  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: reportUriChanged() uri = content://com.sec.android.app.launcher.settings/hiddenApps, tag =
 11-19 17:23:09.380  2175  2974 D MediaFocusControl: selectFocusStack, uid = 10048, appDevice = 0, device = 2
 11-19 17:23:09.380  3048  3088 I Launcher.NotificationListener: notificationIsValidForUI : com.airwatch.androidagent missingTitleAndText : false isGroupHeader : false
 11-19 17:23:09.380  2175  2974 I AudioService.FadeOutManager: unfadeOutUid() uid:10048
@@ -2299,7 +2299,7 @@
 11-19 17:23:09.385  3048  3115 I ExternalMethodFactory: get_home_mode
 11-19 17:23:09.385  2777 26561 V MediaPlayer-JNI: setDataSourceFD: fd 276
 11-19 17:23:09.385  2777 26561 V MediaPlayerNative: setDataSource(276, 0, 576460752303423487)
-11-19 17:23:09.385  1680 15871 V MediaPlayerService: Create new client(17) from AttributionSourceState{pid: 2777, uid: 10048, packageName: com.android.systemui, attributionTag: (null), token: {no toString() implemented}, renouncedPermissions: (null), next: []}, 
+11-19 17:23:09.385  1680 15871 V MediaPlayerService: Create new client(17) from AttributionSourceState{pid: 2777, uid: 10048, packageName: com.android.systemui, attributionTag: (null), token: {no toString() implemented}, renouncedPermissions: (null), next: []},
 11-19 17:23:09.385 14795 14812 D KnoxHelper: getActivityList callingUserId: 0, target user: 0
 11-19 17:23:09.386  1680 15871 V MediaPlayerService: setDataSource fd=9, offset=0, length=576460752303423487
 11-19 17:23:09.386  1680 15871 V MediaPlayerService: st_dev  = 65068
@@ -2414,8 +2414,8 @@
 11-19 17:23:09.420 18148 26424 I GOS:SystemEventReactor: addPkgDataFromServer(), A package was added : br.gov.to.jalapao.jalapao_monitor.staging as unknown
 11-19 17:23:09.421  1675 15944 I MediaExtractorFactory: Created an extractor 'SECOggExtractor' with confidence 0.51
 11-19 17:23:09.422  1680 26576 I AnotherPacketSource: setFormat() : audio/vorbis
-11-19 17:23:09.422  1680 26565 V NuPlayer: onSourceNotify() kWhatFlagsChanged  FLAG_CAN_PAUSE: 1  FLAG_CAN_SEEK_BACKWARD: 1 
-11-19 17:23:09.422  1680 26565 V NuPlayer: 				 FLAG_CAN_SEEK_FORWARD: 1  FLAG_CAN_SEEK: 1  FLAG_DYNAMIC_DURATION: 0 
+11-19 17:23:09.422  1680 26565 V NuPlayer: onSourceNotify() kWhatFlagsChanged  FLAG_CAN_PAUSE: 1  FLAG_CAN_SEEK_BACKWARD: 1
+11-19 17:23:09.422  1680 26565 V NuPlayer: 				 FLAG_CAN_SEEK_FORWARD: 1  FLAG_CAN_SEEK: 1  FLAG_DYNAMIC_DURATION: 0
 11-19 17:23:09.422  1680 26565 V NuPlayer: 				 FLAG_SECURE: 0  FLAG_PROTECTED: 0
 11-19 17:23:09.422  1680 26576 V NuPlayer: Source::notifyPrepared 0
 11-19 17:23:09.422  1680 26565 V NuPlayer: prepare posted successfully.
@@ -2451,8 +2451,8 @@
 11-19 17:23:09.432  2777  2777 D DeviceState: getDeviceResolutionPixelSize - currentDensity = 340 deviceDensity = 340 initialDisplaySizeFactor = 1600 currentDisplaySizeFactor = 1600 initialDisplayDensity = 340 proportionalDensity = 340 proportionalPixel = 0
 11-19 17:23:09.432  2777  2777 D DeviceState: getDeviceResolutionPixelSize - currentDensity = 340 deviceDensity = 340 initialDisplaySizeFactor = 1600 currentDisplaySizeFactor = 1600 initialDisplayDensity = 340 proportionalDensity = 340 proportionalPixel = 0
 11-19 17:23:09.432 23219 26573 I SignInPerformer-0: Successfully brokered first-party unauthenticated GamesService [CONTEXT service_id=1 ]
-11-19 17:23:09.432  2777  2777 D PrivacyDotViewController: scheduleUpdate: 
-11-19 17:23:09.432  2777  3430 D PrivacyDotViewController: processNextViewState: 
+11-19 17:23:09.432  2777  2777 D PrivacyDotViewController: scheduleUpdate:
+11-19 17:23:09.432  2777  3430 D PrivacyDotViewController: processNextViewState:
 11-19 17:23:09.432  2777  3430 D PrivacyDotViewController: resolveState ViewState(viewInitialized=true, havingInset=false, isEdgeActive=false, dotTopMargin=32, systemPrivacyEventIsActive=false, shadeExpanded=false, qsExpanded=false, portraitRect=Rect(0, 0 - 1591, 51), landscapeRect=Rect(0, 0 - 2551, 51), upsideDownRect=Rect(0, 0 - 1591, 51), seascapeRect=Rect(0, 0 - 2551, 51), layoutRtl=false, rotation=0, height=0, cornerIndex=1, designatedCorner=android.widget.FrameLayout{a6a0fb7 I.E...... .......D 1565,32-1574,83 #7f0b06a6 app:id/privacy_dot_right_container})
 11-19 17:23:09.432  2777  3430 D PrivacyDotViewController: resolveState: skipping
 11-19 17:23:09.433 18148 26424 I GOS:SystemEventReactor: checkReservedCategory() - reservedList is null or empty!
@@ -2500,8 +2500,8 @@
 11-19 17:23:09.480  2777  2777 D DeviceState: getDeviceResolutionPixelSize - currentDensity = 340 deviceDensity = 340 initialDisplaySizeFactor = 1600 currentDisplaySizeFactor = 1600 initialDisplayDensity = 340 proportionalDensity = 340 proportionalPixel = 0
 11-19 17:23:09.480  2777  2777 D DeviceState: getDeviceResolutionPixelSize - currentDensity = 340 deviceDensity = 340 initialDisplaySizeFactor = 1600 currentDisplaySizeFactor = 1600 initialDisplayDensity = 340 proportionalDensity = 340 proportionalPixel = 0
 11-19 17:23:09.480  2777  2777 D DeviceState: getDeviceResolutionPixelSize - currentDensity = 340 deviceDensity = 340 initialDisplaySizeFactor = 1600 currentDisplaySizeFactor = 1600 initialDisplayDensity = 340 proportionalDensity = 340 proportionalPixel = 0
-11-19 17:23:09.480  2777  2777 D PrivacyDotViewController: scheduleUpdate: 
-11-19 17:23:09.480  2777  3430 D PrivacyDotViewController: processNextViewState: 
+11-19 17:23:09.480  2777  2777 D PrivacyDotViewController: scheduleUpdate:
+11-19 17:23:09.480  2777  3430 D PrivacyDotViewController: processNextViewState:
 11-19 17:23:09.483  2777  3430 D PrivacyDotViewController: resolveState ViewState(viewInitialized=true, havingInset=false, isEdgeActive=false, dotTopMargin=32, systemPrivacyEventIsActive=false, shadeExpanded=false, qsExpanded=false, portraitRect=Rect(0, 0 - 1591, 51), landscapeRect=Rect(0, 0 - 2551, 51), upsideDownRect=Rect(0, 0 - 1591, 51), seascapeRect=Rect(0, 0 - 2551, 51), layoutRtl=false, rotation=0, height=0, cornerIndex=1, designatedCorner=android.widget.FrameLayout{a6a0fb7 I.E...... .......D 1565,32-1574,83 #7f0b06a6 app:id/privacy_dot_right_container})
 11-19 17:23:09.483  2777  3430 D PrivacyDotViewController: resolveState: skipping
 11-19 17:23:09.550  2175  2693 D WifiConnectivityMonitor: start WCM Poll.
@@ -2520,7 +2520,7 @@
 11-19 17:23:09.674  2175  2505 D MotionEngine: [MotionEngine] -> PR_MOVE -> Move Recognition Lv(3)
 11-19 17:23:09.674  2175  2505 D MotionEngine: [CALIBRATION] Calibration Secess(5)[-0.0017 0.0026 -0.0028]
 11-19 17:23:09.678  2175  2505 D MotionEngine: [CALIBRATION] File Write[-0.0017 0.0026 -0.0028]
-11-19 17:23:09.684  1334  1362 D BatteryDump: wait_for_battery_event : occurred : change@/devices/platform/samsung_mobile_device/samsung_mobile_device:battery/power_supply/battery 
+11-19 17:23:09.684  1334  1362 D BatteryDump: wait_for_battery_event : occurred : change@/devices/platform/samsung_mobile_device/samsung_mobile_device:battery/power_supply/battery
 11-19 17:23:09.689  1334  1334 I android.hardware.health@2.1-service-samsung: updateLrpSysfs: write: 264
 11-19 17:23:09.690  1334  1362 E BatteryDump: !@new_battery_dump : 4245,-4,1666,3150,100,238,238,261,0,240,262,Full,None,Good,PDIC,0,Normal,0,0,10793,0,3237,FG LOG
 11-19 17:23:09.693  2175  2505 D MotionEngine: [TURN OVER] #####  Init
@@ -2760,7 +2760,7 @@
 11-19 17:23:09.953  1680 26585 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
 11-19 17:23:09.953  1680 26585 I MediaCodec: MediaCodec will operate in async mode
 11-19 17:23:09.953  1680 26584 D MediaCodec: keep callback message for reclaim
-11-19 17:23:09.953  2175  2543 I CAE     : parse(SLocationRunner.java:136) - SLocationRunner packet : 2, 3, 0, 0, 0, 
+11-19 17:23:09.953  2175  2543 I CAE     : parse(SLocationRunner.java:136) - SLocationRunner packet : 2, 3, 0, 0, 0,
 11-19 17:23:09.953  1680 26585 I CCodec  : state->set(STARTING)
 11-19 17:23:09.953  2175  4410 D IntervalStats: Unable to parse usage stats packages: [3, 19, 39, 49, 57, 70, 88, 92, 95, 124, 125, 126, 136, 172, 191, 194, 196, 197, 201, 204, 228, 293, 295, 300, 301, 302, 360, 364, 365, 366, 367, 369, 370, 371, 372, 373, 375, 376, 378, 379, 381, 382, 384, 385, 386, 387, 388, 389, 390, 391, 392, 393, 394, 395, 397, 398, 400, 401, 403, 404, 405, 406, 407, 409, 410, 411, 412, 413, 414, 415, 417, 418, 419, 420, 421, 422, 423, 424, 425, 426, 427, 428, 430, 431, 432, 433, 434, 435, 437, 438, 439, 440, 441, 442, 443, 444, 445, 446, 447, 448, 449, 450, 451, 452, 453, 454, 455, 457, 458, 459, 460, 461, 462, 463, 465, 466, 468, 469, 470, 471, 472, 473, 474, 476, 477, 478, 479, 480, 481, 482, 484, 485, 486, 487, 488, 489, 490, 491, 492, 494, 495, 496, 497, 498, 499, 500, 502, 503, 505, 506, 507, 508, 509, 510, 511, 512, 513, 514, 515, 516, 518, 519, 520, 521, 522, 523, 525, 526, 528, 529, 531, 532, 533, 534, 535, 536, 537, 539, 540, 542, 543, 545, 546, 548, 549, 551, 552, 554, 555, 556, 557, 558, 559, 561, 562, 564, 565, 567, 568, 569, 570, 571, 573, 574, 575, 576, 578, 579, 580, 581, 582, 583, 584, 585, 586, 587, 589, 590, 591, 592, 593, 594, 595, 597, 598, 599, 600, 601, 603, 604, 605, 606, 607, 609, 610, 611, 612, 614, 615, 616, 617, 619, 620, 622, 623, 624, 625, 626, 628, 629, 631, 632, 634, 635, 636, 637, 638, 639, 640, 642, 643, 644, 645, 646, 648, 649, 651, 652, 654, 655, 657, 658, 660, 661, 662, 663, 664, 666, 667, 668, 669, 670, 671, 673, 674, 675, 676, 677, 678, 679, 681, 682, 684, 685, 686, 687, 688, 689, 690, 692, 693, 695, 696, 697, 698, 699, 701, 702, 704, 705, 706, 708, 709, 710, 711, 712, 714, 715, 717, 718, 720, 721, 722, 723, 724, 725, 726, 728, 729, 730, 731, 732, 733, 734, 735, 736, 737, 738, 739, 741, 742, 744, 745, 747, 748, 749, 750, 751, 752, 753, 755, 756, 758, 759, 761, 762, 763, 764, 765, 766, 767, 768, 769, 771, 772, 774, 775, 777, 778, 780, 781, 783, 784, 785, 786, 787, 788, 790, 791, 792, 793, 794, 795, 797, 798, 800, 801, 803, 804, 806, 807, 808, 809, 810, 811, 812, 813, 814, 815, 816, 818, 819, 820, 821, 822, 823, 824, 825, 826, 827, 829, 830, 831, 832, 833, 834, 835, 836, 837, 839, 840, 842, 843, 844, 845, 846, 847, 848, 849, 850, 852, 853, 854, 855, 856, 857, 858, 860, 861, 863, 864, 866, 867, 869, 870, 872, 873, 875, 876, 877, 878, 879, 880, 881, 883, 884, 885, 886, 887, 888, 889, 891, 892, 894, 895, 897, 898, 899, 900, 901, 902, 903, 904, 905, 906, 907, 908, 909, 910, 912, 913, 914, 915, 916, 917, 918, 919, 920, 921, 922, 923, 924, 925, 926, 927, 928, 929, 930, 931, 932, 933, 934, 935, 936, 937, 938, 939, 940, 941, 942, 943, 944, 946, 947, 949, 950, 952, 953, 954, 955, 956, 957, 958, 960, 961, 963, 964, 966, 967, 968, 969, 970, 971, 972, 973, 974, 975, 976, 977, 978, 979, 980, 981, 982, 983, 984, 985, 986, 987, 988, 989, 990, 991, 992, 993, 994, 995, 996, 998, 999, 1000, 1001, 1002, 1003, 1004, 1005, 1006, 1008, 1009, 1011, 1012, 1014, 1015, 1018, 1019, 1020, 1021, 1023, 1024, 1026, 1027, 1028, 1029, 1031, 1032, 1033, 1034, 1035, 1037, 1038, 1039, 1040, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1050, 1051, 1053, 1054, 1055, 1056, 1058, 1059, 1061, 1062, 1063, 1064, 1065, 1066, 1067, 1068, 1069, 1070, 1071, 1072, 1073, 1074, 1075, 1076, 1077, 1078, 1079, 1080, 1082, 1083, 1085, 1086, 1088, 1089, 1091, 1092, 1094, 1095, 1096, 1097, 1098, 1099, 1100, 1102, 1103, 1104, 1105, 1106, 1107, 1108, 1110, 1111, 1112, 1113, 1114, 1115, 1116, 1117, 1118, 1120, 1121, 1122, 1123, 1124, 1125, 1127, 1128, 1130, 1131, 1133, 1134, 1136, 1137, 1138, 1139, 1140, 1141, 1143, 1144, 1146, 1147, 1148, 1157, 1158, 1159, 1160, 1162, 1163, 1164, 1165, 1167, 1168, 1169, 1170, 1172, 1173, 1174, 1175, 1177, 1178, 1179, 1180, 1181, 1182, 1183, 1185, 1186, 1187, 1188, 1190, 1191, 1192, 1193, 1195, 1196, 1197, 1198, 1199, 1201, 1202, 1204, 1205, 1206, 1207, 1209, 1210, 1212, 1213, 1214, 1215, 1217, 1218, 1220, 1221, 1222, 1223, 1225, 1226, 1227, 1228, 1230, 1231, 1232, 1233, 1235, 1236, 1237, 1238, 1239, 1240, 1242, 1243, 1244, 1245, 1246, 1248, 1249, 1250, 1251, 1252, 1253, 1255, 1256, 1258, 1259,
 11-19 17:23:09.953  1680 26585 W Codec2Client: query -- param skipped: index = 1342179345.
@@ -2787,31 +2787,31 @@
 11-19 17:23:09.960  1680 26583 I NuPlayerRenderer: openAudioSink: open AudioSink in NON-offload mode audioFormat : 1, flags : 0
 11-19 17:23:09.960  1680 26583 V AudioSink: +++ close
 11-19 17:23:09.960  1680 26583 V AudioSink: --- close
-11-19 17:23:09.961  1426  3319 V APM_AudioPolicyManager: selectOutput new bestOutput 13 criteria 0 0 0 0 0 0 0 2 
-11-19 17:23:09.961  1426  3319 V APM_AudioPolicyManager: selectOutput new bestOutput 21 criteria 0 0 0 0 0 1 0 0 
+11-19 17:23:09.961  1426  3319 V APM_AudioPolicyManager: selectOutput new bestOutput 13 criteria 0 0 0 0 0 0 0 2
+11-19 17:23:09.961  1426  3319 V APM_AudioPolicyManager: selectOutput new bestOutput 21 criteria 0 0 0 0 0 1 0 0
 11-19 17:23:09.961  1426  3319 V APM_AudioPolicyManager: getOutput() stream 3 selected devices {type:0x2,@:}, output 21
 11-19 17:23:09.961  2175  2175 D SemContextManager: onSemContextChanged() : event = SLocation Core
 11-19 17:23:09.961  2175  2175 D SLocation: SLocationCoreSem - SemContextChanged type = 47, packet received
-11-19 17:23:09.961  1426  8802 V APM_AudioPolicyManager: selectOutput new bestOutput 13 criteria 0 0 0 0 0 0 0 2 
-11-19 17:23:09.961  1426  8802 V APM_AudioPolicyManager: selectOutput new bestOutput 21 criteria 0 0 0 0 0 1 0 0 
+11-19 17:23:09.961  1426  8802 V APM_AudioPolicyManager: selectOutput new bestOutput 13 criteria 0 0 0 0 0 0 0 2
+11-19 17:23:09.961  1426  8802 V APM_AudioPolicyManager: selectOutput new bestOutput 21 criteria 0 0 0 0 0 1 0 0
 11-19 17:23:09.961  1426  8802 V APM_AudioPolicyManager: getOutput() stream 3 selected devices {type:0x2,@:}, output 21
-11-19 17:23:09.961  1426  8802 V APM_AudioPolicyManager: selectOutput new bestOutput 13 criteria 0 0 0 0 0 0 0 2 
-11-19 17:23:09.961  1426  8802 V APM_AudioPolicyManager: selectOutput new bestOutput 21 criteria 0 0 0 0 0 1 0 0 
+11-19 17:23:09.961  1426  8802 V APM_AudioPolicyManager: selectOutput new bestOutput 13 criteria 0 0 0 0 0 0 0 2
+11-19 17:23:09.961  1426  8802 V APM_AudioPolicyManager: selectOutput new bestOutput 21 criteria 0 0 0 0 0 1 0 0
 11-19 17:23:09.961  1426  8802 V APM_AudioPolicyManager: getOutput() stream 3 selected devices {type:0x2,@:}, output 21
 11-19 17:23:09.961  2175  2976 D SLocation: CommonCoreManager - received Extra Data from core, len : 5
 11-19 17:23:09.961  1680 26583 I NuPlayerRenderer: checkAudioSinkPcmMsSetting 500
 11-19 17:23:09.961  2175  2976 D SLocation: CommonCoreManager - handleCommandCallback - FUNC_TYPE : DOZE_MODE ERROR_CODE : ERROR_NONE
 11-19 17:23:09.961  1680 26583 V AudioSink: open(44100, 2, 0x3, 0x1, 0, 217 0x0)
-11-19 17:23:09.961  1426  3319 V APM_AudioPolicyManager: selectOutput new bestOutput 13 criteria 0 0 0 0 0 0 0 2 
+11-19 17:23:09.961  1426  3319 V APM_AudioPolicyManager: selectOutput new bestOutput 13 criteria 0 0 0 0 0 0 0 2
 11-19 17:23:09.961  1426  3319 V APM_AudioPolicyManager: getOutput() stream 5 selected devices {type:0x2,@:}, output 13
-11-19 17:23:09.962  1426  8802 V APM_AudioPolicyManager: selectOutput new bestOutput 13 criteria 0 0 0 0 0 0 0 2 
+11-19 17:23:09.962  1426  8802 V APM_AudioPolicyManager: selectOutput new bestOutput 13 criteria 0 0 0 0 0 0 0 2
 11-19 17:23:09.962  1426  8802 V APM_AudioPolicyManager: getOutput() stream 5 selected devices {type:0x2,@:}, output 13
 11-19 17:23:09.962  1680 26583 V AudioSink: no track available to recycle
 11-19 17:23:09.962  1680 26583 V AudioSink: creating new AudioTrack
 11-19 17:23:09.962 24854 26468 I Finsky:background: [142] Wrote row to frosting DB: 486
 11-19 17:23:09.965  1426  8802 V APM_AudioPolicyManager: getOutputForAttrInt() attributes={ Content type: AUDIO_CONTENT_TYPE_SONIFICATION Usage: AUDIO_USAGE_NOTIFICATION Source: AUDIO_SOURCE_INVALID Flags: 0x800 Tags:  } stream=AUDIO_STREAM_NOTIFICATION session 217 selectedDeviceId 0
 11-19 17:23:09.965  1426  8802 V APM_AudioPolicyManager: getOutputForAttrInt() device {type:0x2,@:}, sampling rate 44100, format 0x1, channel mask 0x3, flags 0x240002 stream AUDIO_STREAM_NOTIFICATION
-11-19 17:23:09.965  1426  8802 V APM_AudioPolicyManager: selectOutput new bestOutput 13 criteria 0 0 0 0 0 1 4 2 
+11-19 17:23:09.965  1426  8802 V APM_AudioPolicyManager: selectOutput new bestOutput 13 criteria 0 0 0 0 0 1 4 2
 11-19 17:23:09.965  1426  8802 V APM_AudioPolicyManager: getOutputForAttrInt returns output 13 selectedDeviceId 2
 11-19 17:23:09.965  1426  8802 V APM_AudioPolicyManager: getOutputForAttr() returns output 13 requestedPortId 0 selectedDeviceId 2 for port ID 41
 11-19 17:23:09.965  1426  8802 I AudioFlinger: nonSecFlag 0, secFlag 240000, outputFlags 2
@@ -2857,7 +2857,7 @@
 11-19 17:23:09.974 24250 24281 I Finsky  : [78] AIM: AppInfoManager-Perf > getApps > data collection finished
 11-19 17:23:09.974 24250 24281 I Finsky  : [78] AIM: AppInfoManager-Perf > maybeDestroyAppInfoManager is called. actives = 1
 11-19 17:23:09.974  1328  5691 D AHAL: AudioStream: AutoPerfLock: 141: (Acquired) perf_lock_handle: 0x0, count: 1
-11-19 17:23:09.974  1328  5691 D AHAL: AudioStream: Open: 2797: Enter OutPrimary 
+11-19 17:23:09.974  1328  5691 D AHAL: AudioStream: Open: 2797: Enter OutPrimary
 11-19 17:23:09.974  1328  5691 D AHAL: AudioStream: Open: 2803: no_of_devices 1
 11-19 17:23:09.974  1328  5691 I AHAL: AudioStream: Open: 2817:  flags_:0x2, mAndroidOutDevices 2
 11-19 17:23:09.974  1328  5691 D AHAL: AudioStream: Open: 2881: halInputFormat 1 halOutputFormat 1 palformat 1
@@ -2948,24 +2948,24 @@
 11-19 17:23:09.991  1360  2013 D AGM: graph: graph_open: 562 entry
 11-19 17:23:09.991  1360  2013 D AGM: metadata: metadata_print: 77 *************************Metadata*************************
 11-19 17:23:09.991  1360  2013 D AGM: metadata: metadata_print: 78 GKV size:3
-11-19 17:23:09.991  1360  2013 D AGM: metadata: metadata_print: 81 key:0xa1000000, value:0xa1000014 
-11-19 17:23:09.991  1360  2013 D AGM: metadata: metadata_print: 81 key:0xa2000000, value:0xa2000001 
-11-19 17:23:09.991  1360  2013 D AGM: metadata: metadata_print: 81 key:0xac000000, value:0xac000002 
-11-19 17:23:09.991  1360  2013 D AGM: metadata: metadata_print: 85 
+11-19 17:23:09.991  1360  2013 D AGM: metadata: metadata_print: 81 key:0xa1000000, value:0xa1000014
+11-19 17:23:09.991  1360  2013 D AGM: metadata: metadata_print: 81 key:0xa2000000, value:0xa2000001
+11-19 17:23:09.991  1360  2013 D AGM: metadata: metadata_print: 81 key:0xac000000, value:0xac000002
+11-19 17:23:09.991  1360  2013 D AGM: metadata: metadata_print: 85
 11-19 17:23:09.991  1360  2013 D AGM: metadata: CKV count:2
-11-19 17:23:09.991  1360  2013 D AGM: metadata: metadata_print: 88 key:0xa4000000, value:0xf 
-11-19 17:23:09.991  1360  2013 D AGM: metadata: metadata_print: 88 key:0xd2000000, value:0x0 
-11-19 17:23:09.991  1360  2013 D AGM: metadata: metadata_print: 90 
+11-19 17:23:09.991  1360  2013 D AGM: metadata: metadata_print: 88 key:0xa4000000, value:0xf
+11-19 17:23:09.991  1360  2013 D AGM: metadata: metadata_print: 88 key:0xd2000000, value:0x0
+11-19 17:23:09.991  1360  2013 D AGM: metadata: metadata_print: 90
 11-19 17:23:09.991  1360  2013 D AGM: metadata: metadata_print: 92 Property ID:134217744
 11-19 17:23:09.992  1360  2013 D AGM: metadata: metadata_print: 93 property count:4
-11-19 17:23:09.992  1360  2013 D AGM: metadata: metadata_print: 96 Property Values: 
-11-19 17:23:09.992  1360  2013 D AGM: metadata: metadata_print: 98 0x1 
-11-19 17:23:09.992  1360  2013 D AGM: metadata: metadata_print: 98 0x3 
-11-19 17:23:09.992  1360  2013 D AGM: metadata: metadata_print: 98 0x2 
-11-19 17:23:09.992  1360  2013 D AGM: metadata: metadata_print: 98 0x5 
-11-19 17:23:09.992  1360  2013 D AGM: metadata: metadata_print: 100 
+11-19 17:23:09.992  1360  2013 D AGM: metadata: metadata_print: 96 Property Values:
+11-19 17:23:09.992  1360  2013 D AGM: metadata: metadata_print: 98 0x1
+11-19 17:23:09.992  1360  2013 D AGM: metadata: metadata_print: 98 0x3
+11-19 17:23:09.992  1360  2013 D AGM: metadata: metadata_print: 98 0x2
+11-19 17:23:09.992  1360  2013 D AGM: metadata: metadata_print: 98 0x5
+11-19 17:23:09.992  1360  2013 D AGM: metadata: metadata_print: 100
 11-19 17:23:09.992  1360  2013 D AGM: metadata: metadata_print: 101 ****************Metadata Done***************************
-11-19 17:23:09.992  1360  2013 D AGM: metadata: 
+11-19 17:23:09.992  1360  2013 D AGM: metadata:
 11-19 17:23:09.992  1360  2013 E ACDB    : AcdbCmdGetGraphAlias:4153 Error[19]: Graph Alias chunk data does not exist. Is it enabled?.
 11-19 17:23:09.992  1360  2013 D AGM: graph: print_graph_alias: 2081 gsl_get_graph_alias failed: ret = 19
 11-19 17:23:09.992  1360  2013 D AGM: graph: graph_open: 635 miid 47f3 mid 7001000 tag c0000002
@@ -2983,11 +2983,11 @@
 11-19 17:23:09.994  1360  2013 I gsl     : gsl_graph_open_sgids_and_connections:2720 b000012d
 11-19 17:23:09.994  1360  2013 I gsl     : gsl_print_sg_conn_info:180 num_sg_conn = 3
 11-19 17:23:09.994  1360  2013 I gsl     : gsl_print_sg_conn_info:182 sg b0000008 has 1 children:
-11-19 17:23:09.994  1360  2013 I gsl     : gsl_print_sg_conn_info:185 b0000002, 
+11-19 17:23:09.994  1360  2013 I gsl     : gsl_print_sg_conn_info:185 b0000002,
 11-19 17:23:09.994  1360  2013 I gsl     : gsl_print_sg_conn_info:182 sg b000012e has 1 children:
-11-19 17:23:09.994  1360  2013 I gsl     : gsl_print_sg_conn_info:185 b0000008, 
+11-19 17:23:09.994  1360  2013 I gsl     : gsl_print_sg_conn_info:185 b0000008,
 11-19 17:23:09.994  1360  2013 I gsl     : gsl_print_sg_conn_info:182 sg b000012d has 1 children:
-11-19 17:23:09.994  1360  2013 I gsl     : gsl_print_sg_conn_info:185 b000012e, 
+11-19 17:23:09.994  1360  2013 I gsl     : gsl_print_sg_conn_info:185 b000012e,
 11-19 17:23:09.995  1680 26583 I MediaClock: getMediaTime_l - mAnchorTimeRealUs is '-1'
 11-19 17:23:09.995  1680 26583 I MediaClock: getMediaTime_l - mAnchorTimeRealUs is '-1'
 11-19 17:23:09.995  1680 26583 I MediaClock: getMediaTime_l - mAnchorTimeRealUs is '-1'
@@ -3094,7 +3094,7 @@
 11-19 17:23:10.070  1360  2015 D AGM: graph: graph_set_config: 1104 entry graph_handle 0x47534c
 11-19 17:23:10.071  1360  2015 D AGM: graph: graph_set_config: 1112 exit, graph handle 0x47534c, ret 0
 11-19 17:23:10.071  1328  5691 I PAL: SessionAlsaPcm: setParameters: 2104: mixer set param status=0
-11-19 17:23:10.071  1328  5691 D AHAL: Effect: send_custom_payload_effect: 231: Exit with tag(0xc00000a) size(4) 
+11-19 17:23:10.071  1328  5691 D AHAL: Effect: send_custom_payload_effect: 231: Exit with tag(0xc00000a) size(4)
 11-19 17:23:10.071  1328  5691 D AHAL: Effect: send_soundbooster_flatmotion: 597: Exit
 11-19 17:23:10.071  1328  5691 D AHAL: AudioStream: ~AutoPerfLock: 151: (release) perf_lock_handle: 0x0, count: 1
 11-19 17:23:10.071  1328  5691 D AHAL: AudioStream: ~AutoPerfLock: 155: Releasing perf_lock_handle: 0x0
@@ -3107,7 +3107,7 @@
 11-19 17:23:10.072  1426  2399 I Samsung_SoundAlive_SRC arch64: SRC384 version Samsung SoundAlive SRC ver320 arch64  2021.08.04 (Cppref for ARM64, ver.300.c 32bit 07_10_2016 based)
 11-19 17:23:10.073  1680 26583 D AudioTrack: getTimestamp_l(41): device stall time corrected using current time 2274502522882
 11-19 17:23:10.082  2175  2382 W EnterpriseLicenseService: updateAdminPermissions() :com.airwatch.androidagent
-11-19 17:23:10.082  2175  2382 I PackageManager: setLicensePermissions 
+11-19 17:23:10.082  2175  2382 I PackageManager: setLicensePermissions
 11-19 17:23:10.082  2175  2382 I PackageManager: setLicensePermissions : packageName = com.airwatch.androidagent(com.android.server.utils.WatchedArrayMap@650e58ac)
 11-19 17:23:10.083  2175  2382 D EnterpriseLicenseService: getPermissions() - deserializeObject
 11-19 17:23:10.084  1680 26583 W AudioTrack: getTimestamp_l(41): retrograde timestamp time corrected, 2274501708819 < 2274507605799
@@ -3122,7 +3122,7 @@
 11-19 17:23:10.097  2175  2382 W PackageSettings: Skipping PackageSetting{3d599b9 com.samsung.android.game.gametools.en/10269} due to missing metadata
 11-19 17:23:10.097  2175  2382 W PackageSettings: Skipping PackageSetting{4df01fe com.samsung.android.aremoji.en/10271} due to missing metadata
 11-19 17:23:10.097  2175  2382 W PackageSettings: Skipping PackageSetting{e036d5f com.samsung.android.messaging.en/10257} due to missing metadata
-11-19 17:23:10.110  2175  2188 W System  : A resource failed to call close. 
+11-19 17:23:10.110  2175  2188 W System  : A resource failed to call close.
 11-19 17:23:10.117  2175  2382 W PackageSettings: Skipping PackageSetting{c739426 com.samsung.android.app.telephonyui.en/10285} due to missing metadata
 11-19 17:23:10.117  2175  2382 W PackageSettings: Skipping PackageSetting{fbdd867 com.samsung.android.arzone.en/10261} due to missing metadata
 11-19 17:23:10.117  2175  2382 W PackageSettings: Skipping PackageSetting{26eb614 com.samsung.android.app.tips.en/10283} due to missing metadata
@@ -3161,7 +3161,7 @@
 11-19 17:23:10.175  2175  2475 D OverlayManager: reconcileSettingsForPackage pkgName=br.gov.to.jalapao.jalapao_monitor.staging.test userId=0
 11-19 17:23:10.175  2175  2475 I OverlayManager: updateOverlaysForTarget() called with: targetPackage = [br.gov.to.jalapao.jalapao_monitor.staging.test], userId = [0], flags = [0], skipUpdateState = [false]
 11-19 17:23:10.175  2175  2475 D OverlayManager: Writing overlay settings
-11-19 17:23:10.176  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: onReceive : android.intent.action.PACKAGE_ADDED, userId = 0 
+11-19 17:23:10.176  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: onReceive : android.intent.action.PACKAGE_ADDED, userId = 0
 11-19 17:23:10.177  2764 21988 I TelephonyProvider: D/TelephonyProvider: Using old permission behavior for telephony provider compat
 11-19 17:23:10.177  2175  4386 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:br.gov.to.jalapao.jalapao_monitor.staging.test flg=0x4000010 (has extras) } to com.google.android.packageinstaller/com.android.packageinstaller.PackageInstalledReceiver
 11-19 17:23:10.178 24250 24250 I Finsky  : [2] aoed - Received: android.intent.action.PACKAGE_ADDED, [D-WW3mUIlG-uDOmJ7rKh75obyh0QyQ7xzxPpn5EJtVE]
@@ -3192,26 +3192,26 @@
 11-19 17:23:10.188  2777  2777 W FaceWidgetMetadataParser: updatePackage() there is no metadata
 11-19 17:23:10.188  2777  2777 D FaceWidgetMetadataParser: removePackage() key = br.gov.to.jalapao.jalapao_monitor.staging.test
 11-19 17:23:10.189  2175  2527 D ActivityManager: Received SERVICE intent 0x2ca7226 Key{startService pkg=com.samsung.android.localeoverlaymanager intent=act=com.samsung.android.localeoverlaymanager.action.PACKAGE_ADDED cmp=com.samsung.android.localeoverlaymanager/.ResourceOverlayService flags=0x2000000 u=0} requestCode=2 from uid 1000
-11-19 17:23:10.189  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: sendIntentAction() action = android.intent.action.PACKAGE_ADDED, tag =  
+11-19 17:23:10.189  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: sendIntentAction() action = android.intent.action.PACKAGE_ADDED, tag =
 11-19 17:23:10.189  2175  2527 D ActivityManager: Received BROADCAST intent 0x369e322 Key{broadcastIntent pkg=com.sec.android.diagmonagent intent=act=com.sec.android.diagmonagent.intent.PACKAGE_ADDED pkg=com.sec.android.diagmonagent cmp=com.sec.android.diagmonagent/.sa.datalogging.monitor.AppInstallationMonitor$AppInstallationBroadcastReceiver flags=0x2000000 u=0} requestCode=0 sent=0 from uid 1000
-11-19 17:23:10.189  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: sendIntentAction() action = android.intent.action.PACKAGE_ADDED, tag =  
+11-19 17:23:10.189  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: sendIntentAction() action = android.intent.action.PACKAGE_ADDED, tag =
 11-19 17:23:10.189  2175  2527 D ActivityManager: Received BROADCAST intent 0x1f27c1d Key{broadcastIntent pkg=com.android.systemui intent=act=com.samsung.android.app.edgelighting.PACKAGE_ADDED cmp=com.android.systemui/.edgelighting.EdgeLightingReceiver$1 flags=0x2000000 u=0} requestCode=0 sent=0 from uid 1000
-11-19 17:23:10.189  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: sendIntentAction() action = android.intent.action.PACKAGE_ADDED, tag =  
+11-19 17:23:10.189  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: sendIntentAction() action = android.intent.action.PACKAGE_ADDED, tag =
 11-19 17:23:10.189  2175  2215 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:br.gov.to.jalapao.jalapao_monitor.staging.test flg=0x4000010 (has extras) } to com.android.vending/com.google.android.finsky.packagemonitor.impl.PackageMonitorReceiverImpl$RegisteredReceiver
 11-19 17:23:10.190 24697 24697 I ResourceOverlayService_0: onCreate() called. UserId: 0
 11-19 17:23:10.190  2175  2527 D ActivityManager: Received BROADCAST intent 0xd9d6035 Key{broadcastIntent pkg=com.samsung.android.provider.filterprovider intent=act=com.samsung.android.provider.filterprovider.INTENT_PACKAGE_ADDED cmp=com.samsung.android.provider.filterprovider/.PackageIntentReceiver flags=0x2000000 u=0} requestCode=0 sent=0 from uid 1000
-11-19 17:23:10.190  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: sendIntentAction() action = android.intent.action.PACKAGE_ADDED, tag =  
+11-19 17:23:10.190  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: sendIntentAction() action = android.intent.action.PACKAGE_ADDED, tag =
 11-19 17:23:10.191  2175  2527 D CompatibilityChangeReporter: Compat change id reported: 135634846; UID 10057; state: DISABLED
 11-19 17:23:10.191  2175  2527 D CompatibilityChangeReporter: Compat change id reported: 177438394; UID 10057; state: DISABLED
 11-19 17:23:10.191  2175  2527 D CompatibilityChangeReporter: Compat change id reported: 135772972; UID 10057; state: DISABLED
 11-19 17:23:10.191  2175  2527 D CompatibilityChangeReporter: Compat change id reported: 135754954; UID 10057; state: ENABLED
-11-19 17:23:10.191 24697 24697 I SEP_UNION_SemUnionManager: getUnionService(semeventdelegator) 
+11-19 17:23:10.191 24697 24697 I SEP_UNION_SemUnionManager: getUnionService(semeventdelegator)
 11-19 17:23:10.191  2175  2216 D CompatibilityChangeReporter: Compat change id reported: 143937733; UID 10057; state: ENABLED
 11-19 17:23:10.191  2175  4734 D PackageManager: setEnabledSetting : userId = 0 packageName = com.samsung.android.scs cmp = androidx.work.impl.background.systemalarm.RescheduleReceiver newState = 1 callingPackage = 10089/com.samsung.android.scs
 11-19 17:23:10.192 24697 24697 I ResourceOverlayService_0: initManager thread creation
-11-19 17:23:10.192  2175  4734 D SEP_UNION_SemDeviceInfoManagerService: registerPendingIntentForUriAsUser() uri = content://settings/global/device_provisioned, callingPackage = com.samsung.android.localeoverlaymanager, tag = , userId = 0 
+11-19 17:23:10.192  2175  4734 D SEP_UNION_SemDeviceInfoManagerService: registerPendingIntentForUriAsUser() uri = content://settings/global/device_provisioned, callingPackage = com.samsung.android.localeoverlaymanager, tag = , userId = 0
 11-19 17:23:10.192  2175  2527 D ActivityManager: Received SERVICE intent 0xf1ae40c Key{startService pkg=com.samsung.android.app.galaxyfinder intent=act=package_changed cmp=com.samsung.android.app.galaxyfinder/.acceleration.AppCoreService flags=0x0 u=0} requestCode=0 from uid 1000
-11-19 17:23:10.192  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: sendIntentAction() action = android.intent.action.PACKAGE_ADDED, tag =  
+11-19 17:23:10.192  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: sendIntentAction() action = android.intent.action.PACKAGE_ADDED, tag =
 11-19 17:23:10.194  2175  2254 D FASDataManager: getFASDataFromDB fasEntityList size : 15
 11-19 17:23:10.195  2175  2475 D OverlayManager: Update package manager about changed overlays, packageSize : 1, updateFrameworkRes : false, pruneTargets : false, userId : 0
 11-19 17:23:10.195  2175  2198 I ActivityTaskManager: updateAssetConfiguration() called with: processes = [[]], updateFrameworkRes = [false], avoidRecreate = [false]
@@ -3255,8 +3255,8 @@
 11-19 17:23:10.229 24854 26468 I Finsky:background: [142] Wrote row to frosting DB: 488
 11-19 17:23:10.231  2175  2175 D DARUtil : is enterprise user : 0
 11-19 17:23:10.231  2175  2527 D ActivityManager: Received BROADCAST intent 0x4a392a5 Key{broadcastIntent pkg=com.android.settings intent=act=com.samsung.android.settings.intent.action.PACKAGE_ADDED flg=0x10000000 cmp=com.android.settings/com.samsung.android.settings.applications.cachedb.AppListCacheReceiver flags=0x2000000 u=0} requestCode=0 sent=0 from uid 1000
-11-19 17:23:10.231  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: sendIntentAction() action = android.intent.action.PACKAGE_ADDED, tag =  
-11-19 17:23:10.231  2175  4734 D SEP_UNION_SemDeviceInfoManagerService: PendingIntentWithConditions added f=0 
+11-19 17:23:10.231  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: sendIntentAction() action = android.intent.action.PACKAGE_ADDED, tag =
+11-19 17:23:10.231  2175  4734 D SEP_UNION_SemDeviceInfoManagerService: PendingIntentWithConditions added f=0
 11-19 17:23:10.232  2175  2175 I Telecom : DefaultDialerCache: Refreshing default dialer for user 0: now null: DDC.oR@AFk
 11-19 17:23:10.232  2175  2175 I Telecom:SamsungCommonPolicyPackageBroadcastReceiver: action : android.intent.action.PACKAGE_ADDED / packageName : br.gov.to.jalapao.jalapao_monitor.staging.test
 11-19 17:23:10.232  2175  3366 I Telecom:SamsungCommonPolicyPackageHandler: handleMessage : 0
@@ -3277,7 +3277,7 @@
 11-19 17:23:10.238  2175  2765 D SGM:PkgDataHelper: getGamePkgData(). br.gov.to.jalapao.jalapao_monitor.staging.test
 11-19 17:23:10.238  2175  2765 D SGM:SemGameManager: isGamePackage(), pkgName=br.gov.to.jalapao.jalapao_monitor.staging.test, ret=false
 11-19 17:23:10.239 24250 24250 I Finsky  : [2] Do not start WearSupportService due to Wear service optimization
-11-19 17:23:10.240  2175  2765 I Pageboost: Reset this app info : br.gov.to.jalapao.jalapao_monitor.staging.test 
+11-19 17:23:10.240  2175  2765 I Pageboost: Reset this app info : br.gov.to.jalapao.jalapao_monitor.staging.test
 11-19 17:23:10.241  2175  2765 I Pageboost: db create : CREATE TABLE IF NOT EXISTS brgovtojalapaojalapao_monitorstagingtest (FILENAME TEXT, OFFSET INTEGER, SIZE INTEGER, FORVRAMDISK INTEGER, BITMAP BLOB, unique (FILENAME, OFFSET) );
 11-19 17:23:10.243  2175  2215 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:br.gov.to.jalapao.jalapao_monitor.staging.test flg=0x4000010 (has extras) } to com.android.vending/com.google.android.finsky.packagemonitor.backgroundimpl.BackgroundPackageMonitorReceiverImpl$RegisteredReceiver
 11-19 17:23:10.245 24697 24697 E ResourceOverlayService_0: onStartCommand com.samsung.android.localeoverlaymanager.action.PACKAGE_ADDED manager -Thread[ResourceOverlayService,5,main]
@@ -3299,7 +3299,7 @@
 11-19 17:23:10.247 24697 26594 I LocaleOverlayManager_0: cleanLocaleOverlayForDisable: com.samsung.android.localeoverlaymanager.OverlayManager@ce5ece2, packageName : br.gov.to.jalapao.jalapao_monitor.staging.test
 11-19 17:23:10.247 24697 26594 I OverlayManager: getLocaleOverlayInfosForTarget []
 11-19 17:23:10.247 24697 26594 I LocaleOverlayManager_0: cleanLocaleOverlayForDisable() overlayPackages:[]
-11-19 17:23:10.247 24697 26594 I LocaleOverlayManager_0: handleTaskComplete -- callers: com.samsung.android.localeoverlaymanager.LocaleOverlayManager.cleanLocaleOverlayForDisable:515 com.samsung.android.localeoverlaymanager.LocaleOverlayManager.access$700:36 
+11-19 17:23:10.247 24697 26594 I LocaleOverlayManager_0: handleTaskComplete -- callers: com.samsung.android.localeoverlaymanager.LocaleOverlayManager.cleanLocaleOverlayForDisable:515 com.samsung.android.localeoverlaymanager.LocaleOverlayManager.access$700:36
 11-19 17:23:10.247 24697 26594 I PreferenceUtils: getPreferences() called with: userId = [0], context: android.app.Application@874a5e8
 11-19 17:23:10.249  2175  2765 I Pageboost: add app to global @ runtime: br.gov.to.jalapao.jalapao_monitor.staging.test
 11-19 17:23:10.250  2175  2216 W ActivityManager: Slow operation: 60ms so far, now at startProcess: done updating pids map
@@ -3321,12 +3321,12 @@
 11-19 17:23:10.271 24250 24268 I Finsky  : [65] SCH: Received scheduling request: Id: 37-3, Constraints: [{ L: 0, D: 0, C: CHARGING_NONE, I: IDLE_NONE, N: NET_NONE, B: BATTERY_ANY }]
 11-19 17:23:10.272  2175  2199 D NetworkPolicy: onUidStateChanged() uid: 10057, isForeground(false, 10)
 11-19 17:23:10.273 24697 26594 I ResourceOverlayService_0: Stopself..
-11-19 17:23:10.273 24697 24697 I ResourceOverlayService_0: onDestroy 
+11-19 17:23:10.273 24697 24697 I ResourceOverlayService_0: onDestroy
 11-19 17:23:10.274 24697 24697 I ResourceOverlayService_0: setProcessForeground: false
 11-19 17:23:10.275 24250 24286 I Finsky  : [82] AIM: AppInfoManager-Perf > getApps > data collection finished
 11-19 17:23:10.277 24697 24697 I LocaleOverlayManager_0: quit() called
-11-19 17:23:10.277 24697 24697 I LocaleOverlayManager_0: quit() called no pending messages to remove 
-11-19 17:23:10.277  2175  4393 D SEP_UNION_SemDeviceInfoManagerService: unregisterPendingIntentForUriAsUser() uri = content://settings/global/device_provisioned, userId = 0 
+11-19 17:23:10.277 24697 24697 I LocaleOverlayManager_0: quit() called no pending messages to remove
+11-19 17:23:10.277  2175  4393 D SEP_UNION_SemDeviceInfoManagerService: unregisterPendingIntentForUriAsUser() uri = content://settings/global/device_provisioned, userId = 0
 11-19 17:23:10.280 24250 24286 I Finsky  : [82] AIM: AppInfoManager-Perf > maybeDestroyAppInfoManager is called. actives = 1
 11-19 17:23:10.282  2175  2375 E VerityUtils: Failed to measure fs-verity, errno 1: /data/app/~~fgBKW8pHIsTZPLsVI5TAHg==/br.gov.to.jalapao.jalapao_monitor.staging.test-r5rwH2DFxFEqZ6o_eLekOA==/base.apk
 11-19 17:23:10.282  3899  5370 D WM-GreedyScheduler: Starting work for b6a8a137-e30a-46b0-80aa-ff72ac0358e9
@@ -3341,11 +3341,11 @@
 11-19 17:23:10.290  2175  2215 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:br.gov.to.jalapao.jalapao_monitor.staging.test flg=0x4000010 (has extras) } to com.google.android.gms/.gass.chimera.PackageChangeBroadcastReceiver
 11-19 17:23:10.290  3130  3280 I SimManager: mSimState:UNKNOWN, mIsimLoaded:false, hasIsim():false
 11-19 17:23:10.290  3130  3280 I WfcEpdgManager: Enter [Connecting] connecting epdg service
-11-19 17:23:10.290  3130  3280 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.startService:1894 android.content.ContextWrapper.startService:793 com.sec.epdg.EpdgManager.startService:219 com.sec.internal.ims.core.WfcEpdgManager$Connecting.enter:663 com.sec.internal.helper.StateMachine$SmHandler.invokeEnterMethods:1007 
+11-19 17:23:10.290  3130  3280 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.startService:1894 android.content.ContextWrapper.startService:793 com.sec.epdg.EpdgManager.startService:219 com.sec.internal.ims.core.WfcEpdgManager$Connecting.enter:663 com.sec.internal.helper.StateMachine$SmHandler.invokeEnterMethods:1007
 11-19 17:23:10.290 24729 24729 I AppListCacheReceiver: onReceive START action : com.samsung.android.settings.intent.action.PACKAGE_ADDED
 11-19 17:23:10.290  2175  4430 W ActivityManager: Unable to start service Intent { act=com.samsung.intent.action.SETTINGS_NETWORK_RESET flg=0x1000010 cmp=com.sec.epdg/.EpdgService (has extras) } U=0: not found
-11-19 17:23:10.291  3130  3280 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.bindService:1991 android.content.ContextWrapper.bindService:829 com.sec.epdg.EpdgManager.connectService:241 com.sec.internal.ims.core.WfcEpdgManager$Connecting.enter:664 com.sec.internal.helper.StateMachine$SmHandler.invokeEnterMethods:1007 
-11-19 17:23:10.293  2175  2188 W System  : A resource failed to call close. 
+11-19 17:23:10.291  3130  3280 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.bindService:1991 android.content.ContextWrapper.bindService:829 com.sec.epdg.EpdgManager.connectService:241 com.sec.internal.ims.core.WfcEpdgManager$Connecting.enter:664 com.sec.internal.helper.StateMachine$SmHandler.invokeEnterMethods:1007
+11-19 17:23:10.293  2175  2188 W System  : A resource failed to call close.
 11-19 17:23:10.293 24729 24729 I AppListCacheReceiver: onReceive END
 11-19 17:23:10.295  2175  2198 D CompanionDeviceManagerService: onPackageModified(packageName = br.gov.to.jalapao.jalapao_monitor.staging.test)
 11-19 17:23:10.295  2175  2175 D DualDARComnService: reConnectAgentsByPkgName:: package: br.gov.to.jalapao.jalapao_monitor.staging.test
@@ -3357,7 +3357,7 @@
 11-19 17:23:10.296  2175  2175 I Telecom : DefaultDialerCache: Refreshing default dialer for user 0: now null: DDC.oR@AFs
 11-19 17:23:10.296  2764  2764 D ImsResolver: maybeAddedImsService, packageName: br.gov.to.jalapao.jalapao_monitor.staging.test
 11-19 17:23:10.296  2764  4690 D SemCarrierFeature: [get] phoneId should be 0 or 1
-11-19 17:23:10.296  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: onReceive : android.intent.action.PACKAGE_CHANGED, userId = 0 
+11-19 17:23:10.296  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: onReceive : android.intent.action.PACKAGE_CHANGED, userId = 0
 11-19 17:23:10.296  2175  2215 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:br.gov.to.jalapao.jalapao_monitor.staging.test flg=0x4000010 (has extras) } to com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver
 11-19 17:23:10.297 16169 16169 I SCS@AiSearch user 0: (PackageBroadcastReceiver) onReceive android.intent.action.PACKAGE_CHANGED
 11-19 17:23:10.297 16169 16169 I SCS@AiSearch user 0: (PackageBroadcastReceiver) packageName: br.gov.to.jalapao.jalapao_monitor.staging.test
@@ -3404,17 +3404,17 @@
 11-19 17:23:10.316  3899  5427 I WS1_AppManagerFactory: getApplicationManager() IN
 11-19 17:23:10.317  3899  5370 D WM-GreedyScheduler: Starting work for b428ddd6-d521-4dd7-a11d-4aa926a7f7c8
 11-19 17:23:10.319  2175  2527 D ActivityManager: Received SERVICE intent 0xf1ae40c Key{startService pkg=com.samsung.android.app.galaxyfinder intent=act=package_changed cmp=com.samsung.android.app.galaxyfinder/.acceleration.AppCoreService flags=0x0 u=0} requestCode=0 from uid 1000
-11-19 17:23:10.319  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: sendIntentAction() action = android.intent.action.PACKAGE_CHANGED, tag =  
+11-19 17:23:10.319  2175  2527 D SEP_UNION_SemDeviceInfoManagerService: sendIntentAction() action = android.intent.action.PACKAGE_CHANGED, tag =
 11-19 17:23:10.319  3899  3899 D WM-SystemJobService: onStartJob for WorkGenerationalId(workSpecId=b428ddd6-d521-4dd7-a11d-4aa926a7f7c8, generation=0)
 11-19 17:23:10.320  3899  5271 D WM-Processor: Processor: processing WorkGenerationalId(workSpecId=b428ddd6-d521-4dd7-a11d-4aa926a7f7c8, generation=0)
 11-19 17:23:10.321  3899  5271 W WS1_SE_SmpWrkFct_8ZCV3F: com.airwatch.agent.intent.processors.IntentProcessorWorker not resolved in SamplingWorkerFactory
 11-19 17:23:10.323  3899  5427 I WS1_AppDbAdapter: getAppListWithWhereClause() out: total count 0
 11-19 17:23:10.323  3899  5427 I WS1     : ClientAppRequestManagernotifyClientAppState() : appInfo is NULL for package br.gov.to.jalapao.jalapao_monitor.staging.test
-11-19 17:23:10.323  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.323  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.323  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.323  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.323  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.323  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.323  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.323  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.323  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.323  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:10.323  3997  4278 E SQLiteLog: (1) fileHasMoved : original inode of /data/user/0/com.sec.android.diagmonagent/databases/datalogging.db is (2696884)
 11-19 17:23:10.323  3997  4278 E SQLiteLog: (1) Stat of fd(81) : st_mode(100660) st_uid(1000) st_gid(1000) st_ino(2696884) st_size(57344)
@@ -3450,142 +3450,142 @@
 11-19 17:23:10.325  3997  4278 E SQLiteDatabase: 	at android.os.HandlerThread.run(HandlerThread.java:67)
 11-19 17:23:10.325  3997  4278 E DMASA[S]: [AppInstallManager]Failed to insert, result = -1
 11-19 17:23:10.326  2175  2380 D PackageSettings: ++ writeStateForUserSyncLPr(0)
-11-19 17:23:10.327  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.327  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.327  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.327  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.327  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.327  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.327  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.327  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.327  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.327  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.327  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.327  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.327  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.327  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.327  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.327  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.327  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.327  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.327  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.327  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.328  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.328  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.328  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.328  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.328  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.328  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.328  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.328  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.328  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.328  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:10.329  3899  4422 D WM-Processor: Work WorkGenerationalId(workSpecId=b428ddd6-d521-4dd7-a11d-4aa926a7f7c8, generation=0) is already enqueued for processing
-11-19 17:23:10.330  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.330  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.330  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.330  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.330  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.330  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.330  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.330  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.330  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.330  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.330  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.330  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.330  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.330  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.330  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.331  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.331  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.331  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.331  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.331  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.331  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.331  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.331  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.331  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.331  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.332  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.332  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.332  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.332  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.332  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.332  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.332  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.332  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.332  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.332  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.332  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.332  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.332  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.332  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.332  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.332  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.332  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.332  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.332  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.332  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.332  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.332  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.332  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.332  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.332  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:10.333  3899  5427 I WS1_SamsungLicenseManager: Activate license from non-enrollment flow
-11-19 17:23:10.333  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.333  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.333  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.333  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.333  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.333  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.333  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.333  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.333  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.333  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:10.334  3899 26484 I WS1_SamsungLicenseManager: getAndActivateKnoxLicenseKey returning; updatingLicense true updateCheck false
-11-19 17:23:10.334  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.334  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.334  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.334  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.334  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.334  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.334  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.334  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.334  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.334  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.335  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.335  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.335  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.335  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.335  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.335  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.335  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.335  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.335  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.335  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.335  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.335  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.335  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.335  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.335  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.335  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.335  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.335  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.335  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.335  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.336  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.336  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.336  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.336  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.336  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.336  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.336  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.336  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.336  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.336  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.336  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.336  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.336  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.336  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.336  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:10.336 24250 24286 I Finsky  : [82] SCH: Scheduling phonesky job Id: 37-3, CT: 1795108990271, Constraints: [{ L: 0, D: 0, C: CHARGING_NONE, I: IDLE_NONE, N: NET_NONE, B: BATTERY_ANY }, { L: 0, D: 0, C: CHARGING_NONE, I: IDLE_NONE, N: NET_NONE, B: BATTERY_ANY }]
-11-19 17:23:10.336  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.336  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.336  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.336  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.336  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:10.337  3899  5427 I WS1_SamsungLicenseManager: Activate license from non-enrollment flow
-11-19 17:23:10.337  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.337  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.337  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.337  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.337  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.337  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.337  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.337  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.337  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.337  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.338  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.338  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.338  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.338  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.338  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:10.338  3899 26484 I WS1_SamsungLicenseManager: getAndActivateKnoxLicenseKey returning; updatingLicense true updateCheck false
-11-19 17:23:10.338  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.338  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.338  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.338  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.338  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.338  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.338  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.338  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.338  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.338  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.338  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.338  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.338  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.338  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.338  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.339  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.339  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.339  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.339  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.339  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.339  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.339  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.339  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.339  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.339  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.340  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.340  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.340  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.340  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.340  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.340  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.340  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.340  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.340  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.340  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.340  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.340  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.340  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.340  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.340  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:10.340 24729 24793 D AppListCacheIndexingManager: insertPackage() success
-11-19 17:23:10.340  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.340  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.340  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.340  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.340  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:10.341 24250 24281 I Finsky  : [78] SCH: Scheduling 1 system job(s)
 11-19 17:23:10.341 24250 24281 I Finsky  : [78] SCH: Scheduling expedited system job 9346
 11-19 17:23:10.341  3899  5427 I WS1_SamsungLicenseManager: Activate license from non-enrollment flow
-11-19 17:23:10.341  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.341  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.341  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.341  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.341  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:10.341  3899  5427 I WS1_SamsungELMManager: Knox Update : Needs Actiovation - Knox? true ELM? true
-11-19 17:23:10.341  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.341  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.341  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.341  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.341  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:10.342  3899 26484 I WS1_SamsungLicenseManager: getAndActivateKnoxLicenseKey returning; updatingLicense true updateCheck false
 11-19 17:23:10.357  2175  2380 W PackageSettings: -- writeStateForUserSyncLPr(0)
@@ -3631,7 +3631,7 @@
 11-19 17:23:10.380  2175  2175 D EdgeLightingManager: isCallingUserSupported : callingUserId=0, mUserId=0, isDualAppId=false, isKnoxId=false
 11-19 17:23:10.380  2175  2175 D EdgeLightingManager: hideForNotification : packageName = com.airwatch.androidagent
 11-19 17:23:10.380  2175  2175 D EdgeLightingPolicyManager:NotificationGroup: remove : sbn : StatusBarNotification(pkg=com.airwatch.androidagent user=UserHandle{0} id=133765002 tag=null key=0|com.airwatch.androidagent|133765002|null|10289: Notification(channel=com.airwatch.androidagent shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x0 color=0x00000000 vis=PRIVATE semFlags=0x0 semPriority=0 semMissedCount=0))
-11-19 17:23:10.380  2175  2175 D EdgeLightingPolicyManager.NotificationGroup: group key = 0|com.samsung.android.knox.containercore|1108|null|5250 ,value= summary : null , child : 1key = 0|com.samsung.android.knox.containercore|1108|null|5250 , value =  NotificationData { tag= null } , } 
+11-19 17:23:10.380  2175  2175 D EdgeLightingPolicyManager.NotificationGroup: group key = 0|com.samsung.android.knox.containercore|1108|null|5250 ,value= summary : null , child : 1key = 0|com.samsung.android.knox.containercore|1108|null|5250 , value =  NotificationData { tag= null } , }
 11-19 17:23:10.380  2175  2175 D EdgeLightingManager: hideForNotification : isOngoing is false
 11-19 17:23:10.380  2175  2175 D MotionRecognitionManager: @ member 0 = com.android.server.notification.EasyMuteController$1@5c08da0
 11-19 17:23:10.380  2175  4389 D ApplicationPolicy: isStatusBarNotificationAllowedAsUser: packageName = com.airwatch.androidagent,userId = 0
@@ -3669,47 +3669,47 @@
 11-19 17:23:10.387  1680 26565 V MediaPlayerService: [17] notify (211, 0, 0)
 11-19 17:23:10.387  1680 15882 V MediaPlayerService: [17] notify (8, 0, 0)
 11-19 17:23:10.388  2777  6197 V MediaPlayerNative: message received msg=211, ext1=0, ext2=0
-11-19 17:23:10.389  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.389  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.389  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.389  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.389  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.389  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.389  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.389  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.389  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.389  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.390  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.390  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.390  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.390  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.390  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.390  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.390  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.390  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.390  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.390  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:10.390  1680 15882 V MediaPlayerService: [17] enableAudioDeviceCallback, 0
 11-19 17:23:10.390  1680 15882 V AudioSink: enableAudioDeviceCallback, 0
-11-19 17:23:10.391  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.391  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.391  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.391  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.391  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.391  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.391  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.391  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.391  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.391  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:10.391  3048  8221 I ExternalMethodFactory: get_home_mode
 11-19 17:23:10.391  2777  2777 D FaceWidgetNotificationManager: removeFaceWidgetMusicNotification() key : 0|com.airwatch.androidagent|133765002|null|10289
-11-19 17:23:10.393  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.393  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.393  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.393  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.393  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.393  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.393  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.393  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.393  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.393  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.393  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.393  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.393  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.393  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.393  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.394  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.394  3899  5427 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.394  3899  5427 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.394  3899  5427 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.394  3899  5427 I WS1     : enterpriseKnoxManagerExists = true
-11-19 17:23:10.394  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.394  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.394  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.394  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.394  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:10.395  3899  5427 I WS1_SamsungLicenseManager: Activate license from non-enrollment flow
 11-19 17:23:10.395  3048  3048 I IconView: applyDotState itemInfo : Hub display : 1 screenType : 0 count : 1
-11-19 17:23:10.395  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false 
-11-19 17:23:10.395  3899 26484 I WS1     : enterpriseDeviceManagerExists = true 
+11-19 17:23:10.395  3899 26484 I WS1     : legacyEnterpriseDeviceManagerExists = false
+11-19 17:23:10.395  3899 26484 I WS1     : enterpriseDeviceManagerExists = true
 11-19 17:23:10.395  3899 26484 I WS1     : enterpriseKnoxManagerExists = true
 11-19 17:23:10.396  2175  4393 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@b9ef600
 11-19 17:23:10.397  3899 26484 I WS1_SamsungLicenseManager: getAndActivateKnoxLicenseKey returning; updatingLicense true updateCheck false
@@ -3732,7 +3732,7 @@
 11-19 17:23:10.403  2175  2686 D SemWifiTransportLayerMonitor.TcpMonitorHandler: MSG_SAVE_PACKAGE_INFO
 11-19 17:23:10.403  2175  2686 D SemWifiTransportLayerFileManager: saveWifiPackageInfoToFile
 11-19 17:23:10.403  2175  2686 D SemWifiTransportLayerFileManager: writeWifiPackageInfoList
-11-19 17:23:10.404  3899  5427 I WS1_AetherPalRemoteManager: getRemoteManagementPackage package found: false, package: 
+11-19 17:23:10.404  3899  5427 I WS1_AetherPalRemoteManager: getRemoteManagementPackage package found: false, package:
 11-19 17:23:10.405  3899  5427 I WS1_AwServiceConnection: com.airwatch.agent.remote.service.IRemoteManagerAgentService service is not available.
 11-19 17:23:10.405  3899  5427 E WS1_RemoteManager: Failed to bind to remote management service.
 11-19 17:23:10.406  3899  5427 I WS1_AwServiceConnection: com.airwatch.admin.motorolamx.IMotorolaMXAdminService service is not available.
@@ -3748,8 +3748,8 @@
 11-19 17:23:10.411  2777  2777 D DeviceState: getDeviceResolutionPixelSize - currentDensity = 340 deviceDensity = 340 initialDisplaySizeFactor = 1600 currentDisplaySizeFactor = 1600 initialDisplayDensity = 340 proportionalDensity = 340 proportionalPixel = 0
 11-19 17:23:10.411  3899  5427 I WS1_ApplicationIntentProcessor: suspendNewInstallIfAllWorkAppsSuspended
 11-19 17:23:10.411  3899  5427 I WS1_AppManagerFactory: getApplicationManager() IN
-11-19 17:23:10.411  2777  2777 D PrivacyDotViewController: scheduleUpdate: 
-11-19 17:23:10.415  2777  3430 D PrivacyDotViewController: processNextViewState: 
+11-19 17:23:10.411  2777  2777 D PrivacyDotViewController: scheduleUpdate:
+11-19 17:23:10.415  2777  3430 D PrivacyDotViewController: processNextViewState:
 11-19 17:23:10.415  2777  3430 D PrivacyDotViewController: resolveState ViewState(viewInitialized=true, havingInset=false, isEdgeActive=false, dotTopMargin=32, systemPrivacyEventIsActive=false, shadeExpanded=false, qsExpanded=false, portraitRect=Rect(0, 0 - 1591, 51), landscapeRect=Rect(0, 0 - 2551, 51), upsideDownRect=Rect(0, 0 - 1591, 51), seascapeRect=Rect(0, 0 - 2551, 51), layoutRtl=false, rotation=0, height=0, cornerIndex=1, designatedCorner=android.widget.FrameLayout{a6a0fb7 I.E...... .......D 1565,32-1574,83 #7f0b06a6 app:id/privacy_dot_right_container})
 11-19 17:23:10.415  2777  3430 D PrivacyDotViewController: resolveState: skipping
 11-19 17:23:10.416  3899  5427 I WS1_SuspendAllWorkPersonalApps: ALL WORK APPS are not Suspended
