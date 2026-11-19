@@ -18,13 +18,16 @@
 #               jalapao-staging.ipexdesenvolvimento.cloud    → hub:3000
 #   production: pb-jalapao.ipexdesenvolvimento.cloud         → pocketbase:8090
 #               jalapao.ipexdesenvolvimento.cloud            → hub:3000
+#
+# Sem container_name: nomes fixos impedem staging e producao no mesmo host
+# (Docker exige unicidade global). O Traefik roteia pelas labels que o
+# Dokploy injeta no container — o nome nao participa do roteamento.
 
 services:
   pocketbase:
     build:
       context: ../..
       dockerfile: ops/dokploy/pocketbase.Dockerfile
-    container_name: jalapao-pocketbase
     restart: unless-stopped
     expose:
       - "8090"
@@ -49,7 +52,6 @@ services:
       dockerfile: ../ops/dokploy/hub.Dockerfile
       args:
         NEXT_PUBLIC_PB_URL: ${NEXT_PUBLIC_PB_URL:-http://localhost:8090}
-    container_name: jalapao-hub
     restart: unless-stopped
     depends_on:
       pocketbase:
