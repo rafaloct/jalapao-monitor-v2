@@ -20,9 +20,15 @@ Build (skill `jalapao-flutter-emulator-e2e`):
 ```bash
 cd android && ./gradlew app:assembleStagingDebugAndroidTest          # test APK (~8KB)
 ./gradlew app:assembleStagingDebug \
-  -Ptarget=../integration_test/baseline_operational_walkthrough_test.dart \
+  -Ptarget=integration_test/baseline_operational_walkthrough_test.dart \
   -Pdart-defines=<base64 k=v>                                        # app APK c/ entrypoint do teste
 ```
+
+Nota: `-Ptarget` resolve relativo à raiz do projeto Flutter (onde fica
+`pubspec.yaml`), não ao diretório `android/` — `../integration_test/...`
+falha com "No such file or directory". `-Pdart-defines` aceita uma lista
+de pares `k=v` codificados individualmente em base64 e unidos por vírgula
+(mesmo formato do `--DartDefines` interno do flutter tool).
 
 ## Modo standard não funciona com integration_test (achado)
 
@@ -83,13 +89,69 @@ Evidência curada em `devicefarm/j6-run-95b4dbe7/`:
 
 Raw de todos os runs (ignorado pelo git): `tooling/staging/devicefarm/raw/`.
 
+### Galaxy Tab S8 A12 — `74540c2a` (rerun 2026-11-19, gestor provisionado) — **PASSED**
+
+Reexecução do mesmo walkthrough com `TEST_GESTOR_EMAIL`/`TEST_GESTOR_PASSWORD`
+embutidos no APK (`-Pdart-defines`), após o provisionamento da conta sintética
+`gestor-e2e@example.invalid` (role `coordenador`, verified) no staging.
+Run: **PASSED, 3/3 counters, 196.5s, `OK (1 test)`** — primeira execução verde
+ponta a ponta, incluindo o gate da issue #24 que antes falhava deliberadamente.
+
+Evidência curada em `devicefarm/j6-rerun-74540c2a/`:
+
+| Shot | O que prova |
+|---|---|
+| `shots/01-onboarding.png` | App lançado pelo instrumentation: "Configuração do Tablet" |
+| `shots/02-counter-cachoeira-do-formiga.png` | CounterScreen contra dados reais do staging |
+| `shots/03-dashboard-fervedouro-beija-flor.png` | Dashboard fervedouro: banhista NA ÁGUA, timer 19:59 |
+| `shots/04-gestor-login.png` | Tela "Acesso do Gestor" (email+senha) antes do login |
+| `shots/05-gestor-ativos-logado.png` | **Painel do Gestor logado como `gestor-e2e@example.invalid`** — aba ATIVOS com dados reais do staging (4 locais, Cachoeira/Fervedouros) |
+| `shots/06-gestor-place-form.png` | FAB "Novo Local" → PlaceFormScreen |
+| `shots/07-pos-logout-session-selector.png` | Logout concluído → SessionSelector com os 4 locais reais |
+| `Video.mp4` | Gravação integral da sessão no device físico |
+| `instrument-log.txt` | `OK (1 test)` — Time: 196.487 |
+| `logcat-tail.txt` | `[SCREEN_CAPTURE]: 38_pos_logout_session_selector` → `99_fim_walkthrough` — prova que a seção gestor executou até o fim (o marcador 38 só é emitido dentro do ramo `pendentes != empty`, após login real) |
+
+Verificação da credencial antes do run (read-only):
+`POST /api/collections/users/auth-with-password` no staging → 200,
+`role:"coordenador"`, `verified:true`, id `eg0oggjhrjfjmbw`.
+
+## Migrations × staging/prod (verificação da linha da fila)
+
+Sonda `GET /api/collections/<col>/records` em 2026-11-19 — 403 "Only
+superusers" prova existência com regras null; 404 prova ausência:
+
+| Collection | staging | prod |
+|---|---|---|
+| `Visitsas` | **existe (403)** | **existe (403)** |
+| `fluxo_turistico` | existe (403) | existe (403) |
+| `places` | existe, com dados (200) | existe, com dados (200) |
+
+Conclusões:
+
+- **`1791518600_users_role.js`**: já aplicada manualmente no staging
+  (campo `role` comprovado na resposta de auth acima). Em **prod** a
+  existência do campo não é verificável externamente (sem superuser);
+  como o schema de prod veio do mesmo snapshot sem `role`, provavelmente
+  também precisa dela — aplicação manual = `#manual` (dados reais).
+- **`1794933300_reconcile_drop_visitsas.js`**: **deve rodar em staging e
+  prod** — `Visitsas` existe nos dois. A guarda da migration (só drop se
+  vazia, senão WARN + skip) torna a aplicação segura; rodará sozinha no
+  próximo deploy/restart desde que `1791517999` não bloqueie a sequência.
+- **`1791517999_collections_snapshot.js`** (`importCollections(snapshot,
+  false)`): desenhada para base nova/CI. Em bases já povoadas ela pode
+  falhar no `importCollections` (conflito de campos/regras) — e como as
+  migrations rodam em ordem de nome no `serve`, um `1791517999` pendente
+  e falhando **bloqueia `1791518600` e `1794933300` a cada boot**. É a
+  hipótese mais provável para `role` ter faltado no staging. Não deve ser
+  "reexecutada" cegamente: se está falhando, precisa de decisão humana —
+  marcar como aplicada em `_migrations` ou ajustar a migration para
+  no-op quando o schema já converge (superuser/DB = `#manual`).
+
 ## O que NÃO está provado (limites honestos)
 
-- **Walkthrough verde ponta a ponta**: falta `TEST_GESTOR_EMAIL/PASSWORD`
-  de uma conta gestor **no PocketBase staging**. `gestor-e2e@example.invalid`
-  existe só no PB sintético de CI (`ops/pocketbase/seed_ci.sh`); consulta ao
-  staging retorna 400. Provisionar exige admin do PB staging = ação humana
-  (registrado na fila como `#manual`). O J-3 já documentava o mesmo limite.
+- ~~**Walkthrough verde ponta a ponta**~~ — **PROVADO** no run `74540c2a`
+  (seção acima).
 - **`app_test.dart`**: desatualizado vs. onboarding de 1 campo — precisa de
   manutenção de teste (não é defeito do app: o onboarding atual é o do
   refactor 1.10).
@@ -99,8 +161,8 @@ Raw de todos os runs (ignorado pelo git): `tooling/staging/devicefarm/raw/`.
 
 ## Consumo AWS
 
-8 runs × 1 device: **10.62 device-min totais, 9.35 metered**
-(~US$1,60 a US$0,17/min estimado; cap da fila: US$50). Runs SKIPPED não
+9 runs × 1 device: **14.61 device-min totais, 13.06 metered**
+(~US$2,25 a US$0,17/min estimado; cap da fila: US$50). Runs SKIPPED não
 consomem device-minutes.
 
 | Run | Device | min (metered) |
@@ -111,3 +173,4 @@ consomem device-minutes.
 | 1a759914 | Tab S8 | 0.87 (0.59) |
 | 1f0e8786 | Tab S8 | 3.11 (2.82) |
 | 95b4dbe7 | Tab S8 | 3.14 (2.85) |
+| 74540c2a | Tab S8 | 3.99 (3.71) |
