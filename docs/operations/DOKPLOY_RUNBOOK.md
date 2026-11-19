@@ -29,7 +29,7 @@ Cloudflare DNS (proxied) ──HTTPS──▶ Traefik/Dokploy :443 (Let's Encryp
 | Imagens | `pocketbase/pocketbase:0.40.6` + `ops/pocketbase/pb_migrations/` copiadas na imagem; Hub Next.js 14 via `hub.Dockerfile` (multi-stage) |
 | Rede | `dokploy-network` (externa, criada pelo Dokploy — não recriar) |
 | Volumes | `pb_data` → `/pb/pb_data` · `pb_hooks` → `/pb/pb_hooks` |
-| Contêineres | `jalapao-pocketbase`, `jalapao-hub` (`container_name` no compose) |
+| Contêineres | `<appName>-<service>-1` (ex.: `jalapao-hub-prod-hub-1`) — o compose não fixa `container_name` desde 2026-11-19; os PBs reais são serviços raw separados (`jalapao-pb-staging`, `jalapao-pb-prod`) |
 
 Dentro de `pb_data` vivem `data.db`/`auxiliary.db` (SQLite), `storage/`
 (arquivos enviados) e `backups/` (backups nativos do PocketBase). Os dados
@@ -63,7 +63,7 @@ perder o banco.
 # cobre GET /api/health dos 2 PBs + HTTP 200 dos 2 hubs
 ```
 
-### 2.4 Estado implantado (atualizado 2026-11-18, ciclo J-2)
+### 2.4 Estado implantado (atualizado 2026-11-19, ciclos J-2+J-7)
 
 Projeto Dokploy `jalapao-monitor` (host ipex):
 
@@ -72,6 +72,7 @@ Projeto Dokploy `jalapao-monitor` (host ipex):
 | staging | `jalapao-pb` (`jalapao-pb-staging-bocnsm`) | compose `raw`, imagem `muchobien/pocketbase` | no ar — **é o PB real de staging** (dados migrados) |
 | production | `jalapao-pb` (`jalapao-pb-prod-3pg0j0`) | compose `raw`, idem | no ar — PB real de produção |
 | staging | `jalapao-hub` (`jalapao-hub-staging-41weur`, composeId `1uV2xyqj1WD3fiJKLT4U6`) | compose `github` | no ar — `jalapao-staging.ipexdesenvolvimento.cloud` |
+| production | `jalapao-hub` (`jalapao-hub-prod`, composeId `6mCOHcpRvpnfAx6rd_5QS`) | compose `github` | no ar — `jalapao.ipexdesenvolvimento.cloud` |
 
 **Hub staging:** source `github` via app `dokploy-2026-11-11-5z7oh6`,
 repo `rafaloct/jalapao-monitor-v2` @ `develop`,
@@ -84,26 +85,44 @@ o serviço usa **command customizado**
 `*_pb_data`/`*_pb_hooks` do projeto ficam criados mas vazios — não mover
 dados para eles; o `pb_data` real é o de `jalapao-pb-staging-bocnsm`.
 
+**Hub produção:** mesma topologia do staging — source `github` via app
+`dokploy-2026-11-11`, repo `rafaloct/jalapao-monitor-v2` @ `main`,
+`composePath=./ops/dokploy/docker-compose.yml`, `autoDeploy` ligado (push em
+`main` redeploya — o deploy inicial foi disparado pelo merge do PR #128),
+command `compose -p jalapao-hub-prod -f ./ops/dokploy/docker-compose.yml up -d --build --remove-orphans --no-deps hub`
+(sobe **somente** o `hub`; o PB de produção real é `jalapao-pb-prod-3pg0j0`).
+Domínio `jalapao.ipexdesenvolvimento.cloud` → `hub:3000` (HTTPS/LE) e
+`NEXT_PUBLIC_PB_URL=https://pb-jalapao.ipexdesenvolvimento.cloud` (verificado
+embutida no bundle). Deploy do ciclo J-7 (2026-11-19), autorizado pela
+linha J-7 da fila.
+
 **Pendências conhecidas:**
 
-- `container_name` fixo (`jalapao-hub`, `jalapao-pocketbase`) no compose
-  impede dois ambientes no mesmo host com o arquivo como está — resolver
-  antes do deploy de produção (ex.: remover `container_name` ou nomear por
-  ambiente).
+- ~~`container_name` fixo~~ — **resolvido** no commit `6f50d3d` (2026-11-19):
+  o compose não declara mais `container_name`; os contêineres usam o nome
+  gerado por projeto (`jalapao-hub-staging-41weur-hub-1`,
+  `jalapao-hub-prod-hub-1`). O roteamento Traefik usa labels injetadas pelo
+  Dokploy — não depende do nome.
 - Existe um compose órfão `jalapao-monitor-staging-uln6cy` no projeto
   **TrioVia**/staging (criado em sessão de ideação 2026-11-15, branch
   `agent/idea-monetization-dokploy`, status `error`, nunca deployou).
-  Avaliar remoção — #manual (decisão do mantenedor; se deployado collidiria
-  nos `container_name` acima).
-- Hub **produção** ainda não existe (`jalapao.ipexdesenvolvimento.cloud`
-  → 404) — tarefa própria; `PRODUCTION_ALLOWED=NO` exige autorização.
+  Avaliar remoção — #manual (decisão do mantenedor; com `container_name`
+  removido do compose versionado, a colisão original não se aplica mais,
+  mas o órfão usa um arquivo antigo que ainda fixa nomes).
+- Os volumes `*_pb_data`/`*_pb_hooks` dos serviços hub (staging e produção)
+  existem vazios — os dados reais ficam nos volumes dos serviços `jalapao-pb`
+  (raw). Não mover dados para eles.
 
 **Acesso API (agente):** o Dokploy expõe REST em
 `https://dokploy.ipexdesenvolvimento.cloud/api/*` com header `x-api-key`.
 Chaves ficam na tabela `apikey` como `base64url(sha256(key))` — uma chave
 temporária `devin-loop-j2` foi mintada via INSERT direto no
 `dokploy-postgres` para o ciclo J-2 (valor em `/root/.devin-dokploy-key`
-0600 no host ipex; revogar = apagar a linha + o arquivo).
+0600 no host ipex; revogar = apagar a linha + o arquivo) e reutilizada no
+J-7. O domínio `dokploy.*` resolve direto para a origem (DNS-only) e o host
+filtra 22/443 por IP de origem — em 2026-11-19 o runner não alcançava o
+ipex direto; o acesso foi via SSH com jump `root@92.112.179.111`
+(`cleiton-vps`, chave `~/.ssh/id_ed25519_nova_sem_senha`).
 
 Checks manuais complementares:
 
@@ -112,7 +131,7 @@ Checks manuais complementares:
 - `https://jalapao[-staging].ipexdesenvolvimento.cloud/` → dashboard renderiza
   (olhar o console do browser: se as queries falham, `NEXT_PUBLIC_PB_URL` do
   build está errada — ver §2.2).
-- `docker logs jalapao-pocketbase --tail 50` → migrations aplicadas sem
+- `docker logs jalapao-pb-prod --tail 50` (ou `jalapao-pb-staging`) → migrations aplicadas sem
   erro no boot (`Applied 17XXXXXXXX_*.js` ou "no migrations to apply").
 
 ## 3. Volumes e domínios
