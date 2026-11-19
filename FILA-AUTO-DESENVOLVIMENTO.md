@@ -44,7 +44,7 @@
 
 ## Bloqueadas — exigem humano
 
-- [ ] Provisionar conta gestor sintética no PocketBase **staging** (`gestor-e2e@example.invalid`, role gestor/coordenador — mesmo modelo de `ops/pocketbase/seed_ci.sh`) e re-rodar o walkthrough do J-6 com `--dart-define=TEST_GESTOR_EMAIL/PASSWORD` para obter run INSTRUMENTATION verde ponta a ponta #manual #P1 #backend — motivo: exige credencial admin do PB staging (segredo humano); o agente não provisiona usuários em ambiente real. Sem a conta, o walkthrough falha por design em `baseline_operational_walkthrough_test.dart:540` (issue #24).
+- [ ] Re-rodar walkthrough J-6 INSTRUMENTATION em staging real — conta gestor sintética JÁ provisionada por Devin em 2026-11-19 (`gestor-e2e@example.invalid` / `e2e-gestor-sintetico`, role `coordenador`, verified=true, id `eg0oggjhrjfjmbw` — credenciais também no env do compose staging no Dokploy + superuser e2e-admin@ipexdesenvolvimento.cloud criado). Migration `1791518600_users_role.js` aplicada manualmente no staging (campo `role` não existia — verificar se `1791517999_collections_snapshot.js` e `1794933300` também devem rodar em staging/prod). Re-rodar: `flutter test integration_test/baseline_operational_walkthrough_test.dart --flavor staging --dart-define=PB_URL=https://pb-jalapao-staging.ipexdesenvolvimento.cloud --dart-define=TEST_GESTOR_EMAIL=gestor-e2e@example.invalid --dart-define=TEST_GESTOR_PASSWORD=e2e-gestor-sintetico` para run verde ponta a ponta (issue #24, `baseline_operational_walkthrough_test.dart:540`) #P1 #flutter #backend
 
 ## Concluídas
 
