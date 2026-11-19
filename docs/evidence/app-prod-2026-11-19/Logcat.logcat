@@ -209,10 +209,10 @@
 11-19 14:44:59.470  2328  2699 D ImsResolver: maybeAddedImsService, packageName: br.gov.to.jalapao.jalapao_monitor
 11-19 14:44:59.471  1552  1649 D ActivityManager: sync unfroze 10315 com.google.android.permissioncontroller for 3
 11-19 14:44:59.472 11085 11085 D SsBaseTemplateCard: No text view can be set up
-11-19 14:44:59.472  3064  3064 I RegisteredComponentCache: New Components => 
-11-19 14:44:59.472  3064  3064 I RegisteredComponentCache: ComponentInfo: ResolveInfo{4803dcf com.google.android.tag/com.android.apps.tag.TagViewer m=0x108000 userHandle=UserHandle{0}}, techs: android.nfc.tech.Ndef, 
-11-19 14:44:59.472  3064  3064 I RegisteredComponentCache: Removed Components => 
-11-19 14:44:59.472  3064  3064 I RegisteredComponentCache: ComponentInfo: ResolveInfo{fb3eca0 com.google.android.tag/com.android.apps.tag.TagViewer m=0x108000 userHandle=UserHandle{0}}, techs: android.nfc.tech.Ndef, 
+11-19 14:44:59.472  3064  3064 I RegisteredComponentCache: New Components =>
+11-19 14:44:59.472  3064  3064 I RegisteredComponentCache: ComponentInfo: ResolveInfo{4803dcf com.google.android.tag/com.android.apps.tag.TagViewer m=0x108000 userHandle=UserHandle{0}}, techs: android.nfc.tech.Ndef,
+11-19 14:44:59.472  3064  3064 I RegisteredComponentCache: Removed Components =>
+11-19 14:44:59.472  3064  3064 I RegisteredComponentCache: ComponentInfo: ResolveInfo{fb3eca0 com.google.android.tag/com.android.apps.tag.TagViewer m=0x108000 userHandle=UserHandle{0}}, techs: android.nfc.tech.Ndef,
 11-19 14:44:59.472 11085 11085 D SsBaseTemplateCard: Passed-in item info is null
 11-19 14:44:59.472 11085 11085 D SsBaseTemplateCard: Passed-in item info is null
 11-19 14:44:59.472 11085 11085 D SsBaseTemplateCard: Passed-in item info is null
@@ -282,10 +282,10 @@
 11-19 14:44:59.516 14827 14827 I EuiccGoogle: [2] Partner.getResourceEntry$ar$ds$ar$class_merging$ar$class_merging: Partner app=com.google.android.euiccoverlay, Resource name=esim_unsupported_countries, type=string, partnerResId = 2131689520
 11-19 14:44:59.516  1552  1552 W HealthFirstGrantTimeMan: onPermissionsChanged: no known packages for UID: 10142
 11-19 14:44:59.517  3064  3064 I RegisteredServicesCache: current user: 0, is managed profile : false
-11-19 14:44:59.517  3064  3064 I RegisteredServicesCache: New Other Services => 
-11-19 14:44:59.517  3064  3064 I RegisteredServicesCache: Removed Other Services => 
-11-19 14:44:59.519  3064  3064 I RegisteredServicesCache: New Services => 
-11-19 14:44:59.519  3064  3064 I RegisteredServicesCache: Removed Services => 
+11-19 14:44:59.517  3064  3064 I RegisteredServicesCache: New Other Services =>
+11-19 14:44:59.517  3064  3064 I RegisteredServicesCache: Removed Other Services =>
+11-19 14:44:59.519  3064  3064 I RegisteredServicesCache: New Services =>
+11-19 14:44:59.519  3064  3064 I RegisteredServicesCache: Removed Services =>
 11-19 14:44:59.520  2252 10213 D SecureElementService: getReaders() for com.android.nfc
 11-19 14:44:59.520  2328  2622 D EuiccConnector: handleMessage: E msg.what=4
 11-19 14:44:59.520  2328  2622 D EuiccConnector: processMsg: DisconnectedState
@@ -366,10 +366,10 @@
 11-19 14:44:59.584  2328  2622 D EuiccConnector: handleMessage: X
 11-19 14:44:59.584 27130 27130 I artd    : Starting artd
 11-19 14:44:59.585 27130 27130 I AidlLazyServiceRegistrar: Registering service artd
-11-19 14:44:59.586  3064  3064 I RegisteredComponentCache: New Components => 
-11-19 14:44:59.586  3064  3064 I RegisteredComponentCache: ComponentInfo: ResolveInfo{b6cc64a com.google.android.tag/com.android.apps.tag.TagViewer m=0x108000 userHandle=UserHandle{0}}, techs: android.nfc.tech.Ndef, 
-11-19 14:44:59.586  3064  3064 I RegisteredComponentCache: Removed Components => 
-11-19 14:44:59.586  3064  3064 I RegisteredComponentCache: ComponentInfo: ResolveInfo{4803dcf com.google.android.tag/com.android.apps.tag.TagViewer m=0x108000 userHandle=UserHandle{0}}, techs: android.nfc.tech.Ndef, 
+11-19 14:44:59.586  3064  3064 I RegisteredComponentCache: New Components =>
+11-19 14:44:59.586  3064  3064 I RegisteredComponentCache: ComponentInfo: ResolveInfo{b6cc64a com.google.android.tag/com.android.apps.tag.TagViewer m=0x108000 userHandle=UserHandle{0}}, techs: android.nfc.tech.Ndef,
+11-19 14:44:59.586  3064  3064 I RegisteredComponentCache: Removed Components =>
+11-19 14:44:59.586  3064  3064 I RegisteredComponentCache: ComponentInfo: ResolveInfo{4803dcf com.google.android.tag/com.android.apps.tag.TagViewer m=0x108000 userHandle=UserHandle{0}}, techs: android.nfc.tech.Ndef,
 11-19 14:44:59.586 27130 27130 I AidlLazyServiceRegistrar: Process has 1 (of 1 available) client(s) in use after notification artd has clients: 1
 11-19 14:44:59.586  2328  2699 D ImsResolver: maybeAddedImsService, packageName: br.gov.to.jalapao.jalapao_monitor
 11-19 14:44:59.586  2156  2403 D BusinessScope: Start running the #324 block
@@ -378,11 +378,11 @@
 11-19 14:44:59.588 27132 27132 I .adservices.api: Using CollectorTypeCMC GC.
 11-19 14:44:59.589  3064  3064 E ApduServiceInfo: Not adding <aid-group> with empty or invalid AIDs
 11-19 14:44:59.591  3064  3064 I RegisteredServicesCache: current user: 0, is managed profile : false
-11-19 14:44:59.591  3064  3064 I RegisteredServicesCache: New Other Services => 
-11-19 14:44:59.591  3064  3064 I RegisteredServicesCache: Removed Other Services => 
+11-19 14:44:59.591  3064  3064 I RegisteredServicesCache: New Other Services =>
+11-19 14:44:59.591  3064  3064 I RegisteredServicesCache: Removed Other Services =>
 11-19 14:44:59.592  1552  1877 I InputReader: Reconfiguring input devices, changes=KEYBOARD_LAYOUTS
-11-19 14:44:59.592  3064  3064 I RegisteredServicesCache: New Services => 
-11-19 14:44:59.592  3064  3064 I RegisteredServicesCache: Removed Services => 
+11-19 14:44:59.592  3064  3064 I RegisteredServicesCache: New Services =>
+11-19 14:44:59.592  3064  3064 I RegisteredServicesCache: Removed Services =>
 11-19 14:44:59.593  2252 10213 D SecureElementService: getReaders() for com.android.nfc
 11-19 14:44:59.594  2252 10213 I SecureElement-Terminal-SIM2: isNfcEventAllowed: No access rules for checking.
 11-19 14:44:59.595 27132 27132 E .adservices.api: Not starting debugger since process cannot load the jdwp agent.
@@ -390,7 +390,7 @@
 11-19 14:44:59.597 11085 11085 D QuickstepLauncher: Bind extra container items. ContainerId = -103
 11-19 14:44:59.597 11085 11085 D QuickstepLauncher: Bind extra container item is hotseat prediction
 11-19 14:44:59.598 11085 11085 D HotseatPredictionController: Predicted items: [WorkspaceItemInfo(id=-1 type=APP container=# com.android.launcher3.logger.LauncherAtom$ContainerInfo@19f79dd targetComponent=ComponentInfo{com.android.settings/com.android.settings.Settings} screen=-1 cell(-1,-1) span(1,1) minSpan(1,1) rank=0 user=UserHandle{0} title=Settings), WorkspaceItemInfo(id=-1 type=APP container=# com.android.launcher3.logger.LauncherAtom$ContainerInfo@19f79dd targetComponent=ComponentInfo{br.gov.to.jalapao.jalapao_monitor/br.gov.to.jalapao.jalapao_monitor.MainActivity} screen=-1 cell(-1,-1) span(1,1) minSpan(1,1) rank=0 user=UserHandle{0} title=jalapao_monitor), WorkspaceItemInfo(id=-1 type=APP container=# com.android.launcher3.logger.LauncherAtom$ContainerInfo@19f79dd targetComponent=ComponentInfo{com.android.vending/com.android.vending.AssetBrowserActivity} screen=-1 cell(-1,-1) span(1,1) minSpan(1,1) rank=0 user=UserHandle{0} title=Play Store), WorkspaceItemInfo(id=-1 type=APP container=# com.android.launcher3.logger.LauncherAtom$ContainerInfo@19f79dd targetComponent=ComponentInfo{com.google.android.apps.tachyon/com.google.android.apps.tachyon.MainActivity} screen=-1 cell(-1,-1) span(1,1) minSpan(1,1) rank=0 user=UserHandle{0} title=Meet)]
-11-19 14:44:59.598 11085 11085 D HotseatPredictionController: fillGapsWithPrediction flags: 
+11-19 14:44:59.598 11085 11085 D HotseatPredictionController: fillGapsWithPrediction flags:
 11-19 14:44:59.598 11085 11085 D HotseatPredictionController: Hotseat app child is: com.android.launcher3.uioverrides.PredictedAppIcon{1e027f0 VFED..CL. ........ 0,0-149,168 aid=1073741848} and isPredictedIcon() evaluates to: true
 11-19 14:44:59.598 11085 11085 D HotseatPredictionController: Predicted item is: WorkspaceItemInfo(id=-1 type=APP container=# com.android.launcher3.logger.LauncherAtom$ContainerInfo@19f79dd targetComponent=ComponentInfo{com.android.settings/com.android.settings.Settings} screen=-1 cell(-1,-1) span(1,1) minSpan(1,1) rank=0 user=UserHandle{0} title=Settings)
 11-19 14:44:59.598 11085 11085 D HotseatPredictionController: Predicted item is enabled: true
@@ -439,7 +439,7 @@
 11-19 14:44:59.650 11085 11085 D QuickstepLauncher: Bind extra container items. ContainerId = -103
 11-19 14:44:59.650 11085 11085 D QuickstepLauncher: Bind extra container item is hotseat prediction
 11-19 14:44:59.651 11085 11085 D HotseatPredictionController: Predicted items: [WorkspaceItemInfo(id=-1 type=APP container=# com.android.launcher3.logger.LauncherAtom$ContainerInfo@1a1bf6a targetComponent=ComponentInfo{com.android.settings/com.android.settings.Settings} screen=0 cell(0,0) span(1,1) minSpan(1,1) rank=0 user=UserHandle{0} title=Settings), WorkspaceItemInfo(id=-1 type=APP container=# com.android.launcher3.logger.LauncherAtom$ContainerInfo@1a404f7 targetComponent=ComponentInfo{br.gov.to.jalapao.jalapao_monitor/br.gov.to.jalapao.jalapao_monitor.MainActivity} screen=1 cell(1,0) span(1,1) minSpan(1,1) rank=1 user=UserHandle{0} title=jalapao_monitor), WorkspaceItemInfo(id=-1 type=APP container=# com.android.launcher3.logger.LauncherAtom$ContainerInfo@19f79dd targetComponent=ComponentInfo{com.android.vending/com.android.vending.AssetBrowserActivity} screen=-1 cell(-1,-1) span(1,1) minSpan(1,1) rank=0 user=UserHandle{0} title=Play Store), WorkspaceItemInfo(id=-1 type=APP container=# com.android.launcher3.logger.LauncherAtom$ContainerInfo@19f79dd targetComponent=ComponentInfo{com.google.android.apps.tachyon/com.google.android.apps.tachyon.MainActivity} screen=-1 cell(-1,-1) span(1,1) minSpan(1,1) rank=0 user=UserHandle{0} title=Meet)]
-11-19 14:44:59.651 11085 11085 D HotseatPredictionController: fillGapsWithPrediction flags: 
+11-19 14:44:59.651 11085 11085 D HotseatPredictionController: fillGapsWithPrediction flags:
 11-19 14:44:59.651 11085 11085 D HotseatPredictionController: Hotseat app child is: com.android.launcher3.uioverrides.PredictedAppIcon{1e027f0 VFED..CL. ........ 0,0-149,168 aid=1073741848} and isPredictedIcon() evaluates to: true
 11-19 14:44:59.651 11085 11085 D HotseatPredictionController: Predicted item is: WorkspaceItemInfo(id=-1 type=APP container=# com.android.launcher3.logger.LauncherAtom$ContainerInfo@1a1bf6a targetComponent=ComponentInfo{com.android.settings/com.android.settings.Settings} screen=0 cell(0,0) span(1,1) minSpan(1,1) rank=0 user=UserHandle{0} title=Settings)
 11-19 14:44:59.651 11085 11085 D HotseatPredictionController: Predicted item is enabled: true
@@ -489,7 +489,7 @@
 11-19 14:44:59.702  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~UXpsXfiR29hdHhwpsdy_Tg==/com.google.android.apps.tachyon-KRtp0Bwz2yw0q1vOp5ZqZQ==/split_config.en.apk' with 1 weak references
 11-19 14:44:59.702  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~UXpsXfiR29hdHhwpsdy_Tg==/com.google.android.apps.tachyon-KRtp0Bwz2yw0q1vOp5ZqZQ==/split_config.xxhdpi.apk' with 1 weak references
 11-19 14:44:59.702 27161 27161 E .apps.nbu.files: Not starting debugger since process cannot load the jdwp agent.
-11-19 14:44:59.707  1552  1597 W System  : A resource failed to call close. 
+11-19 14:44:59.707  1552  1597 W System  : A resource failed to call close.
 11-19 14:44:59.708  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/app/AccessibilityMenu/AccessibilityMenu.apk' with 1 weak references
 11-19 14:44:59.708  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '/product/overlay/AccessibilityMenu__husky__auto_generated_rro_product.apk' with 1 weak references
 11-19 14:44:59.708  1552  1597 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~JTMS2SKLBJ61DQ-UVEuA_w==/com.google.android.accessibility.switchaccess-B2UuxHdHiyGHnt1pjQgeoA==/base.apk' with 1 weak references
