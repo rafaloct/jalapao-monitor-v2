@@ -38,7 +38,7 @@
 - [x] J-4 Reconciliar PRs abertas — Avaliar PRs #80, #81, #82 (drafts antigos): fechar obsoletos com comentario OU rebasear e concluir se ainda relevantes #P2 #docs → commit 289bd71
 - [x] J-5 Smoke test pos-merge main — Validar que o merge #83+#84 nao quebrou o deploy Dokploy (pb prod + pb staging healthy, domains respondendo) #P1 #infra → commit 9739205
 
-- [ ] J-7 Deploy Hub producao — Espelhar J-2 em producao: compose `ops/dokploy` com app `jalapao-hub` apontando domínio `jalapao.ipexdesenvolvimento.cloud` (hoje 404), `NEXT_PUBLIC_PB_URL=https://pb-jalapao.ipexdesenvolvimento.cloud`, TLS valido, /api/health e home 200 #P1 #infra
+- [x] J-7 Deploy Hub producao — Espelhar J-2 em producao: compose `ops/dokploy` com app `jalapao-hub` apontando domínio `jalapao.ipexdesenvolvimento.cloud` (hoje 404), `NEXT_PUBLIC_PB_URL=https://pb-jalapao.ipexdesenvolvimento.cloud`, TLS valido, /api/health e home 200 #P1 #infra → commit c8ca3fb
 - [ ] J-8 Smoke app↔PB producao — Build flavor `production` (dart-define `PB_URL=https://pb-jalapao.ipexdesenvolvimento.cloud`) + harness de camada de dados contra pb prod: health, sync-down places, auth gate; documentar se base prod esta vazia (staging tinha 5 places migrados) #P1 #flutter
 - [ ] J-9 Video+screenshots do app em uso — AWS Device Farm no APK `production` (arm64): schedule-run BUILTIN_EXPLORER (crawl automatico gera video+screens sem credencial) OU instrumentation se conta gestor existir; projeto arn:aws:devicefarm:us-west-2:634781127625:project:185c3d85-a571-4de0-b3d0-5ea33b4606cf, pool Top Devices (1 device/run); `list-artifacts` + download do VIDEO mp4 e PNGs p/ `docs/evidence/app-prod-*/` (ou artefato acessivel ao usuario) — entregavel e o video/prints, nao so exit code #P1 #flutter #infra
 
