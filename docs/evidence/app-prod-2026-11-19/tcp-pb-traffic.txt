@@ -1,0 +1,31 @@
+# J-9 TCP dump — trafego HTTPS do app (APK production, PB_URL=pb-jalapao.ipexdesenvolvimento.cloud)
+# extraido de 'TCP dump log.txt' do job 00000 — linhas do host do device p/ IPs Cloudflare do dominio ipexdesenvolvimento.cloud
+
+1767:14:45:04.499201 IP ip-192-168-1-100.us-west-2.compute.internal.34704 > 172.67.201.103.https: Flags [S], seq 2371865410, win 65535, options [mss 1460,sackOK,TS val 3736424788 ecr 0,nop,wscale 8], length 0
+1911:14:45:04.535276 IP ip-192-168-1-100.us-west-2.compute.internal.34704 > 172.67.201.103.https: Flags [.], ack 1, win 256, options [nop,nop,TS val 3736424826 ecr 1420670811], length 0
+2008:14:45:04.559316 IP ip-192-168-1-100.us-west-2.compute.internal.34704 > 172.67.201.103.https: Flags [P.], seq 1:518, ack 1, win 256, options [nop,nop,TS val 3736424844 ecr 1420670811], length 517
+2176:14:45:04.595376 IP ip-192-168-1-100.us-west-2.compute.internal.34704 > 172.67.201.103.https: Flags [.], ack 3750, win 286, options [nop,nop,TS val 3736424880 ecr 1420670879], length 0
+2309:14:45:04.626768 IP ip-192-168-1-100.us-west-2.compute.internal.34704 > 172.67.201.103.https: Flags [P.], seq 518:582, ack 3750, win 286, options [nop,nop,TS val 3736424920 ecr 1420670879], length 64
+2456:14:45:04.661638 IP ip-192-168-1-100.us-west-2.compute.internal.34704 > 172.67.201.103.https: Flags [P.], seq 582:884, ack 3750, win 286, options [nop,nop,TS val 3736424948 ecr 1420670879], length 302
+4796:14:45:05.411781 IP ip-192-168-1-100.us-west-2.compute.internal.34704 > 172.67.201.103.https: Flags [.], ack 5556, win 300, options [nop,nop,TS val 3736425705 ecr 1420671671], length 0
+4797:14:45:05.411817 IP ip-192-168-1-100.us-west-2.compute.internal.34704 > 172.67.201.103.https: Flags [.], ack 5583, win 300, options [nop,nop,TS val 3736425705 ecr 1420671671], length 0
+4964:14:45:05.498897 IP ip-192-168-1-100.us-west-2.compute.internal.34704 > 172.67.201.103.https: Flags [F.], seq 884, ack 5583, win 300, options [nop,nop,TS val 3736425751 ecr 1420671671], length 0
+5144:14:45:05.548746 IP ip-192-168-1-100.us-west-2.compute.internal.34704 > 172.67.201.103.https: Flags [.], ack 5584, win 300, options [nop,nop,TS val 3736425839 ecr 1420671812], length 0
+21896:14:46:04.119636 IP ip-192-168-1-100.us-west-2.compute.internal.46478 > 172.67.201.103.https: Flags [S], seq 1529896141, win 65535, options [mss 1460,sackOK,TS val 3736484410 ecr 0,nop,wscale 8], length 0
+21898:14:46:04.127537 IP ip-192-168-1-100.us-west-2.compute.internal.50914 > 104.21.36.248.https: Flags [S], seq 2588357583, win 65535, options [mss 1460,sackOK,TS val 1959298901 ecr 0,nop,wscale 8], length 0
+21899:14:46:04.128817 IP ip-192-168-1-100.us-west-2.compute.internal.46478 > 172.67.201.103.https: Flags [.], ack 1, win 256, options [nop,nop,TS val 3736484424 ecr 1893688296], length 0
+21901:14:46:04.132929 IP ip-192-168-1-100.us-west-2.compute.internal.46478 > 172.67.201.103.https: Flags [P.], seq 1:518, ack 1, win 256, options [nop,nop,TS val 3736484428 ecr 1893688296], length 517
+21903:14:46:04.138923 IP ip-192-168-1-100.us-west-2.compute.internal.50914 > 104.21.36.248.https: Flags [R], seq 2588357584, win 0, length 0
+21907:14:46:04.146351 IP ip-192-168-1-100.us-west-2.compute.internal.46478 > 172.67.201.103.https: Flags [.], ack 2897, win 279, options [nop,nop,TS val 3736484441 ecr 1893688312], length 0
+21908:14:46:04.150036 IP ip-192-168-1-100.us-west-2.compute.internal.46478 > 172.67.201.103.https: Flags [.], ack 3751, win 290, options [nop,nop,TS val 3736484445 ecr 1893688312], length 0
+21909:14:46:04.185565 IP ip-192-168-1-100.us-west-2.compute.internal.46478 > 172.67.201.103.https: Flags [P.], seq 518:582, ack 3751, win 290, options [nop,nop,TS val 3736484480 ecr 1893688312], length 64
+21910:14:46:04.185803 IP ip-192-168-1-100.us-west-2.compute.internal.46478 > 172.67.201.103.https: Flags [P.], seq 582:884, ack 3751, win 290, options [nop,nop,TS val 3736484481 ecr 1893688312], length 302
+21916:14:46:04.544108 IP ip-192-168-1-100.us-west-2.compute.internal.46478 > 172.67.201.103.https: Flags [.], ack 5560, win 313, options [nop,nop,TS val 3736484834 ecr 1893688604], length 0
+...
+
+contagem total de pacotes para os IPs Cloudflare (172.67.201.103 + 104.21.36.248):
+53
+
+primeiro e ultimo timestamp com trafego p/ esses IPs:
+14:45:04.499201
+14:48:04.464975
