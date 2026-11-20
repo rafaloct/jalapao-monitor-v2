@@ -27,6 +27,14 @@
 - [x] GH-85 Contrato de recibo operacional não-fiscal — senha/grupo (corpo em ) #P1 #docs → commit ddf4648
 - [x] GH-94 Contrato de limite operacional e indicadores ambientais (corpo em ) #P2 #docs → commit d20829f
 - [x] GH-90 Contrato de conteúdo público do atrativo (corpo em ) #P2 #docs → commit 8680f15
+- [x] GH-106 Spec de provisionamento e ciclo de vida de dispositivos (issue #106) #P0 #docs → commit a124468
+- [ ] GH-107 Draft de política de retenção e minimização de PII (issue #107) #P0 #docs
+- [ ] GH-98 Contratos queue.enter/leave/call e visit.enter/exit (issue #98) #P1 #docs
+- [ ] GH-86 Contrato dos eventos payment_event e print_event (issue #86) #P1 #docs
+- [ ] GH-99 Spec de qualidade e completude de dados (issue #99) #P1 #docs
+- [ ] GH-100 Dicionário de dados + regras de anonimização para pesquisa (issue #100) #P1 #docs
+- [ ] GH-101 Spec de export reproduzível e lineage para pesquisa (issue #101) #P1 #docs
+- [ ] GH-109 Spec de heartbeat e alerta de offline da frota (issue #109) #P1 #infra
 
 
 - [x] Hub — Validar wiring `NEXT_PUBLIC_PB_URL` (build-time) em `hub/src/lib/pb.ts`, `places-service.ts` e `next.config.mjs` contra `https://pb-jalapao-staging.ipexdesenvolvimento.cloud`; documentar divergências e corrigir o que estiver no escopo #P1 #hub #infra → commit ad6eceb
