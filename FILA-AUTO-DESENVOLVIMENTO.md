@@ -26,7 +26,7 @@
 - [x] GH-97 Taxonomia canônica de eventos da plataforma (corpo em ) #P1 #docs → commit 347dc5b
 - [x] GH-85 Contrato de recibo operacional não-fiscal — senha/grupo (corpo em ) #P1 #docs → commit ddf4648
 - [x] GH-94 Contrato de limite operacional e indicadores ambientais (corpo em ) #P2 #docs → commit d20829f
-- [ ] GH-90 Contrato de conteúdo público do atrativo (corpo em ) #P2 #docs
+- [x] GH-90 Contrato de conteúdo público do atrativo (corpo em ) #P2 #docs → commit 8680f15
 
 
 - [x] Hub — Validar wiring `NEXT_PUBLIC_PB_URL` (build-time) em `hub/src/lib/pb.ts`, `places-service.ts` e `next.config.mjs` contra `https://pb-jalapao-staging.ipexdesenvolvimento.cloud`; documentar divergências e corrigir o que estiver no escopo #P1 #hub #infra → commit ad6eceb
