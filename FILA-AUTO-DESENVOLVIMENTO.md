@@ -27,7 +27,7 @@
 - [x] GH-85 Contrato de recibo operacional não-fiscal — senha/grupo (corpo em ) #P1 #docs → commit ddf4648
 - [x] GH-94 Contrato de limite operacional e indicadores ambientais (corpo em ) #P2 #docs → commit d20829f
 - [x] GH-90 Contrato de conteúdo público do atrativo (corpo em ) #P2 #docs → commit 8680f15
-- [ ] GH-106 Spec de provisionamento e ciclo de vida de dispositivos (issue #106) #P0 #docs
+- [x] GH-106 Spec de provisionamento e ciclo de vida de dispositivos (issue #106) #P0 #docs → commit a124468
 - [ ] GH-107 Draft de política de retenção e minimização de PII (issue #107) #P0 #docs
 - [ ] GH-98 Contratos queue.enter/leave/call e visit.enter/exit (issue #98) #P1 #docs
 - [ ] GH-86 Contrato dos eventos payment_event e print_event (issue #86) #P1 #docs
