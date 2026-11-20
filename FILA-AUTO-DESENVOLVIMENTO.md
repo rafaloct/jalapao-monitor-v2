@@ -21,7 +21,7 @@
 
 ## Pendente
 
-- [ ] GH-105 Estender THREAT_MODEL às superfícies futuras e promover aprovação (corpo em ) #P0 #docs
+- [x] GH-105 Estender THREAT_MODEL às superfícies futuras e promover aprovação (corpo em ) #P0 #docs → commit 5183488
 - [ ] GH-108 Inventário de dispositivos — schema e registro inicial (corpo em ) #P1 #infra
 - [ ] GH-97 Taxonomia canônica de eventos da plataforma (corpo em ) #P1 #docs
 - [ ] GH-85 Contrato de recibo operacional não-fiscal — senha/grupo (corpo em ) #P1 #docs
