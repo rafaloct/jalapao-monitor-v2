@@ -1,0 +1,17 @@
+{
+  "event_id": "00000000-0000-4000-8000-000000000000",
+  "status": "rejected",
+  "server_timestamp": "2026-10-08T16:45:20Z",
+  "entity": "receipt",
+  "entity_id": "rcp_synth01",
+  "version": 3,
+  "error": {
+    "code": "PRINT_DOCUMENT_VOIDED",
+    "message": "Documento anulado nao e emitivel para impressao",
+    "details": {
+      "document_kind": "receipt",
+      "linked_ref": "rcp_synth01",
+      "document_state": "voided"
+    }
+  }
+}

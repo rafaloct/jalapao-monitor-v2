@@ -1,0 +1,9 @@
+{
+  "event_id": "6f7a8b9c-3013-4cde-8def-dddddddddddd",
+  "status": "applied",
+  "server_timestamp": "2026-10-08T14:25:42Z",
+  "entity": "print_job",
+  "entity_id": "prj_synth02",
+  "version": 2,
+  "error": null
+}

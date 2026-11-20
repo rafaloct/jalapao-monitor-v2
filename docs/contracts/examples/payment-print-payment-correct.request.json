@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0.0",
+  "command": "payment.correct",
+  "idempotency_key": "3c4d5e6f-4007-4bcd-9cde-cccccccccccc",
+  "actor_id": "act_synth09",
+  "device_id": "dev_synth09",
+  "occurred_at": "2026-10-08T15:20:00Z",
+  "payload": {
+    "supersedes_event_id": "6f7a8b9c-3003-4cde-8def-dddddddddddd",
+    "field": "method_ref",
+    "value": "pm_cartao_debito",
+    "reason": "metodo digitado errado: foi debito, nao dinheiro"
+  }
+}

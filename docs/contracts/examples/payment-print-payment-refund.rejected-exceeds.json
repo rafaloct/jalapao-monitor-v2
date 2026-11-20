@@ -1,0 +1,18 @@
+{
+  "event_id": "00000000-0000-4000-8000-000000000000",
+  "status": "rejected",
+  "server_timestamp": "2026-10-08T15:12:10Z",
+  "entity": "payment",
+  "entity_id": "pay_synth43",
+  "version": 2,
+  "error": {
+    "code": "REFUND_EXCEEDS_AMOUNT",
+    "message": "Estorno excede o saldo restante do pagamento",
+    "details": {
+      "payment_ref": "pay_synth43",
+      "amount_cents": 8000,
+      "refunded_amount_cents": 3000,
+      "requested_cents": 6000
+    }
+  }
+}

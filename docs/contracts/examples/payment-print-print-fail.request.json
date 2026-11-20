@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0.0",
+  "command": "print.fail",
+  "idempotency_key": "3c4d5e6f-4011-4bcd-9cde-cccccccccccc",
+  "actor_id": "act_synth01",
+  "device_id": "dev_synth01",
+  "occurred_at": "2026-10-08T14:23:40Z",
+  "payload": {
+    "print_ref": "prj_synth01",
+    "error_kind": "paper_jam",
+    "detail": "papel travado na alimentacao"
+  }
+}
