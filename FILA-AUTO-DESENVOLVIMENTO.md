@@ -30,7 +30,7 @@
 - [x] GH-106 Spec de provisionamento e ciclo de vida de dispositivos (issue #106) #P0 #docs → commit a124468
 - [x] GH-107 Draft de política de retenção e minimização de PII (issue #107) #P0 #docs → commit 679f74f
 - [x] GH-98 Contratos queue.enter/leave/call e visit.enter/exit (issue #98) #P1 #docs → commit b863ca9
-- [ ] GH-86 Contrato dos eventos payment_event e print_event (issue #86) #P1 #docs
+- [x] GH-86 Contrato dos eventos payment_event e print_event (issue #86) #P1 #docs → commit 68af37d
 - [ ] GH-99 Spec de qualidade e completude de dados (issue #99) #P1 #docs
 - [ ] GH-100 Dicionário de dados + regras de anonimização para pesquisa (issue #100) #P1 #docs
 - [ ] GH-101 Spec de export reproduzível e lineage para pesquisa (issue #101) #P1 #docs
