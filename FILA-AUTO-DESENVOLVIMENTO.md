@@ -25,7 +25,7 @@
 - [x] GH-108 Inventário de dispositivos — schema e registro inicial (corpo em ) #P1 #infra → commit 53b7854
 - [x] GH-97 Taxonomia canônica de eventos da plataforma (corpo em ) #P1 #docs → commit 347dc5b
 - [x] GH-85 Contrato de recibo operacional não-fiscal — senha/grupo (corpo em ) #P1 #docs → commit ddf4648
-- [ ] GH-94 Contrato de limite operacional e indicadores ambientais (corpo em ) #P2 #docs
+- [x] GH-94 Contrato de limite operacional e indicadores ambientais (corpo em ) #P2 #docs → commit d20829f
 - [ ] GH-90 Contrato de conteúdo público do atrativo (corpo em ) #P2 #docs
 
 
