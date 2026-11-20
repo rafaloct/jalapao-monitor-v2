@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/rafaloct/jalapao-monitor-v2/data/devices/inventory.schema.json",
+  "title": "Inventário de dispositivos — Jalapão Monitor (registry v1)",
+  "description": "Registro versionado da frota de dispositivos do território (tablets, TVs/kiosks, impressoras térmicas, câmeras, leitores QR e roteadores), previsto no epic #14 e na matriz de acesso aprovada (linha `devices`, §5 provisionamento). Documento de dados — não é schema de collection do PocketBase: a collection `devices` de backend ainda não existe e este registro não alimenta nenhum serviço. Não armazena credenciais, tokens de pareamento, PINs nem dados pessoais; `pairing.token_ref` é apenas referência opaca.",
+  "type": "object",
+  "required": ["schema_version", "dataset", "dataset_state", "updated_at", "devices"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {"type": "string", "minLength": 1},
+    "schema_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "SemVer do formato do registro; leitores rejeitam major incompatível."
+    },
+    "dataset": {"const": "jalapao_device_inventory"},
+    "dataset_state": {
+      "enum": ["empty", "synthetic", "operational"],
+      "description": "empty = registro inicial sem dispositivos; synthetic = apenas exemplos não-reais; operational = contém dispositivos reais de campo."
+    },
+    "updated_at": {"type": "string", "format": "date-time", "description": "Momento da última alteração do registro, em UTC."},
+    "devices": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/device"},
+      "description": "Lista de dispositivos inventariados. Vazia no registro inicial. `device_id` deve ser único — verificado na revisão/CI, não pelo schema."
+    }
+  },
+  "$defs": {
+    "device": {
+      "type": "object",
+      "required": ["device_id", "type", "state", "owner", "place_id"],
+      "additionalProperties": false,
+      "properties": {
+        "device_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "description": "Identificador estável slug, único no registro (ex.: tablet-fervedouro-ceica-01). Exemplos sintéticos usam o marcador `sint`."
+        },
+        "type": {
+          "enum": ["tablet", "tv_display", "thermal_printer", "camera", "qr_reader", "router", "other"],
+          "description": "Tipos da frota previstos no epic #14; `other` exige `notes` explicando."
+        },
+        "state": {
+          "enum": ["planned", "registered", "active", "maintenance", "lost", "retired"],
+          "description": "Estado físico-operacional: planned (previsto, não adquirido) → registered (cadastrado, em estoque/staging) → active (em operação de campo) ⇄ maintenance; qualquer estado → lost (extravio/roubo) ou retired (baixa definitiva)."
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Dono/responsável institucional do ativo (ex.: UFT, empreendimento, associação). Não é pessoa física identificável."
+        },
+        "place_id": {
+          "type": ["string", "null"],
+          "description": "Vínculo lógico com `places.id` do atrativo onde o dispositivo opera — mesma convenção textual de `place_visits.place_id` (sem integridade referencial). null quando o dispositivo não está vinculado a um atrativo (ex.: roteador da base operacional) — nesse caso `site` descreve o local."
+        },
+        "site": {
+          "type": ["string", "null"],
+          "description": "Localização livre quando `place_id` é null (ex.: base-operacional, escritório). Deve ser null quando `place_id` está preenchido."
+        },
+        "label": {"type": "string", "description": "Nome de exibição humano (ex.: Tablet Fervedouro da Ceiça)."},
+        "make_model": {"type": ["string", "null"], "description": "Fabricante/modelo (ex.: Samsung SM-T835)."},
+        "serial": {"type": ["string", "null"], "description": "Número de série do ativo para controle patrimonial; não é segredo, mas não publicar fora do registro."},
+        "os_version": {"type": ["string", "null"], "description": "Versão do sistema operacional/firmware registrada no último inventário."},
+        "app_version": {"type": ["string", "null"], "description": "Versão do app/serviço principal do dispositivo (ex.: versão do APK do monitor no tablet)."},
+        "pairing": {
+          "$ref": "#/$defs/pairing",
+          "description": "Estado de pareamento/credencial conforme ACCESS_MATRIX §5 — o ciclo de vida do token é ortogonal ao estado físico."
+        },
+        "notes": {"type": "string", "description": "Observações operacionais; obrigatório quando `type` = other."}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"type": {"const": "other"}}, "required": ["type"]},
+          "then": {"required": ["notes"]},
+          "description": "type = other exige notes explicando o dispositivo."
+        },
+        {
+          "if": {"properties": {"place_id": {"type": "string"}}, "required": ["place_id"]},
+          "then": {"properties": {"site": {"const": null}}},
+          "description": "Com place_id preenchido, site deve ser null (localização livre só quando não há atrativo)."
+        },
+        {
+          "if": {"properties": {"state": {"const": "lost"}}, "required": ["state"]},
+          "then": {
+            "required": ["pairing"],
+            "properties": {"pairing": {"required": ["status"], "properties": {"status": {"const": "revoked"}}}}
+          },
+          "description": "Dispositivo perdido exige token revogado (matriz §5.4): pairing.status = revoked."
+        }
+      ]
+    },
+    "pairing": {
+      "type": "object",
+      "required": ["status"],
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": ["none", "pending", "paired", "revoked"],
+          "description": "none = sem credencial emitida; pending = código de pareamento emitido aguardando troca; paired = token de dispositivo ativo; revoked = token revogado (perda, rotação, baixa)."
+        },
+        "paired_at": {"type": ["string", "null"], "format": "date-time"},
+        "revoked_at": {"type": ["string", "null"], "format": "date-time"},
+        "token_ref": {
+          "type": ["string", "null"],
+          "description": "Referência opaca ao token vigente no backend (ex.: id do registro de auth). NUNCA armazenar o próprio token, código de pareamento ou qualquer segredo."
+        }
+      }
+    }
+  }
+}
