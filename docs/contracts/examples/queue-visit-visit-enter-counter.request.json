@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0.0",
+  "command": "visit.enter",
+  "idempotency_key": "8b9c0d1e-1007-4aaa-8bbb-444444444444",
+  "actor_id": "act_synth01",
+  "device_id": "dev_synth01",
+  "occurred_at": "2026-10-08T14:12:47Z",
+  "payload": {
+    "visit_ref": "vis_synth03",
+    "place_id": "plc_synth02",
+    "session_id": "ses_synth01",
+    "pax_qty": 3,
+    "origin_city": "Palmas-TO",
+    "source": "app_tablet"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0.0",
+  "command": "queue.leave",
+  "idempotency_key": "6f7a8b9c-1005-4aaa-8bbb-222222222222",
+  "actor_id": "act_synth01",
+  "device_id": "dev_synth01",
+  "occurred_at": "2026-10-08T15:10:02Z",
+  "payload": {
+    "group_ref": "grp_synth01",
+    "session_id": "ses_synth01",
+    "pax_qty": 4,
+    "reason": "desistencia",
+    "source": "app_tablet"
+  }
+}
