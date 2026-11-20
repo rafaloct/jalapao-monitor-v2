@@ -1,0 +1,16 @@
+{
+  "event_id": "00000000-0000-4000-8000-000000000000",
+  "status": "rejected",
+  "server_timestamp": "2026-10-08T14:31:09Z",
+  "entity": "receipt",
+  "entity_id": "rcp_synth02",
+  "version": 1,
+  "error": {
+    "code": "RECEIPT_ALREADY_ISSUED",
+    "message": "Ja existe receipt ativo para o linked_ref informado",
+    "details": {
+      "existing_receipt_id": "rcp_synth02",
+      "linked_ref": "vis_synth07"
+    }
+  }
+}

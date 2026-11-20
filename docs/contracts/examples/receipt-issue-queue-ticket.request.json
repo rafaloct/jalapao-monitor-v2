@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0.0",
+  "command": "receipt.issue",
+  "idempotency_key": "1a2b3c4d-0002-4aaa-8bbb-cccccccccccc",
+  "actor_id": "act_synth01",
+  "device_id": "dev_synth01",
+  "occurred_at": "2026-10-08T14:31:02Z",
+  "payload": {
+    "place_id": "plc_synth01",
+    "session_id": "ses_synth01",
+    "document_kind": "queue_ticket",
+    "linked_ref": "vis_synth07",
+    "pax_qty": 3,
+    "channel": "walk_in",
+    "ticket_label": "F-043",
+    "payment": null,
+    "source": "app_tablet"
+  }
+}

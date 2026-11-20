@@ -1,0 +1,9 @@
+{
+  "event_id": "5e6f7a8b-3333-4ccc-9ddd-444444444444",
+  "status": "applied",
+  "server_timestamp": "2026-10-08T15:05:44Z",
+  "entity": "receipt",
+  "entity_id": "rcp_synth01",
+  "version": 2,
+  "error": null
+}
