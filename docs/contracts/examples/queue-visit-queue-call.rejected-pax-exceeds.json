@@ -1,0 +1,16 @@
+{
+  "event_id": "00000000-0000-4000-8000-000000000000",
+  "status": "rejected",
+  "server_timestamp": "2026-10-08T14:35:41Z",
+  "entity": "queue_entry",
+  "entity_id": "grp_synth01",
+  "version": 2,
+  "error": {
+    "code": "PAX_EXCEEDS_WAITING",
+    "message": "pax_qty excede o saldo aguardando na fila",
+    "details": {
+      "pax_qty": 12,
+      "pax_waiting": 4
+    }
+  }
+}

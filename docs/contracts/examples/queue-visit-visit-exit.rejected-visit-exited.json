@@ -1,0 +1,16 @@
+{
+  "event_id": "00000000-0000-4000-8000-000000000000",
+  "status": "rejected",
+  "server_timestamp": "2026-10-08T16:02:14Z",
+  "entity": "visit",
+  "entity_id": "vis_synth03",
+  "version": 3,
+  "error": {
+    "code": "VISIT_EXITED",
+    "message": "Visita ja esta encerrada; saida adicional exige novo visit.enter",
+    "details": {
+      "visit_ref": "vis_synth03",
+      "state": "exited"
+    }
+  }
+}

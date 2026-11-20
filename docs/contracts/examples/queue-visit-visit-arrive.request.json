@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0.0",
+  "command": "visit.arrive",
+  "idempotency_key": "7a8b9c0d-1006-4aaa-8bbb-333333333333",
+  "actor_id": "act_synth01",
+  "device_id": "dev_synth01",
+  "occurred_at": "2026-10-08T14:05:22Z",
+  "payload": {
+    "visit_ref": "vis_synth02",
+    "place_id": "plc_synth02",
+    "session_id": "ses_synth01",
+    "pax_qty": 8,
+    "group_label": "Grupo Buriti",
+    "origin_city": "Sao Paulo-SP",
+    "source": "app_tablet"
+  }
+}

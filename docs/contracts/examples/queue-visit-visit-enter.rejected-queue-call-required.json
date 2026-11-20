@@ -1,0 +1,16 @@
+{
+  "event_id": "00000000-0000-4000-8000-000000000000",
+  "status": "rejected",
+  "server_timestamp": "2026-10-08T14:33:19Z",
+  "entity": "visit",
+  "entity_id": "vis_synth04",
+  "version": 1,
+  "error": {
+    "code": "QUEUE_CALL_REQUIRED",
+    "message": "Atrativo com fila exige group_ref chamado (queue.call) antes da entrada",
+    "details": {
+      "place_id": "plc_synth01",
+      "visit_ref": "vis_synth04"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "event_id": "1e2f3a4b-2005-4eee-9fff-777777777777",
+  "status": "applied",
+  "server_timestamp": "2026-10-08T15:10:05Z",
+  "entity": "queue_entry",
+  "entity_id": "grp_synth01",
+  "version": 3,
+  "error": null
+}

@@ -1,0 +1,9 @@
+{
+  "event_id": "2f3a4b5c-2006-4eee-9fff-888888888888",
+  "status": "applied",
+  "server_timestamp": "2026-10-08T14:05:25Z",
+  "entity": "visit",
+  "entity_id": "vis_synth02",
+  "version": 1,
+  "error": null
+}
