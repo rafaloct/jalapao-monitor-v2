@@ -1,11 +1,19 @@
 # Threat model — superfícies do Jalapão Monitor
 
 - **Status:** `PROPOSED` — companheiro da
-  [`ACCESS_MATRIX.md`](./ACCESS_MATRIX.md); aguarda aprovação na
-  [Issue #13](https://github.com/rafaloct/jalapao-monitor-v2/issues/13).
-- **Tarefa:** [Issue #19](https://github.com/rafaloct/jalapao-monitor-v2/issues/19)
-- **Base:** `main @ a6d9bfe1507f9d75e6d4a872c17501c435204634`; reconciliar com a
-  ADR 0001 (`docs/adr/0001-authoritative-backend.md`, [PR #28](https://github.com/rafaloct/jalapao-monitor-v2/pull/28)) antes da aprovação.
+  [`ACCESS_MATRIX.md`](./ACCESS_MATRIX.md), já **aprovada** na
+  [Issue #13](https://github.com/rafaloct/jalapao-monitor-v2/issues/13)
+  (ata de 2026-10-06, [PR #29](https://github.com/rafaloct/jalapao-monitor-v2/pull/29)
+  merge `793958c`). Este threat model aguarda a aprovação do mantenedor na #13,
+  apontando o commit da revisão GH-105 — promovido pela
+  [Issue #105](https://github.com/rafaloct/jalapao-monitor-v2/issues/105).
+- **Tarefa original:** [Issue #19](https://github.com/rafaloct/jalapao-monitor-v2/issues/19);
+  **extensão STRIDE das superfícies futuras:** Issue #105, sobre `develop`
+  (base `be83f66`), reconciliada com a ADR 0001 e com a matriz aprovada.
+- **Base original:** `main @ a6d9bfe1507f9d75e6d4a872c17501c435204634`;
+  reconciliada com a ADR 0001 (`docs/adr/0001-authoritative-backend.md`,
+  [PR #28](https://github.com/rafaloct/jalapao-monitor-v2/pull/28)).
+  Diferenças desta revisão: §6.
 
 ## 1. Escopo e ativos
 
@@ -36,17 +44,25 @@ coordenador─┘                                              ▼
 admin (FRONTEIRA 4: plano de controle — regras, backups, usuários)
 ```
 
-## 3. Ameaças por superfície (STRIDE resumido)
+## 3. Ameaças por superfície (STRIDE)
 
-### 3.1 QR / tokens públicos (turista, agência)
+As quatro superfícies futuras (§3.1, §3.3–§3.5) têm cobertura STRIDE explícita:
+uma linha por categoria — **S**poofing, **T**ampering, **R**epudiation,
+**I**nformation disclosure, **D**enial of service, **E**levation of privilege.
+Categoria sem cenário próprio é registrada como `n/a` com a justificativa, para
+que a completude seja verificável. As superfícies atuais (§3.2, §3.6, §3.7)
+mantêm o formato resumido original.
 
-| Ameaça | Cenário | Mitigação proposta |
+### 3.1 QR / tokens públicos (turista, agência) — futuro, epic #5
+
+| STRIDE | Cenário | Mitigação proposta |
 |---|---|---|
-| Spoofing/enumerável | Token sequencial lê reserva de outro | Token opaco, alto-entropia, escopo `self`, expiração curta (D7) |
-| Tampering | Alterar voucher → check-in falso | Assinatura/validação server-side; estado só muda por comando confirmado |
-| Repúdio | Turista nega check-in | Trilha: evento com `idempotency_key`, ator, timestamp do servidor |
-| DoS | Enfileirar falsos no balcão do QR | Rate limit por token/IP; captcha na criação se necessário |
-| Elevação | Token público chama endpoints internos | Escopo de leitura mínimo; deny-by-default (N7/N9) |
+| **S** — Spoofing | Token sequencial/enumerável lê reserva de outro; QR falsificado apresentado no balcão | Token opaco de alta entropia, escopo `self`, expiração curta (D7); check-in só confirmado pelo backend autoritativo (restrição #5) |
+| **T** — Tampering | Alterar payload do voucher (pax, slot, grupo) para forjar check-in | QR assinado e validação server-side; transições de status (`emitido→confirmado→utilizado/cancelado/no-show`) só por comando confirmado; modo offline nunca gera falsa confirmação (restrição #5; cruza T10/ADR §5) |
+| **R** — Repudiation | Turista ou agência nega emissão/check-in realizado | Trilha de eventos com `idempotency_key`, ator e timestamp do servidor; status não retrocede sem evento corretivo registrado |
+| **I** — Info disclosure | Consulta pública do voucher expõe PII do titular ou de terceiros | Resposta mínima (status/posição); QR não carrega PII visível (restrição #5); escopo `self` anti-enumeração (N9, T7) |
+| **D** — Denial of service | Emissão/consulta em massa de vouchers; flood no endpoint público; falsos enfileirados no balcão | Rate limit por token/IP; expiração curta (D7); captcha na criação se necessário |
+| **E** — Elevation | Token público invoca endpoints internos ou executa comandos | Deny-by-default (N7/N9); `turista` não executa comandos até o desenho da #5 (matriz "API de comandos"; D7); escopo de leitura mínimo |
 
 ### 3.2 API e transporte
 
@@ -58,29 +74,38 @@ admin (FRONTEIRA 4: plano de controle — regras, backups, usuários)
 | Dedup insuficiente | Timeout pós-envio duplica coleta | Modelo F3 da ADR: dedup server-side |
 | DoS | Flood de comandos | Rate limit por dispositivo/ator; limites de payload |
 
-### 3.3 Displays / TV
+### 3.3 Displays / TV — papel `display_tv`
 
-| Ameaça | Cenário | Mitigação |
+| STRIDE | Cenário | Mitigação |
 |---|---|---|
-| Info disclosure | Feed com registro individual/PII | Feed só `publico`+agregado (N6); revisão de payload |
-| Spoofing de fonte | Atacante publica feed falso na TV | Canal autenticado por dispositivo de exibição |
-| Vandalismo de endpoint | Token da TV usado para ler além | Escopo read-only do atrativo (T6) |
+| **S** — Spoofing | Dispositivo não autorizado assina o feed; fonte falsa alimenta a TV | Canal autenticado por dispositivo de exibição (`display_tv` provisionado conforme matriz §5) |
+| **T** — Tampering | Conteúdo agregado adulterado em trânsito ou na origem (ex.: "lotado" vira "livre") | Feed derivado somente de eventos confirmados no backend autoritativo; transporte autenticado; revisão de payload antes da exibição |
+| **R** — Repudiation | `n/a` para o ator display — consumidor read-only não emite comandos; o repúdio relevante é do produtor do feed, coberto pela trilha de auditoria de eventos (requisito #13) | — |
+| **I** — Info disclosure | Feed contém registro individual ou PII | Somente classe `publico` + agregado (N6, T6); payload revisado campo a campo contra a matriz §2 |
+| **D** — Denial of service | Assinaturas realtime em massa esgotam o backend; TV sem dados exibe tela velha/enganosa | Rate limit e conexões limitadas por dispositivo; estado "sem dados" explícito e indisponibilidade visível em vez de dado desatualizado |
+| **E** — Elevation | Token da TV lê além do escopo (registros individuais, outros atrativos, endpoints internos) | Escopo read-only agregado do próprio atrativo (T6); deny-by-default |
 
-### 3.4 Impressora térmica (futuro #6)
+### 3.4 Impressora térmica — futuro, epic #6
 
-| Ameaça | Cenário | Mitigação |
+| STRIDE | Cenário | Mitigação |
 |---|---|---|
-| Forjar recibo/voucher | Recibo impresso como prova falsa | Código de verificação no recibo; emissão só por comando confirmado |
-| PII impressa | Nome/telefone em papel exposto | Payload mínimo por papel; descarte definido (D2) |
-| Pareamento Bluetooth | Emissor não autorizado emparelha | Impressão sempre mediada pelo tablet autorizado |
+| **S** — Spoofing | Emissor não autorizado emparelha (Bluetooth/LAN) ou injeta job de impressão como se fosse o tablet | Impressão sempre mediada pelo tablet pareado/autorizado; a impressora nunca é cliente direto da API |
+| **T** — Tampering | Conteúdo do recibo adulterado (pax, valor, senha/grupo) entre comando e papel | Toda impressão nasce de transação confirmada no backend com ID auditável (aceite #6); código/QR de conferência no corpo do recibo |
+| **R** — Repudiation | Operador nega reimpressão ou cancelamento; turista alega não ter recebido | `reprint_count` e trilha de reimpressão/cancelamento; estorno com histórico (escopo #6) |
+| **I** — Info disclosure | PII (nome/telefone) impressa em papel exposto/perdido ou retida em spool do dispositivo | Payload mínimo por papel; descarte definido (D2); job limitado ao tablet mediador |
+| **D** — Denial of service | Fila de impressão inundada; impressora indisponível bloqueia a operação do atrativo | Fila local limitada e observável; falha de impressão nunca marca a transação como concluída |
+| **E** — Elevation | Canal/adapter de impressão vira vetor de escrita no backend ou no tablet | `PrinterAdapter` como saída unidirecional, sem credencial própria; somente dados de transação já validada entram no job |
 
-### 3.5 Mídia / snapshots (futuro #10)
+### 3.5 Mídia / snapshots — futuro, epic #10
 
-| Ameaça | Cenário | Mitigação |
+| STRIDE | Cenário | Mitigação |
 |---|---|---|
-| Privacidade | Pessoa identificável em imagem ao vivo | Consentimento/aviso, minimização, retenção — decisões D2/D3 |
-| Info disclosure | Snapshot vaza para visão pública | Classe `pesquisa`/`pii`; nunca `publico` |
-| Escopo de acesso | Pesquisador baixa bruto com pessoas | Visão minimizada como padrão (D2) |
+| **S** — Spoofing | Publisher/câmera falsa injeta stream ou snapshot; token de visualização reutilizado por terceiro | Autenticação do publisher no media gateway; acesso por papel/token revogável (matriz §5) |
+| **T** — Tampering | Metadata de snapshot adulterada (atrativo, timestamp, câmera, protocolo/versão) | Snapshot persistido em store separado do stream, com metadata registrada no ato pelo scheduler (escopo #10) |
+| **R** — Repudiation | Acesso indevido a imagem é negado pelo executor; titular contesta consentimento | Log de acesso por papel; consentimento, sinalização e direitos do titular são decisões institucionais (D2/D3/D4) — o log não substitui a decisão |
+| **I** — Info disclosure | Pessoa identificável em imagem; snapshot vaza para visão pública; stream ganha histórico acidental | Enquadramento/privacy masks e resolução adequada; classe `pesquisa`/`pii`, nunca `publico`; stream sem gravação; visão minimizada como padrão (D2); proibido reconhecimento facial/biometria (restrição #10) |
+| **D** — Denial of service | Câmera/gateway fora do ar ou banda saturada degrada o produto silenciosamente | Detecção de indisponibilidade da câmera (escopo #10); scheduler de snapshot separado do stream; degradação explícita |
+| **E** — Elevation | Acesso de visualização escala para arquivo bruto, administração do gateway ou outro atrativo | Escopo por papel (`coordenador` territorial, `pesquisador` minimizado); store separado; deny-by-default |
 
 ### 3.6 Cliente tablet
 
@@ -101,13 +126,43 @@ admin (FRONTEIRA 4: plano de controle — regras, backups, usuários)
 
 ## 4. Ameaças herdadas do baseline (resumo de verificação)
 
-Estas existem **hoje** e são riscos a verificar, não modelo aprovado — cruzam com
-a lista R1–R7 da matriz: regras abertas, PIN fallback, HTTP cleartext, senha
-única do Hub, sync sem autenticação, duplicata multi-tablet, PII sem separação.
+Cruzam com a lista R1–R7 da matriz aprovada. Estado na revisão GH-105:
+
+| # | Risco | Estado |
+|---|---|---|
+| R1 | Fallback de PIN local com privilégio de gestor | **Resolvido na #24** — auth exclusiva por conta PocketBase; ver `CREDENTIAL_TRANSITION.md` |
+| R2 | Regras de collection abertas; sync sem token | Aberto |
+| R3 | Aprovação de `places` com falso positivo local | **Resolvido na #24** — sucesso só com resposta do servidor |
+| R4 | Transporte HTTP cleartext configurável | Parcialmente mitigado — staging/produção servem HTTPS; a exceção cleartext e `PB_URL` http continuam no cliente |
+| R5 | Hub protegido por senha única compartilhada | Aberto |
+| R6 | Duplicata multi-tablet na janela de sync | Aberto — mitigável por dedup server-side (ADR F3) |
+| R7 | PII sem separação de classe | Aberto — separação exigida pela matriz §2 |
 
 ## 5. Pendências
 
-- Aprovação da matriz (versão/commit) na #13 e reconciliação com a ADR.
-- Decisões D1–D7 de `ACCESS_MATRIX.md` (retenção, finalidade, base legal, MFA, QR).
-- Remoção do fallback de credencial → #24 (após modelo §5 aprovado).
-- Cenários T1–T10 viram casos de teste na implementação das APIs (#23/#24+).
+- **Aprovação deste threat model** pelo mantenedor na #13, apontando o commit da
+  revisão GH-105 (promovido pela #105). A matriz companheira já foi aprovada na
+  mesma issue (ata de 2026-10-06, merge `793958c`).
+- Decisões institucionais pendentes de `ACCESS_MATRIX.md` §8: D1–D4 (finalidade,
+  retenção, consentimento, direitos do titular), D6 (MFA), D7 (tokens públicos).
+- Protocolo de privacidade de mídia (proposta 10.1 da decomposição) antes de
+  qualquer uso real da superfície §3.5.
+- Cenários T1–T10 viram casos de teste na implementação das APIs.
+
+## 6. Registro de revisão — diferenças da versão PROPOSED inicial
+
+Revisão GH-105 (2026-11-20, issue #105), sobre `develop` (base `be83f66`):
+
+- Cabeçalho corrigido: a matriz já estava aprovada (ata na #13); quem aguarda
+  aprovação é este documento. Registrada a promoção via #105 com commit
+  apontado no comentário da issue.
+- §3.1, §3.3, §3.4 e §3.5 reescritas com STRIDE explícito — uma linha por
+  categoria (6 por superfície). Categorias sem cenário próprio marcadas `n/a`
+  com justificativa (§3.3 **R**). Cenários e mitigações da versão anterior foram
+  preservados e expandidos com referências aos epics #5/#6/#10, à ADR 0001 e à
+  matriz aprovada (N6–N10, T6–T10, D2–D7).
+- §4 convertida em tabela de estado: R1/R3 marcados resolvidos (#24,
+  `CREDENTIAL_TRANSITION.md`); R4 marcado parcialmente mitigado.
+- §5 atualizada: pendência da matriz removida (aprovada); acrescentadas a
+  aprovação deste documento e o protocolo de mídia.
+- Nenhuma decisão D1–D7 assumida; nenhuma alteração funcional ou de código.
