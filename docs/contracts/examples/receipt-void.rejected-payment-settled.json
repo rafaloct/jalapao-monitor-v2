@@ -1,0 +1,16 @@
+{
+  "event_id": "00000000-0000-4000-8000-000000000000",
+  "status": "rejected",
+  "server_timestamp": "2026-10-08T16:40:15Z",
+  "entity": "receipt",
+  "entity_id": "rcp_synth01",
+  "version": 2,
+  "error": {
+    "code": "PAYMENT_STILL_SETTLED",
+    "message": "Pagamento vinculado ainda esta settled; estornar antes de anular o documento",
+    "details": {
+      "payment_ref": "pay_synth42",
+      "payment_state": "settled"
+    }
+  }
+}

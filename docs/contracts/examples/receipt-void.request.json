@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0.0",
+  "command": "receipt.void",
+  "idempotency_key": "1a2b3c4d-0004-4aaa-8bbb-cccccccccccc",
+  "actor_id": "act_synth02",
+  "device_id": "dev_synth02",
+  "occurred_at": "2026-10-08T16:40:11Z",
+  "payload": {
+    "receipt_id": "rcp_synth01",
+    "reason": "erro operacional: pax informado 4, correto 2; pagamento estornado"
+  }
+}
