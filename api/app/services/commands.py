@@ -1,0 +1,147 @@
+import uuid
+from datetime import UTC, datetime
+
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from ..models import Event
+from ..schemas import CommandError, CommandRequest, CommandResponse
+from ..targets import resolve_target
+
+# Majors de schema_version aceitos pelo servico (monitoring-session.md §1:
+# "servidor rejeita major incompativel").
+SUPPORTED_SCHEMA_MAJORS = frozenset({"1"})
+
+# UUID nulo usado em respostas `rejected` — nenhum evento e persistido
+# (monitoring-session.md §2).
+NULL_EVENT_ID = uuid.UUID("00000000-0000-4000-8000-000000000000")
+
+
+def _duplicate(event: Event) -> CommandResponse:
+    # Confirmacao original com timestamp novo — ver
+    # examples/session-open.duplicate.json.
+    return CommandResponse(
+        event_id=event.event_id,
+        status="duplicate",
+        server_timestamp=datetime.now(UTC),
+        entity=event.entity,
+        entity_id=event.entity_id,
+        version=event.version,
+        error=None,
+    )
+
+
+def _rejected(
+    entity: str,
+    entity_id: str | None,
+    error: CommandError,
+) -> CommandResponse:
+    return CommandResponse(
+        event_id=NULL_EVENT_ID,
+        status="rejected",
+        server_timestamp=datetime.now(UTC),
+        entity=entity,
+        entity_id=entity_id or str(NULL_EVENT_ID),
+        version=1,
+        error=error,
+    )
+
+
+async def find_by_dedup(
+    db: AsyncSession, actor_id: str, device_id: str, idempotency_key: uuid.UUID
+) -> Event | None:
+    stmt = select(Event).where(
+        Event.actor_id == actor_id,
+        Event.device_id == device_id,
+        Event.idempotency_key == idempotency_key,
+    )
+    return (await db.execute(stmt)).scalar_one_or_none()
+
+
+async def apply_command(db: AsyncSession, req: CommandRequest) -> CommandResponse:
+    entity, entity_id = resolve_target(req.command, req.payload)
+
+    if req.schema_version.split(".", 1)[0] not in SUPPORTED_SCHEMA_MAJORS:
+        return _rejected(
+            entity,
+            entity_id,
+            CommandError(
+                code="SCHEMA_VERSION_UNSUPPORTED",
+                message=f"schema_version {req.schema_version} nao suportada por este servico",
+                details={"supported_majors": sorted(SUPPORTED_SCHEMA_MAJORS)},
+            ),
+        )
+
+    existing = await find_by_dedup(
+        db, req.actor_id, req.device_id, req.idempotency_key
+    )
+    if existing is not None:
+        return _duplicate(existing)
+
+    if entity_id is None:
+        entity_id = str(uuid.uuid4())
+
+    version = (
+        await db.execute(
+            select(func.count())
+            .select_from(Event)
+            .where(Event.entity == entity, Event.entity_id == entity_id)
+        )
+    ).scalar_one() + 1
+
+    event = Event(
+        schema_version=req.schema_version,
+        command=req.command,
+        actor_id=req.actor_id,
+        device_id=req.device_id,
+        idempotency_key=req.idempotency_key,
+        occurred_at=req.occurred_at,
+        entity=entity,
+        entity_id=entity_id,
+        version=version,
+        status="applied",
+        payload=req.payload,
+    )
+    db.add(event)
+    try:
+        await db.commit()
+    except IntegrityError:
+        # Corrida de dedup: outra request gravou a mesma chave primeiro.
+        await db.rollback()
+        winner = await find_by_dedup(
+            db, req.actor_id, req.device_id, req.idempotency_key
+        )
+        if winner is not None:
+            return _duplicate(winner)
+        raise
+    return CommandResponse(
+        event_id=event.event_id,
+        status="applied",
+        server_timestamp=event.server_timestamp,
+        entity=event.entity,
+        entity_id=event.entity_id,
+        version=event.version,
+        error=None,
+    )
+
+
+async def command_result(
+    db: AsyncSession, idempotency_key: uuid.UUID
+) -> CommandResponse | None:
+    stmt = select(Event).where(Event.idempotency_key == idempotency_key)
+    event = (await db.execute(stmt)).scalar_one_or_none()
+    if event is None:
+        return None
+    # Reproduz a confirmacao original (monitoring-session.md §7, F3). O
+    # escopo actor_id+device_id passa a valer quando a auth da matriz #13
+    # for implementada — fora do scaffold.
+    return CommandResponse(
+        event_id=event.event_id,
+        status="applied",
+        server_timestamp=event.server_timestamp,
+        entity=event.entity,
+        entity_id=event.entity_id,
+        version=event.version,
+        error=None,
+    )
