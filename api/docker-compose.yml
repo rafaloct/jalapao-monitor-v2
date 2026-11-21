@@ -1,0 +1,16 @@
+# Postgres descartavel para desenvolvimento local do scaffold (GH-116).
+# Nao e o compose de deploy — infra de staging/producao e tarefa propria.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: jalapao_api
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d jalapao_api"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
