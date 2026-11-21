@@ -1,0 +1,16 @@
+{
+  "event_id": "00000000-0000-4000-8000-000000000000",
+  "status": "rejected",
+  "server_timestamp": "2026-10-08T14:50:12Z",
+  "entity": "payment",
+  "entity_id": "pay_synth42",
+  "version": 2,
+  "error": {
+    "code": "PAYMENT_ALREADY_SETTLED",
+    "message": "Pagamento confirmado nao pode ser anulado por void; usar payment.refund",
+    "details": {
+      "payment_ref": "pay_synth42",
+      "payment_state": "settled"
+    }
+  }
+}

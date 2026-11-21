@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0.0",
+  "command": "payment.refund",
+  "idempotency_key": "3c4d5e6f-4005-4bcd-9cde-cccccccccccc",
+  "actor_id": "act_synth01",
+  "device_id": "dev_synth01",
+  "occurred_at": "2026-10-08T16:35:00Z",
+  "payload": {
+    "payment_ref": "pay_synth42",
+    "reason": "erro operacional: pax informado 4, correto 2 — estorno integral"
+  }
+}

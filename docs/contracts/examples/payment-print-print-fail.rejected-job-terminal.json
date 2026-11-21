@@ -1,0 +1,16 @@
+{
+  "event_id": "00000000-0000-4000-8000-000000000000",
+  "status": "rejected",
+  "server_timestamp": "2026-10-08T14:26:05Z",
+  "entity": "print_job",
+  "entity_id": "prj_synth02",
+  "version": 2,
+  "error": {
+    "code": "PRINT_JOB_TERMINAL",
+    "message": "Job ja esta em estado terminal e nao aceita novos reportes",
+    "details": {
+      "print_ref": "prj_synth02",
+      "job_state": "completed"
+    }
+  }
+}

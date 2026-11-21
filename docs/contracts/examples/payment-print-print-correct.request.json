@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0.0",
+  "command": "print.correct",
+  "idempotency_key": "3c4d5e6f-4014-4bcd-9cde-cccccccccccc",
+  "actor_id": "act_synth09",
+  "device_id": "dev_synth09",
+  "occurred_at": "2026-10-08T14:40:00Z",
+  "payload": {
+    "supersedes_event_id": "6f7a8b9c-3011-4cde-8def-dddddddddddd",
+    "field": "error_kind",
+    "value": "paper_out",
+    "reason": "era falta de papel, nao atolamento"
+  }
+}

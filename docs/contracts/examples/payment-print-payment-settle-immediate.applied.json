@@ -1,0 +1,9 @@
+{
+  "event_id": "6f7a8b9c-3003-4cde-8def-dddddddddddd",
+  "status": "applied",
+  "server_timestamp": "2026-10-08T14:30:05Z",
+  "entity": "payment",
+  "entity_id": "pay_synth43",
+  "version": 1,
+  "error": null
+}

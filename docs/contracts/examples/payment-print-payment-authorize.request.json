@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0.0",
+  "command": "payment.authorize",
+  "idempotency_key": "3c4d5e6f-4001-4bcd-9cde-cccccccccccc",
+  "actor_id": "act_synth01",
+  "device_id": "dev_synth01",
+  "occurred_at": "2026-10-08T14:20:55Z",
+  "payload": {
+    "payment_ref": "pay_synth42",
+    "place_id": "plc_synth01",
+    "session_id": "ses_synth01",
+    "linked_ref": "grp_synth01",
+    "method_ref": "pm_pix",
+    "amount_cents": 12000,
+    "currency": "BRL",
+    "channel": "walk_in",
+    "source": "app_tablet"
+  }
+}
