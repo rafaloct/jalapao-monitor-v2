@@ -33,7 +33,7 @@
 - [x] GH-86 Contrato dos eventos payment_event e print_event (issue #86) #P1 #docs → commit 68af37d
 - [x] GH-99 Spec de qualidade e completude de dados (issue #99) #P1 #docs → commit ea91444
 - [x] GH-100 Dicionário de dados + regras de anonimização para pesquisa (issue #100) #P1 #docs → commit d437b78
-- [ ] GH-101 Spec de export reproduzível e lineage para pesquisa (issue #101) #P1 #docs
+- [x] GH-101 Spec de export reproduzível e lineage para pesquisa (issue #101) #P1 #docs → commit 7b019d6
 - [ ] GH-109 Spec de heartbeat e alerta de offline da frota (issue #109) #P1 #infra
 
 
