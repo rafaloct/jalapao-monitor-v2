@@ -25,7 +25,7 @@
 - [x] GH-111 Plano de observabilidade para a stack Dokploy (issue #111) #P1 #infra → commit 0ae2c70
 - [x] GH-112 Política de atualização da frota OTA/janelas/rollback (issue #112) #P1 #infra → commit 41638b1
 - [x] GH-113 Plano de piloto draft — recorte, gates e métricas (issue #113) #P1 #docs → commit 18da63b
-- [ ] GH-114 Spec de dataset sintético de campo para staging (issue #114) #P1 #docs
+- [x] GH-114 Spec de dataset sintético de campo para staging (issue #114) #P1 #docs → commit dd06b0e
 - [ ] GH-115 Checklists de validação de campo por etapa do piloto (issue #115) #P1 #docs
 - [ ] GH-87 Spec da interface PrinterAdapter LAN/USB/Bluetooth (issue #87) #P1 #docs
 - [ ] GH-88 Spec de fechamento diário e conciliação por atrativo (issue #88) #P1 #docs
