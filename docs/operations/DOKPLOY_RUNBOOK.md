@@ -294,6 +294,75 @@ Pós-restore: `/api/health` → 200, login de superuser funciona, contagens de
 `place_visits`/`visits`/`reservations` batem com o esperado, tablets voltam a
 sincronizar no próximo ciclo de 30s.
 
+### 5.4 Restore drill (ensaio de restauração) — executado 2026-11-21
+
+Backup só é provado por restauração. Executar este drill em **staging** ao
+menos uma vez antes do teste de campo e após mudanças de infra; staging é
+descartável (issue #110 — `HUMAN_GATE=NO` para staging, produção é `#manual`).
+
+**Roteiro (validado neste drill):**
+
+1. **Acesso de superuser em staging.** Se já houver superuser com senha
+   conhecida, autentique direto. Caso contrário crie um ad-hoc dentro do
+   contêiner — o `superuser upsert` não exige credencial prévia:
+   `docker exec jalapao-pb-staging pocketbase superuser upsert --dir=/pb_data drill@example.invalid <senha>`
+   (no drill de 2026-11-21 o dockerd estava irresponsável sob load ~150;
+   caminho equivalente usado: `nsenter -t <pid-do-pb> -m -- pocketbase ...`
+   — o PID host do processo é achado por `/proc/<pid>/cgroup`).
+   Apagar o superuser ad-hoc ao final.
+2. **Snapshot pré-backup:** contagens por collection via API de superuser.
+3. **Backup nativo:** `POST /api/backups` (§4.1). **Atenção:** em bases
+   grandes a criação passa do limite de ~100s do proxy Cloudflare →
+   `524`, mas o zip **continua sendo gerado** e aparece no `GET
+   /api/backups`. Sem pressa: repetir o GET antes de assumir falha. No host,
+   a alternativa sem proxy é chamar o contêiner direto no IP da bridge
+   padrão do compose (ex.: `http://192.168.144.x:8090` — achar em
+   `/etc/hosts` do contêiner; a `dokploy-network` 10.0.1.x não roteia do
+   host), que não tem timeout de proxy.
+4. **Cópia externa:** download do zip com file-token (§4.1) + `unzip -l` /
+   `sha256sum` — a cópia fora do VPS é a prova de portabilidade.
+5. **Mutação-marcador:** criar um superuser `drill-marker` (ou registro
+   equivalente) via API — após o restore ele **deve sumir**.
+6. **Restore:** `POST /api/backups/<key>.zip/restore` (§5.3-API) → `204`.
+   O PB reexecuta o processo in-place (o PID do contêiner não muda); durante
+   a troca aparece `.pb_temp_to_delete/` no volume. Em staging o drill de
+   ~26 MB zipados levou ~3–4 min sob load alto — o `204` chega antes da
+   troca terminar, então **aguardar** o health voltar a 200 e o diretório
+   temp sumir antes de verificar.
+7. **Verificação:** `tooling/ci/restore_check.sh` com contagens esperadas +
+   marcador ausente:
+   ```bash
+   PB_ADMIN_EMAIL=... PB_ADMIN_PASSWORD=... \
+   EXPECT_COUNTS="places=5,visits=131,place_visits=207,reservations=0,users=3" \
+   EXPECT_SUPERUSER_ABSENT=drill-marker@example.invalid \
+   ./tooling/ci/restore_check.sh   # linhas PASS/FAIL/SKIP + exit code
+   ```
+8. **Limpeza:** apagar superuser ad-hoc e marcadores; manter (ou podar) os
+   zips gerados em `pb_data/backups/`.
+
+**Evidência do drill 2026-11-21 (staging, executor Devin CLI / SWE-2):**
+
+- Backup `pb_backup_acme_20261121092717.zip` (26 657 067 B) criado via API e
+  baixado para fora do VPS — `unzip -l` íntegro (`data.db`, `auxiliary.db`
+  257 MB, wal/shm, `types.d.ts`), sha256
+  `2f0aefd9e5d99b95d7ff481c22138bdb617f64552173ec52e00f148c421ed044`.
+- Mutação: `drill-marker@example.invalid` criado (`_superusers` 3→4).
+- Restore via API direto ao contêiner → `HTTP 204`; health voltou 200.
+- `restore_check.sh`: **9 PASS, 0 FAIL** — marcador ausente, contagens
+  idênticas ao snapshot (places=5, visits=131, place_visits=207,
+  reservations=0, users=3), 3 zips listados em `backups/`.
+- Limpeza: superuser `restore-drill` apagado (auth posterior → 400);
+  `_superusers` ficou com as 2 contas originais; nenhum dado migrado foi
+  alterado — a mutação foi só em `_superusers`.
+- Incidentes registrados: (a) `docker`/`ctr tasks` irresponsivos com load
+  99–180 no host — usar filesystem + `nsenter`; (b) `POST /api/backups` via
+  domínio estourou CF 524 mas completou server-side; (c) a rede
+  `dokploy-network` (10.0.1.x) não roteia do host — usar o IP da bridge
+  padrão do contêiner.
+- `smoke_staging.sh` pós-drill: pb-staging/pb-prod/hub-prod PASS; hub-staging
+  passou no retry (latência alta do host sob carga, não relacionada ao
+  restore).
+
 ## 6. Migração entre VPS
 
 Cenário: mover produção do host ipex para um novo VPS (ou re-provisionar o
