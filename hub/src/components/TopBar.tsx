@@ -1,0 +1,88 @@
+'use client';
+
+import { RefreshCw, Download } from 'lucide-react';
+
+interface TopBarProps {
+  onRefresh: () => void;
+  onOpenBackup: () => void;
+  refreshing?: boolean;
+}
+
+const NAV_ITEMS = [
+  { href: '#capacidade', label: 'Capacidade' },
+  { href: '#fervedouros', label: 'Fervedouros' },
+  { href: '#fluxo', label: 'Fluxo' },
+  { href: '#registros', label: 'Registros' },
+  { href: '#metodologia', label: 'Regras' },
+];
+
+export function TopBar({ onRefresh, onOpenBackup, refreshing = false }: TopBarProps) {
+  return (
+    <header className="sticky top-0 z-30 bg-jalapao-surface border-b border-jalapao-border">
+      <a href="#conteudo-principal" className="skip-link">
+        Ir para o conteúdo principal
+      </a>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <a
+          href="#conteudo-principal"
+          className="flex items-center gap-2.5 min-h-[44px] min-w-0 group"
+        >
+          <span
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-jalapao-primaryDeep text-white flex items-center justify-center shrink-0"
+            aria-hidden="true"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="1.75" />
+              <circle cx="12" cy="12" r="4.5" stroke="#B2EBF2" strokeWidth="1.75" />
+              <circle cx="12" cy="12" r="1.5" fill="#FBC02D" />
+            </svg>
+          </span>
+          <div className="leading-tight min-w-0">
+            <span className="block font-display font-bold text-sm sm:text-base tracking-tight text-jalapao-text whitespace-nowrap">
+              Jalapão Monitor
+            </span>
+            <span className="hidden sm:block text-xs text-jalapao-textMuted whitespace-nowrap">
+              Painel territorial · BRT
+            </span>
+          </div>
+        </a>
+
+        <nav aria-label="Seções do painel" className="hidden lg:flex items-center gap-1">
+          {NAV_ITEMS.map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              className="px-3 min-h-[44px] inline-flex items-center text-sm font-medium text-jalapao-textMuted hover:text-jalapao-text hover:bg-jalapao-terra/70 rounded-lg transition-colors"
+            >
+              {item.label}
+            </a>
+          ))}
+        </nav>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onRefresh}
+            className="btn-secondary px-3"
+            aria-label="Atualizar dados agora"
+            title="Atualizar dados agora"
+          >
+            <RefreshCw
+              className={`w-4 h-4 text-jalapao-primaryDeep ${refreshing ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
+            <span className="hidden sm:inline">Atualizar</span>
+          </button>
+          <button
+            type="button"
+            onClick={onOpenBackup}
+            className="btn-primary px-3 sm:px-3.5 text-xs sm:text-sm whitespace-nowrap"
+          >
+            <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>Exportar CSV</span>
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}

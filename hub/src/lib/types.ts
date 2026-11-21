@@ -4,6 +4,8 @@ export type PlaceType =
   | "fervedouro" | "cachoeira" | "restaurante" | "pousada"
   | "fazenda" | "chacaras" | "loja" | "atrativo_cultural";
 
+export type CapacityLevel = "ok" | "warn" | "critical";
+
 export interface Place {
   id: string;
   name: string;
@@ -55,55 +57,107 @@ export interface PlaceWithStats extends Place {
   todayPax: number;
   todayVisitsCount: number;
   avgDurationMinutes: number | null;
+  /** Razão de pressão ambiental diária: visitantes acumulados hoje / capacidade física (Sarigiannidis 2024/2025). */
+  dailyTurnover: number;
+  /** Estado semáforo de capacidade dinâmica (Putjorn 2025 SAFER). */
+  capacityLevel: CapacityLevel;
 }
 
-export const PLACE_TYPE_CONFIG: Record<PlaceType, { label: string; icon: string; unit: string }> = {
-  fervedouro:        { label: "Fervedouros",         icon: "🌊", unit: "pessoas" },
-  cachoeira:         { label: "Cachoeiras",           icon: "💧", unit: "pessoas" },
-  restaurante:       { label: "Restaurantes",         icon: "🍽️",  unit: "mesas"   },
-  pousada:           { label: "Pousadas",             icon: "🏨", unit: "camas"   },
-  fazenda:           { label: "Fazendas",             icon: "🌾", unit: "grupos"  },
-  chacaras:          { label: "Chácaras",             icon: "🏡", unit: "grupos"  },
-  loja:              { label: "Lojas",                icon: "🏪", unit: "pessoas" },
-  atrativo_cultural: { label: "Atrativos Culturais",  icon: "🎭", unit: "pessoas" },
+export interface PlaceTypeMeta {
+  label: string;
+  singular: string;
+  unit: string;
+  flowRule: string;
+  cycleMinutes?: number;
+}
+
+export const PLACE_TYPE_CONFIG: Record<PlaceType, PlaceTypeMeta> = {
+  fervedouro: {
+    label: "Fervedouros",
+    singular: "Fervedouro",
+    unit: "banhistas",
+    flowRule: "Fila -> Agua (20 min) -> Concluido",
+    cycleMinutes: 20,
+  },
+  cachoeira: {
+    label: "Cachoeiras",
+    singular: "Cachoeira",
+    unit: "pessoas",
+    flowRule: "Chegada -> No local -> Saida",
+  },
+  restaurante: {
+    label: "Restaurantes",
+    singular: "Restaurante",
+    unit: "lugares",
+    flowRule: "Reserva -> No local -> Saida",
+  },
+  pousada: {
+    label: "Pousadas",
+    singular: "Pousada",
+    unit: "leitos",
+    flowRule: "Reserva -> Hospedado -> Check-out",
+  },
+  fazenda: {
+    label: "Fazendas",
+    singular: "Fazenda",
+    unit: "grupos",
+    flowRule: "Chegada -> Visita -> Saida",
+  },
+  chacaras: {
+    label: "Chácaras",
+    singular: "Chácara",
+    unit: "grupos",
+    flowRule: "Chegada -> Visita -> Saida",
+  },
+  loja: {
+    label: "Lojas",
+    singular: "Loja",
+    unit: "pessoas",
+    flowRule: "Entrada -> Atendimento -> Saida",
+  },
+  atrativo_cultural: {
+    label: "Atrativos Culturais",
+    singular: "Atrativo Cultural",
+    unit: "pessoas",
+    flowRule: "Entrada -> Visita -> Saida",
+  },
 };
 
 // ── Fervedouros (existing) ────────────────────────────────────────────────────
 
 export interface RecordVisit {
-    id: string;
-    collectionId: string;
-    collectionName: string;
-    created: string;
-    updated: string;
-    pax_qty: number;
-    status: 'fila' | 'agua' | 'concluido';
-    arrival_time: string;
-    entry_time: string | null;
-    exit_time: string | null;
-    atrativo: string;
-    tablet_id: string;
-    group_id: string;
-    capacity_limit: number;
+  id: string;
+  collectionId: string;
+  collectionName: string;
+  created: string;
+  updated: string;
+  pax_qty: number;
+  status: 'fila' | 'agua' | 'concluido';
+  arrival_time: string;
+  entry_time: string | null;
+  exit_time: string | null;
+  atrativo: string;
+  tablet_id: string;
+  group_id: string;
+  capacity_limit: number;
 }
 
 export interface VisitorGroup {
-    groupId: string;
-    atrativo: string;
-    tabletId: string;
-    originalArrivalTime: Date;
-    totalPax: number;
-    capacityLimit: number;
-    status: 'fila' | 'agua' | 'concluido' | 'misto';
-    fragments: RecordVisit[];
-    // Calculated metrics
-    averageWaitTimeMin?: number;
-    totalStayDurationMin?: number;
+  groupId: string;
+  atrativo: string;
+  tabletId: string;
+  originalArrivalTime: Date;
+  totalPax: number;
+  capacityLimit: number;
+  status: 'fila' | 'agua' | 'concluido' | 'misto';
+  fragments: RecordVisit[];
+  averageWaitTimeMin?: number;
+  totalStayDurationMin?: number;
 }
 
 export interface DashboardMetrics {
-    totalVisitors: number;
-    averageStayMin: number;
-    activeInWater: number;
-    avgGroupSize: number;
+  totalVisitors: number;
+  averageStayMin: number;
+  activeInWater: number;
+  avgGroupSize: number;
 }
