@@ -27,7 +27,7 @@
 - [x] GH-113 Plano de piloto draft — recorte, gates e métricas (issue #113) #P1 #docs → commit 18da63b
 - [x] GH-114 Spec de dataset sintético de campo para staging (issue #114) #P1 #docs → commit dd06b0e
 - [x] GH-115 Checklists de validação de campo por etapa do piloto (issue #115) #P1 #docs → commit 044eb76
-- [ ] GH-87 Spec da interface PrinterAdapter LAN/USB/Bluetooth (issue #87) #P1 #docs
+- [x] GH-87 Spec da interface PrinterAdapter LAN/USB/Bluetooth (issue #87) #P1 #docs → commit 61958db
 - [ ] GH-88 Spec de fechamento diário e conciliação por atrativo (issue #88) #P1 #docs
 - [ ] GH-89 Schema de métodos de pagamento configuráveis por empreendimento (issue #89) #P1 #docs
 - [ ] GH-116 Scaffold da API v1 FastAPI+PostgreSQL — gap estrutural (issue #116) #P1 #infra
