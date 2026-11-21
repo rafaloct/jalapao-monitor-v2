@@ -23,7 +23,7 @@
 
 - [x] GH-110 Restore drill de pb_data em staging com evidência (issue #110) #P1 #infra → commit 460a873
 - [x] GH-111 Plano de observabilidade para a stack Dokploy (issue #111) #P1 #infra → commit 0ae2c70
-- [ ] GH-112 Política de atualização da frota OTA/janelas/rollback (issue #112) #P1 #infra
+- [x] GH-112 Política de atualização da frota OTA/janelas/rollback (issue #112) #P1 #infra → commit 41638b1
 - [ ] GH-113 Plano de piloto draft — recorte, gates e métricas (issue #113) #P1 #docs
 - [ ] GH-114 Spec de dataset sintético de campo para staging (issue #114) #P1 #docs
 - [ ] GH-115 Checklists de validação de campo por etapa do piloto (issue #115) #P1 #docs
