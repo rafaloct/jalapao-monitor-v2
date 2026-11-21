@@ -21,7 +21,7 @@
 
 ## Pendente
 
-- [ ] GH-110 Restore drill de pb_data em staging com evidência (issue #110) #P1 #infra
+- [x] GH-110 Restore drill de pb_data em staging com evidência (issue #110) #P1 #infra → commit 460a873
 - [ ] GH-111 Plano de observabilidade para a stack Dokploy (issue #111) #P1 #infra
 - [ ] GH-112 Política de atualização da frota OTA/janelas/rollback (issue #112) #P1 #infra
 - [ ] GH-113 Plano de piloto draft — recorte, gates e métricas (issue #113) #P1 #docs
