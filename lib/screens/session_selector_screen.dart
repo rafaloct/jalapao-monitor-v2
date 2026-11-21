@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -5,10 +6,11 @@ import '../models/place.dart';
 import '../providers/place_provider.dart';
 import '../providers/visit_provider.dart';
 import '../services/auth_service.dart';
-import 'gestor_login_screen.dart';
 import '../theme/jalapao_theme.dart';
 import '../theme/place_type_style.dart';
+import '../widgets/field_status_widgets.dart';
 import '../widgets/screen_header.dart';
+import 'gestor_login_screen.dart';
 
 /// Exibida após o onboarding. O agente seleciona o local ativo
 /// onde está posicionado. A sessão persiste até troca manual.
@@ -23,6 +25,7 @@ class _SessionSelectorScreenState extends State<SessionSelectorScreen> {
   bool _loading = false;
 
   Future<void> _selectPlace(BuildContext context, Place place) async {
+    HapticFeedback.lightImpact();
     setState(() => _loading = true);
     await context.read<PlaceProvider>().setActiveSession(place.id);
     // HomeRouter reacts automatically via notifyListeners
@@ -31,7 +34,7 @@ class _SessionSelectorScreenState extends State<SessionSelectorScreen> {
   @override
   Widget build(BuildContext context) {
     final placeProvider = context.watch<PlaceProvider>();
-    final visitProvider = context.watch<VisitProvider>();
+    final tabletId = context.select<VisitProvider, String>((vp) => vp.tabletId);
     final activePlaces = placeProvider.approvedPlaces;
 
     return Scaffold(
@@ -39,14 +42,13 @@ class _SessionSelectorScreenState extends State<SessionSelectorScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            _buildHeader(visitProvider.tabletId),
+            _buildHeader(tabletId),
             Expanded(
-              child:
-                  _loading
-                      ? const Center(child: CircularProgressIndicator())
-                      : activePlaces.isEmpty
-                      ? _buildEmptyState(placeProvider)
-                      : _buildPlaceGrid(context, activePlaces, placeProvider),
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : activePlaces.isEmpty
+                  ? _buildEmptyState(placeProvider)
+                  : _buildPlaceGrid(context, activePlaces, placeProvider),
             ),
           ],
         ),
@@ -56,37 +58,37 @@ class _SessionSelectorScreenState extends State<SessionSelectorScreen> {
 
   Widget _buildHeader(String tabletId) {
     return ScreenHeader(
-      leading: const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 8),
-        child: Icon(
+      leading: Container(
+        margin: const EdgeInsets.only(right: 12),
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: JalapaoTheme.primaryDeep.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: const Icon(
           Icons.location_on,
           color: JalapaoTheme.primaryDeep,
-          size: 28,
+          size: 26,
         ),
       ),
       title: const Text('SELECIONAR LOCAL DE MONITORAMENTO'),
       subtitle: Text(
-        'Tablet: ${tabletId.isEmpty ? "não configurado" : tabletId}',
+        'Tablet: ${tabletId.isEmpty ? "não configurado" : tabletId} · Escolha o posto de campo deste turno',
       ),
       actions: [
         Consumer<AuthService>(
-          builder:
-              (context, authService, _) => IconButton(
-                onPressed:
-                    () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const GestorLoginScreen(),
-                      ),
-                    ),
-                icon: Icon(
-                  Icons.admin_panel_settings,
-                  color:
-                      authService.isLoggedIn
-                          ? JalapaoTheme.ok
-                          : JalapaoTheme.textFaint,
-                ),
-                tooltip: 'Gestor',
-              ),
+          builder: (context, authService, _) => IconButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const GestorLoginScreen()),
+            ),
+            icon: Icon(
+              Icons.admin_panel_settings,
+              color: authService.isLoggedIn
+                  ? JalapaoTheme.ok
+                  : JalapaoTheme.textMuted,
+            ),
+            tooltip: 'Gestor',
+          ),
         ),
       ],
     );
@@ -99,16 +101,16 @@ class _SessionSelectorScreenState extends State<SessionSelectorScreen> {
         children: [
           const Icon(Icons.cloud_off, color: JalapaoTheme.textFaint, size: 64),
           const SizedBox(height: 16),
-          Text(
+          const Text(
             'Nenhum local ativo encontrado',
             style: TextStyle(
               color: JalapaoTheme.textPrimary,
               fontSize: 18,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 8),
-          Text(
+          const Text(
             'Verifique a conexão ou aguarde aprovação do gestor',
             style: TextStyle(color: JalapaoTheme.textMuted, fontSize: 14),
           ),
@@ -128,26 +130,91 @@ class _SessionSelectorScreenState extends State<SessionSelectorScreen> {
     List<Place> places,
     PlaceProvider placeProvider,
   ) {
+    var totalOccupancy = 0;
+    var totalCapacity = 0;
+    var fullCount = 0;
+    var warnCount = 0;
+
+    for (final p in places) {
+      final occ = placeProvider.getCurrentOccupancy(p.id);
+      totalOccupancy += occ;
+      totalCapacity += p.capacityTotal;
+      if (p.capacityTotal > 0) {
+        final r = occ / p.capacityTotal;
+        if (r >= 1.0) {
+          fullCount++;
+        } else if (r >= 0.8) {
+          warnCount++;
+        }
+      }
+    }
+
     return Padding(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.fromLTRB(24, 18, 24, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Toque no local onde você está posicionado hoje:',
-            style: TextStyle(
-              color: JalapaoTheme.textMuted,
-              fontSize: 14,
+          // Faixa territorial glanceable (Bollenbach + Putjorn)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: JalapaoTheme.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: JalapaoTheme.outline.withValues(alpha: 0.6),
+                width: 1.5,
+              ),
+            ),
+            child: Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                const Text(
+                  'Toque no local onde você está posicionado hoje:',
+                  style: TextStyle(
+                    color: JalapaoTheme.textPrimary,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                StatusPill(
+                  icon: Icons.location_on_outlined,
+                  label: '${places.length} locais ativos',
+                  color: JalapaoTheme.primaryDeep,
+                ),
+                StatusPill(
+                  icon: Icons.people_outline,
+                  label: totalCapacity > 0
+                      ? '$totalOccupancy / $totalCapacity visitantes agora'
+                      : '$totalOccupancy visitantes agora',
+                  color: JalapaoTheme.secondaryDeep,
+                ),
+                if (fullCount > 0)
+                  StatusPill(
+                    icon: Icons.error,
+                    label: '$fullCount lotado${fullCount > 1 ? 's' : ''}',
+                    color: JalapaoTheme.danger,
+                    solid: true,
+                  ),
+                if (warnCount > 0)
+                  StatusPill(
+                    icon: Icons.warning_amber_rounded,
+                    label: '$warnCount em atenção',
+                    color: JalapaoTheme.warn,
+                  ),
+              ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
           Expanded(
             child: GridView.builder(
               gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 260,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 1.4,
+                maxCrossAxisExtent: 310,
+                mainAxisSpacing: 14,
+                crossAxisSpacing: 14,
+                childAspectRatio: 1.48,
               ),
               itemCount: places.length,
               itemBuilder: (context, index) {
@@ -158,6 +225,7 @@ class _SessionSelectorScreenState extends State<SessionSelectorScreen> {
                 return _PlaceCard(
                   place: place,
                   typeLabel: PlaceTypeStyle.label(place.type),
+                  unitLabel: PlaceTypeStyle.unitLabel(place.type),
                   icon: PlaceTypeStyle.icon(place.type),
                   color: PlaceTypeStyle.color(place.type),
                   onTap: () => _selectPlace(context, place),
@@ -176,6 +244,7 @@ class _PlaceCard extends StatelessWidget {
   const _PlaceCard({
     required this.place,
     required this.typeLabel,
+    required this.unitLabel,
     required this.icon,
     required this.color,
     required this.onTap,
@@ -184,156 +253,148 @@ class _PlaceCard extends StatelessWidget {
 
   final Place place;
   final String typeLabel;
+  final String unitLabel;
   final IconData icon;
   final Color color;
   final VoidCallback onTap;
   final int currentOccupancy;
 
-  // 1.5 + 1.6: cor da borda por limiar de capacidade
-  Color _borderColor() {
-    if (place.capacityTotal <= 0) return color.withValues(alpha: 0.4);
-    final ratio = currentOccupancy / place.capacityTotal;
-    if (ratio >= 0.8) {
-      return JalapaoTheme.occupancyColor(currentOccupancy, place.capacityTotal);
-    }
-    return color.withValues(alpha: 0.4);
-  }
-
   @override
   Widget build(BuildContext context) {
-    final borderColor = _borderColor();
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 120),
-        decoration: BoxDecoration(
-          color: JalapaoTheme.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: borderColor,
-            width: borderColor == color.withValues(alpha: 0.4) ? 1.5 : 3.0,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: JalapaoTheme.textSync.withValues(alpha: 0.06),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(icon, color: color, size: 24),
-                ),
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    typeLabel,
-                    style: TextStyle(
-                      color: color,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  place.name,
-                  style: const TextStyle(
-                    color: JalapaoTheme.textSync,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                // 1.5: badge de ocupação dinâmica em tempo real
-                if (place.capacityTotal > 0)
-                  _OccupancyBadge(
-                    current: currentOccupancy,
-                    total: place.capacityTotal,
-                  )
-                else if (currentOccupancy > 0)
-                  Text(
-                    '$currentOccupancy agora',
-                    style: const TextStyle(
-                      color: JalapaoTheme.textMuted,
-                      fontSize: 12,
-                    ),
-                  )
-                else
-                  Text(
-                    'Sem limite de cap.',
-                    style: const TextStyle(
-                      color: JalapaoTheme.textMuted,
-                      fontSize: 12,
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ),
-      ),
+    final hasCap = place.capacityTotal > 0;
+    final ratio = hasCap
+        ? (currentOccupancy / place.capacityTotal).clamp(0.0, 1.0)
+        : 0.0;
+    final occColor = JalapaoTheme.occupancyColor(
+      currentOccupancy,
+      place.capacityTotal,
     );
-  }
-}
+    final isAlert = hasCap && (currentOccupancy / place.capacityTotal) >= 0.8;
+    final borderColor = isAlert ? occColor : JalapaoTheme.outline;
+    final statusLabel = JalapaoTheme.occupancyStatusLabel(
+      currentOccupancy,
+      place.capacityTotal,
+    );
 
-/// Badge de ocupação em tempo real com gradiente de cores (1.5 + 1.6)
-class _OccupancyBadge extends StatelessWidget {
-  const _OccupancyBadge({required this.current, required this.total});
-
-  final int current;
-  final int total;
-
-  @override
-  Widget build(BuildContext context) {
-    final ratio = total > 0 ? current / total : 0.0;
-    final badgeColor = JalapaoTheme.occupancyColor(current, total);
-    final label =
-        ratio >= 1.0 ? '$current / $total — LOTADO' : '$current / $total agora';
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (ratio >= 0.8) ...[
-            Icon(Icons.warning_amber_rounded, size: 16, color: badgeColor),
-            const SizedBox(width: 4),
-          ],
-          Text(
-            label,
-            style: TextStyle(
-              color: badgeColor,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-            ),
+    return Material(
+      color: JalapaoTheme.surface,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: borderColor, width: isAlert ? 2.5 : 1.5),
           ),
-        ],
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(icon, color: color, size: 24),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      typeLabel.toUpperCase(),
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: color,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                  ),
+                  if (hasCap)
+                    StatusPill(
+                      label: statusLabel,
+                      color: occColor,
+                      solid: (currentOccupancy / place.capacityTotal) >= 1.0,
+                    ),
+                ],
+              ),
+              Text(
+                place.name,
+                style: const TextStyle(
+                  color: JalapaoTheme.textPrimary,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  height: 1.2,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              if (hasCap)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          JalapaoTheme.occupancyIcon(
+                            currentOccupancy,
+                            place.capacityTotal,
+                          ),
+                          size: 16,
+                          color: occColor,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          '$currentOccupancy / ${place.capacityTotal}',
+                          style: TextStyle(
+                            color: occColor,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: JalapaoTheme.tabularFigures,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          unitLabel,
+                          style: const TextStyle(
+                            color: JalapaoTheme.textMuted,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: ratio,
+                        minHeight: 6,
+                        backgroundColor: JalapaoTheme.surfaceMuted,
+                        valueColor: AlwaysStoppedAnimation<Color>(occColor),
+                      ),
+                    ),
+                  ],
+                )
+              else
+                Text(
+                  currentOccupancy > 0
+                      ? '$currentOccupancy $unitLabel agora · sem limite'
+                      : 'Sem limite físico definido',
+                  style: const TextStyle(
+                    color: JalapaoTheme.textMuted,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

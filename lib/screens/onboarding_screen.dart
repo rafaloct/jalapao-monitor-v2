@@ -1,7 +1,10 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+
 import '../providers/visit_provider.dart';
 import '../theme/jalapao_theme.dart';
+import '../widgets/field_status_widgets.dart';
 
 /// Tela de configuração inicial — identifica o tablet com um ID único.
 /// NÃO cria places: essa é responsabilidade exclusiva do gestor via Hub.
@@ -42,6 +45,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       return;
     }
 
+    HapticFeedback.mediumImpact();
     // Apenas identifica o tablet — places são gerenciados pelo gestor via Hub
     await context.read<VisitProvider>().saveConfig(
       atrativo: '',
@@ -54,123 +58,141 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: JalapaoTheme.background,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 24),
+            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Column(
-                children: [
-                  const Icon(
-                    Icons.water,
-                    size: 80,
-                    color: JalapaoTheme.primaryDeep,
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Jalapão Monitor',
-                    style: TextStyle(
-                      fontSize: 36,
-                      fontWeight: FontWeight.w900,
-                      color: JalapaoTheme.textPrimary,
-                      letterSpacing: -1,
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Container(
+                padding: const EdgeInsets.all(32),
+                decoration: BoxDecoration(
+                  color: JalapaoTheme.surface,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: JalapaoTheme.outline, width: 1.5),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const StatusPill(
+                      icon: Icons.tablet_android,
+                      label: 'PASSO 1 DE 2 · IDENTIFICAÇÃO DO TABLET',
+                      color: JalapaoTheme.primaryDeep,
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Configuração do Tablet',
-                    style: TextStyle(
-                      fontSize: 18,
-                      color: JalapaoTheme.textMuted,
-                    ),
-                  ),
-                  const SizedBox(height: 48),
-
-                  // ── Tablet ID ──────────────────────────────────────
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      color: JalapaoTheme.surface,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: JalapaoTheme.outline,
-                        width: 1.5,
+                    const SizedBox(height: 16),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: JalapaoTheme.secondaryDeep.withValues(
+                          alpha: 0.12,
+                        ),
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: const Icon(
+                        Icons.water,
+                        size: 52,
+                        color: JalapaoTheme.secondaryDeep,
                       ),
                     ),
-                    child: Column(
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(
-                              Icons.tablet_android,
-                              color: JalapaoTheme.primaryDeep,
-                              size: 24,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              'ID DO TABLET',
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Jalapão Monitor',
+                      style: TextStyle(
+                        fontSize: 34,
+                        fontWeight: FontWeight.w700,
+                        color: JalapaoTheme.textPrimary,
+                        letterSpacing: -0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Configuração do Tablet de Campo',
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: JalapaoTheme.textMuted,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    const Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'ID DO TABLET',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: JalapaoTheme.primaryDeep,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _tabletIdController,
+                      style: const TextStyle(
+                        color: JalapaoTheme.textPrimary,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      textAlign: TextAlign.center,
+                      decoration: const InputDecoration(hintText: 'Ex: TAB-01'),
+                    ),
+                    const SizedBox(height: 16),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: JalapaoTheme.surfaceMuted,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(
+                            Icons.offline_pin_outlined,
+                            color: JalapaoTheme.secondaryDeep,
+                            size: 20,
+                          ),
+                          SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Operação offline garantida: registros ficam salvos localmente e sincronizam quando houver sinal. Locais são cadastrados pelo gestor.',
                               style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
                                 color: JalapaoTheme.textMuted,
-                                letterSpacing: 1.5,
+                                height: 1.35,
                               ),
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        TextField(
-                          controller: _tabletIdController,
-                          style: const TextStyle(
-                            color: JalapaoTheme.textPrimary,
-                            fontSize: 22,
                           ),
-                          textAlign: TextAlign.center,
-                          decoration: const InputDecoration(
-                            hintText: 'Ex: TAB-01',
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 60,
+                      child: ElevatedButton.icon(
+                        onPressed: _save,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: JalapaoTheme.primaryDeep,
+                          foregroundColor: JalapaoTheme.onPrimary,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
                           ),
                         ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Os locais de monitoramento são cadastrados\npelo gestor e aparecem automaticamente.',
-                          textAlign: TextAlign.center,
+                        icon: const Icon(Icons.check_circle, size: 26),
+                        label: const Text(
+                          'SALVAR E INICIAR',
                           style: TextStyle(
-                            fontSize: 13,
-                            color: JalapaoTheme.textMuted,
-                            height: 1.5,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.6,
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 48),
-
-                  // ── Save Button ────────────────────────────────────
-                  SizedBox(
-                    width: 320,
-                    height: 64,
-                    child: ElevatedButton.icon(
-                      onPressed: _save,
-                      style: ElevatedButton.styleFrom(
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        elevation: 4,
-                      ),
-                      icon: const Icon(Icons.check_circle, size: 28),
-                      label: const Text(
-                        'SALVAR E INICIAR',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

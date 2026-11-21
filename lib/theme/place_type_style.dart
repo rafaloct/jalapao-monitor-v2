@@ -55,9 +55,22 @@ class PlaceTypeStyle {
     'chacaras': 'Chácaras',
   };
 
+  static const Map<String, String> _unitLabels = {
+    'fervedouro': 'banhistas',
+    'cachoeira': 'banhistas',
+    'atrativo_cultural': 'visitantes',
+    'camping': 'campistas',
+    'loja': 'pessoas',
+    'restaurante': 'pessoas',
+    'pousada': 'hóspedes',
+    'fazenda': 'pessoas',
+    'chacaras': 'pessoas',
+  };
+
   static IconData icon(String type) => _icons[type] ?? Icons.place;
   static Color color(String type) => _colors[type] ?? JalapaoTheme.textFaint;
   static String label(String type) => _labels[type] ?? type;
   static String pluralLabel(String type) => _pluralLabels[type] ?? type;
+  static String unitLabel(String type) => _unitLabels[type] ?? 'pessoas';
   static List<Color> get allColors => _colors.values.toList();
 }

@@ -5,9 +5,11 @@ import '../models/place.dart';
 import '../providers/place_provider.dart';
 import '../services/auth_service.dart';
 import '../theme/jalapao_theme.dart';
+import '../theme/place_type_style.dart';
+import '../widgets/field_status_widgets.dart';
 import 'place_form_screen.dart';
 
-/// Painel do Gestor — aprovação de places + monitoramento de fluxo.
+/// Painel do Gestor — aprovação de places + monitoramento de fluxo territorial.
 /// Acessível apenas após login no GestorLoginScreen.
 class GestorScreen extends StatefulWidget {
   const GestorScreen({super.key});
@@ -31,7 +33,6 @@ class _GestorScreenState extends State<GestorScreen>
     _loadPendingFromServer();
   }
 
-  /// Busca places pendentes do PocketBase para o gestor revisar
   Future<void> _loadPendingFromServer() async {
     setState(() => _loadingPending = true);
     final authService = context.read<AuthService>();
@@ -48,15 +49,13 @@ class _GestorScreenState extends State<GestorScreen>
     final authService = context.read<AuthService>();
 
     final placeId = placeData['id'] as String;
-    final localPlace =
-        placeProvider.allPlaces.where((p) => p.id == placeId).firstOrNull;
+    final localPlace = placeProvider.allPlaces
+        .where((p) => p.id == placeId)
+        .firstOrNull;
 
-    // #24: sucesso somente com confirmação do servidor — aprovação não
-    // confirmada não é exibida como aplicada.
-    final success =
-        localPlace != null
-            ? await placeProvider.approvePlace(placeId, authService)
-            : await placeProvider.approvePlaceRemote(placeData, authService);
+    final success = localPlace != null
+        ? await placeProvider.approvePlace(placeId, authService)
+        : await placeProvider.approvePlaceRemote(placeData, authService);
 
     if (!mounted) return;
     if (success) {
@@ -70,7 +69,7 @@ class _GestorScreenState extends State<GestorScreen>
           success
               ? '"${placeData['name']}" aprovado com sucesso!'
               : '"${placeData['name']}" não foi aprovado no servidor.\n'
-                  'Verifique a conexão e a sessão do gestor.',
+                    'Verifique a conexão e a sessão do gestor.',
         ),
         backgroundColor: success ? JalapaoTheme.ok : JalapaoTheme.warn,
         duration: Duration(seconds: success ? 3 : 5),
@@ -81,29 +80,28 @@ class _GestorScreenState extends State<GestorScreen>
   Future<void> _rejectPlace(Map<String, dynamic> placeData) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder:
-          (ctx) => AlertDialog(
-            title: const Text('Rejeitar local?'),
-            content: Text(
-              'Deseja rejeitar "${placeData['name']}"?\nO local não ficará disponível para operadores.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Cancelar'),
-              ),
-              ElevatedButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: JalapaoTheme.danger,
-                ),
-                child: const Text(
-                  'Rejeitar',
-                  style: TextStyle(color: JalapaoTheme.onPrimary),
-                ),
-              ),
-            ],
+      builder: (ctx) => AlertDialog(
+        title: const Text('Rejeitar local?'),
+        content: Text(
+          'Deseja rejeitar "${placeData['name']}"?\nO local não ficará disponível para operadores.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
           ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: JalapaoTheme.danger,
+            ),
+            child: const Text(
+              'Rejeitar',
+              style: TextStyle(color: JalapaoTheme.onPrimary),
+            ),
+          ),
+        ],
+      ),
     );
 
     if (confirmed != true || !mounted) return;
@@ -112,15 +110,13 @@ class _GestorScreenState extends State<GestorScreen>
     final authService = context.read<AuthService>();
     final placeId = placeData['id'] as String;
 
-    final localPlace =
-        placeProvider.allPlaces.where((p) => p.id == placeId).firstOrNull;
+    final localPlace = placeProvider.allPlaces
+        .where((p) => p.id == placeId)
+        .firstOrNull;
 
-    bool success;
-    if (localPlace != null) {
-      success = await placeProvider.rejectPlace(placeId, authService);
-    } else {
-      success = await placeProvider.rejectPlaceRemote(placeData, authService);
-    }
+    final bool success = localPlace != null
+        ? await placeProvider.rejectPlace(placeId, authService)
+        : await placeProvider.rejectPlaceRemote(placeData, authService);
 
     if (!mounted) return;
     if (success) {
@@ -134,7 +130,7 @@ class _GestorScreenState extends State<GestorScreen>
           success
               ? '"${placeData['name']}" rejeitado.'
               : '"${placeData['name']}" não foi rejeitado no servidor.\n'
-                  'Verifique a conexão e a sessão do gestor.',
+                    'Verifique a conexão e a sessão do gestor.',
         ),
         backgroundColor: success ? null : JalapaoTheme.warn,
         duration: Duration(seconds: success ? 3 : 5),
@@ -142,24 +138,23 @@ class _GestorScreenState extends State<GestorScreen>
     );
   }
 
-  void _logout() async {
+  Future<void> _logout() async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder:
-          (ctx) => AlertDialog(
-            title: const Text('Sair do painel?'),
-            content: const Text('Deseja encerrar a sessão do gestor?'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Cancelar'),
-              ),
-              ElevatedButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Sair'),
-              ),
-            ],
+      builder: (ctx) => AlertDialog(
+        title: const Text('Sair do painel?'),
+        content: const Text('Deseja encerrar a sessão do gestor?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
           ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Sair'),
+          ),
+        ],
+      ),
     );
 
     if (confirmed != true || !mounted) return;
@@ -180,12 +175,13 @@ class _GestorScreenState extends State<GestorScreen>
           children: [
             const Text(
               'Painel do Gestor',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
             ),
-            Text(
-              authService.gestorName ?? '',
-              style: const TextStyle(fontSize: 11),
-            ),
+            if ((authService.gestorName ?? '').isNotEmpty)
+              Text(
+                authService.gestorName!,
+                style: const TextStyle(fontSize: 12),
+              ),
           ],
         ),
         backgroundColor: JalapaoTheme.primaryDeep,
@@ -196,6 +192,25 @@ class _GestorScreenState extends State<GestorScreen>
             tooltip: 'Atualizar pendentes',
             onPressed: _loadPendingFromServer,
           ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: ElevatedButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const PlaceFormScreen()),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: JalapaoTheme.onPrimary,
+                foregroundColor: JalapaoTheme.primaryDeep,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+              ),
+              icon: const Icon(Icons.add_location_alt, size: 20),
+              label: const Text(
+                'Novo Local',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
           IconButton(
             icon: const Icon(Icons.logout),
             tooltip: 'Sair',
@@ -205,8 +220,9 @@ class _GestorScreenState extends State<GestorScreen>
         bottom: TabBar(
           controller: _tabController,
           labelColor: JalapaoTheme.onPrimary,
-          unselectedLabelColor: JalapaoTheme.onPrimary,
+          unselectedLabelColor: const Color(0xCCFFFFFF),
           indicatorColor: JalapaoTheme.onPrimary,
+          indicatorWeight: 3,
           tabs: [
             Tab(
               text: 'PENDENTES',
@@ -229,43 +245,22 @@ class _GestorScreenState extends State<GestorScreen>
           _buildMonitoringTab(),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed:
-            () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (_) => const PlaceFormScreen())),
-        backgroundColor: JalapaoTheme.primaryDeep,
-        icon: const Icon(Icons.add_location_alt, color: JalapaoTheme.onPrimary),
-        label: const Text(
-          'Novo Local',
-          style: TextStyle(
-            color: JalapaoTheme.onPrimary,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
     );
   }
 
   // ── Tab 1: Places Pendentes ──────────────────────────
-
   Widget _buildPendingTab() {
     return Consumer<PlaceProvider>(
       builder: (context, placeProvider, _) {
-        // IDs já carregados do servidor (já sincronizados)
-        final remoteIds =
-            _remotePendingPlaces.map((p) => p['id'] as String).toSet();
+        final remoteIds = _remotePendingPlaces
+            .map((p) => p['id'] as String)
+            .toSet();
 
-        // Places locais pendentes ainda não enviados ao PocketBase
-        final localOnlyPending =
-            placeProvider.pendingPlaces
-                .where((p) => !remoteIds.contains(p.id))
-                .map(
-                  (p) => <String, dynamic>{...p.toJson(), '_localOnly': true},
-                )
-                .toList();
+        final localOnlyPending = placeProvider.pendingPlaces
+            .where((p) => !remoteIds.contains(p.id))
+            .map((p) => <String, dynamic>{...p.toJson(), '_localOnly': true})
+            .toList();
 
-        // Mescla: locais não sincronizados aparecem primeiro
         final allPending = [...localOnlyPending, ..._remotePendingPlaces];
 
         if (_loadingPending && allPending.isEmpty) {
@@ -277,18 +272,14 @@ class _GestorScreenState extends State<GestorScreen>
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  Icons.check_circle_outline,
-                  size: 64,
+                const FieldEmptyState(
+                  icon: Icons.check_circle_outline,
+                  title: 'Nenhum local pendente de aprovação',
+                  subtitle: 'Todos os cadastros recebidos já foram revisados.',
                   color: JalapaoTheme.ok,
                 ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Nenhum local pendente de aprovação.',
-                  style: TextStyle(fontSize: 16, color: JalapaoTheme.textFaint),
-                ),
                 const SizedBox(height: 8),
-                TextButton.icon(
+                OutlinedButton.icon(
                   onPressed: _loadPendingFromServer,
                   icon: const Icon(Icons.refresh),
                   label: const Text('Atualizar'),
@@ -300,19 +291,24 @@ class _GestorScreenState extends State<GestorScreen>
 
         return RefreshIndicator(
           onRefresh: _loadPendingFromServer,
-          child: ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: allPending.length,
-            itemBuilder: (context, index) {
-              final placeData = allPending[index];
-              final isLocalOnly = placeData['_localOnly'] == true;
-              return _PendingPlaceCard(
-                placeData: placeData,
-                isLocalOnly: isLocalOnly,
-                onApprove: () => _approvePlace(placeData),
-                onReject: () => _rejectPlace(placeData),
-              );
-            },
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 960),
+              child: ListView.builder(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 88),
+                itemCount: allPending.length,
+                itemBuilder: (context, index) {
+                  final placeData = allPending[index];
+                  final isLocalOnly = placeData['_localOnly'] == true;
+                  return _PendingPlaceCard(
+                    placeData: placeData,
+                    isLocalOnly: isLocalOnly,
+                    onApprove: () => _approvePlace(placeData),
+                    onReject: () => _rejectPlace(placeData),
+                  );
+                },
+              ),
+            ),
           ),
         );
       },
@@ -320,133 +316,170 @@ class _GestorScreenState extends State<GestorScreen>
   }
 
   // ── Tab 2: Places Ativos ─────────────────────────────
-
   Widget _buildActiveTab() {
     return Consumer<PlaceProvider>(
       builder: (context, placeProvider, _) {
         final active = placeProvider.approvedPlaces;
 
         if (active.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.location_off,
-                  size: 64,
-                  color: JalapaoTheme.textFaint,
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Nenhum local ativo.',
-                  style: TextStyle(fontSize: 16, color: JalapaoTheme.textFaint),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Aprove places na aba "Pendentes".',
-                  style: TextStyle(fontSize: 13, color: JalapaoTheme.textFaint),
-                ),
-              ],
-            ),
+          return const FieldEmptyState(
+            icon: Icons.location_off,
+            title: 'Nenhum local ativo',
+            subtitle:
+                'Aprove locais na aba "PENDENTES" para ativá-los em campo.',
+            color: JalapaoTheme.textMuted,
           );
         }
 
-        return ListView.builder(
-          padding: const EdgeInsets.all(16),
-          itemCount: active.length,
-          itemBuilder: (context, index) {
-            final place = active[index];
-            final occupancy = placeProvider.getCurrentOccupancy(place.id);
-            final avgStay = placeProvider.getAverageStay(place.id);
-            final todayVisits =
-                placeProvider.visitsByPlace(place.id).where((v) {
-                  final today = DateTime.now();
-                  return v.arrivalTime.year == today.year &&
-                      v.arrivalTime.month == today.month &&
-                      v.arrivalTime.day == today.day;
-                }).length;
+        final today = DateTime.now();
 
-            return _ActivePlaceCard(
-              place: place,
-              occupancy: occupancy,
-              avgStayMinutes: avgStay,
-              todayVisits: todayVisits,
-            );
-          },
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1080),
+            child: ListView.builder(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 88),
+              itemCount: active.length,
+              itemBuilder: (context, index) {
+                final place = active[index];
+                final occupancy = placeProvider.getCurrentOccupancy(place.id);
+                final avgStay = placeProvider.getAverageStay(place.id);
+                final todayList = placeProvider
+                    .visitsByPlace(place.id)
+                    .where(
+                      (v) =>
+                          v.arrivalTime.year == today.year &&
+                          v.arrivalTime.month == today.month &&
+                          v.arrivalTime.day == today.day,
+                    );
+                final todayVisits = todayList.length;
+                final todayPax = todayList.fold<int>(0, (s, v) => s + v.paxQty);
+
+                return _ActivePlaceCard(
+                  place: place,
+                  occupancy: occupancy,
+                  avgStayMinutes: avgStay,
+                  todayVisits: todayVisits,
+                  todayPax: todayPax,
+                );
+              },
+            ),
+          ),
         );
       },
     );
   }
 
-  // ── Tab 3: Monitoramento Analítico ───────────────────
-
+  // ── Tab 3: Monitoramento Territorial (Sarigiannidis + Putjorn + Bollenbach) ──
   Widget _buildMonitoringTab() {
     return Consumer<PlaceProvider>(
       builder: (context, placeProvider, _) {
         final active = placeProvider.approvedPlaces;
         final todayVisitors = placeProvider.totalPlaceVisitorsToday;
-        final activeVisits = placeProvider.activeVisits.length;
 
         if (active.isEmpty) {
-          return const Center(
-            child: Text(
-              'Aprove locais para ver o monitoramento.',
-              style: TextStyle(color: JalapaoTheme.textFaint),
-            ),
+          return const FieldEmptyState(
+            icon: Icons.analytics_outlined,
+            title: 'Sem locais para monitorar',
+            subtitle:
+                'Aprove locais para acompanhar ocupação e pressão diária.',
+            color: JalapaoTheme.textMuted,
           );
         }
 
-        // Agrupar por tipo
+        var totalOccupancy = 0;
+        var totalCapacity = 0;
+        var alertPlaces = 0;
         final Map<String, List<Place>> byType = {};
+
         for (final place in active) {
+          final occ = placeProvider.getCurrentOccupancy(place.id);
+          totalOccupancy += occ;
+          totalCapacity += place.capacityTotal;
+          if (place.capacityTotal > 0 && occ / place.capacityTotal >= 0.8) {
+            alertPlaces++;
+          }
           byType.putIfAbsent(place.type, () => []).add(place);
         }
 
-        return ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            // Summary cards
-            Row(
+        final occPct = totalCapacity > 0
+            ? ((totalOccupancy / totalCapacity) * 100).round()
+            : 0;
+        final double? pressureRatio = totalCapacity > 0
+            ? todayVisitors / totalCapacity
+            : null;
+        final occColor = JalapaoTheme.occupancyColor(
+          totalOccupancy,
+          totalCapacity,
+        );
+
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1120),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 88),
               children: [
-                Expanded(
-                  child: _SummaryCard(
-                    label: 'Locais Ativos',
-                    value: '${active.length}',
-                    icon: Icons.location_on,
-                    color: JalapaoTheme.ok,
-                  ),
+                // KPIs de gestão ambiental e carga (Sarigiannidis 2024/2025 + Putjorn 2025)
+                Row(
+                  children: [
+                    Expanded(
+                      child: _SummaryCard(
+                        label: 'OCUPAÇÃO AGORA',
+                        value: totalCapacity > 0
+                            ? '$totalOccupancy / $totalCapacity'
+                            : '$totalOccupancy',
+                        detail: totalCapacity > 0
+                            ? '$occPct% da capacidade física'
+                            : 'Sem limite configurado',
+                        icon: JalapaoTheme.occupancyIcon(
+                          totalOccupancy,
+                          totalCapacity,
+                        ),
+                        color: occColor,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _SummaryCard(
+                        label: 'PRESSÃO DIÁRIA (GIRO)',
+                        value: pressureRatio != null
+                            ? '${pressureRatio.toStringAsFixed(1).replaceAll('.', ',')}×'
+                            : '--',
+                        detail: '$todayVisitors visitantes hoje',
+                        icon: Icons.speed,
+                        color: JalapaoTheme.secondaryDeep,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _SummaryCard(
+                        label: 'ATENÇÃO / LOTADOS',
+                        value: '$alertPlaces / ${active.length}',
+                        detail: alertPlaces > 0
+                            ? 'Locais com 80% ou mais da capacidade'
+                            : 'Todos dentro do limite',
+                        icon: alertPlaces > 0
+                            ? Icons.warning_amber_rounded
+                            : Icons.check_circle,
+                        color: alertPlaces > 0
+                            ? JalapaoTheme.warn
+                            : JalapaoTheme.ok,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _SummaryCard(
-                    label: 'Visitantes Hoje',
-                    value: '$todayVisitors',
-                    icon: Icons.people,
-                    color: JalapaoTheme.primaryDeep,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _SummaryCard(
-                    label: 'Visitas Ativas',
-                    value: '$activeVisits',
-                    icon: Icons.person_pin_circle,
-                    color: JalapaoTheme.info,
-                  ),
-                ),
+                const SizedBox(height: 20),
+
+                // Por tipo de place
+                ...byType.entries.map((entry) {
+                  return _PlaceTypeSection(
+                    type: entry.key,
+                    places: entry.value,
+                    placeProvider: placeProvider,
+                  );
+                }),
               ],
             ),
-            const SizedBox(height: 24),
-
-            // Por tipo de place
-            ...byType.entries.map((entry) {
-              return _PlaceTypeSection(
-                type: entry.key,
-                places: entry.value,
-                placeProvider: placeProvider,
-              );
-            }),
-          ],
+          ),
         );
       },
     );
@@ -474,121 +507,77 @@ class _PendingPlaceCard extends StatelessWidget {
     required this.onReject,
   });
 
-  String _typeLabel(String type) {
-    const labels = {
-      'fervedouro': 'Fervedouro',
-      'cachoeira': 'Cachoeira',
-      'restaurante': 'Restaurante',
-      'pousada': 'Pousada',
-      'fazenda': 'Fazenda',
-      'chacaras': 'Chácara',
-      'loja': 'Loja',
-      'atrativo_cultural': 'Atrativo Cultural',
-    };
-    return labels[type] ?? type;
-  }
-
   @override
   Widget build(BuildContext context) {
     final name = placeData['name'] ?? 'Sem nome';
-    final type = placeData['type'] ?? '';
+    final type = (placeData['type'] ?? '') as String;
     final capacity = placeData['capacity_total'] ?? 0;
     final owner = placeData['owner_name'] ?? '';
     final lat = placeData['latitude'];
     final lng = placeData['longitude'];
+    final typeColor = PlaceTypeStyle.color(type);
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      elevation: 2,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color:
-              isLocalOnly
-                  ? JalapaoTheme.info.withValues(alpha: 0.4)
-                  : JalapaoTheme.warn.withValues(alpha: 0.3),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: JalapaoTheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isLocalOnly ? JalapaoTheme.info : JalapaoTheme.warn,
+          width: 2,
         ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color:
-                        isLocalOnly
-                            ? JalapaoTheme.info.withValues(alpha: 0.12)
-                            : JalapaoTheme.warn.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    isLocalOnly ? 'AGUARDANDO SYNC' : 'PENDENTE',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color:
-                          isLocalOnly ? JalapaoTheme.info : JalapaoTheme.warn,
-                    ),
-                  ),
-                ),
-                const Spacer(),
-                Text(_typeLabel(type), style: const TextStyle(fontSize: 13)),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text(
-              name,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                Icon(Icons.person, size: 14, color: JalapaoTheme.textMuted),
-                const SizedBox(width: 4),
-                Text(
-                  owner,
-                  style: TextStyle(fontSize: 13, color: JalapaoTheme.textMuted),
-                ),
-                const SizedBox(width: 16),
-                Icon(Icons.groups, size: 14, color: JalapaoTheme.textMuted),
-                const SizedBox(width: 4),
-                Text(
-                  'Cap: $capacity',
-                  style: TextStyle(fontSize: 13, color: JalapaoTheme.textMuted),
-                ),
-              ],
-            ),
-            if (lat != null && lng != null) ...[
-              const SizedBox(height: 4),
-              Row(
-                children: [
-                  Icon(
-                    Icons.location_on,
-                    size: 14,
-                    color: JalapaoTheme.textMuted,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    '${(lat as num).toStringAsFixed(4)}, ${(lng as num).toStringAsFixed(4)}',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: JalapaoTheme.textMuted,
-                    ),
-                  ),
-                ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              StatusPill(
+                label: isLocalOnly ? 'AGUARDANDO SYNC' : 'PENDENTE',
+                color: isLocalOnly ? JalapaoTheme.info : JalapaoTheme.warn,
+                solid: !isLocalOnly,
+              ),
+              const Spacer(),
+              StatusPill(
+                icon: PlaceTypeStyle.icon(type),
+                label: PlaceTypeStyle.label(type),
+                color: typeColor,
               ),
             ],
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
+          ),
+          const SizedBox(height: 12),
+          Text(
+            '$name',
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: JalapaoTheme.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 16,
+            runSpacing: 6,
+            children: [
+              _metaItem(Icons.person, '$owner'),
+              _metaItem(
+                Icons.groups,
+                'Limite: $capacity ${PlaceTypeStyle.unitLabel(type)}',
+              ),
+              if (lat != null && lng != null)
+                _metaItem(
+                  Icons.location_on,
+                  '${(lat as num).toStringAsFixed(4)}, ${(lng as num).toStringAsFixed(4)}',
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: SizedBox(
+                  height: 50,
                   child: OutlinedButton.icon(
                     onPressed: onReject,
                     icon: const Icon(Icons.close, color: JalapaoTheme.danger),
@@ -597,12 +586,19 @@ class _PendingPlaceCard extends StatelessWidget {
                       style: TextStyle(color: JalapaoTheme.danger),
                     ),
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: JalapaoTheme.danger),
+                      side: const BorderSide(
+                        color: JalapaoTheme.danger,
+                        width: 2,
+                      ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 2,
+                child: SizedBox(
+                  height: 50,
                   child: ElevatedButton.icon(
                     onPressed: onApprove,
                     icon: const Icon(
@@ -618,11 +614,29 @@ class _PendingPlaceCard extends StatelessWidget {
                     ),
                   ),
                 ),
-              ],
-            ),
-          ],
-        ),
+              ),
+            ],
+          ),
+        ],
       ),
+    );
+  }
+
+  Widget _metaItem(IconData icon, String text) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 15, color: JalapaoTheme.textMuted),
+        const SizedBox(width: 4),
+        Text(
+          text,
+          style: const TextStyle(
+            fontSize: 13,
+            color: JalapaoTheme.textMuted,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -632,97 +646,99 @@ class _ActivePlaceCard extends StatelessWidget {
   final int occupancy;
   final double? avgStayMinutes;
   final int todayVisits;
+  final int todayPax;
 
   const _ActivePlaceCard({
     required this.place,
     required this.occupancy,
     this.avgStayMinutes,
     required this.todayVisits,
+    required this.todayPax,
   });
-
-  Color _occupancyColor(int occ, int cap) {
-    if (cap <= 0) return JalapaoTheme.textFaint;
-    final ratio = occ / cap;
-    if (ratio >= 1.0) return JalapaoTheme.danger;
-    if (ratio >= 0.7) return JalapaoTheme.warn;
-    return JalapaoTheme.ok;
-  }
 
   @override
   Widget build(BuildContext context) {
-    final ratio =
-        place.capacityTotal > 0 ? occupancy / place.capacityTotal : 0.0;
-    final color = _occupancyColor(occupancy, place.capacityTotal);
+    final ratio = place.capacityTotal > 0
+        ? occupancy / place.capacityTotal
+        : 0.0;
+    final color = JalapaoTheme.occupancyColor(occupancy, place.capacityTotal);
+    final statusLabel = JalapaoTheme.occupancyStatusLabel(
+      occupancy,
+      place.capacityTotal,
+    );
+    final double? pressure = place.capacityTotal > 0
+        ? todayPax / place.capacityTotal
+        : null;
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: color.withValues(alpha: 0.3)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    place.name,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    '$occupancy / ${place.capacityTotal}',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: color,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            // Barra de ocupação
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: ratio.clamp(0.0, 1.0),
-                backgroundColor: JalapaoTheme.surfaceMuted,
-                valueColor: AlwaysStoppedAnimation<Color>(color),
-                minHeight: 6,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                _StatChip(
-                  icon: Icons.today,
-                  label: 'Hoje: $todayVisits visitas',
-                ),
-                if (avgStayMinutes != null)
-                  _StatChip(
-                    icon: Icons.timer,
-                    label: 'Média: ${avgStayMinutes!.toStringAsFixed(0)}min',
-                  ),
-              ],
-            ),
-          ],
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: JalapaoTheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: ratio >= 0.8 ? color : JalapaoTheme.outline,
+          width: ratio >= 0.8 ? 2 : 1.5,
         ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                PlaceTypeStyle.icon(place.type),
+                color: PlaceTypeStyle.color(place.type),
+                size: 22,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  place.name,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: JalapaoTheme.textPrimary,
+                  ),
+                ),
+              ),
+              StatusPill(
+                label: '$occupancy / ${place.capacityTotal} · $statusLabel',
+                color: color,
+                solid: ratio >= 1.0,
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: ratio.clamp(0.0, 1.0),
+              backgroundColor: JalapaoTheme.surfaceMuted,
+              valueColor: AlwaysStoppedAnimation<Color>(color),
+              minHeight: 7,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              _StatChip(icon: Icons.today, label: 'Hoje: $todayVisits grupos'),
+              if (pressure != null)
+                _StatChip(
+                  icon: Icons.speed,
+                  label:
+                      'Giro: ${pressure.toStringAsFixed(1).replaceAll('.', ',')}×',
+                ),
+              if (avgStayMinutes != null)
+                _StatChip(
+                  icon: Icons.timer,
+                  label: 'Média: ${avgStayMinutes!.toStringAsFixed(0)}min',
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -737,20 +753,24 @@ class _StatChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(right: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: JalapaoTheme.surfaceMuted,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 12, color: JalapaoTheme.textMuted),
-          const SizedBox(width: 4),
+          Icon(icon, size: 14, color: JalapaoTheme.textMuted),
+          const SizedBox(width: 5),
           Text(
             label,
-            style: TextStyle(fontSize: 12, color: JalapaoTheme.textMuted),
+            style: const TextStyle(
+              fontSize: 12,
+              color: JalapaoTheme.textPrimary,
+              fontWeight: FontWeight.w600,
+              fontFeatures: JalapaoTheme.tabularFigures,
+            ),
           ),
         ],
       ),
@@ -761,12 +781,14 @@ class _StatChip extends StatelessWidget {
 class _SummaryCard extends StatelessWidget {
   final String label;
   final String value;
+  final String detail;
   final IconData icon;
   final Color color;
 
   const _SummaryCard({
     required this.label,
     required this.value,
+    required this.detail,
     required this.icon,
     required this.color,
   });
@@ -776,27 +798,49 @@ class _SummaryCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha: 0.2)),
+        color: JalapaoTheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: color, width: 2),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: color, size: 28),
-          const SizedBox(height: 8),
+          Row(
+            children: [
+              Icon(icon, color: color, size: 22),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  label,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.7,
+                    color: JalapaoTheme.textMuted,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
           Text(
             value,
             style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
+              fontSize: 28,
+              fontWeight: FontWeight.w700,
               color: color,
+              fontFeatures: JalapaoTheme.tabularFigures,
             ),
           ),
           const SizedBox(height: 4),
           Text(
-            label,
-            style: TextStyle(fontSize: 11, color: JalapaoTheme.textMuted),
-            textAlign: TextAlign.center,
+            detail,
+            style: const TextStyle(
+              fontSize: 12,
+              color: JalapaoTheme.textMuted,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ],
       ),
@@ -816,56 +860,9 @@ class _PlaceTypeSection extends StatelessWidget {
     required this.placeProvider,
   });
 
-  static const Map<String, Map<String, dynamic>> _typeInfo = {
-    'fervedouro': {
-      'label': 'Fervedouros',
-      'unit': 'pessoas',
-      'metric': 'Ocupação (banho simultâneo)',
-    },
-    'cachoeira': {
-      'label': 'Cachoeiras',
-      'unit': 'pessoas',
-      'metric': 'Ocupação simultânea',
-    },
-    'restaurante': {
-      'label': 'Restaurantes',
-      'unit': 'mesas',
-      'metric': 'Mesas ocupadas',
-    },
-    'pousada': {
-      'label': 'Pousadas',
-      'unit': 'camas',
-      'metric': 'Camas ocupadas',
-    },
-    'fazenda': {
-      'label': 'Fazendas',
-      'unit': 'grupos',
-      'metric': 'Tours ativos',
-    },
-    'chacaras': {
-      'label': 'Chácaras',
-      'unit': 'grupos',
-      'metric': 'Tours ativos',
-    },
-    'loja': {
-      'label': 'Lojas',
-      'unit': 'pessoas',
-      'metric': 'Visitantes ativos',
-    },
-    'atrativo_cultural': {
-      'label': 'Atrativos Culturais',
-      'unit': 'pessoas',
-      'metric': 'Visitantes ativos',
-    },
-  };
-
   @override
   Widget build(BuildContext context) {
-    final info =
-        _typeInfo[type] ??
-        {'label': type, 'unit': 'pessoas', 'metric': 'Ocupação'};
-
-    // Métricas do tipo
+    final typeColor = PlaceTypeStyle.color(type);
     final totalCapacity = places.fold<int>(
       0,
       (sum, p) => sum + p.capacityTotal,
@@ -874,8 +871,8 @@ class _PlaceTypeSection extends StatelessWidget {
       0,
       (sum, p) => sum + placeProvider.getCurrentOccupancy(p.id),
     );
-    final todayVisits = places.fold<int>(0, (sum, p) {
-      final today = DateTime.now();
+    final today = DateTime.now();
+    final todayPax = places.fold<int>(0, (sum, p) {
       return sum +
           placeProvider
               .visitsByPlace(p.id)
@@ -885,108 +882,120 @@ class _PlaceTypeSection extends StatelessWidget {
                     v.arrivalTime.month == today.month &&
                     v.arrivalTime.day == today.day,
               )
-              .length;
+              .fold<int>(0, (s, v) => s + v.paxQty);
     });
+    final double? pressure = totalCapacity > 0
+        ? todayPax / totalCapacity
+        : null;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Header do tipo
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: JalapaoTheme.primaryDeep.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Row(
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: JalapaoTheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: JalapaoTheme.outline.withValues(alpha: 0.6),
+          width: 1.5,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
+              Icon(PlaceTypeStyle.icon(type), color: typeColor, size: 22),
+              const SizedBox(width: 8),
               Text(
-                info['label'] as String,
+                PlaceTypeStyle.pluralLabel(type),
                 style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: JalapaoTheme.textPrimary,
                 ),
               ),
               const Spacer(),
-              Text(
-                '${places.length} local${places.length > 1 ? 'is' : ''}',
-                style: TextStyle(fontSize: 12, color: JalapaoTheme.textMuted),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 6),
-
-        // Resumo do tipo
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Row(
-            children: [
               _StatChip(
-                icon: Icons.equalizer,
-                label: '${info['metric']}: $totalOccupancy / $totalCapacity',
+                icon: Icons.people,
+                label:
+                    '$totalOccupancy / $totalCapacity ${PlaceTypeStyle.unitLabel(type)}',
               ),
-              _StatChip(icon: Icons.today, label: 'Hoje: $todayVisits visitas'),
-            ],
-          ),
-        ),
-        const SizedBox(height: 8),
-
-        // Cada place do tipo
-        ...places.map((place) {
-          final occ = placeProvider.getCurrentOccupancy(place.id);
-          final ratio =
-              place.capacityTotal > 0 ? occ / place.capacityTotal : 0.0;
-          final color =
-              ratio >= 1.0
-                  ? JalapaoTheme.danger
-                  : ratio >= 0.7
-                  ? JalapaoTheme.warn
-                  : JalapaoTheme.ok;
-
-          return Padding(
-            padding: const EdgeInsets.only(left: 8, bottom: 6),
-            child: Row(
-              children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: color,
-                    shape: BoxShape.circle,
-                  ),
-                ),
+              if (pressure != null) ...[
                 const SizedBox(width: 8),
-                Expanded(
-                  child: Text(place.name, style: const TextStyle(fontSize: 13)),
-                ),
-                Text(
-                  '$occ/${place.capacityTotal}',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: color,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                SizedBox(
-                  width: 80,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: ratio.clamp(0.0, 1.0),
-                      backgroundColor: JalapaoTheme.surfaceMuted,
-                      valueColor: AlwaysStoppedAnimation<Color>(color),
-                      minHeight: 6,
-                    ),
-                  ),
+                _StatChip(
+                  icon: Icons.speed,
+                  label:
+                      'Giro ${pressure.toStringAsFixed(1).replaceAll('.', ',')}×',
                 ),
               ],
-            ),
-          );
-        }),
-        const SizedBox(height: 16),
-      ],
+            ],
+          ),
+          const SizedBox(height: 12),
+          ...places.map((place) {
+            final occ = placeProvider.getCurrentOccupancy(place.id);
+            final ratio = place.capacityTotal > 0
+                ? occ / place.capacityTotal
+                : 0.0;
+            final color = JalapaoTheme.occupancyColor(occ, place.capacityTotal);
+            final status = JalapaoTheme.occupancyStatusLabel(
+              occ,
+              place.capacityTotal,
+            );
+
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(
+                children: [
+                  Icon(
+                    JalapaoTheme.occupancyIcon(occ, place.capacityTotal),
+                    size: 18,
+                    color: color,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      place.name,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: JalapaoTheme.textPrimary,
+                      ),
+                    ),
+                  ),
+                  StatusPill(label: status, color: color, solid: ratio >= 1.0),
+                  const SizedBox(width: 12),
+                  SizedBox(
+                    width: 68,
+                    child: Text(
+                      '$occ / ${place.capacityTotal}',
+                      textAlign: TextAlign.right,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: color,
+                        fontFeatures: JalapaoTheme.tabularFigures,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  SizedBox(
+                    width: 130,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: ratio.clamp(0.0, 1.0),
+                        backgroundColor: JalapaoTheme.surfaceMuted,
+                        valueColor: AlwaysStoppedAnimation<Color>(color),
+                        minHeight: 8,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ],
+      ),
     );
   }
 }
