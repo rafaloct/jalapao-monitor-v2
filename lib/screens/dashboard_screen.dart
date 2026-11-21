@@ -83,8 +83,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
   // ── Add to Queue Dialog ────────────────────────────
   void _showAddToQueueDialog() {
     int selected = 1;
-    final groupNameCtrl = TextEditingController();
-    final originCityCtrl = TextEditingController();
+    // Valores capturados via onChanged; TextField gerencia o controller
+    // internamente, evitando dispose prematuro durante a animação de saída.
+    String groupName = '';
+    String originCity = '';
     final placeProvider = context.read<PlaceProvider>();
     final activePlaceId = placeProvider.activeSessionPlaceId;
     final activePlace = activePlaceId != null
@@ -131,19 +133,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                   const SizedBox(height: 18),
                   TextField(
-                    controller: groupNameCtrl,
                     decoration: const InputDecoration(
                       labelText: 'Nome do grupo (opcional)',
                       hintText: 'Ex: Grupo Ipê',
                     ),
+                    onChanged: (v) => groupName = v,
                   ),
                   const SizedBox(height: 12),
                   TextField(
-                    controller: originCityCtrl,
                     decoration: const InputDecoration(
                       labelText: 'Cidade de origem (opcional)',
                       hintText: 'Ex: Palmas, Brasília...',
                     ),
+                    onChanged: (v) => originCity = v,
                   ),
                   const SizedBox(height: 24),
                   Row(
@@ -171,8 +173,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   HapticFeedback.mediumImpact();
                                   context.read<VisitProvider>().addToQueue(
                                     selected,
-                                    groupName: groupNameCtrl.text,
-                                    originCity: originCityCtrl.text,
+                                    groupName: groupName,
+                                    originCity: originCity,
                                   );
                                   Navigator.pop(ctx);
                                 }
@@ -192,10 +194,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ),
       ),
-    ).then((_) {
-      groupNameCtrl.dispose();
-      originCityCtrl.dispose();
-    });
+    );
   }
 
   // ── Move to Water Dialog ─────────────────────────────

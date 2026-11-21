@@ -105,8 +105,9 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
   void _showQuickEntryDialog(PlaceProvider provider) {
     if (_selectedPlace == null) return;
     int paxCount = 1;
-    final groupNameCtrl = TextEditingController();
-    final originCityCtrl = TextEditingController();
+    // Valores via onChanged; TextField gerencia o controller internamente.
+    String groupName = '';
+    String originCity = '';
 
     showDialog<void>(
       context: context,
@@ -160,19 +161,19 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                   ),
                   const SizedBox(height: 16),
                   TextField(
-                    controller: groupNameCtrl,
                     decoration: const InputDecoration(
                       labelText: 'Nome do grupo (opcional)',
                       hintText: 'Ex: Grupo Ipê',
                     ),
+                    onChanged: (v) => groupName = v,
                   ),
                   const SizedBox(height: 10),
                   TextField(
-                    controller: originCityCtrl,
                     decoration: const InputDecoration(
                       labelText: 'Cidade de origem (opcional)',
                       hintText: 'Ex: Palmas, Brasília...',
                     ),
+                    onChanged: (v) => originCity = v,
                   ),
                   const SizedBox(height: 24),
                   Row(
@@ -203,8 +204,8 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                                     provider.quickEntry(
                                       placeId: _selectedPlace!.id,
                                       paxQty: paxCount,
-                                      groupName: groupNameCtrl.text,
-                                      originCity: originCityCtrl.text,
+                                      groupName: groupName,
+                                      originCity: originCity,
                                     );
                                     Navigator.pop(ctx);
                                   }
@@ -229,20 +230,19 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
           ),
         ),
       ),
-    ).then((_) {
-      groupNameCtrl.dispose();
-      originCityCtrl.dispose();
-    });
+    );
   }
 
   // ── Nova Reserva Dialog ───────────────────────────────
   void _showAddReservationDialog(PlaceProvider provider) {
     if (_selectedPlace == null) return;
 
-    final guestNameCtrl = TextEditingController();
-    final phoneCtrl = TextEditingController();
-    final notesCtrl = TextEditingController();
-    final originCityCtrl = TextEditingController();
+    // Valores via onChanged; TextField gerencia os controllers internamente.
+    // guestName é limpo na troca do toggle Anônimo (key recria o campo).
+    String guestName = '';
+    String phone = '';
+    String notes = '';
+    String originCity = '';
     int paxCount = 1;
     bool isAnonymous = true;
     DateTime scheduledDate = _selectedDate;
@@ -361,13 +361,13 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                     children: [
                       Expanded(
                         child: TextField(
-                          controller: guestNameCtrl,
+                          key: ValueKey('guest_$isAnonymous'),
                           enabled: !isAnonymous,
                           decoration: const InputDecoration(
                             labelText: 'Nome do responsável',
                             prefixIcon: Icon(Icons.person_outline),
                           ),
-                          onChanged: (_) => setDialogState(() {}),
+                          onChanged: (v) => setDialogState(() => guestName = v),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -378,7 +378,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                             setDialogState(() {
                               isAnonymous = !isAnonymous;
                               if (isAnonymous) {
-                                guestNameCtrl.text = '';
+                                guestName = '';
                               }
                             });
                           },
@@ -414,30 +414,30 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                   ),
                   const SizedBox(height: 12),
                   TextField(
-                    controller: phoneCtrl,
                     decoration: const InputDecoration(
                       labelText: 'Telefone (opcional)',
                       prefixIcon: Icon(Icons.phone_outlined),
                     ),
                     keyboardType: TextInputType.phone,
+                    onChanged: (v) => phone = v,
                   ),
                   const SizedBox(height: 12),
                   TextField(
-                    controller: notesCtrl,
                     decoration: const InputDecoration(
                       labelText: 'Observações (opcional)',
                       prefixIcon: Icon(Icons.note_outlined),
                     ),
                     maxLines: 2,
+                    onChanged: (v) => notes = v,
                   ),
                   const SizedBox(height: 12),
                   TextField(
-                    controller: originCityCtrl,
                     decoration: const InputDecoration(
                       labelText: 'Cidade de origem (opcional)',
                       prefixIcon: Icon(Icons.location_city_outlined),
                       hintText: 'Ex: Palmas, Brasília...',
                     ),
+                    onChanged: (v) => originCity = v,
                   ),
                   const SizedBox(height: 22),
                   Row(
@@ -473,24 +473,21 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                                       scheduledTime.minute,
                                     );
                                     final String name =
-                                        (isAnonymous ||
-                                            guestNameCtrl.text.isEmpty)
+                                        (isAnonymous || guestName.isEmpty)
                                         ? 'Grupo #${_anonCounter++}'
-                                        : guestNameCtrl.text;
+                                        : guestName;
                                     provider.addReservation(
                                       placeId: _selectedPlace!.id,
                                       paxQty: paxCount,
                                       guestName: name,
                                       scheduledTime: dt,
-                                      contactPhone: phoneCtrl.text.isEmpty
+                                      contactPhone: phone.isEmpty
                                           ? null
-                                          : phoneCtrl.text,
-                                      notes: notesCtrl.text.isEmpty
+                                          : phone,
+                                      notes: notes.isEmpty ? null : notes,
+                                      originCity: originCity.isEmpty
                                           ? null
-                                          : notesCtrl.text,
-                                      originCity: originCityCtrl.text.isEmpty
-                                          ? null
-                                          : originCityCtrl.text,
+                                          : originCity,
                                     );
                                     Navigator.pop(ctx);
                                   }
@@ -516,12 +513,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
           ),
         ),
       ),
-    ).then((_) {
-      guestNameCtrl.dispose();
-      phoneCtrl.dispose();
-      notesCtrl.dispose();
-      originCityCtrl.dispose();
-    });
+    );
   }
 
   @override

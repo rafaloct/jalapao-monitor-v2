@@ -57,8 +57,10 @@ class _CounterScreenState extends State<CounterScreen> {
   }
 
   void _showRegisterDialog(PlaceProvider pp, String placeId) {
-    final groupNameCtrl = TextEditingController();
-    final originCityCtrl = TextEditingController();
+    // TextFields gerenciam seus próprios controllers internamente; os valores
+    // são capturados via onChanged para não vazar controllers no dialog.
+    String groupName = '';
+    String originCity = '';
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -78,20 +80,20 @@ class _CounterScreenState extends State<CounterScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 TextField(
-                  controller: groupNameCtrl,
                   autofocus: false,
                   decoration: const InputDecoration(
                     labelText: 'Nome do grupo (opcional)',
                     hintText: 'Ex: Grupo Ipê',
                   ),
+                  onChanged: (v) => groupName = v,
                 ),
                 const SizedBox(height: 12),
                 TextField(
-                  controller: originCityCtrl,
                   decoration: const InputDecoration(
                     labelText: 'Cidade de origem (opcional)',
                     hintText: 'Ex: Palmas, Brasília...',
                   ),
+                  onChanged: (v) => originCity = v,
                 ),
               ],
             ),
@@ -111,8 +113,8 @@ class _CounterScreenState extends State<CounterScreen> {
               _registerArrival(
                 pp,
                 placeId,
-                groupName: groupNameCtrl.text,
-                originCity: originCityCtrl.text,
+                groupName: groupName,
+                originCity: originCity,
               );
             },
             style: ElevatedButton.styleFrom(
@@ -122,10 +124,7 @@ class _CounterScreenState extends State<CounterScreen> {
           ),
         ],
       ),
-    ).then((_) {
-      groupNameCtrl.dispose();
-      originCityCtrl.dispose();
-    });
+    );
   }
 
   Future<void> _registerEntry(PlaceProvider pp, String visitId) async {
