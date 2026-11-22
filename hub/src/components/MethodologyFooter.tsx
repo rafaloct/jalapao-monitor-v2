@@ -11,7 +11,7 @@ export function MethodologyFooter() {
               Regras de capacidade e semáforo
             </h2>
             <p className="text-xs text-jalapao-textMuted leading-relaxed">
-              Estados calculados por regra determinística sobre a tabela normativa/operacional unificada (limite simultâneo e cota diária sincronizados entre app e Hub, distintos de capacidade de suporte ambiental): fluxo livre (&lt;70%), atenção (70–99%) e limite atingido (≥100%). Em fervedouros, o ciclo de referência na água é de 20 min por grupo.
+              Estados calculados por regra determinística sobre a tabela normativa/operacional unificada (limite simultâneo e cota diária sincronizados entre app e Hub, distintos de capacidade de suporte ambiental): fluxo livre (&lt;70%), atenção (70–99%) e limite atingido (≥100%). Em fervedouros, o ciclo de referência na água é de 20 min por grupo. Redirecionamentos obedecem à trava ecológica anti-concentração (Anexo XII): apenas atrativos com status active, cota diária ≤80%, aprovação comunitária (CLPI) válida e deslocamento viável em estrada 4x4 (≤35 km / 60 min).
             </p>
           </div>
 

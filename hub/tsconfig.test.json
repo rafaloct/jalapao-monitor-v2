@@ -1,0 +1,24 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "noEmit": false,
+    "incremental": false,
+    "outDir": ".next/test-dist",
+    "rootDir": ".",
+    "types": ["node"]
+  },
+  "include": [
+    "src/lib/types.ts",
+    "src/lib/tz.ts",
+    "src/lib/pb.ts",
+    "src/lib/ephemeral-code.ts",
+    "src/lib/normative-capacity.ts",
+    "src/lib/jalapao-roads.ts",
+    "src/lib/ecological-redirect.ts",
+    "src/lib/places-service.ts",
+    "tests/**/*.ts"
+  ],
+  "exclude": ["node_modules", ".next"]
+}

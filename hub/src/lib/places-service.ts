@@ -14,9 +14,43 @@ import {
   resolveEffectiveCapacity,
   capacityStatusLabel,
 } from './normative-capacity';
+import {
+  MAX_REDIRECT_DAILY_QUOTA_RATIO,
+  MAX_REDIRECT_INSTANTANEOUS_RATIO,
+  MAX_REDIRECT_ROAD_KM,
+  MAX_REDIRECT_TRAVEL_MIN,
+  blockReasonLabel,
+  evaluateRedirectCandidate,
+  formatRedirectAction,
+  resolveCommunityApprovalStatus,
+  selectEcologicalRedirect,
+  type EcologicalRedirectOptions,
+  type EcologicalRedirectSelection,
+  type RedirectCandidateEvaluation,
+  type RedirectRecommendation,
+} from './ecological-redirect';
 import { todayBRT, dateBRTRange, hourBRT, dateBRTStr, lastNDaysBRT } from './tz';
 
-export { fetchNormativeCapacities, resolveEffectiveCapacity, capacityStatusLabel, toPublicGroupCode };
+export {
+  fetchNormativeCapacities,
+  resolveEffectiveCapacity,
+  capacityStatusLabel,
+  toPublicGroupCode,
+  MAX_REDIRECT_DAILY_QUOTA_RATIO,
+  MAX_REDIRECT_INSTANTANEOUS_RATIO,
+  MAX_REDIRECT_ROAD_KM,
+  MAX_REDIRECT_TRAVEL_MIN,
+  blockReasonLabel,
+  evaluateRedirectCandidate,
+  resolveCommunityApprovalStatus,
+  selectEcologicalRedirect,
+};
+export type {
+  EcologicalRedirectOptions,
+  EcologicalRedirectSelection,
+  RedirectCandidateEvaluation,
+  RedirectRecommendation,
+};
 
 // ── Legacy visits (fervedouro/cachoeira — coleção 'visits') ──────────────────
 
@@ -96,9 +130,16 @@ export function parsePbDate(s: string | null | undefined): Date {
   return new Date(s.replace(' ', 'T'));
 }
 
-export function getCapacityLevel(ratio: number): CapacityLevel {
-  if (ratio >= 1.0) return 'critical';
-  if (ratio >= 0.7) return 'warn';
+export function getCapacityLevel(
+  ratio: number,
+  dailyQuotaRatio: number | null = null,
+): CapacityLevel {
+  if (ratio >= 1.0 || (dailyQuotaRatio !== null && dailyQuotaRatio >= 1.0)) {
+    return 'critical';
+  }
+  if (ratio >= 0.7 || (dailyQuotaRatio !== null && dailyQuotaRatio > MAX_REDIRECT_DAILY_QUOTA_RATIO)) {
+    return 'warn';
+  }
   return 'ok';
 }
 
@@ -107,42 +148,103 @@ export interface OperationalDirective {
   badge: string;
   action: string;
   ruleLabel: string;
+  /** Alternativa aprovada pela trava ecológica (nula se nenhuma alternativa passar nos 4 critérios). */
+  redirect?: RedirectRecommendation | null;
+  /** Quantidade de alternativas do mesmo tipo descartadas pela trava ecológica. */
+  blockedAlternativesCount?: number;
+  /** Resumo auditável dos motivos de bloqueio aplicados pela trava ecológica. */
+  guardSummary?: string | null;
 }
 
 /**
- * Regra explícita de orientação operacional (Neubig 2024; Putjorn 2025 SAFER).
- * Opera 100% sobre limites físicos e contagem manual, sem depender de ML.
+ * Regra explícita de orientação operacional com trava ecológica anti-concentração
+ * (Neubig 2024; Putjorn 2025 SAFER; Anexo XII — AUD-4).
+ *
+ * Opera 100% sobre limites normativos/operacionais, cota diária restante (<= 80%),
+ * distância/tempo real de estrada 4x4, status `active` e aprovação comunitária (CLPI).
+ * Nunca redireciona para atrativo > 80% da cota diária ou sem status `active`.
  */
 export function getOperationalDirective(
   place: PlaceWithStats,
-  alternativePlace?: PlaceWithStats | null,
+  candidatesOrAlternative?: PlaceWithStats | PlaceWithStats[] | null,
+  options?: EcologicalRedirectOptions,
 ): OperationalDirective {
-  if (place.occupancyRatio >= 1.0) {
-    const altHint = alternativePlace
-      ? `Redirecionar para ${alternativePlace.name} (${Math.round(alternativePlace.occupancyRatio * 100)}%)`
-      : 'Reter novas entradas até liberar vagas';
+  const candidates: PlaceWithStats[] = Array.isArray(candidatesOrAlternative)
+    ? candidatesOrAlternative
+    : candidatesOrAlternative
+      ? [candidatesOrAlternative]
+      : [];
+
+  const dailyQuotaExhausted =
+    place.dailyQuotaRatio !== null && place.dailyQuotaRatio >= 1.0;
+  const dailyQuotaHigh =
+    place.dailyQuotaRatio !== null &&
+    place.dailyQuotaRatio > MAX_REDIRECT_DAILY_QUOTA_RATIO;
+  const instantaneousFull = place.occupancyRatio >= 1.0;
+
+  if (instantaneousFull || dailyQuotaExhausted) {
+    const selection = selectEcologicalRedirect(place, candidates, options);
+    const sameTypeBlocked = selection.blocked.filter(
+      (b) =>
+        !b.reasons.includes('same_place') &&
+        !b.reasons.includes('incompatible_type') &&
+        !b.reasons.includes('control_barrier_excluded'),
+    );
+
+    const action = selection.selected
+      ? formatRedirectAction(selection.selected)
+      : sameTypeBlocked.length > 0
+        ? 'Reter novas entradas — nenhuma alternativa passou na trava ecológica'
+        : 'Reter novas entradas até liberar vagas';
+
+    const badge = dailyQuotaExhausted ? 'Cota diária esgotada' : 'Limite atingido';
+    const triggerRule = dailyQuotaExhausted
+      ? 'cota diária ≥ 100%'
+      : 'lotação ≥ 100% da capacidade';
+
     return {
       level: 'critical',
-      badge: 'Limite atingido',
-      action: altHint,
-      ruleLabel: 'Regra: lotacao >= 100% da capacidade',
+      badge,
+      action,
+      ruleLabel: `Regra: ${triggerRule} · trava ecológica (active, cota ≤ 80%, CLPI, 4x4)`,
+      redirect: selection.selected,
+      blockedAlternativesCount: sameTypeBlocked.length,
+      guardSummary: selection.guardSummary,
     };
   }
-  if (place.occupancyRatio >= 0.7) {
+
+  if (place.occupancyRatio >= 0.7 || dailyQuotaHigh) {
+    const badge = dailyQuotaHigh && place.occupancyRatio < 0.7
+      ? 'Cota diária >80%'
+      : 'Capacidade alta';
+    const action = dailyQuotaHigh
+      ? 'Trava ecológica ativa (>80% da cota diária) — não receber redirecionamento e cadenciar entradas'
+      : place.type === 'fervedouro'
+        ? 'Organizar próximo ciclo e monitorar tempo na água'
+        : 'Controlar entrada de novos grupos';
+    const ruleLabel = dailyQuotaHigh
+      ? 'Regra: cota diária > 80% (bloqueado para redirecionamento · Anexo XII)'
+      : 'Regra: ocupação entre 70% e 99%';
+
     return {
       level: 'warn',
-      badge: 'Capacidade alta',
-      action: place.type === 'fervedouro'
-        ? 'Organizar próximo ciclo e monitorar tempo na água'
-        : 'Controlar entrada de novos grupos',
-      ruleLabel: 'Regra: ocupacao entre 70% e 99%',
+      badge,
+      action,
+      ruleLabel,
+      redirect: null,
+      blockedAlternativesCount: 0,
+      guardSummary: null,
     };
   }
+
   return {
     level: 'ok',
     badge: 'Fluxo livre',
     action: 'Entrada liberada dentro da capacidade física',
-    ruleLabel: 'Regra: ocupacao abaixo de 70%',
+    ruleLabel: 'Regra: ocupação abaixo de 70% e cota diária dentro da margem',
+    redirect: null,
+    blockedAlternativesCount: 0,
+    guardSummary: null,
   };
 }
 
@@ -288,6 +390,11 @@ export function enrichPlacesWithStats(
     const dailyQuotaRatio =
       effective.dailyQuota && effective.dailyQuota > 0 ? todayPax / effective.dailyQuota : null;
 
+    const communityApprovalStatus = resolveCommunityApprovalStatus(
+      place,
+      effective.managingAuthority,
+    );
+
     return {
       ...place,
       capacity_total: effectiveCapacity,
@@ -297,12 +404,14 @@ export function enrichPlacesWithStats(
       todayVisitsCount: todayForPlace.length + todayResForPlace.length,
       avgDurationMinutes,
       dailyTurnover,
-      capacityLevel: getCapacityLevel(occupancyRatio),
+      capacityLevel: getCapacityLevel(occupancyRatio, dailyQuotaRatio),
       capacityDaily: effective.dailyQuota,
       dailyQuotaRatio,
       capacityShifts: effective.shifts,
       capacitySourceNorm: effective.sourceNorm,
       capacityStatus: effective.capacityStatus,
+      managingAuthority: effective.managingAuthority,
+      communityApprovalStatus,
       capacityVersion: effective.version,
       maxPaxPerGuide: effective.maxPaxPerGuide,
     };

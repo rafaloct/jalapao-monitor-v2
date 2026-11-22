@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test": "rm -rf .next/test-dist && npx tsc -p tsconfig.test.json && node --test .next/test-dist/tests/*.test.js"
   },
   "dependencies": {
     "@tailwindcss/typography": "^0.5.19",

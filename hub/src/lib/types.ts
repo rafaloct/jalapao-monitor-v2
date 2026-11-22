@@ -6,6 +6,27 @@ export type PlaceType =
 
 export type CapacityLevel = "ok" | "warn" | "critical";
 
+export type CommunityApprovalStatus =
+  | "approved"
+  | "pending"
+  | "rejected"
+  | "not_required";
+
+export type RoadSurface = "areia_4x4" | "terra_batida" | "asfalto_misto";
+
+export type RedirectBlockReason =
+  | "same_place"
+  | "inactive_status"
+  | "incompatible_type"
+  | "control_barrier_excluded"
+  | "instantaneous_occupancy_high"
+  | "daily_quota_exceeded"
+  | "community_approval_pending"
+  | "community_approval_rejected"
+  | "travel_data_unavailable"
+  | "distance_exceeded"
+  | "travel_time_exceeded";
+
 export type CapacityStatus =
   | "normativa_vigente"
   | "licenca_ambiental"
@@ -55,6 +76,7 @@ export interface EffectiveCapacity {
   maxPaxPerGuide: number | null;
   sourceNorm: string | null;
   capacityStatus: CapacityStatus | "cadastro_local";
+  managingAuthority: ManagingAuthority | null;
   version: number | null;
   effectiveFrom: string | null;
   isFromNormativeTable: boolean;
@@ -69,11 +91,16 @@ export interface Place {
   capacity_total: number;
   owner_name: string;
   contact_phone: string;
-  status: "pending" | "active" | "rejected" | "archived";
+  status: "pending" | "approved" | "active" | "rejected" | "archived";
   description: string;
   operating_hours: string;
   created_at_v2: string;
   approved_at: string;
+  /** Metadados opcionais de governança comunitária (CLPI — compatível com AUD-5 sem alterar schema PB atual). */
+  community_approval_status?: CommunityApprovalStatus | null;
+  community_approved_by?: string | null;
+  community_approved_at?: string | null;
+  requires_community_approval?: boolean | null;
 }
 
 export interface PlaceVisit {
@@ -122,6 +149,8 @@ export interface PlaceWithStats extends Place {
   capacityShifts: CapacityShift[];
   capacitySourceNorm: string | null;
   capacityStatus: CapacityStatus | "cadastro_local";
+  managingAuthority: ManagingAuthority | null;
+  communityApprovalStatus: CommunityApprovalStatus;
   capacityVersion: number | null;
   maxPaxPerGuide: number | null;
 }

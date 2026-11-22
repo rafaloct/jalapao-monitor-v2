@@ -40,13 +40,6 @@ export function OccupancyGrid({ places }: OccupancyGridProps) {
     .filter((p) => selectedType === 'all' || p.type === selectedType)
     .sort((a, b) => b.occupancyRatio - a.occupancyRatio);
 
-  const freeByType = new Map<string, PlaceWithStats>();
-  for (const p of [...places].sort((a, b) => a.occupancyRatio - b.occupancyRatio)) {
-    if (p.occupancyRatio < 0.7 && !freeByType.has(p.type)) {
-      freeByType.set(p.type, p);
-    }
-  }
-
   return (
     <section id="capacidade" aria-labelledby="titulo-capacidade" className="space-y-4 scroll-mt-20">
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
@@ -109,11 +102,7 @@ export function OccupancyGrid({ places }: OccupancyGridProps) {
           };
           const styles = levelStyles(place.capacityLevel);
           const pct = Math.round(place.occupancyRatio * 100);
-          const alt =
-            place.occupancyRatio >= 1.0 && freeByType.get(place.type)?.id !== place.id
-              ? freeByType.get(place.type) ?? null
-              : null;
-          const directive = getOperationalDirective(place, alt);
+          const directive = getOperationalDirective(place, places);
 
           return (
             <article key={place.id} className="panel-interactive p-5 flex flex-col justify-between gap-4">
@@ -170,10 +159,17 @@ export function OccupancyGrid({ places }: OccupancyGridProps) {
                   </div>
                 </div>
 
-                {/* Diretriz operacional explícita (Putjorn SAFER + Neubig) */}
-                <p className="text-sm text-jalapao-text leading-snug bg-jalapao-ground rounded-lg px-3 py-2.5 border border-jalapao-border/70 min-h-[3.5rem] flex items-center">
-                  {directive.action}
-                </p>
+                {/* Diretriz operacional explícita com trava ecológica (Putjorn SAFER + Neubig + Anexo XII) */}
+                <div className="bg-jalapao-ground rounded-lg px-3 py-2.5 border border-jalapao-border/70 min-h-[3.5rem] flex flex-col justify-center gap-1">
+                  <p className="text-sm text-jalapao-text leading-snug">
+                    {directive.action}
+                  </p>
+                  {directive.guardSummary && !directive.redirect && (
+                    <p className="text-[11px] text-jalapao-textMuted leading-snug">
+                      {directive.guardSummary}
+                    </p>
+                  )}
+                </div>
               </div>
 
               {/* Rodapé de pressão ambiental (Sarigiannidis 2024/2025) + fonte normativa */}
