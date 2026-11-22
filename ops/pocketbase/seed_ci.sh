@@ -73,7 +73,7 @@ seed_place() {
     -d "{\"name\":\"$1\",\"type\":\"$2\",\"latitude\":-10.4,\"longitude\":-46.6,\"capacity_total\":$3,\"owner_name\":\"E2E CI\",\"status\":\"active\",\"created_at_v2\":\"2026-01-01 12:00:00.000Z\",\"approved_at\":\"2026-01-02 12:00:00.000Z\"}" >/dev/null
 }
 seed_place "Fervedouro da Ceiça"    fervedouro 10
-seed_place "Cachoeira da Formiga"   cachoeira  100
+seed_place "Cachoeira da Formiga"   cachoeira  25
 seed_place "Pousada E2E"            pousada    30
 
 echo "[seed] OK — PB efêmero no ar em http://$PB_ADDR (pid $(cat "$PIDFILE"))"

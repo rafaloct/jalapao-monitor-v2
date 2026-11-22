@@ -1,9 +1,13 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 import 'package:pocketbase/pocketbase.dart';
+
 import '../config/app_config.dart';
+import '../models/normative_capacity.dart';
 import '../models/place.dart';
 import '../models/place_visit.dart';
 import '../models/reservation.dart';
@@ -11,6 +15,8 @@ import '../services/auth_service.dart';
 import '../services/sync_service.dart';
 
 class PlaceProvider extends ChangeNotifier {
+  static const String _normativeCacheKey = 'normativeCapacitiesCache';
+
   final Box<Place> _placesBox;
   final Box<PlaceVisit> _placeVisitsBox;
   final Box<Reservation> _reservationsBox;
@@ -18,9 +24,13 @@ class PlaceProvider extends ChangeNotifier {
   late final SyncService _syncService;
   final PocketBase _pb = PocketBase(AppConfig.pbUrl);
   Timer? _syncDownTimer;
+  List<NormativeCapacity> _normativeCapacities = const [];
 
   String? _lastSyncError;
   String? get lastSyncError => _lastSyncError;
+
+  List<NormativeCapacity> get normativeCapacities =>
+      List.unmodifiable(_normativeCapacities);
 
   PlaceProvider(
     this._placesBox,
@@ -28,6 +38,7 @@ class PlaceProvider extends ChangeNotifier {
     this._reservationsBox,
     this._configBox,
   ) {
+    _loadNormativeCapacitiesFromCache();
     _syncService = SyncService(
       placesBox: _placesBox,
       placeVisitsBox: _placeVisitsBox,
@@ -37,8 +48,52 @@ class PlaceProvider extends ChangeNotifier {
     _syncService.startPeriodicSync();
     // Reset de sessão se for um novo dia (fiscal deve reconfirmar local toda manhã)
     _clearStaleSession();
-    // Sync-down: baixa places ativos do PocketBase periodicamente
+    // Sync-down: baixa places ativos e tabela normativa do PocketBase periodicamente
     _startSyncDownTimer();
+  }
+
+  void _loadNormativeCapacitiesFromCache() {
+    final raw = _configBox.get(_normativeCacheKey);
+    if (raw is String && raw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          _normativeCapacities = decoded
+              .whereType<Map>()
+              .map(
+                (e) => NormativeCapacity.fromJson(Map<String, dynamic>.from(e)),
+              )
+              .toList();
+        }
+      } catch (e) {
+        debugPrint('[PlaceProvider] Normative cache decode error: $e');
+      }
+    }
+  }
+
+  /// Resolve a capacidade efetiva (simultânea + cota diária + fonte normativa)
+  /// a partir da tabela versionada única (remoto PocketBase → embarcada → local).
+  EffectiveCapacity effectiveCapacityFor(Place place) {
+    return NormativeCapacityCatalog.resolveForPlace(
+      place,
+      remoteEntries: _normativeCapacities,
+    );
+  }
+
+  /// Limite simultâneo efetivo unificado entre app Flutter e Hub.
+  int effectiveInstantaneousCapacity(Place place) {
+    return effectiveCapacityFor(place).instantaneousLimit;
+  }
+
+  /// Total de visitantes registrados hoje para um local específico.
+  int getTodayVisitorsForPlace(String placeId) {
+    final now = DateTime.now();
+    final todayStart = DateTime(now.year, now.month, now.day);
+    return _placeVisitsBox.values
+        .where(
+          (v) => v.placeId == placeId && !v.arrivalTime.isBefore(todayStart),
+        )
+        .fold<int>(0, (sum, v) => sum + v.paxQty);
   }
 
   /// Limpa a sessão ativa se foi definida em um dia anterior.
@@ -107,8 +162,9 @@ class PlaceProvider extends ChangeNotifier {
 
   // ── Sync-Down: Baixa places ativos do PocketBase ──────
 
-  /// Baixa todos os places com status=active do PocketBase e salva no Hive local.
-  /// Permite que tablets de operadores vejam places aprovados pelo gestor.
+  /// Baixa todos os places com status=active e a tabela normativa de capacidades
+  /// do PocketBase e salva no Hive local.
+  /// Permite que tablets de operadores vejam places aprovados e limites unificados.
   Future<void> syncDownActivePlaces() async {
     try {
       final records = await _pb
@@ -119,16 +175,21 @@ class PlaceProvider extends ChangeNotifier {
       for (final record in records) {
         final existing = _placesBox.get(record.id);
         final incomingData = <String, dynamic>{'id': record.id, ...record.data};
+        final incoming = Place.fromJson(incomingData).copyWith(isSynced: true);
 
         if (existing == null) {
           // Novo place ativo — adicionar ao Hive
-          final place = Place.fromJson(incomingData).copyWith(isSynced: true);
-          await _placesBox.put(record.id, place);
+          await _placesBox.put(record.id, incoming);
           changed = true;
-        } else if (existing.status != 'active') {
-          // Place que foi aprovado remotamente — atualizar localmente
-          final updated = existing.copyWith(status: 'active', isSynced: true);
-          await _placesBox.put(record.id, updated);
+        } else if (existing.status != 'active' ||
+            (existing.isSynced &&
+                (existing.capacityTotal != incoming.capacityTotal ||
+                    existing.name != incoming.name ||
+                    existing.type != incoming.type ||
+                    existing.operatingHours != incoming.operatingHours ||
+                    existing.description != incoming.description))) {
+          // Atualiza mudanças remotas (aprovação, capacidade unificada, tipo, nome)
+          await _placesBox.put(record.id, incoming);
           changed = true;
         }
       }
@@ -137,6 +198,40 @@ class PlaceProvider extends ChangeNotifier {
       debugPrint('[PlaceProvider] SyncDown: ${records.length} places ativos');
     } catch (e) {
       debugPrint('[PlaceProvider] SyncDown error: $e');
+    }
+
+    await syncDownNormativeCapacities();
+  }
+
+  /// Baixa registros vigentes de `normative_capacities` do PocketBase e persiste
+  /// em cache local (`_configBox`) para operação offline-first.
+  Future<void> syncDownNormativeCapacities() async {
+    try {
+      final records = await _pb
+          .collection('normative_capacities')
+          .getFullList(filter: 'is_active = true', sort: 'place_slug,-version');
+
+      final parsed = records
+          .map(
+            (r) => NormativeCapacity.fromJson(<String, dynamic>{
+              'id': r.id,
+              ...r.data,
+            }),
+          )
+          .toList();
+
+      _normativeCapacities = parsed;
+      await _configBox.put(
+        _normativeCacheKey,
+        jsonEncode(parsed.map((e) => e.toJson()).toList()),
+      );
+      notifyListeners();
+      debugPrint(
+        '[PlaceProvider] SyncDown normative_capacities: ${parsed.length} vigentes',
+      );
+    } catch (e) {
+      // Compatibilidade: servidores ainda sem a collection usam cache local + tabela embarcada.
+      debugPrint('[PlaceProvider] SyncDown normative_capacities skipped: $e');
     }
   }
 
@@ -277,9 +372,8 @@ class PlaceProvider extends ChangeNotifier {
     final placeId = placeData['id'] as String;
     final syncedRemote = await authService.rejectPlace(placeId);
     if (syncedRemote) {
-      final place = Place.fromJson(
-        placeData,
-      ).copyWith(status: 'rejected', isSynced: true);
+      final place = Place.fromJson(placeData)
+          .copyWith(status: 'rejected', isSynced: true);
       await _placesBox.put(placeId, place);
       notifyListeners();
     }
@@ -326,12 +420,12 @@ class PlaceProvider extends ChangeNotifier {
       entryTime: entryTime,
       status: 'visiting',
       tabletId: _configBox.get('tabletId') as String? ?? 'tablet-sem-id',
-      groupName:
-          groupName?.trim().isEmpty ?? true
-              ? _randomGroupName()
-              : groupName!.trim(),
-      originCity:
-          originCity?.trim().isEmpty ?? true ? null : originCity!.trim(),
+      groupName: groupName?.trim().isEmpty ?? true
+          ? _randomGroupName()
+          : groupName!.trim(),
+      originCity: originCity?.trim().isEmpty ?? true
+          ? null
+          : originCity!.trim(),
     );
     await _placeVisitsBox.put(visitId, visit);
     notifyListeners();
@@ -387,10 +481,9 @@ class PlaceProvider extends ChangeNotifier {
   }
 
   double? getAverageStay(String placeId) {
-    final visits =
-        _placeVisitsBox.values
-            .where((v) => v.placeId == placeId && v.status == 'exited')
-            .toList();
+    final visits = _placeVisitsBox.values
+        .where((v) => v.placeId == placeId && v.status == 'exited')
+        .toList();
     if (visits.isEmpty) return null;
     final totalMinutes = visits.fold<int>(
       0,
@@ -440,8 +533,9 @@ class PlaceProvider extends ChangeNotifier {
       status: 'reserva',
       notes: notes,
       tabletId: tabletId,
-      originCity:
-          originCity?.trim().isEmpty ?? true ? null : originCity!.trim(),
+      originCity: originCity?.trim().isEmpty ?? true
+          ? null
+          : originCity!.trim(),
     );
     await _reservationsBox.put(id, reservation);
     notifyListeners();
@@ -497,16 +591,16 @@ class PlaceProvider extends ChangeNotifier {
       id: id,
       placeId: placeId,
       paxQty: paxQty,
-      guestName:
-          groupName?.trim().isEmpty ?? true
-              ? _randomGroupName()
-              : groupName!.trim(),
+      guestName: groupName?.trim().isEmpty ?? true
+          ? _randomGroupName()
+          : groupName!.trim(),
       scheduledTime: now,
       arrivalTime: now,
       status: 'no_local',
       tabletId: tabletId,
-      originCity:
-          originCity?.trim().isEmpty ?? true ? null : originCity!.trim(),
+      originCity: originCity?.trim().isEmpty ?? true
+          ? null
+          : originCity!.trim(),
     );
     await _reservationsBox.put(id, reservation);
     notifyListeners();

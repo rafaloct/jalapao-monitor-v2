@@ -198,6 +198,8 @@ void main() {
       final validTypes = [
         'fervedouro',
         'cachoeira',
+        'praia_fluvial',
+        'barreira_controle',
         'restaurante',
         'pousada',
         'fazenda',
@@ -205,6 +207,9 @@ void main() {
         'loja',
         'atrativo_cultural',
       ];
+
+      expect(Place.validTypes, containsAll(validTypes));
+      expect(Place.validTypes.length, validTypes.length);
 
       for (final type in validTypes) {
         final place = _buildPlace(type: type);

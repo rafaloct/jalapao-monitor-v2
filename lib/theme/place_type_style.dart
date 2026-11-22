@@ -9,6 +9,8 @@ class PlaceTypeStyle {
   static const Map<String, IconData> _icons = {
     'fervedouro': Icons.water,
     'cachoeira': Icons.waterfall_chart,
+    'praia_fluvial': Icons.beach_access,
+    'barreira_controle': Icons.verified_user,
     'atrativo_cultural': Icons.museum,
     'camping': Icons.cabin,
     'loja': Icons.store,
@@ -22,6 +24,8 @@ class PlaceTypeStyle {
   static const Map<String, Color> _colors = {
     'fervedouro': JalapaoTheme.secondaryDeep,
     'cachoeira': Color(0xFF1B5E20),
+    'praia_fluvial': Color(0xFF005662),
+    'barreira_controle': Color(0xFF4A148C),
     'atrativo_cultural': Color(0xFF5D4037),
     'camping': Color(0xFF37474F),
     'loja': Color(0xFFBF360C),
@@ -34,6 +38,8 @@ class PlaceTypeStyle {
   static const Map<String, String> _labels = {
     'fervedouro': 'Fervedouro',
     'cachoeira': 'Cachoeira',
+    'praia_fluvial': 'Praia Fluvial',
+    'barreira_controle': 'Barreira de Controle',
     'atrativo_cultural': 'Atrativo Cultural',
     'camping': 'Camping',
     'loja': 'Loja',
@@ -46,6 +52,8 @@ class PlaceTypeStyle {
   static const Map<String, String> _pluralLabels = {
     'fervedouro': 'Fervedouros',
     'cachoeira': 'Cachoeiras',
+    'praia_fluvial': 'Praias Fluviais',
+    'barreira_controle': 'Barreiras de Controle',
     'atrativo_cultural': 'Atrativos Culturais',
     'camping': 'Campings',
     'loja': 'Lojas',
@@ -58,6 +66,8 @@ class PlaceTypeStyle {
   static const Map<String, String> _unitLabels = {
     'fervedouro': 'banhistas',
     'cachoeira': 'banhistas',
+    'praia_fluvial': 'banhistas',
+    'barreira_controle': 'passagens',
     'atrativo_cultural': 'visitantes',
     'camping': 'campistas',
     'loja': 'pessoas',

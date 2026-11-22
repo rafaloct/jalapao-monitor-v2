@@ -148,7 +148,7 @@ class HomeRouter extends StatelessWidget {
     if (_reservationTypes.contains(routeState.type)) {
       return const PlaceReservationScreen();
     }
-    // cachoeira, atrativo_cultural, camping, loja
+    // cachoeira, praia_fluvial, barreira_controle, atrativo_cultural, camping, loja
     return const CounterScreen();
   }
 }

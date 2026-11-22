@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../models/normative_capacity.dart';
 import '../models/place.dart';
 import '../providers/place_provider.dart';
 import '../providers/visit_provider.dart';
@@ -137,10 +138,11 @@ class _SessionSelectorScreenState extends State<SessionSelectorScreen> {
 
     for (final p in places) {
       final occ = placeProvider.getCurrentOccupancy(p.id);
+      final capLimit = placeProvider.effectiveInstantaneousCapacity(p);
       totalOccupancy += occ;
-      totalCapacity += p.capacityTotal;
-      if (p.capacityTotal > 0) {
-        final r = occ / p.capacityTotal;
+      totalCapacity += capLimit;
+      if (capLimit > 0) {
+        final r = occ / capLimit;
         if (r >= 1.0) {
           fullCount++;
         } else if (r >= 0.8) {
@@ -222,8 +224,10 @@ class _SessionSelectorScreenState extends State<SessionSelectorScreen> {
                 final int occupancy = placeProvider.getCurrentOccupancy(
                   place.id,
                 );
+                final effectiveCap = placeProvider.effectiveCapacityFor(place);
                 return _PlaceCard(
                   place: place,
+                  effectiveCapacity: effectiveCap,
                   typeLabel: PlaceTypeStyle.label(place.type),
                   unitLabel: PlaceTypeStyle.unitLabel(place.type),
                   icon: PlaceTypeStyle.icon(place.type),
@@ -243,6 +247,7 @@ class _SessionSelectorScreenState extends State<SessionSelectorScreen> {
 class _PlaceCard extends StatelessWidget {
   const _PlaceCard({
     required this.place,
+    required this.effectiveCapacity,
     required this.typeLabel,
     required this.unitLabel,
     required this.icon,
@@ -252,6 +257,7 @@ class _PlaceCard extends StatelessWidget {
   });
 
   final Place place;
+  final EffectiveCapacity effectiveCapacity;
   final String typeLabel;
   final String unitLabel;
   final IconData icon;
@@ -261,19 +267,15 @@ class _PlaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasCap = place.capacityTotal > 0;
-    final ratio = hasCap
-        ? (currentOccupancy / place.capacityTotal).clamp(0.0, 1.0)
-        : 0.0;
-    final occColor = JalapaoTheme.occupancyColor(
-      currentOccupancy,
-      place.capacityTotal,
-    );
-    final isAlert = hasCap && (currentOccupancy / place.capacityTotal) >= 0.8;
+    final capLimit = effectiveCapacity.instantaneousLimit;
+    final hasCap = capLimit > 0;
+    final ratio = hasCap ? (currentOccupancy / capLimit).clamp(0.0, 1.0) : 0.0;
+    final occColor = JalapaoTheme.occupancyColor(currentOccupancy, capLimit);
+    final isAlert = hasCap && (currentOccupancy / capLimit) >= 0.8;
     final borderColor = isAlert ? occColor : JalapaoTheme.outline;
     final statusLabel = JalapaoTheme.occupancyStatusLabel(
       currentOccupancy,
-      place.capacityTotal,
+      capLimit,
     );
 
     return Material(
@@ -319,7 +321,7 @@ class _PlaceCard extends StatelessWidget {
                     StatusPill(
                       label: statusLabel,
                       color: occColor,
-                      solid: (currentOccupancy / place.capacityTotal) >= 1.0,
+                      solid: (currentOccupancy / capLimit) >= 1.0,
                     ),
                 ],
               ),
@@ -343,14 +345,14 @@ class _PlaceCard extends StatelessWidget {
                         Icon(
                           JalapaoTheme.occupancyIcon(
                             currentOccupancy,
-                            place.capacityTotal,
+                            capLimit,
                           ),
                           size: 16,
                           color: occColor,
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          '$currentOccupancy / ${place.capacityTotal}',
+                          '$currentOccupancy / $capLimit',
                           style: TextStyle(
                             color: occColor,
                             fontSize: 16,
@@ -359,12 +361,17 @@ class _PlaceCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 6),
-                        Text(
-                          unitLabel,
-                          style: const TextStyle(
-                            color: JalapaoTheme.textMuted,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                        Expanded(
+                          child: Text(
+                            effectiveCapacity.dailyQuota != null
+                                ? '$unitLabel · cota ${effectiveCapacity.dailyQuota}/dia'
+                                : unitLabel,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: JalapaoTheme.textMuted,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ],
@@ -383,7 +390,9 @@ class _PlaceCard extends StatelessWidget {
                 )
               else
                 Text(
-                  currentOccupancy > 0
+                  effectiveCapacity.dailyQuota != null
+                      ? 'Cota diária: ${effectiveCapacity.dailyQuota} $unitLabel/dia'
+                      : currentOccupancy > 0
                       ? '$currentOccupancy $unitLabel agora · sem limite'
                       : 'Sem limite físico definido',
                   style: const TextStyle(

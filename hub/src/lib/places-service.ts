@@ -1,6 +1,20 @@
 import pb from './pb';
-import type { CapacityLevel, Place, PlaceVisit, PlaceWithStats, Reservation } from './types';
+import type {
+  CapacityLevel,
+  NormativeCapacity,
+  Place,
+  PlaceVisit,
+  PlaceWithStats,
+  Reservation,
+} from './types';
+import {
+  fetchNormativeCapacities,
+  resolveEffectiveCapacity,
+  capacityStatusLabel,
+} from './normative-capacity';
 import { todayBRT, dateBRTRange, hourBRT, dateBRTStr, lastNDaysBRT } from './tz';
+
+export { fetchNormativeCapacities, resolveEffectiveCapacity, capacityStatusLabel };
 
 // ── Legacy visits (fervedouro/cachoeira — coleção 'visits') ──────────────────
 
@@ -212,8 +226,12 @@ export function enrichPlacesWithStats(
   activeVisits: PlaceVisit[],
   activeReservations: Reservation[] = [],
   todayReservations: Reservation[] = [],
+  normativeCapacities: NormativeCapacity[] = [],
 ): PlaceWithStats[] {
   return places.map((place) => {
+    const effective = resolveEffectiveCapacity(place, normativeCapacities);
+    const effectiveCapacity = effective.instantaneousLimit;
+
     const activeForPlace = activeVisits.filter((v) => v.place_id === place.id);
     const reservationsForPlace = activeReservations.filter((r) => r.place_id === place.id);
 
@@ -245,11 +263,14 @@ export function enrichPlacesWithStats(
         ? durations.reduce((s, d) => s + d, 0) / durations.length
         : null;
 
-    const occupancyRatio = place.capacity_total > 0 ? currentOccupancy / place.capacity_total : 0;
-    const dailyTurnover = place.capacity_total > 0 ? todayPax / place.capacity_total : 0;
+    const occupancyRatio = effectiveCapacity > 0 ? currentOccupancy / effectiveCapacity : 0;
+    const dailyTurnover = effectiveCapacity > 0 ? todayPax / effectiveCapacity : 0;
+    const dailyQuotaRatio =
+      effective.dailyQuota && effective.dailyQuota > 0 ? todayPax / effective.dailyQuota : null;
 
     return {
       ...place,
+      capacity_total: effectiveCapacity,
       currentOccupancy,
       occupancyRatio,
       todayPax,
@@ -257,6 +278,13 @@ export function enrichPlacesWithStats(
       avgDurationMinutes,
       dailyTurnover,
       capacityLevel: getCapacityLevel(occupancyRatio),
+      capacityDaily: effective.dailyQuota,
+      dailyQuotaRatio,
+      capacityShifts: effective.shifts,
+      capacitySourceNorm: effective.sourceNorm,
+      capacityStatus: effective.capacityStatus,
+      capacityVersion: effective.version,
+      maxPaxPerGuide: effective.maxPaxPerGuide,
     };
   });
 }

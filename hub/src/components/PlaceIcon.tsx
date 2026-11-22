@@ -1,6 +1,8 @@
 import {
   Waves,
   Droplets,
+  Umbrella,
+  ShieldCheck,
   Utensils,
   BedDouble,
   Tractor,
@@ -22,6 +24,10 @@ export function PlaceIcon({ type, className = 'w-4 h-4' }: PlaceIconProps) {
       return <Waves className={className} aria-hidden="true" />;
     case 'cachoeira':
       return <Droplets className={className} aria-hidden="true" />;
+    case 'praia_fluvial':
+      return <Umbrella className={className} aria-hidden="true" />;
+    case 'barreira_controle':
+      return <ShieldCheck className={className} aria-hidden="true" />;
     case 'restaurante':
       return <Utensils className={className} aria-hidden="true" />;
     case 'pousada':

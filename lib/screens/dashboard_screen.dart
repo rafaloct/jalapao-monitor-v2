@@ -58,14 +58,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
       final place = pp.getPlace(pp.activeSessionPlaceId ?? '');
       if (place != null) {
         final vp = context.read<VisitProvider>();
-        if (place.name != vp.atrativo ||
-            place.capacityTotal != vp.poolCapacity) {
+        final effectiveLimit = pp.effectiveInstantaneousCapacity(place);
+        if (place.name != vp.atrativo || effectiveLimit != vp.poolCapacity) {
           vp.saveConfig(
             atrativo: place.name,
             tabletId: vp.tabletId,
-            poolCapacity: place.capacityTotal > 0
-                ? place.capacityTotal
-                : vp.poolCapacity,
+            poolCapacity: effectiveLimit > 0 ? effectiveLimit : vp.poolCapacity,
             bathTimeMinutes: vp.bathTimeMinutes > 0 ? vp.bathTimeMinutes : 20,
           );
         }
@@ -92,9 +90,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final activePlace = activePlaceId != null
         ? placeProvider.getPlace(activePlaceId)
         : null;
-    final int maxPax = (activePlace != null && activePlace.capacityTotal > 0)
-        ? activePlace.capacityTotal
-        : 30;
+    final int activeLimit = activePlace != null
+        ? placeProvider.effectiveInstantaneousCapacity(activePlace)
+        : 0;
+    final int maxPax = activeLimit > 0 ? activeLimit : 30;
     showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(

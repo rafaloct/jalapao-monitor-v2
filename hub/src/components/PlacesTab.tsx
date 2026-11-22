@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback, useMemo } from 'react';
 import { MapPin, RefreshCw } from 'lucide-react';
 import {
   fetchActivePlaces,
+  fetchNormativeCapacities,
   fetchAllPlaceVisits,
   filterActiveVisits,
   fetchActiveReservations,
@@ -80,8 +81,9 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
   const fetchData = useCallback(async () => {
     onRefreshingChange?.(true);
     try {
-      const [rawP, todayPv, activeRes, todayRes, legacy] = await Promise.all([
+      const [rawP, normativeCaps, todayPv, activeRes, todayRes, legacy] = await Promise.all([
         fetchActivePlaces(),
+        fetchNormativeCapacities(),
         fetchAllPlaceVisits(true),
         fetchActiveReservations(),
         fetchTodayReservations(),
@@ -101,7 +103,9 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
       setActiveReservations(activeRes);
       setTodayReservations(todayRes);
       setLegacyToday(legacy);
-      setPlaces(enrichPlacesWithStats(rawP, mergedToday, mergedActive, activeRes, todayRes));
+      setPlaces(
+        enrichPlacesWithStats(rawP, mergedToday, mergedActive, activeRes, todayRes, normativeCaps),
+      );
       setLastUpdate(new Date());
       setSyncError(false);
     } catch {

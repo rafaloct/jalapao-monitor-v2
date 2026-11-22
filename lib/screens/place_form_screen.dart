@@ -33,16 +33,7 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
   bool _locatingGPS = false;
   final List<String> _photoPaths = [];
 
-  static const List<String> placeTypes = [
-    'fervedouro',
-    'cachoeira',
-    'restaurante',
-    'pousada',
-    'fazenda',
-    'chacaras',
-    'loja',
-    'atrativo_cultural',
-  ];
+  static const List<String> placeTypes = Place.validTypes;
 
   /// Localização GPS em dois estágios: baixa precisão imediata → alta precisão em background
   Future<void> _getGPS() async {

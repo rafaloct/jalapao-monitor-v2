@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:jalapao_monitor/models/normative_capacity.dart';
 import 'package:jalapao_monitor/models/place.dart';
 import 'package:jalapao_monitor/models/place_visit.dart';
 import 'package:jalapao_monitor/models/reservation.dart';
@@ -218,6 +219,21 @@ class _PlaceProviderStub extends ChangeNotifier implements PlaceProvider {
 
   @override
   void clearSyncError() {}
+
+  @override
+  List<NormativeCapacity> get normativeCapacities => const [];
+
+  @override
+  EffectiveCapacity effectiveCapacityFor(Place place) =>
+      NormativeCapacityCatalog.resolveForPlace(place);
+
+  @override
+  int effectiveInstantaneousCapacity(Place place) =>
+      effectiveCapacityFor(place).instantaneousLimit;
+
+  @override
+  int getTodayVisitorsForPlace(String placeId) =>
+      visitsByPlace(placeId).fold<int>(0, (s, v) => s + v.paxQty);
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

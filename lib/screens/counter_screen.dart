@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../models/normative_capacity.dart';
 import '../models/place.dart';
 import '../models/place_visit.dart';
 import '../providers/place_provider.dart';
@@ -14,7 +15,8 @@ import '../widgets/pax_selector.dart';
 import '../widgets/screen_header.dart';
 import 'gestor_login_screen.dart';
 
-/// Tela de monitoramento para cachoeira, atrativo_cultural, camping, loja.
+/// Tela de monitoramento para cachoeira, praia_fluvial, barreira_controle,
+/// atrativo_cultural, camping e loja.
 /// Grupos chegam juntos, entram em momentos distintos, saem juntos.
 /// Registra: arrival_time, entry_time (opcional), exit_time via PlaceVisit.
 class CounterScreen extends StatefulWidget {
@@ -161,15 +163,17 @@ class _CounterScreenState extends State<CounterScreen> {
       ...todayExited,
     ].fold<int>(0, (s, v) => s + v.paxQty);
 
+    final effectiveCap = pp.effectiveCapacityFor(place);
+
     return Scaffold(
       backgroundColor: JalapaoTheme.background,
       body: SafeArea(
         child: Column(
           children: [
-            _buildHeader(context, place, occupancy),
+            _buildHeader(context, place, occupancy, effectiveCap),
             FieldDirectiveBanner(
               occupancy: occupancy,
-              capacity: place.capacityTotal,
+              capacity: effectiveCap.instantaneousLimit,
             ),
             Expanded(
               child: Row(
@@ -184,6 +188,7 @@ class _CounterScreenState extends State<CounterScreen> {
                       todayTotal,
                       occupancy,
                       place,
+                      effectiveCap,
                     ),
                   ),
                   Container(
@@ -203,7 +208,16 @@ class _CounterScreenState extends State<CounterScreen> {
     );
   }
 
-  Widget _buildHeader(BuildContext context, Place place, int occupancy) {
+  Widget _buildHeader(
+    BuildContext context,
+    Place place,
+    int occupancy,
+    EffectiveCapacity effectiveCap,
+  ) {
+    final limit = effectiveCap.instantaneousLimit;
+    final dailySegment = effectiveCap.dailyQuota != null
+        ? ' · COTA ${effectiveCap.dailyQuota}/DIA'
+        : '';
     return ScreenHeader(
       leading: Container(
         margin: const EdgeInsets.only(right: 12),
@@ -220,12 +234,9 @@ class _CounterScreenState extends State<CounterScreen> {
       ),
       title: Text(place.name),
       subtitle: Text(
-        '${PlaceTypeStyle.label(place.type).toUpperCase()} · LIMITE ${place.capacityTotal > 0 ? '${place.capacityTotal} ${PlaceTypeStyle.unitLabel(place.type)}' : 'LIVRE'}',
+        '${PlaceTypeStyle.label(place.type).toUpperCase()} · LIMITE ${limit > 0 ? '$limit ${PlaceTypeStyle.unitLabel(place.type)}' : 'LIVRE'}$dailySegment',
       ),
-      center: OccupancyGaugePill(
-        occupancy: occupancy,
-        capacity: place.capacityTotal,
-      ),
+      center: OccupancyGaugePill(occupancy: occupancy, capacity: limit),
       actions: [
         Consumer<AuthService>(
           builder: (context, authService, _) => IconButton(
@@ -257,10 +268,10 @@ class _CounterScreenState extends State<CounterScreen> {
     int todayTotal,
     int occupancy,
     Place place,
+    EffectiveCapacity effectiveCap,
   ) {
-    final double? pressure = place.capacityTotal > 0
-        ? todayTotal / place.capacityTotal
-        : null;
+    final limit = effectiveCap.instantaneousLimit;
+    final double? pressure = limit > 0 ? todayTotal / limit : null;
 
     // CTA fixo no rodapé — fora do scroll para nunca sair da dobra
     return Column(
@@ -297,7 +308,7 @@ class _CounterScreenState extends State<CounterScreen> {
                     ),
                   ),
                   child: PaxSelector(
-                    maxPax: place.capacityTotal > 0 ? place.capacityTotal : 30,
+                    maxPax: limit > 0 ? limit : 30,
                     selectedCount: _pendingPax,
                     activeColor: JalapaoTheme.ok,
                     label: 'Pessoas no grupo',
@@ -334,7 +345,9 @@ class _CounterScreenState extends State<CounterScreen> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              '$todayTotal visitantes',
+                              effectiveCap.dailyQuota != null
+                                  ? '$todayTotal / ${effectiveCap.dailyQuota}'
+                                  : '$todayTotal visitantes',
                               style: const TextStyle(
                                 color: JalapaoTheme.textPrimary,
                                 fontSize: 20,
@@ -342,6 +355,17 @@ class _CounterScreenState extends State<CounterScreen> {
                                 fontFeatures: JalapaoTheme.tabularFigures,
                               ),
                             ),
+                            if (effectiveCap.isFromNormativeTable) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                effectiveCap.statusLabel,
+                                style: const TextStyle(
+                                  color: JalapaoTheme.textMuted,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),

@@ -356,6 +356,8 @@ class _GestorScreenState extends State<GestorScreen>
 
                 return _ActivePlaceCard(
                   place: place,
+                  effectiveCapacity: placeProvider
+                      .effectiveInstantaneousCapacity(place),
                   occupancy: occupancy,
                   avgStayMinutes: avgStay,
                   todayVisits: todayVisits,
@@ -393,9 +395,10 @@ class _GestorScreenState extends State<GestorScreen>
 
         for (final place in active) {
           final occ = placeProvider.getCurrentOccupancy(place.id);
+          final capLimit = placeProvider.effectiveInstantaneousCapacity(place);
           totalOccupancy += occ;
-          totalCapacity += place.capacityTotal;
-          if (place.capacityTotal > 0 && occ / place.capacityTotal >= 0.8) {
+          totalCapacity += capLimit;
+          if (capLimit > 0 && occ / capLimit >= 0.8) {
             alertPlaces++;
           }
           byType.putIfAbsent(place.type, () => []).add(place);
@@ -643,6 +646,7 @@ class _PendingPlaceCard extends StatelessWidget {
 
 class _ActivePlaceCard extends StatelessWidget {
   final Place place;
+  final int effectiveCapacity;
   final int occupancy;
   final double? avgStayMinutes;
   final int todayVisits;
@@ -650,6 +654,7 @@ class _ActivePlaceCard extends StatelessWidget {
 
   const _ActivePlaceCard({
     required this.place,
+    required this.effectiveCapacity,
     required this.occupancy,
     this.avgStayMinutes,
     required this.todayVisits,
@@ -658,16 +663,14 @@ class _ActivePlaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ratio = place.capacityTotal > 0
-        ? occupancy / place.capacityTotal
-        : 0.0;
-    final color = JalapaoTheme.occupancyColor(occupancy, place.capacityTotal);
+    final ratio = effectiveCapacity > 0 ? occupancy / effectiveCapacity : 0.0;
+    final color = JalapaoTheme.occupancyColor(occupancy, effectiveCapacity);
     final statusLabel = JalapaoTheme.occupancyStatusLabel(
       occupancy,
-      place.capacityTotal,
+      effectiveCapacity,
     );
-    final double? pressure = place.capacityTotal > 0
-        ? todayPax / place.capacityTotal
+    final double? pressure = effectiveCapacity > 0
+        ? todayPax / effectiveCapacity
         : null;
 
     return Container(
@@ -703,7 +706,7 @@ class _ActivePlaceCard extends StatelessWidget {
                 ),
               ),
               StatusPill(
-                label: '$occupancy / ${place.capacityTotal} · $statusLabel',
+                label: '$occupancy / $effectiveCapacity · $statusLabel',
                 color: color,
                 solid: ratio >= 1.0,
               ),
@@ -865,7 +868,7 @@ class _PlaceTypeSection extends StatelessWidget {
     final typeColor = PlaceTypeStyle.color(type);
     final totalCapacity = places.fold<int>(
       0,
-      (sum, p) => sum + p.capacityTotal,
+      (sum, p) => sum + placeProvider.effectiveInstantaneousCapacity(p),
     );
     final totalOccupancy = places.fold<int>(
       0,
@@ -933,21 +936,19 @@ class _PlaceTypeSection extends StatelessWidget {
           const SizedBox(height: 12),
           ...places.map((place) {
             final occ = placeProvider.getCurrentOccupancy(place.id);
-            final ratio = place.capacityTotal > 0
-                ? occ / place.capacityTotal
-                : 0.0;
-            final color = JalapaoTheme.occupancyColor(occ, place.capacityTotal);
-            final status = JalapaoTheme.occupancyStatusLabel(
-              occ,
-              place.capacityTotal,
+            final capLimit = placeProvider.effectiveInstantaneousCapacity(
+              place,
             );
+            final ratio = capLimit > 0 ? occ / capLimit : 0.0;
+            final color = JalapaoTheme.occupancyColor(occ, capLimit);
+            final status = JalapaoTheme.occupancyStatusLabel(occ, capLimit);
 
             return Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Row(
                 children: [
                   Icon(
-                    JalapaoTheme.occupancyIcon(occ, place.capacityTotal),
+                    JalapaoTheme.occupancyIcon(occ, capLimit),
                     size: 18,
                     color: color,
                   ),
@@ -967,7 +968,7 @@ class _PlaceTypeSection extends StatelessWidget {
                   SizedBox(
                     width: 68,
                     child: Text(
-                      '$occ / ${place.capacityTotal}',
+                      '$occ / $capLimit',
                       textAlign: TextAlign.right,
                       style: TextStyle(
                         fontSize: 14,

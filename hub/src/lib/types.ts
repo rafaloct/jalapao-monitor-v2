@@ -1,10 +1,64 @@
 // ── Places v2.1 ──────────────────────────────────────────────────────────────
 
 export type PlaceType =
-  | "fervedouro" | "cachoeira" | "restaurante" | "pousada"
-  | "fazenda" | "chacaras" | "loja" | "atrativo_cultural";
+  | "fervedouro" | "cachoeira" | "praia_fluvial" | "barreira_controle"
+  | "restaurante" | "pousada" | "fazenda" | "chacaras" | "loja" | "atrativo_cultural";
 
 export type CapacityLevel = "ok" | "warn" | "critical";
+
+export type CapacityStatus =
+  | "normativa_vigente"
+  | "licenca_ambiental"
+  | "estimativa_operacional"
+  | "revogada";
+
+export type ManagingAuthority =
+  | "pej_naturatins"
+  | "apa_jalapao"
+  | "municipio_mateiros"
+  | "municipio_sao_felix"
+  | "comunidade_ascofagaita"
+  | "privado";
+
+export interface CapacityShift {
+  shift: string;
+  quota: number | null;
+  entry_window: string;
+  max_exit: string | null;
+}
+
+export interface NormativeCapacity {
+  id?: string;
+  place_id?: string | null;
+  place_slug: string;
+  aliases?: string[];
+  place_name: string;
+  place_type: PlaceType;
+  capacity_instantaneous: number | null;
+  capacity_daily: number | null;
+  capacity_shifts: CapacityShift[] | null;
+  max_pax_per_guide: number | null;
+  source_norm: string;
+  capacity_status: CapacityStatus;
+  managing_authority?: ManagingAuthority | null;
+  version: number;
+  effective_from: string;
+  effective_until: string | null;
+  is_active: boolean;
+  notes?: string;
+}
+
+export interface EffectiveCapacity {
+  instantaneousLimit: number;
+  dailyQuota: number | null;
+  shifts: CapacityShift[];
+  maxPaxPerGuide: number | null;
+  sourceNorm: string | null;
+  capacityStatus: CapacityStatus | "cadastro_local";
+  version: number | null;
+  effectiveFrom: string | null;
+  isFromNormativeTable: boolean;
+}
 
 export interface Place {
   id: string;
@@ -61,6 +115,15 @@ export interface PlaceWithStats extends Place {
   dailyTurnover: number;
   /** Estado semáforo de capacidade dinâmica (Putjorn 2025 SAFER). */
   capacityLevel: CapacityLevel;
+  /** Cota diária normativa vigente (quando definida por norma/licença). */
+  capacityDaily: number | null;
+  /** Fração consumida da cota diária hoje (todayPax / capacityDaily). */
+  dailyQuotaRatio: number | null;
+  capacityShifts: CapacityShift[];
+  capacitySourceNorm: string | null;
+  capacityStatus: CapacityStatus | "cadastro_local";
+  capacityVersion: number | null;
+  maxPaxPerGuide: number | null;
 }
 
 export interface PlaceTypeMeta {
@@ -82,8 +145,20 @@ export const PLACE_TYPE_CONFIG: Record<PlaceType, PlaceTypeMeta> = {
   cachoeira: {
     label: "Cachoeiras",
     singular: "Cachoeira",
-    unit: "pessoas",
+    unit: "banhistas",
     flowRule: "Chegada -> No local -> Saida",
+  },
+  praia_fluvial: {
+    label: "Praias Fluviais",
+    singular: "Praia Fluvial",
+    unit: "banhistas",
+    flowRule: "Chegada -> Praia -> Saida",
+  },
+  barreira_controle: {
+    label: "Barreiras de Controle",
+    singular: "Barreira de Controle",
+    unit: "passagens",
+    flowRule: "Posto TTS -> Validacao -> Passagem",
   },
   restaurante: {
     label: "Restaurantes",

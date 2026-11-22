@@ -3,8 +3,11 @@
 PocketBase v0.23+. URL: configurada via `.env`. Auth via `_superusers`.
 
 O schema é versionado em `ops/pocketbase/pb_migrations/`:
-`1791517999_collections_snapshot.js` (snapshot completo) e
-`1791518600_users_role.js` (`users.role` + guarda de papel).
+`1791517999_collections_snapshot.js` (snapshot completo),
+`1791518600_users_role.js` (`users.role` + guarda de papel),
+`1794933300_reconcile_drop_visitsas.js` (remoção segura da órfã `Visitsas`) e
+`1795200000_aud2_place_types_and_capacity_limits.js` (tipos `praia_fluvial` +
+`barreira_controle` e collection versionada `normative_capacities` — AUD-2).
 Última auditoria de drift: `docs/operations/POCKETBASE_MIGRATION_AUDIT.md`
 (2026-11-17) — este documento reflete o schema **observado** nas migrations.
 
@@ -16,7 +19,7 @@ Cadastro de atrativos. Escrito pelo app (GestorScreen) e lido por todos.
 |---|---|---|---|
 | `id` | string | sim | Auto PocketBase (15 chars) |
 | `name` | string | sim | Nome do local |
-| `type` | select | sim | `fervedouro \| cachoeira \| restaurante \| pousada \| fazenda \| chacaras \| loja \| atrativo_cultural` |
+| `type` | select | sim | `fervedouro \| cachoeira \| praia_fluvial \| barreira_controle \| restaurante \| pousada \| fazenda \| chacaras \| loja \| atrativo_cultural` |
 | `latitude` | number | sim | Validação: -30 ≤ lat ≤ 10 (hemisfério sul) |
 | `longitude` | number | sim | Validação: -60 ≤ long ≤ -40 |
 | `capacity_total` | number | sim | min 1 — capacidade máxima simultânea |
@@ -35,9 +38,9 @@ Cadastro de atrativos. Escrito pelo app (GestorScreen) e lido por todos.
 
 | Nome | Tipo | Capacidade |
 |---|---|---|
-| Fervedouro da Ceiça | fervedouro | — |
-| Fervedouro do Encanto | fervedouro | — |
-| Cachoeira da Formiga | cachoeira | 20 |
+| Fervedouro da Ceiça | fervedouro | 10 *(estimativa operacional)* |
+| Fervedouro do Encanto | fervedouro | 10 *(estimativa operacional)* |
+| Cachoeira da Formiga | cachoeira | 25 *(estimativa operacional unificada — AUD-2; pendente licença Naturatins)* |
 | Museu do Capim Dourado | atrativo_cultural | 30 |
 | Loja Artesanato Jalapão | loja | 15 |
 | Chácara Rio Sono | chacaras | 30 |
@@ -134,11 +137,46 @@ gate do app. Ver `ops/pocketbase/pb_migrations/1791518600_users_role.js`.
 
 ---
 
+## Collection: `normative_capacities` (AUD-2)
+
+Tabela versionada única de limites operacionais/normativos por atrativo
+(limite simultâneo + cota diária + turnos + fonte normativa), espelhada em
+`data/capacity/normative_capacities_v1.json` e consumida pelo app Flutter e
+pelo Hub Next.js. Base normativa verificada em
+`docs/research/NORMAS-VERIFICADAS-JALAPAO.md`.
+
+> Limite operacional/normativo **não equivale** a capacidade de suporte
+> ambiental (`docs/contracts/environmental-indicators.md`).
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `id` | string | sim | Auto PocketBase (15 chars) |
+| `place_id` | string | não | Vínculo opcional a `places.id` (precedência máxima na resolução) |
+| `place_slug` | string | sim | Slug canônico normalizado (ex.: `cachoeira-da-formiga`, `dunas-do-jalapao`) |
+| `aliases` | json | não | Lista de slugs alternativos aceitos na resolução (ex.: `cachoeira-do-formiga`) |
+| `place_name` | string | sim | Nome canônico do atrativo |
+| `place_type` | select | sim | Um dos 10 tipos válidos de `places.type` (inclui `praia_fluvial` e `barreira_controle`) |
+| `capacity_instantaneous` | number | não | Limite simultâneo (banhistas/pessoas no atrativo; `0`/vazio quando só há cota diária) |
+| `capacity_daily` | number | não | Cota diária oficial (ex.: Dunas `600`, Serra do Espírito Santo `250` pela IN Naturatins nº 02/2024) |
+| `capacity_shifts` | json | não | Turnos/janelas (ex.: Dunas `200` manhã `06:00-10:00` + `400` tarde `14:00-17:30`) |
+| `max_pax_per_guide` | number | não | Máximo de visitantes por condutor (`10` Mateiros Lei 174/2019; `12` PEJ IN 02/2024) |
+| `source_norm` | string | sim | Diploma legal exato ou status de licença ambiental |
+| `capacity_status` | select | sim | `normativa_vigente \| licenca_ambiental \| estimativa_operacional \| revogada` |
+| `managing_authority` | select | não | `pej_naturatins \| apa_jalapao \| municipio_mateiros \| municipio_sao_felix \| comunidade_ascofagaita \| privado` |
+| `version` | number | sim | Inteiro ≥ 1; único em `(place_slug, version)` |
+| `effective_from` | datetime | sim | Início da vigência — **UTC** |
+| `effective_until` | datetime | não | Fim da vigência — **UTC** (vazio enquanto ativa) |
+| `is_active` | boolean | não | `true` na versão vigente |
+| `notes` | string | não | Notas operacionais/jurídicas |
+
+---
+
 ## Regras de autenticação (observadas)
 
 | Collection | create | list/view | update | delete |
 |---|---|---|---|---|
 | `places` | `""` | `""` | `""` | `@request.auth.id != ""` |
+| `normative_capacities` | gestor/coord/admin | `""` | gestor/coord/admin | `null` (só superuser) |
 | `visits` | `""` | `""` | `""` | `""` |
 | `place_visits` | `""` | `""` | `""` | `null` (só superuser) |
 | `reservations` | `""` | `""` | `""` | `""` |
