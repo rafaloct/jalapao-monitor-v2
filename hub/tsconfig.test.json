@@ -15,6 +15,8 @@
     "src/lib/pb.ts",
     "src/lib/ephemeral-code.ts",
     "src/lib/normative-capacity.ts",
+    "src/lib/clpi-governance.ts",
+    "src/lib/community-vault.ts",
     "src/lib/jalapao-roads.ts",
     "src/lib/ecological-redirect.ts",
     "src/lib/places-service.ts",

@@ -7,9 +7,13 @@ O schema é versionado em `ops/pocketbase/pb_migrations/`:
 `1791518600_users_role.js` (`users.role` + guarda de papel),
 `1794933300_reconcile_drop_visitsas.js` (remoção segura da órfã `Visitsas`),
 `1795200000_aud2_place_types_and_capacity_limits.js` (tipos `praia_fluvial` +
-`barreira_controle` e collection versionada `normative_capacities` — AUD-2) e
+`barreira_controle` e collection versionada `normative_capacities` — AUD-2),
 `1795300000_aud3_manual_adjustment_events.js` (collection append-only
-`manual_adjustment_events` para trilha imutável de ajustes manuais — AUD-3).
+`manual_adjustment_events` para trilha imutável de ajustes manuais — AUD-3) e
+`1795400000_aud5_clpi_and_community_segregation.js` (endurecimento CLPI
+`pending -> active` em `places`, papel `lideranca_comunitaria` em `users` e
+collections `community_associations`, `community_approvals` e
+`community_vault_manifest` — AUD-5).
 Última auditoria de drift: `docs/operations/POCKETBASE_MIGRATION_AUDIT.md`
 (2026-11-17) — este documento reflete o schema **observado** nas migrations.
 
@@ -35,6 +39,13 @@ Cadastro de atrativos. Escrito pelo app (GestorScreen) e lido por todos.
 | `created_at_v2` | datetime | sim | Timestamp de criação (o app preenche; não há autodate) |
 | `approved_by_user_id` | string | não | ID do gestor que aprovou |
 | `approved_at` | datetime | não | Preenchido pelo gestor ao aprovar |
+| `requires_community_approval` | boolean | não | Flag CLPI (AUD-5): exige deliberação de associação comunitária |
+| `community_approval_status` | select | não | `not_required \| pending \| approved \| rejected` (AUD-5) |
+| `community_association_id` | string | não | Slug da associação comunitária (`ascofagaita`, `povoado_do_prata`, etc.) |
+| `community_approval_record_id` | string | não | Referência lógica ao registro imutável em `community_approvals` |
+| `community_approved_by` | string | não | Identificação da associação e referência de ata CLPI |
+| `community_approved_at` | datetime | não | Timestamp UTC da deliberação comunitária |
+| `public_layer_visibility` | select | não | `public_approved \| restricted_community \| blocked_private_residence` (AUD-5) |
 
 **Índice de locais de campo (2026):**
 
@@ -130,7 +141,7 @@ Contas de gestores/equipe. Schema padrão de auth (`email`, `name`,
 
 | Campo | Tipo | Notas |
 |---|---|---|
-| `role` | select (max 1) | `operador \| gerente \| coordenador \| pesquisador \| agencia_guia \| display_tv \| turista \| admin \| gestor` — ver `docs/security/ACCESS_MATRIX.md` |
+| `role` | select (max 1) | `operador \| gerente \| coordenador \| pesquisador \| agencia_guia \| display_tv \| turista \| admin \| gestor \| lideranca_comunitaria` — ver `docs/security/ACCESS_MATRIX.md` e `docs/contracts/community-clpi-vault.md` |
 
 `role` é protegido contra autoatribuição: `createRule` e `updateRule`
 rejeitam `role` no body (`@request.body.role:isset = false`); só superuser
@@ -205,13 +216,99 @@ baseline para modelos preditivos futuros (Edital FAPT/SEPLAN nº 02/2024).
 
 ---
 
+## Collection: `community_associations` (AUD-5 · CLPI)
+
+Catálogo territorial das associações comunitárias e quilombolas reconhecidas
+(ASCOFAGAITA, Povoado do Prata, Mumbuca, Rio Novo, Carrapato, Boa Esperança).
+Reflete a isenção expressa de CADASTUR prevista na **IN SECTUR-TO nº 002/2022,
+art. 2º, parágrafo único**.
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `slug` | string | sim | Único (`idx_community_assoc_slug`): `ascofagaita`, `povoado_do_prata`, etc. |
+| `name` | string | sim | Razão institucional da associação |
+| `territory` | string | sim | Território / comunidade abrangida |
+| `municipality` | string | sim | Município sede (`Mateiros`, `Sao Felix do Tocantins`, etc.) |
+| `legal_basis` | string | sim | Base normativa da legitimidade/isenção |
+| `cadastur_exempt` | boolean | não | `true` para associações quilombolas/comunitárias isentas |
+| `cadastur_number` | string | não | Opcional — **nunca** exigido como campo bloqueante |
+| `clpi_protocol_ref` | string | não | Referência do protocolo CLPI vigente |
+| `is_active` | boolean | não | `true` enquanto ativa |
+
+---
+
+## Collection: `community_approvals` (AUD-5 — append-only)
+
+Trilha imutável de deliberações CLPI (`approved`, `rejected`, `revoked`) que
+fundamentam a transição `pending -> active` em `places` (Convenção nº 169 OIT,
+Lei nº 15.180/2025). Contém apenas metadados de governança — **nunca** PII de
+entrevistados, áudios ou arquivos TCLE brutos.
+
+> **Imutabilidade estrita:** `updateRule = null` e `deleteRule = null`. Revogação
+> comunitária gera um novo registro com `decision = "revoked"`.
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `idempotency_key` | string | sim | Único (`idx_community_approvals_idempotency`) |
+| `place_id` | string | sim | Referência lógica a `places.id` |
+| `place_name` | string | sim | Nome do atrativo deliberado |
+| `association_id` | string | sim | Slug da associação comunitária deliberante |
+| `association_name` | string | sim | Nome da associação comunitária |
+| `decision` | select | sim | `approved \| rejected \| revoked` |
+| `minutes_ref` | string | sim | Referência da ata/assembleia comunitária |
+| `tcle_vault_ref` | string | não | Ponteiro opaco SHA-256 / URI no cofre WORM (sem PII) |
+| `representative_role` | string | sim | Cargo institucional da representação (sem CPF) |
+| `cadastur_exempt` | boolean | não | Confirma dispensa de CADASTUR (IN SECTUR-TO 002/2022) |
+| `conditions` | string | não | Condicionantes comunitárias (horário, cota, acesso) |
+| `public_projection_allowed` | boolean | não | Autorização expressa para projeção na camada pública |
+| `decided_at` | datetime | sim | Timestamp da decisão — **UTC** |
+| `recorded_by_user_id` | string | sim | Conta autenticada registradora |
+| `recorded_by_role` | select | sim | `lideranca_comunitaria \| coordenador \| gestor \| admin` |
+
+---
+
+## Collection: `community_vault_manifest` (AUD-5 — isolada, alinhada ao S3 WORM AWS-2)
+
+Índice segregado de ativos sensíveis da cartografia social (`pontos_mapa_falado.geojson`,
+áudios de entrevistas, TCLEs assinados, atas completas e marcos fundiários FCP/INCRA).
+**Acesso público 100% bloqueado** (LGPD art. 11).
+
+> **Isolamento e imutabilidade:** `listRule` / `viewRule` / `createRule` restritas a
+> `lideranca_comunitaria | coordenador | admin` (com `public_export_allowed = false`);
+> `updateRule = null` e `deleteRule = null` (alinhado ao S3 Object Lock `COMPLIANCE`).
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `asset_id` | string | sim | Único (`idx_community_vault_asset_id`) |
+| `association_id` | string | sim | Slug da associação proprietária |
+| `asset_kind` | select | sim | `pontos_mapa_falado_geojson \| audio_entrevista \| tcle_assinado \| ata_clpi \| marco_territorial_fundiario` |
+| `classification` | select | sim | `private_worm \| restricted_community \| fundiario_fcp_incra` |
+| `public_export_allowed` | boolean | não | Forçado `false` na `createRule` |
+| `contains_private_residence` | boolean | não | Indica presença de coordenadas de residência privada |
+| `contains_pii_or_voice` | boolean | não | Indica presença de voz, nome ou TCLE pessoal |
+| `file_name` | string | sim | Nome do arquivo segregado (ex.: `pontos_mapa_falado.geojson`) |
+| `mime_type` | string | sim | MIME type do artefato |
+| `sha256` | string | sim | Hash SHA-256 (64 hex) para integridade probatória |
+| `storage_backend` | select | sim | `local_segregated_vault \| aws_s3_object_lock_worm` |
+| `storage_uri` | string | sim | URI no cofre local ou `s3://jalapao-clpi-worm-sa-east-1/...` |
+| `worm_retention_mode` | select | sim | `COMPLIANCE \| GOVERNANCE` |
+| `worm_retain_until` | datetime | sim | Data limite de retenção WORM — **UTC** |
+| `kms_key_alias` | string | não | Alias KMS dedicado (`alias/jalapao-clpi-community-vault`) |
+| `approval_record_id` | string | não | Vínculo opcional a `community_approvals.id` |
+| `recorded_at` | datetime | sim | Timestamp de registro — **UTC** |
+
+---
+
 ## Regras de autenticação (observadas)
 
 | Collection | create | list/view | update | delete |
 |---|---|---|---|---|
-| `places` | `""` | `""` | `""` | `@request.auth.id != ""` |
+| `places` | `pending` aberto; `active` exige auth + CLPI | oculta `blocked_private_residence` e `restricted_community` do público | `pending -> active` exige auth + registro CLPI + sem veto/residência privada | `@request.auth.id != ""` |
 | `normative_capacities` | gestor/coord/admin | `""` | gestor/coord/admin | `null` (só superuser) |
 | `manual_adjustment_events` | `""` (append-only) | `""` | `null` (imutável) | `null` (imutável) |
+| `community_associations` | lideranca/coord/admin | `""` | lideranca/coord/admin | `null` (só superuser) |
+| `community_approvals` | lideranca/coord/gestor/admin | `""` (sem PII/TCLE) | `null` (imutável) | `null` (imutável) |
+| `community_vault_manifest` | lideranca/coord/admin (`public_export_allowed = false`) | lideranca/coord/admin (**ZERO acesso público**) | `null` (WORM) | `null` (WORM) |
 | `visits` | `""` | `""` | `""` | `""` |
 | `place_visits` | `""` | `""` | `""` | `null` (só superuser) |
 | `reservations` | `""` | `""` | `""` | `""` |

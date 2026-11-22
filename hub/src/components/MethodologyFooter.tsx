@@ -29,7 +29,7 @@ export function MethodologyFooter() {
               Coleta offline e fuso horário
             </h2>
             <p className="text-xs text-jalapao-textMuted leading-relaxed">
-              Dados chegam dos tablets de campo em sincronização a cada 30s (armazenamento UTC no PocketBase; exibição e exportação em America/Sao_Paulo, BRT). Grupos usam códigos efêmeros anônimos (G-###, LGPD art. 6º, III) e todo ajuste manual gera evento imutável com motivo obrigatório (Dec. 099/2026 art. 4º).
+              Dados chegam dos tablets de campo em sincronização a cada 30s (armazenamento UTC no PocketBase; exibição e exportação em America/Sao_Paulo, BRT). Grupos usam códigos efêmeros anônimos (G-###, LGPD art. 6º, III) e todo ajuste manual gera evento imutável com motivo obrigatório (Dec. 099/2026 art. 4º). A ativação de atrativos (pending → active) exige aprovação comunitária CLPI (ASCOFAGAITA/Povoado do Prata, com dispensa de CADASTUR pela IN SECTUR-TO 002/2022) e dados comunitários sensíveis (pontos_mapa_falado.geojson, áudios e TCLEs) são segregados em cofre WORM fora da camada pública.
             </p>
           </div>
         </div>

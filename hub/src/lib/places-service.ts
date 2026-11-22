@@ -1,6 +1,8 @@
 import pb from './pb';
 import type {
   CapacityLevel,
+  CommunityApprovalRecord,
+  CommunityAssociation,
   ManualAdjustmentEvent,
   NormativeCapacity,
   Place,
@@ -9,6 +11,33 @@ import type {
   Reservation,
 } from './types';
 import { toPublicGroupCode } from './ephemeral-code';
+import {
+  COMMUNITY_ASSOCIATIONS,
+  buildCommunityApprovalPayload,
+  communityApprovalBadgeLabel,
+  communityAssociationShortLabel,
+  filterPublicSafePlaces,
+  findCommunityAssociation,
+  isCadasturExemptAssociation,
+  requiresCommunityApproval,
+  validatePendingToActiveTransition,
+  type CommunityApprovalBundle,
+  type CommunityApprovalInput,
+  type ClpiTransitionBlockReason,
+  type ClpiTransitionValidation,
+} from './clpi-governance';
+import {
+  AWS_WORM_ALIGNMENT,
+  COMMUNITY_VAULT_POLICY,
+  COMMUNITY_VAULT_POLICY_VERSION,
+  buildWormObjectKey,
+  isPublicLayerForbiddenAsset,
+  sanitizeCommunityGeoJsonForPublicLayer,
+  validateVaultAssetManifestEntry,
+  type GeoJsonFeatureCollection,
+  type PublicGeoJsonProjectionResult,
+  type WormObjectLocation,
+} from './community-vault';
 import {
   fetchNormativeCapacities,
   resolveEffectiveCapacity,
@@ -36,6 +65,22 @@ export {
   resolveEffectiveCapacity,
   capacityStatusLabel,
   toPublicGroupCode,
+  COMMUNITY_ASSOCIATIONS,
+  buildCommunityApprovalPayload,
+  communityApprovalBadgeLabel,
+  communityAssociationShortLabel,
+  filterPublicSafePlaces,
+  findCommunityAssociation,
+  isCadasturExemptAssociation,
+  requiresCommunityApproval,
+  validatePendingToActiveTransition,
+  AWS_WORM_ALIGNMENT,
+  COMMUNITY_VAULT_POLICY,
+  COMMUNITY_VAULT_POLICY_VERSION,
+  buildWormObjectKey,
+  isPublicLayerForbiddenAsset,
+  sanitizeCommunityGeoJsonForPublicLayer,
+  validateVaultAssetManifestEntry,
   MAX_REDIRECT_DAILY_QUOTA_RATIO,
   MAX_REDIRECT_INSTANTANEOUS_RATIO,
   MAX_REDIRECT_ROAD_KM,
@@ -46,6 +91,13 @@ export {
   selectEcologicalRedirect,
 };
 export type {
+  CommunityApprovalBundle,
+  CommunityApprovalInput,
+  ClpiTransitionBlockReason,
+  ClpiTransitionValidation,
+  GeoJsonFeatureCollection,
+  PublicGeoJsonProjectionResult,
+  WormObjectLocation,
   EcologicalRedirectOptions,
   EcologicalRedirectSelection,
   RedirectCandidateEvaluation,
@@ -254,10 +306,65 @@ export async function fetchActivePlaces(): Promise<Place[]> {
       filter: 'status = "active"',
       sort: 'name',
     });
-    return records;
+    // Defesa em profundidade (AUD-5 / CLPI): exclui residencias privadas,
+    // pontos comunitarios restritos e registros sob veto comunitario.
+    return filterPublicSafePlaces(records);
   } catch {
     return [];
   }
+}
+
+/** Catálogo de associações comunitárias/quilombolas reconhecidas (AUD-5 · isentas de CADASTUR). */
+export async function fetchCommunityAssociations(): Promise<CommunityAssociation[]> {
+  try {
+    const records = await pb
+      .collection('community_associations')
+      .getFullList<CommunityAssociation>({
+        filter: 'is_active = true',
+        sort: 'name',
+      });
+    return records.length > 0 ? records : [...COMMUNITY_ASSOCIATIONS];
+  } catch {
+    return [...COMMUNITY_ASSOCIATIONS];
+  }
+}
+
+/** Trilha imutável de deliberações CLPI por atrativo (metadados sem PII/TCLE bruto). */
+export async function fetchCommunityApprovals(
+  placeId?: string,
+): Promise<CommunityApprovalRecord[]> {
+  try {
+    const options: Record<string, string> = { sort: '-decided_at' };
+    if (placeId) {
+      options.filter = `place_id = "${placeId.replace(/"/g, '')}"`;
+    }
+    return await pb
+      .collection('community_approvals')
+      .getFullList<CommunityApprovalRecord>(options);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Efetiva transição endurecida `pending -> active` exigindo registro imutável
+ * em `community_approvals` antes da atualização de `places` (AUD-5 / CLPI).
+ */
+export async function approvePlaceWithClpi(
+  input: CommunityApprovalInput,
+): Promise<{ approval: CommunityApprovalRecord; place: Place }> {
+  const provisionalBundle = buildCommunityApprovalPayload(input, 'pending_id');
+  const { id: _ignored, ...recordPayload } = provisionalBundle.approvalRecord;
+  const created = await pb
+    .collection('community_approvals')
+    .create<CommunityApprovalRecord>(recordPayload);
+
+  const finalBundle = buildCommunityApprovalPayload(input, created.id!);
+  const updatedPlace = await pb
+    .collection('places')
+    .update<Place>(input.place.id, finalBundle.placePatch);
+
+  return { approval: created, place: updatedPlace };
 }
 
 /**

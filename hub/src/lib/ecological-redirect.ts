@@ -115,25 +115,37 @@ export function resolveCommunityApprovalStatus(
     | 'name'
     | 'type'
     | 'community_approval_status'
+    | 'community_association_id'
+    | 'community_approval_record_id'
     | 'community_approved_at'
     | 'community_approved_by'
     | 'requires_community_approval'
+    | 'public_layer_visibility'
   >,
   managingAuthority?: ManagingAuthority | null,
 ): CommunityApprovalStatus {
+  if (
+    place.public_layer_visibility === 'blocked_private_residence' ||
+    place.public_layer_visibility === 'restricted_community'
+  ) {
+    return 'rejected';
+  }
+
   const explicit = place.community_approval_status;
   if (explicit === 'rejected') return 'rejected';
   if (explicit === 'pending') return 'pending';
   if (explicit === 'approved') return 'approved';
 
   const hasApprovalRecord = Boolean(
-    (place.community_approved_at && place.community_approved_at.trim() !== '') ||
+    (place.community_approval_record_id && place.community_approval_record_id.trim() !== '') ||
+      (place.community_approved_at && place.community_approved_at.trim() !== '') ||
       (place.community_approved_by && place.community_approved_by.trim() !== ''),
   );
   if (hasApprovalRecord) return 'approved';
 
   const requiresClpi =
     place.requires_community_approval === true ||
+    Boolean(place.community_association_id && place.community_association_id.trim() !== '') ||
     managingAuthority === 'comunidade_ascofagaita' ||
     place.type === 'praia_fluvial' ||
     isCommunityTerritorySlug(place.name);

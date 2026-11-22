@@ -3,7 +3,11 @@
 import { useState } from 'react';
 import type { PlaceType, PlaceWithStats } from '@/lib/types';
 import { PLACE_TYPE_CONFIG } from '@/lib/types';
-import { capacityStatusLabel, getOperationalDirective } from '@/lib/places-service';
+import {
+  capacityStatusLabel,
+  communityApprovalBadgeLabel,
+  getOperationalDirective,
+} from '@/lib/places-service';
 import { PlaceIcon } from './PlaceIcon';
 
 interface OccupancyGridProps {
@@ -103,6 +107,10 @@ export function OccupancyGrid({ places }: OccupancyGridProps) {
           const styles = levelStyles(place.capacityLevel);
           const pct = Math.round(place.occupancyRatio * 100);
           const directive = getOperationalDirective(place, places);
+          const clpiBadge = communityApprovalBadgeLabel(
+            place.communityApprovalStatus,
+            place.community_association_id,
+          );
 
           return (
             <article key={place.id} className="panel-interactive p-5 flex flex-col justify-between gap-4">
@@ -115,6 +123,11 @@ export function OccupancyGrid({ places }: OccupancyGridProps) {
                       <span>{meta.singular}</span>
                       {meta.cycleMinutes && (
                         <span>· ciclo {meta.cycleMinutes} min</span>
+                      )}
+                      {clpiBadge && (
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-jalapao-terra text-jalapao-text font-semibold text-[11px]">
+                          {clpiBadge}
+                        </span>
                       )}
                     </div>
                     <h3 className="font-display font-bold text-lg text-jalapao-text leading-snug">

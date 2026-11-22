@@ -12,6 +12,90 @@ export type CommunityApprovalStatus =
   | "rejected"
   | "not_required";
 
+export type PublicLayerVisibility =
+  | "public_approved"
+  | "restricted_community"
+  | "blocked_private_residence";
+
+export type CommunityAssociationSlug =
+  | "ascofagaita"
+  | "povoado_do_prata"
+  | "quilombo_mumbuca"
+  | "quilombo_rio_novo"
+  | "quilombo_carrapato"
+  | "quilombo_boa_esperanca";
+
+export type CommunityApprovalDecision = "approved" | "rejected" | "revoked";
+
+export type CommunityVaultAssetKind =
+  | "pontos_mapa_falado_geojson"
+  | "audio_entrevista"
+  | "tcle_assinado"
+  | "ata_clpi"
+  | "marco_territorial_fundiario";
+
+export type CommunityVaultClassification =
+  | "private_worm"
+  | "restricted_community"
+  | "fundiario_fcp_incra";
+
+export type WormRetentionMode = "COMPLIANCE" | "GOVERNANCE";
+
+export interface CommunityAssociation {
+  id?: string;
+  slug: CommunityAssociationSlug;
+  name: string;
+  territory: string;
+  municipality: string;
+  legal_basis: string;
+  /** IN SECTUR-TO n. 002/2022, art. 2o, P.U.: associacoes quilombolas sao isentas de CADASTUR. */
+  cadastur_exempt: boolean;
+  cadastur_number?: string | null;
+  clpi_protocol_ref?: string | null;
+  is_active?: boolean;
+}
+
+export interface CommunityApprovalRecord {
+  id?: string;
+  idempotency_key: string;
+  place_id: string;
+  place_name: string;
+  association_id: CommunityAssociationSlug | string;
+  association_name: string;
+  decision: CommunityApprovalDecision;
+  minutes_ref: string;
+  /** Ponteiro opaco no cofre WORM (nunca embutir TCLE/PII bruto na camada publica). */
+  tcle_vault_ref?: string | null;
+  representative_role: string;
+  cadastur_exempt: boolean;
+  conditions?: string | null;
+  public_projection_allowed: boolean;
+  decided_at: string;
+  recorded_by_user_id: string;
+  recorded_by_role: "lideranca_comunitaria" | "coordenador" | "gestor" | "admin";
+}
+
+export interface CommunityVaultAsset {
+  id?: string;
+  asset_id: string;
+  association_id: CommunityAssociationSlug | string;
+  asset_kind: CommunityVaultAssetKind;
+  classification: CommunityVaultClassification;
+  public_export_allowed: false;
+  contains_private_residence: boolean;
+  contains_pii_or_voice: boolean;
+  file_name: string;
+  mime_type: string;
+  sha256: string;
+  storage_backend: "local_segregated_vault" | "aws_s3_object_lock_worm";
+  storage_uri: string;
+  worm_retention_mode: WormRetentionMode;
+  worm_retain_until: string;
+  kms_key_alias?: string | null;
+  approval_record_id?: string | null;
+  recorded_at: string;
+}
+
 export type RoadSurface = "areia_4x4" | "terra_batida" | "asfalto_misto";
 
 export type RedirectBlockReason =
@@ -96,11 +180,14 @@ export interface Place {
   operating_hours: string;
   created_at_v2: string;
   approved_at: string;
-  /** Metadados opcionais de governança comunitária (CLPI — compatível com AUD-5 sem alterar schema PB atual). */
+  /** Metadados opcionais de governança comunitária (CLPI — AUD-5). */
   community_approval_status?: CommunityApprovalStatus | null;
+  community_association_id?: CommunityAssociationSlug | string | null;
+  community_approval_record_id?: string | null;
   community_approved_by?: string | null;
   community_approved_at?: string | null;
   requires_community_approval?: boolean | null;
+  public_layer_visibility?: PublicLayerVisibility | null;
 }
 
 export interface PlaceVisit {
