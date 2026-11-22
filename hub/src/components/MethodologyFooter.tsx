@@ -29,7 +29,7 @@ export function MethodologyFooter() {
               Coleta offline e fuso horário
             </h2>
             <p className="text-xs text-jalapao-textMuted leading-relaxed">
-              Dados chegam dos tablets de campo em sincronização a cada 30s (armazenamento UTC no PocketBase; exibição e exportação em America/Sao_Paulo, BRT). Painel informativo passivo, sem previsão automatizada.
+              Dados chegam dos tablets de campo em sincronização a cada 30s (armazenamento UTC no PocketBase; exibição e exportação em America/Sao_Paulo, BRT). Grupos usam códigos efêmeros anônimos (G-###, LGPD art. 6º, III) e todo ajuste manual gera evento imutável com motivo obrigatório (Dec. 099/2026 art. 4º).
             </p>
           </div>
         </div>

@@ -188,15 +188,18 @@ class StatusPill extends StatelessWidget {
             Icon(icon, size: 14, color: solid ? JalapaoTheme.onPrimary : color),
             const SizedBox(width: 4),
           ],
-          Text(
-            label,
-            style: TextStyle(
-              fontFamily: JalapaoTheme.fontFamily,
-              color: solid ? JalapaoTheme.onPrimary : color,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.4,
-              fontFeatures: JalapaoTheme.tabularFigures,
+          Flexible(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: JalapaoTheme.fontFamily,
+                color: solid ? JalapaoTheme.onPrimary : color,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.4,
+                fontFeatures: JalapaoTheme.tabularFigures,
+              ),
             ),
           ),
         ],

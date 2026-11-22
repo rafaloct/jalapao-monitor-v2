@@ -72,6 +72,9 @@ class _PlaceProviderStub extends ChangeNotifier implements PlaceProvider {
   int getReservationOccupancy(String placeId) => 0;
 
   @override
+  String get nextGroupCode => 'G-001';
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

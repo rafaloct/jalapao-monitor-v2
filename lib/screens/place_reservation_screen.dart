@@ -11,6 +11,7 @@ import '../models/reservation.dart';
 import '../providers/place_provider.dart';
 import '../services/auth_service.dart';
 import '../theme/jalapao_theme.dart';
+import '../widgets/ephemeral_code_badge.dart';
 import '../widgets/field_status_widgets.dart';
 import '../widgets/pax_selector.dart';
 import '../widgets/screen_header.dart';
@@ -32,8 +33,6 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
     DateTime.now(),
   );
   Timer? _tickTimer;
-
-  int _anonCounter = 1;
 
   @override
   void initState() {
@@ -106,7 +105,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
     if (_selectedPlace == null) return;
     int paxCount = 1;
     // Valores via onChanged; TextField gerencia o controller internamente.
-    String groupName = '';
+    final nextCode = provider.nextGroupCode;
     String originCity = '';
 
     showDialog<void>(
@@ -160,13 +159,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                     onChanged: (v) => setDialogState(() => paxCount = v),
                   ),
                   const SizedBox(height: 16),
-                  TextField(
-                    decoration: const InputDecoration(
-                      labelText: 'Nome do grupo (opcional)',
-                      hintText: 'Ex: Grupo Ipê',
-                    ),
-                    onChanged: (v) => groupName = v,
-                  ),
+                  EphemeralCodeBadge(code: nextCode),
                   const SizedBox(height: 10),
                   TextField(
                     decoration: const InputDecoration(
@@ -204,7 +197,6 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                                     provider.quickEntry(
                                       placeId: _selectedPlace!.id,
                                       paxQty: paxCount,
-                                      groupName: groupName,
                                       originCity: originCity,
                                     );
                                     Navigator.pop(ctx);
@@ -463,7 +455,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                           height: 56,
                           child: ElevatedButton(
                             onPressed: paxCount > 0
-                                ? () {
+                                ? () async {
                                     HapticFeedback.mediumImpact();
                                     final dt = DateTime(
                                       scheduledDate.year,
@@ -473,10 +465,11 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                                       scheduledTime.minute,
                                     );
                                     final String name =
-                                        (isAnonymous || guestName.isEmpty)
-                                        ? 'Grupo #${_anonCounter++}'
-                                        : guestName;
-                                    provider.addReservation(
+                                        (isAnonymous ||
+                                            guestName.trim().isEmpty)
+                                        ? await provider.generateNextGroupCode()
+                                        : guestName.trim();
+                                    await provider.addReservation(
                                       placeId: _selectedPlace!.id,
                                       paxQty: paxCount,
                                       guestName: name,
@@ -489,7 +482,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                                           ? null
                                           : originCity,
                                     );
-                                    Navigator.pop(ctx);
+                                    if (ctx.mounted) Navigator.pop(ctx);
                                   }
                                 : null,
                             style: ElevatedButton.styleFrom(

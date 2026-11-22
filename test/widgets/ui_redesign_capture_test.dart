@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:jalapao_monitor/models/manual_adjustment_event.dart';
 import 'package:jalapao_monitor/models/normative_capacity.dart';
 import 'package:jalapao_monitor/models/place.dart';
 import 'package:jalapao_monitor/models/place_visit.dart';
@@ -105,6 +106,15 @@ class _VisitProviderStub extends ChangeNotifier implements VisitProvider {
   int get unsyncedCount => visits.where((v) => !v.isSynced).length;
 
   @override
+  String get nextGroupCode => 'G-006';
+
+  @override
+  List<ManualAdjustmentEvent> get todayManualAdjustments => const [];
+
+  @override
+  int get pendingManualAdjustmentsCount => 0;
+
+  @override
   Future<void> saveConfig({
     required String atrativo,
     required String tabletId,
@@ -148,6 +158,15 @@ class _PlaceProviderStub extends ChangeNotifier implements PlaceProvider {
 
   @override
   String? get lastSyncError => null;
+
+  @override
+  String get tabletId => 'TAB-01';
+
+  @override
+  String get nextGroupCode => 'G-012';
+
+  @override
+  List<ManualAdjustmentEvent> get todayManualAdjustments => const [];
 
   final Map<String, List<PlaceVisit>> visitsByPlaceMap;
   final Map<String, List<Reservation>> reservationsMap;
@@ -367,7 +386,7 @@ void main() {
       tabletId: 'TAB-01',
       groupId: 'v1',
       capacityLimit: 10,
-      groupName: 'Grupo Veredas',
+      groupName: 'G-001',
       originCity: 'Palmas',
       isSynced: true,
     ),
@@ -380,7 +399,7 @@ void main() {
       tabletId: 'TAB-01',
       groupId: 'v2',
       capacityLimit: 10,
-      groupName: 'Família Cerrado',
+      groupName: 'G-002',
       originCity: 'Brasília',
       isSynced: false,
     ),
@@ -394,7 +413,7 @@ void main() {
       tabletId: 'TAB-01',
       groupId: 'v3',
       capacityLimit: 10,
-      groupName: 'Grupo Ipê',
+      groupName: 'G-003',
       originCity: 'Goiânia',
       isSynced: true,
     ),
@@ -408,7 +427,7 @@ void main() {
       tabletId: 'TAB-01',
       groupId: 'v4',
       capacityLimit: 10,
-      groupName: 'Grupo Buriti',
+      groupName: 'G-004',
       originCity: 'São Paulo',
       isSynced: true,
     ),
@@ -423,7 +442,7 @@ void main() {
       tabletId: 'TAB-01',
       groupId: 'v5',
       capacityLimit: 10,
-      groupName: 'Turma Pequi',
+      groupName: 'G-005',
       originCity: 'Curitiba',
       isSynced: true,
     ),
@@ -439,7 +458,7 @@ void main() {
         entryTime: now.subtract(const Duration(minutes: 12)),
         status: 'visiting',
         tabletId: 'TAB-01',
-        groupName: 'Grupo Buriti',
+        groupName: 'G-004',
       ),
       PlaceVisit(
         id: 'pv-b2',
@@ -472,7 +491,7 @@ void main() {
         entryTime: now.subtract(const Duration(minutes: 22)),
         status: 'visiting',
         tabletId: 'TAB-03',
-        groupName: 'Grupo Jalapão Sul',
+        groupName: 'G-006',
         originCity: 'Palmas',
       ),
       PlaceVisit(
@@ -482,7 +501,7 @@ void main() {
         arrivalTime: now.subtract(const Duration(minutes: 5)),
         status: 'visiting',
         tabletId: 'TAB-03',
-        groupName: 'Excursão Dunas',
+        groupName: 'G-007',
         originCity: 'Brasília',
       ),
       PlaceVisit(
@@ -494,7 +513,7 @@ void main() {
         exitTime: now.subtract(const Duration(hours: 1, minutes: 10)),
         status: 'exited',
         tabletId: 'TAB-03',
-        groupName: 'Grupo Aroeira',
+        groupName: 'G-008',
       ),
     ],
   };
@@ -505,7 +524,7 @@ void main() {
         id: 'r1',
         placeId: 'p-minervina',
         paxQty: 6,
-        guestName: 'Família Veredas',
+        guestName: 'G-009',
         scheduledTime: now.subtract(const Duration(minutes: 12)),
         status: 'reserva',
         notes: 'Mesa sombreada próximo ao deck',
@@ -514,7 +533,7 @@ void main() {
         id: 'r2',
         placeId: 'p-minervina',
         paxQty: 4,
-        guestName: 'Grupo Candeia',
+        guestName: 'G-010',
         scheduledTime: now.add(const Duration(minutes: 10)),
         status: 'reserva',
       ),
@@ -527,7 +546,7 @@ void main() {
         id: 'r3',
         placeId: 'p-minervina',
         paxQty: 8,
-        guestName: 'Grupo Pequi',
+        guestName: 'G-011',
         scheduledTime: now.subtract(const Duration(hours: 5)),
         arrivalTime: now.subtract(const Duration(hours: 4, minutes: 40)),
         status: 'no_local',
@@ -616,7 +635,7 @@ void main() {
     expect(find.text('NOVO GRUPO'), findsOneWidget);
     expect(find.textContaining('9 / 10'), findsOneWidget);
     expect(find.text('CHAMAR SAÍDA'), findsOneWidget);
-    expect(find.text('Grupo Ipê'), findsOneWidget);
+    expect(find.text('G-003'), findsOneWidget);
     expect(find.text('#1 PRÓXIMO'), findsOneWidget);
 
     final novoGrupoBtn = find.ancestor(
@@ -636,8 +655,8 @@ void main() {
       activePlaceId: 'p-formiga',
     );
     expect(find.text('REGISTRAR CHEGADA'), findsOneWidget);
-    expect(find.text('Grupo Jalapão Sul'), findsOneWidget);
-    expect(find.text('Excursão Dunas'), findsOneWidget);
+    expect(find.text('G-006'), findsOneWidget);
+    expect(find.text('G-007'), findsOneWidget);
     expect(find.text('GIRO DIÁRIO'), findsOneWidget);
 
     final entrouBtn = find.ancestor(
@@ -710,7 +729,7 @@ void main() {
       activePlaceId: 'p-buritis',
     );
     expect(find.text('EXPORTAR CSV'), findsOneWidget);
-    expect(find.textContaining('Grupo Veredas'), findsOneWidget);
+    expect(find.textContaining('G-001'), findsOneWidget);
     expect(find.textContaining('Banho médio:'), findsOneWidget);
   });
 }

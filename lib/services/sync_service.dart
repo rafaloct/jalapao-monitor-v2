@@ -1,9 +1,12 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:hive/hive.dart';
 import 'package:pocketbase/pocketbase.dart';
+
 import '../config/app_config.dart';
+import '../models/manual_adjustment_event.dart';
 import '../models/visit.dart';
 import '../models/place.dart';
 import '../models/place_visit.dart';
@@ -19,27 +22,31 @@ class SyncService {
   final Box<Place>? _placesBox;
   final Box<PlaceVisit>? _placeVisitsBox;
   final Box<Reservation>? _reservationsBox;
+  final Box? _configBox;
   Timer? _timer;
   bool _isSyncing = false;
 
-  /// Constructor com suporte opcional a Places
+  /// Constructor com suporte opcional a Places e eventos de auditoria (AUD-3)
   SyncService({
     Box<Visit>? visitsBox,
     Box<Place>? placesBox,
     Box<PlaceVisit>? placeVisitsBox,
     Box<Reservation>? reservationsBox,
+    Box? configBox,
     this.onError,
   }) : _visitsBox = visitsBox,
        _placesBox = placesBox,
        _placeVisitsBox = placeVisitsBox,
-       _reservationsBox = reservationsBox;
+       _reservationsBox = reservationsBox,
+       _configBox = configBox;
 
   /// Backwards compatibility constructor
-  SyncService.legacy(Box<Visit> visitsBox, {this.onError})
+  SyncService.legacy(Box<Visit> visitsBox, {Box? configBox, this.onError})
     : _visitsBox = visitsBox,
       _placesBox = null,
       _placeVisitsBox = null,
-      _reservationsBox = null;
+      _reservationsBox = null,
+      _configBox = configBox;
 
   void startPeriodicSync() {
     _timer?.cancel();
@@ -82,6 +89,9 @@ class SyncService {
       }
       if (_reservationsBox != null) {
         await _syncReservations();
+      }
+      if (_configBox != null) {
+        await _syncManualAdjustments();
       }
     } catch (e) {
       debugPrint('General sync error: $e');
@@ -175,8 +185,9 @@ class SyncService {
   Future<void> _syncPlaceVisits() async {
     if (_placeVisitsBox == null) return;
 
-    final unsyncedVisits =
-        _placeVisitsBox.values.where((pv) => !pv.isSynced).toList();
+    final unsyncedVisits = _placeVisitsBox.values
+        .where((pv) => !pv.isSynced)
+        .toList();
 
     for (var visit in unsyncedVisits) {
       try {
@@ -229,6 +240,52 @@ class SyncService {
       } catch (e) {
         debugPrint('Sync failed for reservation ${reservation.id}: $e');
         onError?.call('Reserva não sincronizada — verifique conexão');
+      }
+    }
+  }
+
+  /// Sincroniza eventos imutáveis de ajuste manual (AUD-3, append-only).
+  /// Usa exclusivamente `create` — nunca `update` ou `delete`.
+  Future<void> _syncManualAdjustments() async {
+    final configBox = _configBox;
+    if (configBox == null) return;
+
+    final pending = ManualAdjustmentStore.readPending(configBox);
+    if (pending.isEmpty) return;
+
+    for (final event in pending) {
+      try {
+        await _pb
+            .collection('manual_adjustment_events')
+            .create(body: event.toJson());
+        await ManualAdjustmentStore.markSynced(configBox, event.id);
+      } on ClientException catch (e) {
+        if (e.statusCode == 404) {
+          // Compatibilidade: servidor ainda sem a migration AUD-3; mantém no outbox local.
+          debugPrint(
+            'manual_adjustment_events collection unavailable (404) — keeping local outbox',
+          );
+          return;
+        }
+        final responseStr = e.response.toString().toLowerCase();
+        final isDuplicate =
+            e.statusCode == 400 &&
+            (responseStr.contains('unique') ||
+                responseStr.contains('idempotency_key') ||
+                responseStr.contains('already exists'));
+        if (isDuplicate) {
+          await ManualAdjustmentStore.markSynced(configBox, event.id);
+          continue;
+        }
+        debugPrint('Sync failed for manual_adjustment ${event.id}: $e');
+        onError?.call(
+          'Evento de auditoria não sincronizado — verifique conexão',
+        );
+      } catch (e) {
+        debugPrint('Sync failed for manual_adjustment ${event.id}: $e');
+        onError?.call(
+          'Evento de auditoria não sincronizado — verifique conexão',
+        );
       }
     }
   }

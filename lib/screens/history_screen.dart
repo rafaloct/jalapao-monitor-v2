@@ -2,6 +2,8 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../models/ephemeral_group_code.dart';
+import '../models/manual_adjustment_event.dart';
 import '../models/visit.dart';
 import '../providers/visit_provider.dart';
 import '../theme/jalapao_theme.dart';
@@ -40,8 +42,9 @@ class HistoryScreen extends StatelessWidget {
       body: Consumer<VisitProvider>(
         builder: (context, provider, _) {
           final visits = provider.historyVisits;
+          final adjustments = provider.todayManualAdjustments;
 
-          if (visits.isEmpty) {
+          if (visits.isEmpty && adjustments.isEmpty) {
             return const FieldEmptyState(
               icon: Icons.history,
               title: 'Nenhuma visita registrada hoje',
@@ -56,7 +59,9 @@ class HistoryScreen extends StatelessWidget {
           final concluded = visits
               .where((v) => v.status == 'concluido')
               .toList();
-          final pendingSync = visits.where((v) => !v.isSynced).length;
+          final pendingSync =
+              visits.where((v) => !v.isSynced).length +
+              adjustments.where((a) => !a.isSynced).length;
 
           final durations = concluded
               .where((v) => v.entryTime != null && v.exitTime != null)
@@ -122,6 +127,12 @@ class HistoryScreen extends StatelessWidget {
                           ? JalapaoTheme.warn
                           : JalapaoTheme.ok,
                     ),
+                    if (adjustments.isNotEmpty)
+                      StatusPill(
+                        icon: Icons.gavel_outlined,
+                        label: 'Ajustes auditados: ${adjustments.length}',
+                        color: JalapaoTheme.secondaryDeep,
+                      ),
                   ],
                 ),
               ),
@@ -129,11 +140,28 @@ class HistoryScreen extends StatelessWidget {
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 1080),
-                    child: ListView.builder(
+                    child: ListView(
                       padding: const EdgeInsets.all(20),
-                      itemCount: visits.length,
-                      itemBuilder: (context, index) =>
-                          _buildHistoryCard(visits[index]),
+                      children: [
+                        if (adjustments.isNotEmpty) ...[
+                          const Padding(
+                            padding: EdgeInsets.only(bottom: 10),
+                            child: Text(
+                              'AJUSTES MANUAIS AUDITADOS HOJE (IMUTÁVEIS · DEC. 099/2026)',
+                              style: TextStyle(
+                                color: JalapaoTheme.secondaryDeep,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.9,
+                              ),
+                            ),
+                          ),
+                          for (final adj in adjustments)
+                            _buildAdjustmentCard(adj),
+                          const SizedBox(height: 16),
+                        ],
+                        for (final visit in visits) _buildHistoryCard(visit),
+                      ],
                     ),
                   ),
                 ),
@@ -172,7 +200,10 @@ class HistoryScreen extends StatelessWidget {
         statusIcon = Icons.check_circle_outline;
     }
 
-    final hasName = visit.groupName != null && visit.groupName!.isNotEmpty;
+    final groupCode = EphemeralGroupCode.displayLabel(
+      visit.groupName,
+      fallbackId: visit.groupId.isNotEmpty ? visit.groupId : visit.id,
+    );
     final hasOrigin = visit.originCity != null && visit.originCity!.isNotEmpty;
 
     return Card(
@@ -209,9 +240,7 @@ class HistoryScreen extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                hasName
-                    ? '${visit.groupName!} · Chegada ${timeFormat.format(visit.arrivalTime)}'
-                    : 'Chegada: ${timeFormat.format(visit.arrivalTime)}',
+                '$groupCode · Chegada ${timeFormat.format(visit.arrivalTime)}',
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: JalapaoTheme.textPrimary,
@@ -280,6 +309,74 @@ class HistoryScreen extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildAdjustmentCard(ManualAdjustmentEvent adj) {
+    final timeFormat = DateFormat('HH:mm');
+    final deltaStr = adj.delta > 0 ? '+${adj.delta}' : '${adj.delta}';
+    return Card(
+      color: JalapaoTheme.surfaceMuted,
+      margin: const EdgeInsets.only(bottom: 10),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: JalapaoTheme.secondaryDeep, width: 1.5),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.gavel_outlined,
+                  size: 18,
+                  color: JalapaoTheme.secondaryDeep,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '${ManualAdjustmentType.label(adj.adjustmentType)} · ${adj.previousValue} → ${adj.newValue} ($deltaStr)',
+                    style: const TextStyle(
+                      color: JalapaoTheme.textPrimary,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                      fontFeatures: JalapaoTheme.tabularFigures,
+                    ),
+                  ),
+                ),
+                StatusPill(
+                  icon: adj.isSynced
+                      ? Icons.cloud_done_outlined
+                      : Icons.cloud_upload_outlined,
+                  label: adj.isSynced ? 'SYNC OK' : 'PENDENTE',
+                  color: adj.isSynced ? JalapaoTheme.ok : JalapaoTheme.warn,
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Motivo (${ManualAdjustmentReasonCategory.label(adj.reasonCategory)}): ${adj.reason}',
+              style: const TextStyle(
+                color: JalapaoTheme.textPrimary,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '${timeFormat.format(adj.occurredAt.toLocal())} · Ator: ${adj.actorId} · Dispositivo: ${adj.deviceId}${adj.targetGroupCode != null ? ' · Grupo ${adj.targetGroupCode}' : ''}',
+              style: const TextStyle(
+                color: JalapaoTheme.textMuted,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                fontFeatures: JalapaoTheme.tabularFigures,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

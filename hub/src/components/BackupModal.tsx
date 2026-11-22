@@ -5,7 +5,7 @@ import { CheckCircle2, Download, X } from 'lucide-react';
 import pb from '@/lib/pb';
 import type { PlaceVisit, Reservation } from '@/lib/types';
 import type { LegacyVisit } from '@/lib/places-service';
-import { parsePbDate } from '@/lib/places-service';
+import { parsePbDate, toPublicGroupCode } from '@/lib/places-service';
 import { dateBRTRange, fmtDateBRT, fmtTimeBRT, todayBRT } from '@/lib/tz';
 
 interface BackupRow {
@@ -72,7 +72,7 @@ async function fetchBackupData(startDate: string, endDate: string): Promise<Back
       local: p?.name ?? v.place_id,
       tipo: p?.type ?? '',
       colecao: 'place_visits',
-      grupo: v.group_name ?? '',
+      grupo: toPublicGroupCode(v.group_name, v.id) ?? '',
       origem: v.origin_city ?? '',
       pax: v.pax_qty,
       hora_saida: fmtTimeBRT(ex),
@@ -95,7 +95,7 @@ async function fetchBackupData(startDate: string, endDate: string): Promise<Back
       local: p?.name ?? r.place_id,
       tipo: p?.type ?? '',
       colecao: 'reservations',
-      grupo: r.guest_name ?? '',
+      grupo: toPublicGroupCode(r.guest_name, r.id) ?? '',
       origem: r.origin_city ?? '',
       pax: r.pax_qty,
       hora_saida: fmtTimeBRT(ex),
@@ -117,7 +117,7 @@ async function fetchBackupData(startDate: string, endDate: string): Promise<Back
       local: v.atrativo,
       tipo: 'fervedouro',
       colecao: 'visits',
-      grupo: v.group_name ?? v.group_id ?? '',
+      grupo: toPublicGroupCode(v.group_name, v.group_id || v.id) ?? '',
       origem: '',
       pax: v.pax_qty,
       hora_saida: fmtTimeBRT(ex),

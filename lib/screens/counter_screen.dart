@@ -3,6 +3,8 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../models/ephemeral_group_code.dart';
+import '../models/manual_adjustment_event.dart';
 import '../models/normative_capacity.dart';
 import '../models/place.dart';
 import '../models/place_visit.dart';
@@ -10,7 +12,9 @@ import '../providers/place_provider.dart';
 import '../services/auth_service.dart';
 import '../theme/jalapao_theme.dart';
 import '../theme/place_type_style.dart';
+import '../widgets/ephemeral_code_badge.dart';
 import '../widgets/field_status_widgets.dart';
+import '../widgets/manual_adjustment_dialog.dart';
 import '../widgets/pax_selector.dart';
 import '../widgets/screen_header.dart';
 import 'gestor_login_screen.dart';
@@ -59,9 +63,9 @@ class _CounterScreenState extends State<CounterScreen> {
   }
 
   void _showRegisterDialog(PlaceProvider pp, String placeId) {
-    // TextFields gerenciam seus próprios controllers internamente; os valores
-    // são capturados via onChanged para não vazar controllers no dialog.
-    String groupName = '';
+    // TextField gerencia seu próprio controller internamente; o valor
+    // é capturado via onChanged para não vazar controllers no dialog.
+    final nextCode = pp.nextGroupCode;
     String originCity = '';
     showDialog<void>(
       context: context,
@@ -81,14 +85,7 @@ class _CounterScreenState extends State<CounterScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                TextField(
-                  autofocus: false,
-                  decoration: const InputDecoration(
-                    labelText: 'Nome do grupo (opcional)',
-                    hintText: 'Ex: Grupo Ipê',
-                  ),
-                  onChanged: (v) => groupName = v,
-                ),
+                EphemeralCodeBadge(code: nextCode),
                 const SizedBox(height: 12),
                 TextField(
                   decoration: const InputDecoration(
@@ -112,12 +109,7 @@ class _CounterScreenState extends State<CounterScreen> {
           ElevatedButton(
             onPressed: () {
               Navigator.pop(ctx);
-              _registerArrival(
-                pp,
-                placeId,
-                groupName: groupName,
-                originCity: originCity,
-              );
+              _registerArrival(pp, placeId, originCity: originCity);
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: JalapaoTheme.primaryDeep,
@@ -125,6 +117,59 @@ class _CounterScreenState extends State<CounterScreen> {
             child: const Text('CONFIRMAR'),
           ),
         ],
+      ),
+    );
+  }
+
+  Future<void> _showRecountDialog(
+    BuildContext context,
+    PlaceProvider pp,
+    Place place,
+    int occupancy,
+    int limit,
+  ) async {
+    final authService = context.read<AuthService>();
+    final String actorId;
+    final String actorRole;
+    if (authService.isLoggedIn &&
+        authService.gestorName != null &&
+        authService.gestorName!.trim().isNotEmpty) {
+      final rawRole = authService.pb.authStore.record?.data['role'] as String?;
+      actorId = authService.gestorName!.trim();
+      actorRole =
+          const {'gestor', 'coordenador', 'admin', 'fiscal'}.contains(rawRole)
+          ? rawRole!
+          : 'gestor';
+    } else {
+      final dev = pp.tabletId.isNotEmpty ? pp.tabletId : 'tablet-sem-id';
+      actorId = 'operador:$dev';
+      actorRole = 'operador';
+    }
+
+    final submission = await showManualAdjustmentDialog(
+      context: context,
+      placeName: place.name,
+      actorId: actorId,
+      currentOccupancy: occupancy,
+      currentCapacity: limit > 0 ? limit : 1,
+      allowCapacityAdjustment: false,
+      initialType: ManualAdjustmentType.occupancyRecount,
+    );
+    if (submission == null || !context.mounted) return;
+
+    await pp.adjustPlaceOccupancy(
+      place: place,
+      newOccupancy: submission.newValue,
+      reasonCategory: submission.reasonCategory,
+      reason: submission.reason,
+      actorId: actorId,
+      actorRole: actorRole,
+    );
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Recontagem manual registrada em log imutável.'),
+        duration: Duration(seconds: 3),
       ),
     );
   }
@@ -236,7 +281,18 @@ class _CounterScreenState extends State<CounterScreen> {
       subtitle: Text(
         '${PlaceTypeStyle.label(place.type).toUpperCase()} · LIMITE ${limit > 0 ? '$limit ${PlaceTypeStyle.unitLabel(place.type)}' : 'LIVRE'}$dailySegment',
       ),
-      center: OccupancyGaugePill(occupancy: occupancy, capacity: limit),
+      center: OccupancyGaugePill(
+        occupancy: occupancy,
+        capacity: limit,
+        hint: 'segure p/ ajustar',
+        onLongPress: () => _showRecountDialog(
+          context,
+          context.read<PlaceProvider>(),
+          place,
+          occupancy,
+          limit,
+        ),
+      ),
       actions: [
         Consumer<AuthService>(
           builder: (context, authService, _) => IconButton(
@@ -545,7 +601,10 @@ class _VisitTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final isExited = visit.status == 'exited';
     final hasEntry = visit.entryTime != null;
-    final hasName = visit.groupName != null && visit.groupName!.isNotEmpty;
+    final groupCode = EphemeralGroupCode.displayLabel(
+      visit.groupName,
+      fallbackId: visit.id,
+    );
     final hasOrigin = visit.originCity != null && visit.originCity!.isNotEmpty;
     final accent = isExited
         ? JalapaoTheme.textMuted
@@ -596,9 +655,7 @@ class _VisitTile extends StatelessWidget {
                   children: [
                     Flexible(
                       child: Text(
-                        hasName
-                            ? visit.groupName!
-                            : '${visit.paxQty} visitante${visit.paxQty > 1 ? 's' : ''}',
+                        groupCode,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -607,6 +664,7 @@ class _VisitTile extends StatelessWidget {
                               : JalapaoTheme.textPrimary,
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
+                          fontFeatures: JalapaoTheme.tabularFigures,
                         ),
                       ),
                     ),

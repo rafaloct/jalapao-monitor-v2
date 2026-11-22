@@ -7,6 +7,8 @@ import 'package:hive/hive.dart';
 import 'package:pocketbase/pocketbase.dart';
 
 import '../config/app_config.dart';
+import '../models/ephemeral_group_code.dart';
+import '../models/manual_adjustment_event.dart';
 import '../models/normative_capacity.dart';
 import '../models/place.dart';
 import '../models/place_visit.dart';
@@ -43,6 +45,7 @@ class PlaceProvider extends ChangeNotifier {
       placesBox: _placesBox,
       placeVisitsBox: _placeVisitsBox,
       reservationsBox: _reservationsBox,
+      configBox: _configBox,
       onError: _handleSyncError,
     );
     _syncService.startPeriodicSync();
@@ -134,6 +137,8 @@ class PlaceProvider extends ChangeNotifier {
   }
 
   // ── Session Management ────────────────────────────────
+  String get tabletId => (_configBox.get('tabletId') as String? ?? '').trim();
+
   String? get activeSessionPlaceId =>
       _configBox.get('activeSessionPlaceId') as String?;
 
@@ -382,23 +387,16 @@ class PlaceProvider extends ChangeNotifier {
 
   // ── PlaceVisit Management ──────────────────────────────
 
-  static const _jalapaoNames = [
-    'Ipê',
-    'Buriti',
-    'Capim-dourado',
-    'Cerrado',
-    'Veredas',
-    'Sertão',
-    'Candeia',
-    'Pequi',
-    'Aroeira',
-    'Mangaba',
-  ];
+  /// Pré-visualização do próximo código efêmero diário (`G-###`, LGPD art. 6º, III).
+  String get nextGroupCode => EphemeralGroupCode.peekNext(_configBox);
 
-  String _randomGroupName() {
-    final rand = Random();
-    return 'Grupo ${_jalapaoNames[rand.nextInt(_jalapaoNames.length)]}';
-  }
+  /// Gera e persiste o próximo código efêmero diário (`G-###`).
+  Future<String> generateNextGroupCode() =>
+      EphemeralGroupCode.generateNext(_configBox);
+
+  /// Eventos imutáveis de ajuste manual registrados hoje neste tablet.
+  List<ManualAdjustmentEvent> get todayManualAdjustments =>
+      ManualAdjustmentStore.readToday(_configBox);
 
   Future<String> registerArrival({
     required String placeId,
@@ -412,6 +410,11 @@ class PlaceProvider extends ChangeNotifier {
     final visitId = id ?? _generateId();
     // Idempotent: skip if PlaceVisit with this ID already exists
     if (_placeVisitsBox.containsKey(visitId)) return visitId;
+    // AUD-3 (LGPD art. 6º, III): somente código efêmero `G-###` é gravado.
+    final ephemeralCode = await EphemeralGroupCode.resolveOrGenerate(
+      _configBox,
+      candidate: groupName,
+    );
     final visit = PlaceVisit(
       id: visitId,
       placeId: placeId,
@@ -420,9 +423,7 @@ class PlaceProvider extends ChangeNotifier {
       entryTime: entryTime,
       status: 'visiting',
       tabletId: _configBox.get('tabletId') as String? ?? 'tablet-sem-id',
-      groupName: groupName?.trim().isEmpty ?? true
-          ? _randomGroupName()
-          : groupName!.trim(),
+      groupName: ephemeralCode,
       originCity: originCity?.trim().isEmpty ?? true
           ? null
           : originCity!.trim(),
@@ -430,6 +431,83 @@ class PlaceProvider extends ChangeNotifier {
     await _placeVisitsBox.put(visitId, visit);
     notifyListeners();
     return visitId;
+  }
+
+  /// Reconcilia manualmente a ocupação atual de um atrativo (CounterScreen),
+  /// gerando evento imutável auditável com motivo obrigatório (AUD-3).
+  Future<ManualAdjustmentEvent> adjustPlaceOccupancy({
+    required Place place,
+    required int newOccupancy,
+    required String reasonCategory,
+    required String reason,
+    required String actorId,
+    String actorRole = 'operador',
+  }) async {
+    final prevOccupancy = getCurrentOccupancy(place.id);
+    final deviceId = (_configBox.get('tabletId') as String? ?? '').trim();
+    final event = ManualAdjustmentEvent.create(
+      adjustmentType: ManualAdjustmentType.occupancyRecount,
+      placeId: place.id,
+      placeName: place.name,
+      previousValue: prevOccupancy,
+      newValue: newOccupancy,
+      reasonCategory: reasonCategory,
+      reason: reason,
+      actorId: actorId,
+      actorRole: actorRole,
+      deviceId: deviceId.isNotEmpty ? deviceId : 'tablet-sem-id',
+    );
+    await ManualAdjustmentStore.append(_configBox, event);
+
+    final delta = newOccupancy - prevOccupancy;
+    final now = DateTime.now();
+    if (delta > 0) {
+      final visitId = _generateId();
+      final code = await EphemeralGroupCode.generateNext(_configBox, now: now);
+      final reconciled = PlaceVisit(
+        id: visitId,
+        placeId: place.id,
+        paxQty: delta,
+        arrivalTime: now,
+        entryTime: now,
+        status: 'visiting',
+        tabletId: deviceId.isNotEmpty ? deviceId : 'tablet-sem-id',
+        groupName: code,
+        notes: '[AUD-3] Recontagem manual: ${event.reason}',
+      );
+      await _placeVisitsBox.put(visitId, reconciled);
+    } else if (delta < 0) {
+      int toRemove = -delta;
+      final activeForPlace = activeVisits
+          .where((v) => v.placeId == place.id)
+          .toList();
+      for (final visit in activeForPlace) {
+        if (toRemove <= 0) break;
+        if (visit.paxQty <= toRemove) {
+          final updated = visit.copyWith(
+            exitTime: now,
+            status: 'exited',
+            isSynced: false,
+            notes: '[AUD-3] Baixa por recontagem manual: ${event.reason}',
+          );
+          await _placeVisitsBox.put(visit.id, updated);
+          toRemove -= visit.paxQty;
+        } else {
+          final remaining = visit.paxQty - toRemove;
+          final updated = visit.copyWith(
+            paxQty: remaining,
+            isSynced: false,
+            notes: '[AUD-3] Recontagem manual (-$toRemove): ${event.reason}',
+          );
+          await _placeVisitsBox.put(visit.id, updated);
+          toRemove = 0;
+        }
+      }
+    }
+
+    notifyListeners();
+    _syncService.syncAll();
+    return event;
   }
 
   /// Registra a entrada efetiva no atrativo (após staging area).
@@ -577,7 +655,7 @@ class PlaceProvider extends ChangeNotifier {
   }
 
   /// Entrada Rápida: cria reserva já com check-in (sem agendamento prévio)
-  /// Usado quando um grupo chega sem reserva — prioridade de volume sobre nome
+  /// Usado quando um grupo chega sem reserva — usa código efêmero `G-###` (LGPD).
   Future<void> quickEntry({
     required String placeId,
     required int paxQty,
@@ -587,13 +665,16 @@ class PlaceProvider extends ChangeNotifier {
   }) async {
     final id = _generateId();
     final now = DateTime.now();
+    final ephemeralCode = await EphemeralGroupCode.resolveOrGenerate(
+      _configBox,
+      candidate: groupName,
+      now: now,
+    );
     final reservation = Reservation(
       id: id,
       placeId: placeId,
       paxQty: paxQty,
-      guestName: groupName?.trim().isEmpty ?? true
-          ? _randomGroupName()
-          : groupName!.trim(),
+      guestName: ephemeralCode,
       scheduledTime: now,
       arrivalTime: now,
       status: 'no_local',

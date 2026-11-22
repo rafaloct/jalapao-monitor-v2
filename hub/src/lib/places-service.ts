@@ -1,12 +1,14 @@
 import pb from './pb';
 import type {
   CapacityLevel,
+  ManualAdjustmentEvent,
   NormativeCapacity,
   Place,
   PlaceVisit,
   PlaceWithStats,
   Reservation,
 } from './types';
+import { toPublicGroupCode } from './ephemeral-code';
 import {
   fetchNormativeCapacities,
   resolveEffectiveCapacity,
@@ -14,7 +16,7 @@ import {
 } from './normative-capacity';
 import { todayBRT, dateBRTRange, hourBRT, dateBRTStr, lastNDaysBRT } from './tz';
 
-export { fetchNormativeCapacities, resolveEffectiveCapacity, capacityStatusLabel };
+export { fetchNormativeCapacities, resolveEffectiveCapacity, capacityStatusLabel, toPublicGroupCode };
 
 // ── Legacy visits (fervedouro/cachoeira — coleção 'visits') ──────────────────
 
@@ -77,7 +79,7 @@ export function convertLegacyVisits(
         status: v.status === 'agua' ? 'visiting' : v.status === 'fila' ? 'queued' : 'exited',
         tablet_id: v.tablet_id,
         notes: null,
-        group_name: v.group_name ?? v.group_id ?? null,
+        group_name: toPublicGroupCode(v.group_name, v.group_id || v.id),
         origin_city: null,
       };
     })
@@ -184,6 +186,24 @@ export async function fetchAllPlaceVisits(todayOnly = true, dateFilter?: string)
  */
 export function filterActiveVisits(allVisits: PlaceVisit[]): PlaceVisit[] {
   return allVisits.filter((v) => v.status === 'visiting');
+}
+
+/** Eventos imutáveis de ajuste manual (AUD-3) filtrados pelo dia em BRT. */
+export async function fetchManualAdjustmentEvents(
+  dateFilter?: string,
+): Promise<ManualAdjustmentEvent[]> {
+  try {
+    const [start, end] = dateBRTRange(dateFilter ?? todayBRT());
+    return await pb
+      .collection('manual_adjustment_events')
+      .getFullList<ManualAdjustmentEvent>({
+        filter: `occurred_at >= "${start}" && occurred_at <= "${end}"`,
+        sort: '-occurred_at',
+      });
+  } catch {
+    // Compatibilidade: servidores ainda sem a migration AUD-3 retornam lista vazia.
+    return [];
+  }
 }
 
 // ── Reservations (pousadas / restaurantes) ───────────────────────────────────

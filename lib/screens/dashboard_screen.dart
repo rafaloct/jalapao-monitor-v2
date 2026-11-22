@@ -5,12 +5,16 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../models/ephemeral_group_code.dart';
+import '../models/manual_adjustment_event.dart';
 import '../models/visit.dart';
 import '../providers/place_provider.dart';
 import '../providers/visit_provider.dart';
 import '../services/auth_service.dart';
 import '../theme/jalapao_theme.dart';
+import '../widgets/ephemeral_code_badge.dart';
 import '../widgets/field_status_widgets.dart';
+import '../widgets/manual_adjustment_dialog.dart';
 import '../widgets/pax_selector.dart';
 import '../widgets/screen_header.dart';
 import 'gestor_login_screen.dart';
@@ -83,8 +87,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     int selected = 1;
     // Valores capturados via onChanged; TextField gerencia o controller
     // internamente, evitando dispose prematuro durante a animação de saída.
-    String groupName = '';
     String originCity = '';
+    final visitProvider = context.read<VisitProvider>();
+    final nextCode = visitProvider.nextGroupCode;
     final placeProvider = context.read<PlaceProvider>();
     final activePlaceId = placeProvider.activeSessionPlaceId;
     final activePlace = activePlaceId != null
@@ -131,13 +136,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     onChanged: (v) => setDialogState(() => selected = v),
                   ),
                   const SizedBox(height: 18),
-                  TextField(
-                    decoration: const InputDecoration(
-                      labelText: 'Nome do grupo (opcional)',
-                      hintText: 'Ex: Grupo Ipê',
-                    ),
-                    onChanged: (v) => groupName = v,
-                  ),
+                  EphemeralCodeBadge(code: nextCode),
                   const SizedBox(height: 12),
                   TextField(
                     decoration: const InputDecoration(
@@ -172,7 +171,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   HapticFeedback.mediumImpact();
                                   context.read<VisitProvider>().addToQueue(
                                     selected,
-                                    groupName: groupName,
                                     originCity: originCity,
                                   );
                                   Navigator.pop(ctx);
@@ -736,7 +734,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     },
                     onRemove: () {
                       HapticFeedback.selectionClick();
-                      provider.removeFromQueue(queue[index]);
+                      _confirmRemoveFromQueue(provider, queue[index]);
                     },
                   ),
                 ),
@@ -771,80 +769,104 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  // ── Capacity Quick-Adjust Dialog ─────────────────────
-  void _showCapacityDialog(VisitProvider provider) {
-    int tempCap = provider.poolCapacity;
-    showDialog<void>(
+  ({String actorId, String actorRole}) _resolveActor(VisitProvider provider) {
+    final authService = context.read<AuthService>();
+    if (authService.isLoggedIn &&
+        authService.gestorName != null &&
+        authService.gestorName!.trim().isNotEmpty) {
+      final rawRole = authService.pb.authStore.record?.data['role'] as String?;
+      final role =
+          const {'gestor', 'coordenador', 'admin', 'fiscal'}.contains(rawRole)
+          ? rawRole!
+          : 'gestor';
+      return (actorId: authService.gestorName!.trim(), actorRole: role);
+    }
+    final dev = provider.tabletId.trim().isNotEmpty
+        ? provider.tabletId.trim()
+        : 'tablet-sem-id';
+    return (actorId: 'operador:$dev', actorRole: 'operador');
+  }
+
+  Future<void> _confirmRemoveFromQueue(
+    VisitProvider provider,
+    Visit visit,
+  ) async {
+    final actor = _resolveActor(provider);
+    final code = EphemeralGroupCode.displayLabel(
+      visit.groupName,
+      fallbackId: visit.groupId.isNotEmpty ? visit.groupId : visit.id,
+    );
+    final result = await showQueueRemovalReasonDialog(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          backgroundColor: JalapaoTheme.background,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: JalapaoTheme.outline, width: 1.5),
-          ),
-          title: const Text(
-            'Capacidade do Fervedouro',
-            style: TextStyle(
-              color: JalapaoTheme.secondaryDeep,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          content: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              IconButton(
-                onPressed: tempCap > 1
-                    ? () => setDialogState(() => tempCap--)
-                    : null,
-                icon: const Icon(Icons.remove_circle_outline),
-                color: JalapaoTheme.secondaryDeep,
-                iconSize: 36,
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Text(
-                  '$tempCap',
-                  style: const TextStyle(
-                    fontSize: 48,
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: JalapaoTheme.tabularFigures,
-                  ),
-                ),
-              ),
-              IconButton(
-                onPressed: () => setDialogState(() => tempCap++),
-                icon: const Icon(Icons.add_circle_outline),
-                color: JalapaoTheme.secondaryDeep,
-                iconSize: 36,
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text(
-                'CANCELAR',
-                style: TextStyle(color: JalapaoTheme.textMuted),
-              ),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                provider.saveConfig(
-                  atrativo: provider.atrativo,
-                  tabletId: provider.tabletId,
-                  poolCapacity: tempCap,
-                  bathTimeMinutes: provider.bathTimeMinutes,
-                );
-                Navigator.pop(ctx);
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: JalapaoTheme.secondaryDeep,
-              ),
-              child: const Text('SALVAR'),
-            ),
-          ],
+      groupCode: code,
+      paxQty: visit.paxQty,
+      actorId: actor.actorId,
+    );
+    if (result == null || !mounted) return;
+    final placeId = context.read<PlaceProvider>().activeSessionPlaceId;
+    await provider.removeFromQueueAudited(
+      visit,
+      reasonCategory: result.reasonCategory,
+      reason: result.reason,
+      actorId: actor.actorId,
+      actorRole: actor.actorRole,
+      placeId: placeId,
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Remoção de $code registrada em trilha auditável.'),
+        duration: const Duration(seconds: 3),
+      ),
+    );
+  }
+
+  // ── Auditable Manual Adjustment Dialog (AUD-3) ───────
+  Future<void> _showCapacityDialog(VisitProvider provider) async {
+    final actor = _resolveActor(provider);
+    final placeProvider = context.read<PlaceProvider>();
+    final placeId = placeProvider.activeSessionPlaceId;
+    final placeName =
+        placeProvider.getPlace(placeId ?? '')?.name ??
+        (provider.atrativo.isNotEmpty ? provider.atrativo : 'Fervedouro');
+
+    final submission = await showManualAdjustmentDialog(
+      context: context,
+      placeName: placeName,
+      actorId: actor.actorId,
+      currentOccupancy: provider.currentOccupancy,
+      currentCapacity: provider.poolCapacity,
+      allowCapacityAdjustment: true,
+    );
+    if (submission == null || !mounted) return;
+
+    if (submission.adjustmentType == ManualAdjustmentType.capacityOverride) {
+      await provider.adjustPoolCapacity(
+        newCapacity: submission.newValue,
+        reasonCategory: submission.reasonCategory,
+        reason: submission.reason,
+        actorId: actor.actorId,
+        actorRole: actor.actorRole,
+        placeId: placeId,
+      );
+    } else {
+      await provider.adjustWaterOccupancy(
+        newOccupancy: submission.newValue,
+        reasonCategory: submission.reasonCategory,
+        reason: submission.reason,
+        actorId: actor.actorId,
+        actorRole: actor.actorRole,
+        placeId: placeId,
+      );
+    }
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          '${ManualAdjustmentType.label(submission.adjustmentType)} registrado em log imutável.',
         ),
+        duration: const Duration(seconds: 3),
       ),
     );
   }
@@ -934,7 +956,10 @@ class _QueueCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isFirst = position == 1;
-    final hasName = visit.groupName != null && visit.groupName!.isNotEmpty;
+    final groupCode = EphemeralGroupCode.displayLabel(
+      visit.groupName,
+      fallbackId: visit.groupId.isNotEmpty ? visit.groupId : visit.id,
+    );
     final hasOrigin = visit.originCity != null && visit.originCity!.isNotEmpty;
 
     return Padding(
@@ -1009,13 +1034,14 @@ class _QueueCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        hasName ? visit.groupName! : 'Grupo #$position',
+                        groupCode,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.w700,
                           color: JalapaoTheme.textPrimary,
+                          fontFeatures: JalapaoTheme.tabularFigures,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -1153,7 +1179,10 @@ class _WaterCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasName = visit.groupName != null && visit.groupName!.isNotEmpty;
+    final groupCode = EphemeralGroupCode.displayLabel(
+      visit.groupName,
+      fallbackId: visit.groupId.isNotEmpty ? visit.groupId : visit.id,
+    );
     final hasOrigin = visit.originCity != null && visit.originCity!.isNotEmpty;
 
     return ValueListenableBuilder<DateTime>(
@@ -1239,13 +1268,14 @@ class _WaterCard extends StatelessWidget {
                               ),
                               const SizedBox(height: 8),
                               Text(
-                                hasName ? visit.groupName! : 'Grupo na água',
+                                groupCode,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   fontSize: 17,
                                   fontWeight: FontWeight.w700,
                                   color: JalapaoTheme.textPrimary,
+                                  fontFeatures: JalapaoTheme.tabularFigures,
                                 ),
                               ),
                               if (hasOrigin)

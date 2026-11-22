@@ -236,3 +236,53 @@ export interface DashboardMetrics {
   activeInWater: number;
   avgGroupSize: number;
 }
+
+// ── Trilha de auditoria de ajustes manuais (AUD-3 · Dec. 099/2026 art. 4º) ───
+
+export type ManualAdjustmentType =
+  | "capacity_override"
+  | "occupancy_recount"
+  | "queue_removal";
+
+export type ManualAdjustmentReasonCategory =
+  | "recontagem_fisica"
+  | "saida_nao_registrada"
+  | "entrada_duplicada"
+  | "condicao_ambiental"
+  | "determinacao_fiscal"
+  | "outro";
+
+export interface ManualAdjustmentEvent {
+  id: string;
+  idempotency_key: string;
+  adjustment_type: ManualAdjustmentType;
+  place_id?: string | null;
+  place_name: string;
+  target_visit_id?: string | null;
+  target_group_code?: string | null;
+  previous_value: number;
+  new_value: number;
+  delta: number;
+  reason_category: ManualAdjustmentReasonCategory;
+  reason: string;
+  actor_id: string;
+  actor_role: "operador" | "gestor" | "coordenador" | "admin" | "fiscal";
+  device_id: string;
+  source: "app_tablet" | "hub" | "api";
+  occurred_at: string;
+}
+
+export const MANUAL_ADJUSTMENT_TYPE_LABELS: Record<ManualAdjustmentType, string> = {
+  capacity_override: "Ajuste de capacidade",
+  occupancy_recount: "Recontagem manual",
+  queue_removal: "Remoção da fila",
+};
+
+export const MANUAL_ADJUSTMENT_REASON_LABELS: Record<ManualAdjustmentReasonCategory, string> = {
+  recontagem_fisica: "Recontagem física",
+  saida_nao_registrada: "Saída sem registro",
+  entrada_duplicada: "Registro duplicado",
+  condicao_ambiental: "Condição ambiental",
+  determinacao_fiscal: "Determinação fiscal",
+  outro: "Outro motivo",
+};

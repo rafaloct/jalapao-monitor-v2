@@ -9,6 +9,7 @@ import {
   filterActiveVisits,
   fetchActiveReservations,
   fetchTodayReservations,
+  fetchManualAdjustmentEvents,
   enrichPlacesWithStats,
   buildHourlyFlowData,
   fetchWeeklyPlaceVisits,
@@ -19,9 +20,16 @@ import {
   convertLegacyVisits,
   buildOriginCityData,
   parsePbDate,
+  toPublicGroupCode,
 } from '@/lib/places-service';
 import type { LegacyVisit } from '@/lib/places-service';
-import type { Place, PlaceVisit, Reservation, PlaceWithStats } from '@/lib/types';
+import type {
+  ManualAdjustmentEvent,
+  Place,
+  PlaceVisit,
+  Reservation,
+  PlaceWithStats,
+} from '@/lib/types';
 import { todayBRT } from '@/lib/tz';
 import { TerritoryOverview } from './TerritoryOverview';
 import { OccupancyGrid } from './OccupancyGrid';
@@ -40,7 +48,7 @@ function reservationToRow(r: Reservation, place: PlaceWithStats): ActiveRow {
     place,
     paxQty: r.pax_qty,
     arrivalTime: parsePbDate(r.arrival_time ?? r.scheduled_time),
-    label: r.guest_name || 'Grupo',
+    label: toPublicGroupCode(r.guest_name, r.id),
     isReservation: true,
   };
 }
@@ -51,7 +59,7 @@ function visitToRow(v: PlaceVisit, place: PlaceWithStats): ActiveRow {
     place,
     paxQty: v.pax_qty,
     arrivalTime: parsePbDate(v.arrival_time),
-    label: v.group_name ?? null,
+    label: toPublicGroupCode(v.group_name, v.id),
     isReservation: false,
   };
 }
@@ -62,12 +70,14 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
   const [activeReservations, setActiveReservations] = useState<Reservation[]>([]);
   const [todayVisits, setTodayVisits] = useState<PlaceVisit[]>([]);
   const [todayReservations, setTodayReservations] = useState<Reservation[]>([]);
+  const [todayAdjustments, setTodayAdjustments] = useState<ManualAdjustmentEvent[]>([]);
   const [rawPlaces, setRawPlaces] = useState<Place[]>([]);
   const [filterType, setFilterType] = useState<string>('all');
   const [filterPlace, setFilterPlace] = useState<string>('all');
   const [historyDate, setHistoryDate] = useState<string>(todayBRT());
   const [otherDateVisits, setOtherDateVisits] = useState<PlaceVisit[]>([]);
   const [otherDateReservations, setOtherDateReservations] = useState<Reservation[]>([]);
+  const [otherDateAdjustments, setOtherDateAdjustments] = useState<ManualAdjustmentEvent[]>([]);
   const [weeklyVisits, setWeeklyVisits] = useState<PlaceVisit[]>([]);
   const [weeklyReservations, setWeeklyReservations] = useState<Reservation[]>([]);
   const [legacyToday, setLegacyToday] = useState<LegacyVisit[]>([]);
@@ -81,13 +91,14 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
   const fetchData = useCallback(async () => {
     onRefreshingChange?.(true);
     try {
-      const [rawP, normativeCaps, todayPv, activeRes, todayRes, legacy] = await Promise.all([
+      const [rawP, normativeCaps, todayPv, activeRes, todayRes, legacy, adjustments] = await Promise.all([
         fetchActivePlaces(),
         fetchNormativeCapacities(),
         fetchAllPlaceVisits(true),
         fetchActiveReservations(),
         fetchTodayReservations(),
         fetchTodayLegacyVisits(),
+        fetchManualAdjustmentEvents(),
       ]);
 
       const active = filterActiveVisits(todayPv);
@@ -102,6 +113,7 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
       setActiveVisits(mergedActive);
       setActiveReservations(activeRes);
       setTodayReservations(todayRes);
+      setTodayAdjustments(adjustments);
       setLegacyToday(legacy);
       setPlaces(
         enrichPlacesWithStats(rawP, mergedToday, mergedActive, activeRes, todayRes, normativeCaps),
@@ -121,14 +133,16 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
   const fetchPastDateHistory = useCallback(
     async (date: string) => {
       if (date === todayBRT()) return;
-      const [visits, reservations, legacy] = await Promise.all([
+      const [visits, reservations, legacy, adjustments] = await Promise.all([
         fetchAllPlaceVisits(false, date),
         fetchTodayReservations(date),
         fetchTodayLegacyVisits(date),
+        fetchManualAdjustmentEvents(date),
       ]);
       const legacyConverted = convertLegacyVisits(legacy, rawPlaces);
       setOtherDateVisits([...visits, ...legacyConverted]);
       setOtherDateReservations(reservations);
+      setOtherDateAdjustments(adjustments);
     },
     [rawPlaces],
   );
@@ -193,7 +207,7 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
           .map((v) => ({
             id: v.id,
             pax: v.pax_qty,
-            label: v.group_name || v.group_id || 'Grupo',
+            label: toPublicGroupCode(v.group_name, v.group_id || v.id) ?? 'G-000',
             waitMin: Math.max(0, Math.floor((nowMs - parsePbDate(v.arrival_time).getTime()) / 60000)),
           }))
           .sort((a, b) => b.waitMin - a.waitMin);
@@ -202,7 +216,7 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
           .map((v) => ({
             id: v.id,
             pax: v.pax_qty,
-            label: v.group_name || v.group_id || 'Grupo',
+            label: toPublicGroupCode(v.group_name, v.group_id || v.id) ?? 'G-000',
             stayMin: Math.max(
               0,
               Math.floor((nowMs - parsePbDate(v.entry_time ?? v.arrival_time).getTime()) / 60000),
@@ -231,6 +245,7 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
 
   const historyVisits = historyDate === today ? todayVisits : otherDateVisits;
   const historyReservations = historyDate === today ? todayReservations : otherDateReservations;
+  const historyAdjustments = historyDate === today ? todayAdjustments : otherDateAdjustments;
 
   const chartData = useMemo(
     () =>
@@ -374,6 +389,7 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
         onHistoryDateChange={setHistoryDate}
         historyVisits={historyVisits}
         historyReservations={historyReservations}
+        manualAdjustments={historyAdjustments}
       />
     </div>
   );

@@ -5,9 +5,11 @@ PocketBase v0.23+. URL: configurada via `.env`. Auth via `_superusers`.
 O schema é versionado em `ops/pocketbase/pb_migrations/`:
 `1791517999_collections_snapshot.js` (snapshot completo),
 `1791518600_users_role.js` (`users.role` + guarda de papel),
-`1794933300_reconcile_drop_visitsas.js` (remoção segura da órfã `Visitsas`) e
+`1794933300_reconcile_drop_visitsas.js` (remoção segura da órfã `Visitsas`),
 `1795200000_aud2_place_types_and_capacity_limits.js` (tipos `praia_fluvial` +
-`barreira_controle` e collection versionada `normative_capacities` — AUD-2).
+`barreira_controle` e collection versionada `normative_capacities` — AUD-2) e
+`1795300000_aud3_manual_adjustment_events.js` (collection append-only
+`manual_adjustment_events` para trilha imutável de ajustes manuais — AUD-3).
 Última auditoria de drift: `docs/operations/POCKETBASE_MIGRATION_AUDIT.md`
 (2026-11-17) — este documento reflete o schema **observado** nas migrations.
 
@@ -68,7 +70,7 @@ Registros do DashboardScreen. Status segue fluxo próprio de fervedouro.
 | `entry_time` | datetime \| null | não | Entrada na água — **UTC** |
 | `exit_time` | datetime \| null | não | Saída da água — **UTC** |
 | `capacity_limit` | number | não | Capacidade configurada no momento |
-| `group_name` | string \| null | não | Nome do grupo (opcional) |
+| `group_name` | string \| null | não | Código efêmero de grupo (`G-###`, LGPD art. 6º, III — AUD-3; rótulos legados mascarados na projeção) |
 | `origin_city` | string \| null | não | Cidade de origem |
 
 **Mapeamento de status para Hub:**
@@ -94,7 +96,7 @@ Registros do CounterScreen e PlaceReservationScreen (sistema v2).
 | `status` | string | não | `visiting \| exited \| queued` |
 | `tablet_id` | string | não | |
 | `notes` | string \| null | não | |
-| `group_name` | string \| null | não | |
+| `group_name` | string \| null | não | Código efêmero de grupo (`G-###`, LGPD art. 6º, III — AUD-3) |
 | `origin_city` | string \| null | não | Cidade de origem — dado primário da pesquisa |
 
 ---
@@ -171,12 +173,45 @@ pelo Hub Next.js. Base normativa verificada em
 
 ---
 
+## Collection: `manual_adjustment_events` (AUD-3 — append-only)
+
+Trilha imutável de ajustes manuais de contagem ou limite operacional com motivo
+obrigatório, atendendo à rastreabilidade do poder de polícia administrativo
+(Decreto Municipal de Mateiros nº 099/2026, art. 4º, P.Ú.) e à limpeza do
+baseline para modelos preditivos futuros (Edital FAPT/SEPLAN nº 02/2024).
+
+> **Imutabilidade estrita:** `updateRule = null` e `deleteRule = null`. Nenhum
+> evento pode ser alterado ou excluído via API.
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `id` | string | sim | Auto/cliente PocketBase (15 chars) |
+| `idempotency_key` | string | sim | Único (`idx_manual_adj_idempotency`); deduplicação de reenvio offline |
+| `adjustment_type` | select | sim | `capacity_override \| occupancy_recount \| queue_removal` |
+| `place_id` | string | não | Vínculo opcional a `places.id` |
+| `place_name` | string | sim | Nome do atrativo auditado |
+| `target_visit_id` | string | não | ID da visita afetada (quando aplicável) |
+| `target_group_code` | string | não | Código efêmero `G-###` do grupo afetado (quando aplicável) |
+| `previous_value` | number | não* | Inteiro ≥ 0 (*`required: false` no PB para aceitar `0`) |
+| `new_value` | number | não* | Inteiro ≥ 0 (*`required: false` no PB para aceitar `0`) |
+| `delta` | number | não | Inteiro (`new_value - previous_value`) |
+| `reason_category` | select | sim | `recontagem_fisica \| saida_nao_registrada \| entrada_duplicada \| condicao_ambiental \| determinacao_fiscal \| outro` |
+| `reason` | string | sim | Motivo obrigatório (mín. 5, máx. 500 chars) |
+| `actor_id` | string | sim | Conta autenticada do gestor/fiscal ou `operador:<tablet_id>` |
+| `actor_role` | select | sim | `operador \| gestor \| coordenador \| admin \| fiscal` |
+| `device_id` | string | sim | ID do tablet emissor (ex.: `TAB-01`) |
+| `source` | select | sim | `app_tablet \| hub \| api` |
+| `occurred_at` | datetime | sim | Timestamp do ajuste — **UTC** |
+
+---
+
 ## Regras de autenticação (observadas)
 
 | Collection | create | list/view | update | delete |
 |---|---|---|---|---|
 | `places` | `""` | `""` | `""` | `@request.auth.id != ""` |
 | `normative_capacities` | gestor/coord/admin | `""` | gestor/coord/admin | `null` (só superuser) |
+| `manual_adjustment_events` | `""` (append-only) | `""` | `null` (imutável) | `null` (imutável) |
 | `visits` | `""` | `""` | `""` | `""` |
 | `place_visits` | `""` | `""` | `""` | `null` (só superuser) |
 | `reservations` | `""` | `""` | `""` | `""` |
