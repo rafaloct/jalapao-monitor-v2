@@ -1,20 +1,26 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../models/ephemeral_group_code.dart';
+import '../models/manual_adjustment_event.dart';
+import '../models/normative_capacity.dart';
 import '../models/place.dart';
 import '../models/place_visit.dart';
 import '../providers/place_provider.dart';
 import '../services/auth_service.dart';
+import '../theme/jalapao_theme.dart';
+import '../theme/place_type_style.dart';
+import '../widgets/ephemeral_code_badge.dart';
+import '../widgets/field_status_widgets.dart';
+import '../widgets/manual_adjustment_dialog.dart';
 import '../widgets/pax_selector.dart';
+import '../widgets/screen_header.dart';
 import 'gestor_login_screen.dart';
 
-import 'package:jalapao_monitor/theme/jalapao_theme.dart';
-
-import '../theme/place_type_style.dart';
-import '../widgets/screen_header.dart';
-
-/// Tela de monitoramento para cachoeira, atrativo_cultural, camping, loja.
+/// Tela de monitoramento para cachoeira, praia_fluvial, barreira_controle,
+/// atrativo_cultural, camping e loja.
 /// Grupos chegam juntos, entram em momentos distintos, saem juntos.
 /// Registra: arrival_time, entry_time (opcional), exit_time via PlaceVisit.
 class CounterScreen extends StatefulWidget {
@@ -42,12 +48,14 @@ class _CounterScreenState extends State<CounterScreen> {
     String? originCity,
   }) async {
     setState(() => _registering = true);
+    HapticFeedback.mediumImpact();
     await pp.registerArrival(
       placeId: placeId,
       paxQty: _pendingPax,
       groupName: groupName,
       originCity: originCity,
     );
+    if (!mounted) return;
     setState(() {
       _pendingPax = 1;
       _registering = false;
@@ -55,87 +63,124 @@ class _CounterScreenState extends State<CounterScreen> {
   }
 
   void _showRegisterDialog(PlaceProvider pp, String placeId) {
-    final groupNameCtrl = TextEditingController();
-    final originCityCtrl = TextEditingController();
-    showDialog(
+    // TextField gerencia seu próprio controller internamente; o valor
+    // é capturado via onChanged para não vazar controllers no dialog.
+    final nextCode = pp.nextGroupCode;
+    String originCity = '';
+    showDialog<void>(
       context: context,
-      builder:
-          (ctx) => AlertDialog(
-            backgroundColor: JalapaoTheme.background,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-            ),
-            title: const Text(
-              'Confirmar chegada',
-              style: TextStyle(color: JalapaoTheme.textSync),
-            ),
-            content: SingleChildScrollView(
-              child: SizedBox(
-                width: 440,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: groupNameCtrl,
-                      autofocus: false,
-                      decoration: InputDecoration(
-                        labelText: 'Nome do grupo (opcional)',
-                        hintText: 'Ex: Grupo Ipê',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: originCityCtrl,
-                      decoration: InputDecoration(
-                        labelText: 'Cidade de origem (opcional)',
-                        hintText: 'Ex: Palmas, Brasília...',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: Text(
-                  'CANCELAR',
-                  style: TextStyle(
-                    color: JalapaoTheme.textMuted,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: JalapaoTheme.background,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: JalapaoTheme.outline, width: 1.5),
+        ),
+        title: Text(
+          'Confirmar chegada ($_pendingPax pessoa${_pendingPax > 1 ? 's' : ''})',
+          style: const TextStyle(color: JalapaoTheme.textSync),
+        ),
+        content: SingleChildScrollView(
+          child: SizedBox(
+            width: 440,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                EphemeralCodeBadge(code: nextCode),
+                const SizedBox(height: 12),
+                TextField(
+                  decoration: const InputDecoration(
+                    labelText: 'Cidade de origem (opcional)',
+                    hintText: 'Ex: Palmas, Brasília...',
                   ),
+                  onChanged: (v) => originCity = v,
                 ),
-              ),
-              ElevatedButton(
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  _registerArrival(
-                    pp,
-                    placeId,
-                    groupName: groupNameCtrl.text,
-                    originCity: originCityCtrl.text,
-                  );
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: JalapaoTheme.primaryDeep,
-                ),
-                child: const Text('CONFIRMAR'),
-              ),
-            ],
+              ],
+            ),
           ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text(
+              'CANCELAR',
+              style: TextStyle(color: JalapaoTheme.textMuted),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              _registerArrival(pp, placeId, originCity: originCity);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: JalapaoTheme.primaryDeep,
+            ),
+            child: const Text('CONFIRMAR'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showRecountDialog(
+    BuildContext context,
+    PlaceProvider pp,
+    Place place,
+    int occupancy,
+    int limit,
+  ) async {
+    final authService = context.read<AuthService>();
+    final String actorId;
+    final String actorRole;
+    if (authService.isLoggedIn &&
+        authService.gestorName != null &&
+        authService.gestorName!.trim().isNotEmpty) {
+      final rawRole = authService.pb.authStore.record?.data['role'] as String?;
+      actorId = authService.gestorName!.trim();
+      actorRole =
+          const {'gestor', 'coordenador', 'admin', 'fiscal'}.contains(rawRole)
+          ? rawRole!
+          : 'gestor';
+    } else {
+      final dev = pp.tabletId.isNotEmpty ? pp.tabletId : 'tablet-sem-id';
+      actorId = 'operador:$dev';
+      actorRole = 'operador';
+    }
+
+    final submission = await showManualAdjustmentDialog(
+      context: context,
+      placeName: place.name,
+      actorId: actorId,
+      currentOccupancy: occupancy,
+      currentCapacity: limit > 0 ? limit : 1,
+      allowCapacityAdjustment: false,
+      initialType: ManualAdjustmentType.occupancyRecount,
+    );
+    if (submission == null || !context.mounted) return;
+
+    await pp.adjustPlaceOccupancy(
+      place: place,
+      newOccupancy: submission.newValue,
+      reasonCategory: submission.reasonCategory,
+      reason: submission.reason,
+      actorId: actorId,
+      actorRole: actorRole,
+    );
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Recontagem manual registrada em log imutável.'),
+        duration: Duration(seconds: 3),
+      ),
     );
   }
 
   Future<void> _registerEntry(PlaceProvider pp, String visitId) async {
+    HapticFeedback.lightImpact();
     await pp.registerEntry(visitId);
   }
 
   Future<void> _registerExit(PlaceProvider pp, String visitId) async {
+    HapticFeedback.mediumImpact();
     await pp.registerExit(visitId);
   }
 
@@ -148,38 +193,52 @@ class _CounterScreenState extends State<CounterScreen> {
     final place = pp.getPlace(placeId);
     if (place == null) return const SizedBox.shrink();
 
+    final allPlaceVisits = pp.visitsByPlace(placeId);
     final activeVisits =
-        pp.visitsByPlace(placeId).where((v) => v.status == 'visiting').toList()
+        allPlaceVisits.where((v) => v.status == 'visiting').toList()
           ..sort((a, b) => a.arrivalTime.compareTo(b.arrivalTime));
 
-    final todayExited =
-        pp.visitsByPlace(placeId).where((v) => v.status == 'exited').toList();
+    final todayExited = allPlaceVisits
+        .where((v) => v.status == 'exited')
+        .toList();
 
     final occupancy = activeVisits.fold<int>(0, (s, v) => s + v.paxQty);
     final todayTotal = [
       ...activeVisits,
       ...todayExited,
     ].fold<int>(0, (s, v) => s + v.paxQty);
-    final over = place.capacityTotal > 0 && occupancy > place.capacityTotal;
+
+    final effectiveCap = pp.effectiveCapacityFor(place);
 
     return Scaffold(
       backgroundColor: JalapaoTheme.background,
       body: SafeArea(
         child: Column(
           children: [
-            _buildHeader(context, place, occupancy, over),
+            _buildHeader(context, place, occupancy, effectiveCap),
+            FieldDirectiveBanner(
+              occupancy: occupancy,
+              capacity: effectiveCap.instantaneousLimit,
+            ),
             Expanded(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // ── Left panel: registro ───────────────
+                  // ── Left panel: registro (320dp p/ alvos confortáveis c/ luva) ──
                   SizedBox(
-                    width: 280,
-                    child: _buildRegisterPanel(pp, placeId, todayTotal, place),
+                    width: 320,
+                    child: _buildRegisterPanel(
+                      pp,
+                      placeId,
+                      todayTotal,
+                      occupancy,
+                      place,
+                      effectiveCap,
+                    ),
                   ),
                   Container(
-                    width: 1,
-                    color: JalapaoTheme.textSync.withValues(alpha: 0.1),
+                    width: 1.5,
+                    color: JalapaoTheme.outline.withValues(alpha: 0.6),
                   ),
                   // ── Right panel: grupos no local ───────
                   Expanded(
@@ -198,71 +257,56 @@ class _CounterScreenState extends State<CounterScreen> {
     BuildContext context,
     Place place,
     int occupancy,
-    bool over,
+    EffectiveCapacity effectiveCap,
   ) {
-    final capColor = JalapaoTheme.occupancyColor(
-      occupancy,
-      place.capacityTotal,
-    );
-    final capText =
-        place.capacityTotal > 0
-            ? '$occupancy / ${place.capacityTotal}'
-            : '$occupancy';
-
+    final limit = effectiveCap.instantaneousLimit;
+    final dailySegment = effectiveCap.dailyQuota != null
+        ? ' · COTA ${effectiveCap.dailyQuota}/DIA'
+        : '';
     return ScreenHeader(
-      leading: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
+      leading: Container(
+        margin: const EdgeInsets.only(right: 12),
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: PlaceTypeStyle.color(place.type).withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(12),
+        ),
         child: Icon(
           PlaceTypeStyle.icon(place.type),
           color: PlaceTypeStyle.color(place.type),
-          size: 28,
+          size: 26,
         ),
       ),
       title: Text(place.name),
-      subtitle: Text(PlaceTypeStyle.label(place.type).toUpperCase()),
-      center: Container(
-        constraints: const BoxConstraints(minHeight: 40),
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          color: capColor.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: capColor, width: 2),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.people, color: capColor, size: 22),
-            const SizedBox(width: 6),
-            Text(
-              capText,
-              style: TextStyle(
-                color: capColor,
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-          ],
+      subtitle: Text(
+        '${PlaceTypeStyle.label(place.type).toUpperCase()} · LIMITE ${limit > 0 ? '$limit ${PlaceTypeStyle.unitLabel(place.type)}' : 'LIVRE'}$dailySegment',
+      ),
+      center: OccupancyGaugePill(
+        occupancy: occupancy,
+        capacity: limit,
+        hint: 'segure p/ ajustar',
+        onLongPress: () => _showRecountDialog(
+          context,
+          context.read<PlaceProvider>(),
+          place,
+          occupancy,
+          limit,
         ),
       ),
       actions: [
         Consumer<AuthService>(
-          builder:
-              (context, authService, _) => IconButton(
-                onPressed:
-                    () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const GestorLoginScreen(),
-                      ),
-                    ),
-                icon: Icon(
-                  Icons.admin_panel_settings,
-                  color:
-                      authService.isLoggedIn
-                          ? JalapaoTheme.ok
-                          : JalapaoTheme.textFaint,
-                ),
-                tooltip: 'Gestor',
-              ),
+          builder: (context, authService, _) => IconButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const GestorLoginScreen()),
+            ),
+            icon: Icon(
+              Icons.admin_panel_settings,
+              color: authService.isLoggedIn
+                  ? JalapaoTheme.ok
+                  : JalapaoTheme.textMuted,
+            ),
+            tooltip: 'Gestor',
+          ),
         ),
         IconButton(
           onPressed: () => _confirmChangeSession(context),
@@ -278,54 +322,135 @@ class _CounterScreenState extends State<CounterScreen> {
     PlaceProvider pp,
     String placeId,
     int todayTotal,
+    int occupancy,
     Place place,
+    EffectiveCapacity effectiveCap,
   ) {
+    final limit = effectiveCap.instantaneousLimit;
+    final double? pressure = limit > 0 ? todayTotal / limit : null;
+
     // CTA fixo no rodapé — fora do scroll para nunca sair da dobra
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                const Text(
                   'REGISTRAR CHEGADA',
                   style: TextStyle(
-                    color: JalapaoTheme.textMuted,
-                    fontSize: 11,
+                    color: JalapaoTheme.primaryDeep,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    letterSpacing: 1.5,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 16,
+                  ),
+                  decoration: BoxDecoration(
+                    color: JalapaoTheme.surface,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: JalapaoTheme.outline.withValues(alpha: 0.6),
+                      width: 1.5,
+                    ),
+                  ),
+                  child: PaxSelector(
+                    maxPax: limit > 0 ? limit : 30,
+                    selectedCount: _pendingPax,
+                    activeColor: JalapaoTheme.ok,
+                    label: 'Pessoas no grupo',
+                    onChanged: (v) => setState(() => _pendingPax = v),
                   ),
                 ),
                 const SizedBox(height: 16),
-                PaxSelector(
-                  // 1.2: maxPax dinâmico baseado na capacidade do lugar; fallback 30
-                  maxPax: place.capacityTotal > 0 ? place.capacityTotal : 30,
-                  selectedCount: _pendingPax,
-                  activeColor: JalapaoTheme.ok,
-                  label: 'Pessoas no grupo',
-                  onChanged: (v) => setState(() => _pendingPax = v),
-                ),
-                const SizedBox(height: 24),
-                Divider(color: JalapaoTheme.textSync.withValues(alpha: 0.1)),
-                const SizedBox(height: 12),
-                Text(
-                  'HOJE',
-                  style: TextStyle(
-                    color: JalapaoTheme.textMuted,
-                    fontSize: 11,
-                    letterSpacing: 1.5,
+                // Cartão de pressão diária / giro (Sarigiannidis 2024/2025)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: JalapaoTheme.surfaceMuted,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: JalapaoTheme.outline.withValues(alpha: 0.45),
+                      width: 1.5,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  '$todayTotal visitantes',
-                  style: const TextStyle(
-                    color: JalapaoTheme.textSync,
-                    fontSize: 28,
-                    fontWeight: FontWeight.w900,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'HOJE',
+                              style: TextStyle(
+                                color: JalapaoTheme.textMuted,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 1.1,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              effectiveCap.dailyQuota != null
+                                  ? '$todayTotal / ${effectiveCap.dailyQuota}'
+                                  : '$todayTotal visitantes',
+                              style: const TextStyle(
+                                color: JalapaoTheme.textPrimary,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w700,
+                                fontFeatures: JalapaoTheme.tabularFigures,
+                              ),
+                            ),
+                            if (effectiveCap.isFromNormativeTable) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                effectiveCap.statusLabel,
+                                style: const TextStyle(
+                                  color: JalapaoTheme.textMuted,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      if (pressure != null)
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            const Text(
+                              'GIRO DIÁRIO',
+                              style: TextStyle(
+                                color: JalapaoTheme.textMuted,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '${pressure.toStringAsFixed(1).replaceAll('.', ',')}×',
+                              style: const TextStyle(
+                                color: JalapaoTheme.secondaryDeep,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w700,
+                                fontFeatures: JalapaoTheme.tabularFigures,
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
                   ),
                 ),
               ],
@@ -334,26 +459,27 @@ class _CounterScreenState extends State<CounterScreen> {
         ),
         // CTA sempre visível — fixo no rodapé do painel
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
           child: SizedBox(
             width: double.infinity,
-            height: 56,
+            height: 60,
             child: ElevatedButton.icon(
-              onPressed:
-                  _registering ? null : () => _showRegisterDialog(pp, placeId),
-              icon: const Icon(Icons.add_circle_outline, size: 22),
+              onPressed: _registering
+                  ? null
+                  : () => _showRegisterDialog(pp, placeId),
+              icon: const Icon(Icons.add_circle_outline, size: 24),
               label: Text(
                 'CHEGOU — $_pendingPax pessoa${_pendingPax > 1 ? "s" : ""}',
                 style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: JalapaoTheme.primaryDeep,
                 foregroundColor: JalapaoTheme.onPrimary,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(14),
                 ),
               ),
             ),
@@ -369,34 +495,35 @@ class _CounterScreenState extends State<CounterScreen> {
     List<PlaceVisit> exited,
   ) {
     if (active.isEmpty && exited.isEmpty) {
-      return Center(
-        child: Text(
-          'Nenhum grupo registrado',
-          style: TextStyle(color: JalapaoTheme.textMuted, fontSize: 14),
-        ),
+      return const FieldEmptyState(
+        icon: Icons.groups_outlined,
+        title: 'Nenhum grupo registrado',
+        subtitle: 'Selecione a quantidade à esquerda e toque em CHEGOU.',
+        color: JalapaoTheme.primaryDeep,
       );
     }
 
     return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       children: [
         if (active.isNotEmpty) ...[
           _sectionLabel('NO LOCAL (${active.length})'),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           ...active.map(
             (v) => _VisitTile(
               visit: v,
               fmt: _fmt,
-              onEntry:
-                  v.entryTime == null ? () => _registerEntry(pp, v.id) : null,
+              onEntry: v.entryTime == null
+                  ? () => _registerEntry(pp, v.id)
+                  : null,
               onExit: () => _registerExit(pp, v.id),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
         ],
         if (exited.isNotEmpty) ...[
           _sectionLabel('SAÍRAM HOJE (${exited.length})'),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           ...exited
               .take(20)
               .map(
@@ -415,11 +542,11 @@ class _CounterScreenState extends State<CounterScreen> {
   Widget _sectionLabel(String text) {
     return Text(
       text,
-      style: TextStyle(
+      style: const TextStyle(
         color: JalapaoTheme.textMuted,
-        fontSize: 11,
+        fontSize: 12,
         fontWeight: FontWeight.w700,
-        letterSpacing: 1.5,
+        letterSpacing: 1.2,
       ),
     );
   }
@@ -427,30 +554,29 @@ class _CounterScreenState extends State<CounterScreen> {
   Future<void> _confirmChangeSession(BuildContext context) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder:
-          (_) => AlertDialog(
-            backgroundColor: JalapaoTheme.cardQueue, // Cor Adobe
-            title: const Text('Trocar local?'),
-            content: const Text(
-              'Dados locais são mantidos. Você será redirecionado para a seleção de local.',
+      builder: (_) => AlertDialog(
+        backgroundColor: JalapaoTheme.background,
+        title: const Text('Trocar local?'),
+        content: const Text(
+          'Dados locais são mantidos. Você será redirecionado para a seleção de local.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text(
+              'Cancelar',
+              style: TextStyle(color: JalapaoTheme.textPrimary),
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text(
-                  'Cancelar',
-                  style: TextStyle(color: JalapaoTheme.textPrimary),
-                ),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text(
-                  'Trocar',
-                  style: TextStyle(color: JalapaoTheme.danger),
-                ),
-              ),
-            ],
           ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text(
+              'Trocar',
+              style: TextStyle(color: JalapaoTheme.danger),
+            ),
+          ),
+        ],
+      ),
     );
     if (confirmed == true && context.mounted) {
       await context.read<PlaceProvider>().clearActiveSession();
@@ -475,58 +601,97 @@ class _VisitTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final isExited = visit.status == 'exited';
     final hasEntry = visit.entryTime != null;
-    final baseColor = isExited ? JalapaoTheme.textMuted : JalapaoTheme.ok;
+    final groupCode = EphemeralGroupCode.displayLabel(
+      visit.groupName,
+      fallbackId: visit.id,
+    );
+    final hasOrigin = visit.originCity != null && visit.originCity!.isNotEmpty;
+    final accent = isExited
+        ? JalapaoTheme.textMuted
+        : (hasEntry ? JalapaoTheme.ok : JalapaoTheme.info);
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color:
-            isExited
-                ? JalapaoTheme.textSync.withValues(alpha: 0.03)
-                : JalapaoTheme.onPrimary,
-        borderRadius: BorderRadius.circular(20),
+        color: isExited ? JalapaoTheme.surfaceMuted : JalapaoTheme.surface,
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color:
-              isExited
-                  ? JalapaoTheme.textSync.withValues(alpha: 0.1)
-                  : JalapaoTheme.primary.withValues(alpha: 0.3),
+          color: isExited
+              ? JalapaoTheme.outline.withValues(alpha: 0.45)
+              : accent.withValues(alpha: 0.7),
+          width: isExited ? 1.5 : 2,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: JalapaoTheme.textSync.withValues(alpha: 0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
       child: Row(
         children: [
-          // Pax
+          // Pax badge
           Container(
-            width: 40,
-            height: 40,
+            width: 52,
+            height: 52,
             decoration: BoxDecoration(
-              color: baseColor.withValues(alpha: 0.15),
-              shape: BoxShape.circle,
+              color: accent.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: accent, width: 1.5),
             ),
             alignment: Alignment.center,
             child: Text(
               '${visit.paxQty}',
               style: TextStyle(
-                color: baseColor,
-                fontSize: 16,
-                fontWeight: FontWeight.w900,
+                color: accent,
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                fontFeatures: JalapaoTheme.tabularFigures,
               ),
             ),
           ),
-          const SizedBox(width: 12),
-          // Times
+          const SizedBox(width: 14),
+          // Identidade + linha do tempo
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        groupCode,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: isExited
+                              ? JalapaoTheme.textMuted
+                              : JalapaoTheme.textPrimary,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: JalapaoTheme.tabularFigures,
+                        ),
+                      ),
+                    ),
+                    if (hasOrigin) ...[
+                      const SizedBox(width: 8),
+                      Text(
+                        '· ${visit.originCity!}',
+                        style: const TextStyle(
+                          color: JalapaoTheme.textMuted,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                    if (!isExited) ...[
+                      const SizedBox(width: 8),
+                      StatusPill(
+                        label: hasEntry ? 'NO ATRATIVO' : 'CHEGOU',
+                        color: accent,
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 4,
                   children: [
                     _timeChip(
                       Icons.login,
@@ -534,56 +699,52 @@ class _VisitTile extends StatelessWidget {
                       fmt(visit.arrivalTime),
                       JalapaoTheme.textMuted,
                     ),
-                    if (hasEntry) ...[
-                      const SizedBox(width: 8),
+                    if (hasEntry)
                       _timeChip(
                         Icons.directions_walk,
                         'Entrou',
                         fmt(visit.entryTime),
                         JalapaoTheme.secondaryDeep,
                       ),
-                    ],
-                    if (isExited) ...[
-                      const SizedBox(width: 8),
+                    if (isExited)
                       _timeChip(
                         Icons.logout,
                         'Saiu',
                         fmt(visit.exitTime),
                         JalapaoTheme.textMuted,
                       ),
-                    ],
+                    if (!isExited &&
+                        visit.waitMinutes != null &&
+                        visit.waitMinutes! > 0)
+                      _timeChip(
+                        Icons.hourglass_bottom,
+                        'Espera',
+                        '${visit.waitMinutes}min',
+                        JalapaoTheme.warn,
+                      ),
                   ],
                 ),
-                if (!isExited &&
-                    visit.waitMinutes != null &&
-                    visit.waitMinutes! > 0)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 3),
-                    child: Text(
-                      'Espera: ${visit.waitMinutes} min',
-                      style: TextStyle(
-                        color: JalapaoTheme.textFaint,
-                        fontSize: 11,
-                      ),
-                    ),
-                  ),
               ],
             ),
           ),
-          // Action buttons
+          // Ações táteis ≥48dp com Material ripple
           if (!isExited) ...[
-            if (onEntry != null)
+            if (onEntry != null) ...[
+              const SizedBox(width: 8),
               _actionBtn(
                 icon: Icons.directions_walk,
                 label: 'ENTROU',
                 color: JalapaoTheme.info,
+                solid: true,
                 onTap: onEntry!,
               ),
-            const SizedBox(width: 6),
+            ],
+            const SizedBox(width: 8),
             _actionBtn(
               icon: Icons.logout,
               label: 'SAIU',
-              color: JalapaoTheme.error,
+              color: JalapaoTheme.danger,
+              solid: onEntry == null,
               onTap: onExit!,
             ),
           ],
@@ -596,9 +757,17 @@ class _VisitTile extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 12, color: color),
-        const SizedBox(width: 3),
-        Text('$label $time', style: TextStyle(color: color, fontSize: 12)),
+        Icon(icon, size: 14, color: color),
+        const SizedBox(width: 4),
+        Text(
+          '$label $time',
+          style: TextStyle(
+            color: color,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            fontFeatures: JalapaoTheme.tabularFigures,
+          ),
+        ),
       ],
     );
   }
@@ -607,35 +776,46 @@ class _VisitTile extends StatelessWidget {
     required IconData icon,
     required String label,
     required Color color,
+    required bool solid,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        constraints: const BoxConstraints(
-          minWidth: JalapaoTheme.minTouch,
-          minHeight: JalapaoTheme.minTouch,
-        ),
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.15),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: color.withValues(alpha: 0.4)),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, size: 14, color: color),
-            const SizedBox(width: 4),
-            Text(
-              label,
-              style: TextStyle(
-                color: color,
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
+    return Material(
+      color: solid ? color : JalapaoTheme.surface,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          constraints: const BoxConstraints(
+            minWidth: 96,
+            minHeight: JalapaoTheme.minTouch,
+          ),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: color, width: 2),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 18,
+                color: solid ? JalapaoTheme.onPrimary : color,
               ),
-            ),
-          ],
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  color: solid ? JalapaoTheme.onPrimary : color,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.4,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

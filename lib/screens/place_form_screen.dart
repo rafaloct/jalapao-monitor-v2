@@ -1,13 +1,14 @@
 import 'dart:io';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../models/place.dart';
 import '../providers/place_provider.dart';
 import '../theme/jalapao_theme.dart';
+import '../theme/place_type_style.dart';
 
 class PlaceFormScreen extends StatefulWidget {
   const PlaceFormScreen({super.key});
@@ -29,45 +30,16 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
 
   String _selectedType = 'fervedouro';
   double? _latitude;
-  double? _longitude;
   bool _locatingGPS = false;
-  List<String> _photoPaths = [];
+  final List<String> _photoPaths = [];
 
-  static const List<String> placeTypes = [
-    'fervedouro',
-    'cachoeira',
-    'restaurante',
-    'pousada',
-    'fazenda',
-    'chacaras',
-    'loja',
-    'atrativo_cultural',
-  ];
-
-  static const Map<String, String> typeLabels = {
-    'fervedouro': 'Fervedouro',
-    'cachoeira': 'Cachoeira',
-    'restaurante': 'Restaurante',
-    'pousada': 'Pousada',
-    'fazenda': 'Fazenda',
-    'chacaras': 'Chácara',
-    'loja': 'Loja',
-    'atrativo_cultural': 'Atrativo Cultural',
-  };
-
-  @override
-  void initState() {
-    super.initState();
-    // GPS solicitado somente ao toque em "Obter Localização" — não no initState,
-    // para evitar que o dialog de permissão apareça antes do usuário interagir.
-  }
+  static const List<String> placeTypes = Place.validTypes;
 
   /// Localização GPS em dois estágios: baixa precisão imediata → alta precisão em background
   Future<void> _getGPS() async {
     setState(() => _locatingGPS = true);
 
     try {
-      // 1. Verifica se o serviço de localização está ativo
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
         if (!mounted) return;
@@ -83,7 +55,6 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
         return;
       }
 
-      // 2. Verifica/solicita permissão via Geolocator (sem permission_handler)
       LocationPermission permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
@@ -100,7 +71,6 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
         }
       }
 
-      // 3. Permissão permanentemente negada — direciona para configurações
       if (permission == LocationPermission.deniedForever) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
@@ -119,7 +89,6 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
         return;
       }
 
-      // 4. Estágio 1: baixa precisão (resposta imediata)
       final coarse = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.low,
         timeLimit: const Duration(seconds: 5),
@@ -128,13 +97,10 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
       if (!mounted) return;
       setState(() {
         _latitude = coarse.latitude;
-        _longitude = coarse.longitude;
         _latTEC.text = coarse.latitude.toString();
         _lonTEC.text = coarse.longitude.toString();
-        // mantém _locatingGPS = true para indicar refinamento em andamento
       });
 
-      // 5. Estágio 2: alta precisão em background
       final precise = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.high,
         timeLimit: const Duration(seconds: 20),
@@ -143,13 +109,11 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
       if (!mounted) return;
       setState(() {
         _latitude = precise.latitude;
-        _longitude = precise.longitude;
         _latTEC.text = precise.latitude.toString();
         _lonTEC.text = precise.longitude.toString();
         _locatingGPS = false;
       });
     } catch (e) {
-      // Se refinamento falhar mas já temos coordenada grosseira, mantemos
       if (!mounted) return;
       if (_latitude == null) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -163,7 +127,6 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
     }
   }
 
-  /// Abre câmera ou galeria para adicionar fotos
   Future<void> _pickImage() async {
     if (_photoPaths.length >= 5) {
       if (!mounted) return;
@@ -178,56 +141,53 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
 
     final picker = ImagePicker();
 
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
-      builder:
-          (context) => Container(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.camera_alt),
-                  title: const Text('Câmera'),
-                  onTap: () async {
-                    Navigator.pop(context);
-                    final image = await picker.pickImage(
-                      source: ImageSource.camera,
-                      imageQuality: 60,
-                      maxWidth: 1920,
-                    );
-                    if (image != null) {
-                      setState(() => _photoPaths.add(image.path));
-                    }
-                  },
-                ),
-                ListTile(
-                  leading: const Icon(Icons.image),
-                  title: const Text('Galeria'),
-                  onTap: () async {
-                    Navigator.pop(context);
-                    final image = await picker.pickImage(
-                      source: ImageSource.gallery,
-                      imageQuality: 60,
-                      maxWidth: 1920,
-                    );
-                    if (image != null) {
-                      setState(() => _photoPaths.add(image.path));
-                    }
-                  },
-                ),
-              ],
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.camera_alt),
+              title: const Text('Câmera'),
+              onTap: () async {
+                Navigator.pop(context);
+                final image = await picker.pickImage(
+                  source: ImageSource.camera,
+                  imageQuality: 60,
+                  maxWidth: 1920,
+                );
+                if (image != null && mounted) {
+                  setState(() => _photoPaths.add(image.path));
+                }
+              },
             ),
-          ),
+            ListTile(
+              leading: const Icon(Icons.image),
+              title: const Text('Galeria'),
+              onTap: () async {
+                Navigator.pop(context);
+                final image = await picker.pickImage(
+                  source: ImageSource.gallery,
+                  imageQuality: 60,
+                  maxWidth: 1920,
+                );
+                if (image != null && mounted) {
+                  setState(() => _photoPaths.add(image.path));
+                }
+              },
+            ),
+          ],
+        ),
+      ),
     );
   }
 
-  /// Remove uma foto da lista
   void _removePhoto(int index) {
     setState(() => _photoPaths.removeAt(index));
   }
 
-  /// Salva o lugar offline
   Future<void> _savePlace() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -247,7 +207,6 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
       return;
     }
 
-    // Validação geográfica do Jalapão (espelhando a regra do PocketBase)
     if (lat >= 10.0 || lon >= -40.0) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -262,7 +221,7 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
     }
 
     final place = Place(
-      id: '', // PlaceProvider gera
+      id: '',
       name: _nameTEC.text,
       type: _selectedType,
       latitude: lat,
@@ -272,8 +231,7 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
       contactPhone: _phoneTC.text,
       description: _descriptionTEC.text,
       operatingHours: _hoursTC.text.isEmpty ? null : _hoursTC.text,
-      photoIds:
-          const [], // upload de fotos não implementado — paths locais não vão ao PocketBase
+      photoIds: const [],
     );
 
     if (!mounted) return;
@@ -296,281 +254,323 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: JalapaoTheme.background,
       appBar: AppBar(
         title: const Text('Novo Local'),
         backgroundColor: JalapaoTheme.primaryDeep,
         foregroundColor: JalapaoTheme.onPrimary,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Nome
-              TextFormField(
-                controller: _nameTEC,
-                decoration: InputDecoration(
-                  labelText: 'Nome do Local *',
-                  prefixIcon: const Icon(Icons.location_on),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                validator:
-                    (v) => v?.isEmpty ?? true ? 'Campo obrigatório' : null,
-              ),
-              const SizedBox(height: 12),
-
-              // Tipo
-              DropdownButtonFormField<String>(
-                value: _selectedType,
-                decoration: InputDecoration(
-                  labelText: 'Tipo de Local *',
-                  prefixIcon: const Icon(Icons.category),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                items:
-                    placeTypes.map((type) {
-                      return DropdownMenuItem(
-                        value: type,
-                        child: Text(typeLabels[type] ?? type),
-                      );
-                    }).toList(),
-                onChanged:
-                    (value) =>
-                        setState(() => _selectedType = value ?? 'fervedouro'),
-              ),
-              const SizedBox(height: 12),
-
-              // Capacidade
-              TextFormField(
-                controller: _capacityTEC,
-                decoration: InputDecoration(
-                  labelText: 'Capacidade Máxima *',
-                  prefixIcon: const Icon(Icons.groups),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                keyboardType: TextInputType.number,
-                validator:
-                    (v) => v?.isEmpty ?? true ? 'Campo obrigatório' : null,
-              ),
-              const SizedBox(height: 12),
-
-              // GPS
-              Card(
-                color: JalapaoTheme.cardWater,
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Localização GPS',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          ElevatedButton.icon(
-                            onPressed: _locatingGPS ? null : _getGPS,
-                            icon: const Icon(Icons.my_location),
-                            label: Text(
-                              _locatingGPS
-                                  ? 'Buscando...'
-                                  : 'Obter Localização',
-                            ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 880),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _sectionCard(
+                    title: '1. IDENTIFICAÇÃO E CAPACIDADE FÍSICA',
+                    child: Column(
+                      children: [
+                        TextFormField(
+                          controller: _nameTEC,
+                          decoration: const InputDecoration(
+                            labelText: 'Nome do Local *',
+                            prefixIcon: Icon(Icons.location_on),
                           ),
-                          if (_locatingGPS) ...[
-                            const SizedBox(width: 16),
-                            const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                          validator: (v) =>
+                              v?.isEmpty ?? true ? 'Campo obrigatório' : null,
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              flex: 2,
+                              child: DropdownButtonFormField<String>(
+                                initialValue: _selectedType,
+                                decoration: const InputDecoration(
+                                  labelText: 'Tipo de Local *',
+                                  prefixIcon: Icon(Icons.category),
+                                ),
+                                items: placeTypes.map((type) {
+                                  return DropdownMenuItem(
+                                    value: type,
+                                    child: Text(PlaceTypeStyle.label(type)),
+                                  );
+                                }).toList(),
+                                onChanged: (value) => setState(
+                                  () => _selectedType = value ?? 'fervedouro',
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: TextFormField(
+                                controller: _capacityTEC,
+                                decoration: InputDecoration(
+                                  labelText:
+                                      'Capacidade (${PlaceTypeStyle.unitLabel(_selectedType)}) *',
+                                  prefixIcon: const Icon(Icons.groups),
+                                ),
+                                keyboardType: TextInputType.number,
+                                validator: (v) => v?.isEmpty ?? true
+                                    ? 'Campo obrigatório'
+                                    : null,
+                              ),
                             ),
                           ],
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextFormField(
-                              controller: _latTEC,
-                              decoration: InputDecoration(
-                                labelText: 'Latitude',
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                filled: true,
-                                fillColor: JalapaoTheme.onPrimary,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  _sectionCard(
+                    title: '2. LOCALIZAÇÃO GPS',
+                    backgroundColor: JalapaoTheme.cardWater,
+                    borderColor: JalapaoTheme.secondaryDeep,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            ElevatedButton.icon(
+                              onPressed: _locatingGPS ? null : _getGPS,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: JalapaoTheme.secondaryDeep,
                               ),
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                    signed: true,
-                                  ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: TextFormField(
-                              controller: _lonTEC,
-                              decoration: InputDecoration(
-                                labelText: 'Longitude',
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                filled: true,
-                                fillColor: JalapaoTheme.onPrimary,
+                              icon: const Icon(Icons.my_location),
+                              label: Text(
+                                _locatingGPS
+                                    ? 'Buscando...'
+                                    : 'Obter Localização',
                               ),
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                    signed: true,
-                                  ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              // Proprietário
-              TextFormField(
-                controller: _ownerNameTEC,
-                decoration: InputDecoration(
-                  labelText: 'Nome do Proprietário *',
-                  prefixIcon: const Icon(Icons.person),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                validator:
-                    (v) => v?.isEmpty ?? true ? 'Campo obrigatório' : null,
-              ),
-              const SizedBox(height: 12),
-
-              // Telefone
-              TextFormField(
-                controller: _phoneTC,
-                decoration: InputDecoration(
-                  labelText: 'Telefone (opcional)',
-                  prefixIcon: const Icon(Icons.phone),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              // Horário de funcionamento
-              TextFormField(
-                controller: _hoursTC,
-                decoration: InputDecoration(
-                  labelText: 'Horário (ex: 08:00-18:00)',
-                  prefixIcon: const Icon(Icons.access_time),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              // Descrição
-              TextFormField(
-                controller: _descriptionTEC,
-                decoration: InputDecoration(
-                  labelText: 'Descrição (opcional)',
-                  prefixIcon: const Icon(Icons.description),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                maxLines: 3,
-              ),
-              const SizedBox(height: 16),
-
-              // Fotos
-              const Text(
-                'Fotos (Máximo 5)',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              if (_photoPaths.isEmpty)
-                ElevatedButton.icon(
-                  onPressed: _pickImage,
-                  icon: const Icon(Icons.camera_alt),
-                  label: const Text('Adicionar Foto'),
-                )
-              else
-                Column(
-                  children: [
-                    GridView.count(
-                      crossAxisCount: 3,
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      children:
-                          _photoPaths.asMap().entries.map((entry) {
-                            return Stack(
-                              children: [
-                                Image.file(
-                                  File(entry.value),
-                                  fit: BoxFit.cover,
+                            if (_locatingGPS) ...[
+                              const SizedBox(width: 16),
+                              const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
                                 ),
-                                Positioned(
-                                  top: 0,
-                                  right: 0,
-                                  child: GestureDetector(
-                                    onTap: () => _removePhoto(entry.key),
-                                    child: Container(
-                                      color: JalapaoTheme.danger,
-                                      child: const Icon(
-                                        Icons.close,
-                                        color: JalapaoTheme.onPrimary,
-                                        size: 20,
-                                      ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextFormField(
+                                controller: _latTEC,
+                                decoration: const InputDecoration(
+                                  labelText: 'Latitude',
+                                  fillColor: JalapaoTheme.surface,
+                                ),
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                      signed: true,
                                     ),
-                                  ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: TextFormField(
+                                controller: _lonTEC,
+                                decoration: const InputDecoration(
+                                  labelText: 'Longitude',
+                                  fillColor: JalapaoTheme.surface,
+                                ),
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                      signed: true,
+                                    ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  _sectionCard(
+                    title: '3. RESPONSÁVEL E OPERAÇÃO',
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextFormField(
+                                controller: _ownerNameTEC,
+                                decoration: const InputDecoration(
+                                  labelText: 'Nome do Proprietário *',
+                                  prefixIcon: Icon(Icons.person),
+                                ),
+                                validator: (v) => v?.isEmpty ?? true
+                                    ? 'Campo obrigatório'
+                                    : null,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: TextFormField(
+                                controller: _phoneTC,
+                                decoration: const InputDecoration(
+                                  labelText: 'Telefone (opcional)',
+                                  prefixIcon: Icon(Icons.phone),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: _hoursTC,
+                          decoration: const InputDecoration(
+                            labelText: 'Horário (ex: 08:00-18:00)',
+                            prefixIcon: Icon(Icons.access_time),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: _descriptionTEC,
+                          decoration: const InputDecoration(
+                            labelText: 'Descrição (opcional)',
+                            prefixIcon: Icon(Icons.description),
+                          ),
+                          maxLines: 3,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  _sectionCard(
+                    title: '4. FOTOS (MÁXIMO 5)',
+                    child: _photoPaths.isEmpty
+                        ? Align(
+                            alignment: Alignment.centerLeft,
+                            child: OutlinedButton.icon(
+                              onPressed: _pickImage,
+                              icon: const Icon(Icons.camera_alt),
+                              label: const Text('Adicionar Foto'),
+                            ),
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              GridView.count(
+                                crossAxisCount: 3,
+                                mainAxisSpacing: 8,
+                                crossAxisSpacing: 8,
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                children: _photoPaths.asMap().entries.map((
+                                  entry,
+                                ) {
+                                  return Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(10),
+                                        child: Image.file(
+                                          File(entry.value),
+                                          fit: BoxFit.cover,
+                                        ),
+                                      ),
+                                      Positioned(
+                                        top: 4,
+                                        right: 4,
+                                        child: IconButton(
+                                          tooltip: 'Remover foto',
+                                          onPressed: () =>
+                                              _removePhoto(entry.key),
+                                          style: IconButton.styleFrom(
+                                            backgroundColor:
+                                                JalapaoTheme.danger,
+                                            foregroundColor:
+                                                JalapaoTheme.onPrimary,
+                                          ),
+                                          icon: const Icon(
+                                            Icons.close,
+                                            size: 20,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                }).toList(),
+                              ),
+                              if (_photoPaths.length < 5) ...[
+                                const SizedBox(height: 10),
+                                OutlinedButton.icon(
+                                  onPressed: _pickImage,
+                                  icon: const Icon(Icons.add_a_photo),
+                                  label: const Text('Adicionar mais'),
                                 ),
                               ],
-                            );
-                          }).toList(),
-                    ),
-                    const SizedBox(height: 8),
-                    if (_photoPaths.length < 5)
-                      ElevatedButton.icon(
-                        onPressed: _pickImage,
-                        icon: const Icon(Icons.add_a_photo),
-                        label: const Text('Adicionar mais'),
+                            ],
+                          ),
+                  ),
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    height: 56,
+                    child: ElevatedButton.icon(
+                      onPressed: _savePlace,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: JalapaoTheme.primaryDeep,
+                        foregroundColor: JalapaoTheme.onPrimary,
                       ),
-                  ],
-                ),
-              const SizedBox(height: 24),
-
-              // Botão Salvar
-              ElevatedButton(
-                onPressed: _savePlace,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: JalapaoTheme.primaryDeep,
-                  minimumSize: const Size.fromHeight(48),
-                ),
-                child: const Text(
-                  'Salvar Local Offline',
-                  style: TextStyle(color: JalapaoTheme.onPrimary, fontSize: 16),
-                ),
+                      icon: const Icon(Icons.save_outlined),
+                      label: const Text(
+                        'Salvar Local Offline',
+                        style: TextStyle(fontSize: 16),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _sectionCard({
+    required String title,
+    required Widget child,
+    Color backgroundColor = JalapaoTheme.surface,
+    Color borderColor = JalapaoTheme.outline,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: borderColor.withValues(alpha: 0.65),
+          width: 1.5,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.1,
+              color: JalapaoTheme.primaryDeep,
+            ),
+          ),
+          const SizedBox(height: 12),
+          child,
+        ],
       ),
     );
   }

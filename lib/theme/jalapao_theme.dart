@@ -1,7 +1,7 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
 
-/// Tema único do app (issue #60).
+/// Tema único do app (issue #60 + redesign UI-2).
 ///
 /// Todos os tokens de cor nomeados vivem aqui; screens não usam hex inline.
 /// Os tokens `*Deep`, `text*`, `ok/warn/danger/info` formam a variante
@@ -10,6 +10,9 @@ import 'package:google_fonts/google_fonts.dart';
 /// `test/theme/jalapao_theme_contrast_test.dart`.
 class JalapaoTheme {
   JalapaoTheme._();
+
+  // ── Família tipográfica local (bundled em assets/fonts/) ──
+  static const String fontFamily = 'Outfit';
 
   // ── Superfícies ──────────────────────────────────────
   static const Color background = Color(0xFFFBE9E7); // Terra Suave
@@ -52,7 +55,12 @@ class JalapaoTheme {
   /// Alvo mínimo de toque em campo (Material: 48dp).
   static const double minTouch = 48;
 
-  /// Cor de estado por razão ocupação/capacidade.
+  /// Números com largura fixa (evita tremor em timers e contadores ao vivo).
+  static const List<FontFeature> tabularFigures = [
+    FontFeature.tabularFigures(),
+  ];
+
+  /// Cor de estado por razão ocupação/capacidade (Putjorn SAFER / Neubig).
   static Color occupancyColor(int occupancy, int capacity) {
     if (capacity <= 0) return info;
     final ratio = occupancy / capacity;
@@ -61,41 +69,139 @@ class JalapaoTheme {
     return ok;
   }
 
+  /// Rótulo curto de estado operacional por regra visível (Neubig 2024).
+  static String occupancyStatusLabel(int occupancy, int capacity) {
+    if (capacity <= 0) return 'LIVRE';
+    final ratio = occupancy / capacity;
+    if (ratio >= 1.0) return 'LOTADO';
+    if (ratio >= 0.8) return 'ATENÇÃO';
+    return 'LIVRE';
+  }
+
+  /// Diretriz operacional explícita para o operador de campo (Putjorn 2025).
+  static String occupancyDirective(int occupancy, int capacity) {
+    if (capacity <= 0) return 'Monitoramento sem limite físico definido';
+    final ratio = occupancy / capacity;
+    if (ratio >= 1.0) return 'Limite atingido · aguardar saída antes de chamar';
+    if (ratio >= 0.8) return 'Próximo do limite · controlar entrada de grupos';
+    final remaining = capacity - occupancy;
+    return 'Entrada liberada · $remaining vaga${remaining == 1 ? '' : 's'} disponíve${remaining == 1 ? 'l' : 'is'}';
+  }
+
+  /// Ícone semântico de estado (nunca depender só de cor sob sol direto).
+  static IconData occupancyIcon(int occupancy, int capacity) {
+    if (capacity <= 0) return Icons.info_outline;
+    final ratio = occupancy / capacity;
+    if (ratio >= 1.0) return Icons.error;
+    if (ratio >= 0.8) return Icons.warning_amber_rounded;
+    return Icons.check_circle;
+  }
+
   /// Variante de alto contraste: alias explícito do tema único.
   static ThemeData get fieldHighContrast => themeData;
 
-  static ThemeData get themeData {
-    final textTheme = TextTheme(
-      displayLarge: GoogleFonts.outfit(
+  static final ThemeData _cachedThemeData = _buildThemeData();
+
+  static ThemeData get themeData => _cachedThemeData;
+
+  static ThemeData _buildThemeData() {
+    GoogleFonts.config.allowRuntimeFetching = false;
+
+    const textTheme = TextTheme(
+      displayLarge: TextStyle(
+        fontFamily: fontFamily,
         color: textPrimary,
-        fontWeight: FontWeight.bold,
+        fontWeight: FontWeight.w700,
         fontSize: 32,
+        height: 1.15,
       ),
-      displayMedium: GoogleFonts.outfit(
+      displayMedium: TextStyle(
+        fontFamily: fontFamily,
         color: textPrimary,
-        fontWeight: FontWeight.bold,
+        fontWeight: FontWeight.w700,
         fontSize: 24,
+        height: 1.2,
       ),
-      displaySmall: GoogleFonts.outfit(color: textPrimary),
-      headlineLarge: GoogleFonts.outfit(color: textPrimary),
-      headlineMedium: GoogleFonts.outfit(color: textPrimary),
-      headlineSmall: GoogleFonts.outfit(color: textPrimary),
-      titleLarge: GoogleFonts.outfit(color: textPrimary),
-      titleMedium: GoogleFonts.outfit(color: textPrimary),
-      titleSmall: GoogleFonts.outfit(color: textPrimary),
-      bodyLarge: GoogleFonts.outfit(color: textPrimary, fontSize: 18),
-      bodyMedium: GoogleFonts.outfit(color: textPrimary, fontSize: 16),
-      bodySmall: GoogleFonts.outfit(color: textMuted),
-      labelLarge: GoogleFonts.outfit(
+      displaySmall: TextStyle(
+        fontFamily: fontFamily,
+        color: textPrimary,
+        fontWeight: FontWeight.w700,
+        fontSize: 20,
+      ),
+      headlineLarge: TextStyle(
+        fontFamily: fontFamily,
+        color: textPrimary,
+        fontWeight: FontWeight.w700,
+      ),
+      headlineMedium: TextStyle(
+        fontFamily: fontFamily,
+        color: textPrimary,
+        fontWeight: FontWeight.w700,
+      ),
+      headlineSmall: TextStyle(
+        fontFamily: fontFamily,
+        color: textPrimary,
+        fontWeight: FontWeight.w700,
+      ),
+      titleLarge: TextStyle(
+        fontFamily: fontFamily,
+        color: textPrimary,
+        fontWeight: FontWeight.w700,
+        fontSize: 18,
+      ),
+      titleMedium: TextStyle(
+        fontFamily: fontFamily,
         color: textPrimary,
         fontWeight: FontWeight.w600,
+        fontSize: 16,
       ),
-      labelMedium: GoogleFonts.outfit(color: textMuted),
-      labelSmall: GoogleFonts.outfit(color: textMuted),
+      titleSmall: TextStyle(
+        fontFamily: fontFamily,
+        color: textPrimary,
+        fontWeight: FontWeight.w600,
+        fontSize: 14,
+      ),
+      bodyLarge: TextStyle(
+        fontFamily: fontFamily,
+        color: textPrimary,
+        fontSize: 18,
+        height: 1.35,
+      ),
+      bodyMedium: TextStyle(
+        fontFamily: fontFamily,
+        color: textPrimary,
+        fontSize: 16,
+        height: 1.35,
+      ),
+      bodySmall: TextStyle(
+        fontFamily: fontFamily,
+        color: textMuted,
+        fontSize: 13,
+        height: 1.35,
+      ),
+      labelLarge: TextStyle(
+        fontFamily: fontFamily,
+        color: textPrimary,
+        fontWeight: FontWeight.w600,
+        fontSize: 15,
+      ),
+      labelMedium: TextStyle(
+        fontFamily: fontFamily,
+        color: textMuted,
+        fontWeight: FontWeight.w600,
+        fontSize: 13,
+      ),
+      labelSmall: TextStyle(
+        fontFamily: fontFamily,
+        color: textMuted,
+        fontWeight: FontWeight.w600,
+        fontSize: 12,
+      ),
     );
 
     return ThemeData(
       useMaterial3: true,
+      fontFamily: fontFamily,
       // Tablet em campo: nunca densidade compacta — alvos ≥ 48dp.
       visualDensity: VisualDensity.standard,
       materialTapTargetSize: MaterialTapTargetSize.padded,
@@ -117,33 +223,52 @@ class JalapaoTheme {
       dividerColor: outline.withValues(alpha: 0.4),
       cardTheme: CardThemeData(
         color: surface,
-        elevation: 4,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        shadowColor: textPrimary.withValues(alpha: 0.1),
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: outline.withValues(alpha: 0.45), width: 1.5),
+        ),
+        shadowColor: Colors.transparent,
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: primaryDeep,
         foregroundColor: onPrimary,
         elevation: 0,
-        toolbarHeight: 56,
+        scrolledUnderElevation: 0,
+        toolbarHeight: 60,
+        titleTextStyle: TextStyle(
+          fontFamily: fontFamily,
+          color: onPrimary,
+          fontSize: 20,
+          fontWeight: FontWeight.w700,
+        ),
       ),
       tabBarTheme: const TabBarThemeData(
         labelColor: onPrimary,
         unselectedLabelColor: Color(0xDDFFFFFF),
         indicatorColor: onPrimary,
+        indicatorSize: TabBarIndicatorSize.tab,
+        labelStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontWeight: FontWeight.w700,
+          fontSize: 13,
+          letterSpacing: 0.6,
+        ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: primaryDeep,
           foregroundColor: onPrimary,
           minimumSize: const Size(minTouch, minTouch),
-          elevation: 4,
+          elevation: 0,
+          shadowColor: Colors.transparent,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          textStyle: GoogleFonts.outfit(
-            fontWeight: FontWeight.bold,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          textStyle: const TextStyle(
+            fontFamily: fontFamily,
+            fontWeight: FontWeight.w700,
             fontSize: 16,
           ),
         ),
@@ -151,10 +276,17 @@ class JalapaoTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: primaryDeep,
+          backgroundColor: surface,
           minimumSize: const Size(minTouch, minTouch),
           side: const BorderSide(color: primaryDeep, width: 2),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          textStyle: const TextStyle(
+            fontFamily: fontFamily,
+            fontWeight: FontWeight.w700,
+            fontSize: 15,
           ),
         ),
       ),
@@ -162,6 +294,11 @@ class JalapaoTheme {
         style: TextButton.styleFrom(
           foregroundColor: primaryDeep,
           minimumSize: const Size(minTouch, minTouch),
+          textStyle: const TextStyle(
+            fontFamily: fontFamily,
+            fontWeight: FontWeight.w700,
+            fontSize: 15,
+          ),
         ),
       ),
       iconButtonTheme: IconButtonThemeData(
@@ -174,19 +311,31 @@ class JalapaoTheme {
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
         backgroundColor: primaryDeep,
         foregroundColor: onPrimary,
+        elevation: 0,
+        focusElevation: 0,
+        hoverElevation: 0,
+        highlightElevation: 0,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: surface,
-        labelStyle: const TextStyle(color: textMuted),
-        hintStyle: const TextStyle(color: textFaint),
+        labelStyle: const TextStyle(
+          fontFamily: fontFamily,
+          color: textMuted,
+          fontWeight: FontWeight.w600,
+        ),
+        hintStyle: const TextStyle(fontFamily: fontFamily, color: textFaint),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 16,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: outline, width: 2),
+          borderSide: const BorderSide(color: outline, width: 1.5),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: outline, width: 2),
+          borderSide: const BorderSide(color: outline, width: 1.5),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -195,23 +344,40 @@ class JalapaoTheme {
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: background,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: outline, width: 1.5),
+        ),
         titleTextStyle: textTheme.displayMedium,
         contentTextStyle: textTheme.bodyMedium,
       ),
       popupMenuTheme: PopupMenuThemeData(
         color: surface,
+        elevation: 2,
         textStyle: textTheme.bodyMedium,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: const BorderSide(color: outline, width: 1.5),
+        ),
       ),
       snackBarTheme: const SnackBarThemeData(
         backgroundColor: textPrimary,
-        contentTextStyle: TextStyle(color: onPrimary, fontSize: 15),
+        contentTextStyle: TextStyle(
+          fontFamily: fontFamily,
+          color: onPrimary,
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+        ),
         behavior: SnackBarBehavior.floating,
       ),
       chipTheme: ChipThemeData(
         backgroundColor: surfaceMuted,
-        labelStyle: const TextStyle(color: textPrimary),
+        labelStyle: const TextStyle(
+          fontFamily: fontFamily,
+          color: textPrimary,
+          fontWeight: FontWeight.w600,
+        ),
         side: const BorderSide(color: outline),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),

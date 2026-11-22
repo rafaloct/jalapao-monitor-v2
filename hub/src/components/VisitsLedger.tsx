@@ -1,10 +1,20 @@
 'use client';
 
 import { useState } from 'react';
-import { Download } from 'lucide-react';
-import type { PlaceType, PlaceVisit, PlaceWithStats, Reservation } from '@/lib/types';
-import { PLACE_TYPE_CONFIG } from '@/lib/types';
-import { parsePbDate } from '@/lib/places-service';
+import { Download, ShieldCheck } from 'lucide-react';
+import type {
+  ManualAdjustmentEvent,
+  PlaceType,
+  PlaceVisit,
+  PlaceWithStats,
+  Reservation,
+} from '@/lib/types';
+import {
+  MANUAL_ADJUSTMENT_REASON_LABELS,
+  MANUAL_ADJUSTMENT_TYPE_LABELS,
+  PLACE_TYPE_CONFIG,
+} from '@/lib/types';
+import { parsePbDate, toPublicGroupCode } from '@/lib/places-service';
 import { fmtTimeBRT } from '@/lib/tz';
 import { PlaceIcon } from './PlaceIcon';
 
@@ -24,6 +34,7 @@ interface VisitsLedgerProps {
   onHistoryDateChange: (date: string) => void;
   historyVisits: PlaceVisit[];
   historyReservations: Reservation[];
+  manualAdjustments?: ManualAdjustmentEvent[];
 }
 
 function fmtTime(s: string | null | undefined): string {
@@ -63,8 +74,11 @@ export function VisitsLedger({
   onHistoryDateChange,
   historyVisits,
   historyReservations,
+  manualAdjustments = [],
 }: VisitsLedgerProps) {
-  const [tab, setTab] = useState<'active' | 'history'>(activeRows.length > 0 ? 'active' : 'history');
+  const [tab, setTab] = useState<'active' | 'history' | 'audit'>(
+    activeRows.length > 0 ? 'active' : 'history',
+  );
 
   const totalHistory = historyVisits.length + historyReservations.length;
 
@@ -74,11 +88,12 @@ export function VisitsLedger({
       const dur = v.exit_time
         ? Math.floor((parsePbDate(v.exit_time).getTime() - parsePbDate(v.arrival_time).getTime()) / 60000)
         : '';
+      const groupCode = toPublicGroupCode(v.group_name, v.id) ?? '';
       return [
         fmtTime(v.arrival_time),
         `"${(p?.name ?? v.place_id).replace(/"/g, '""')}"`,
         p?.type ?? '',
-        `"${(v.group_name ?? '').replace(/"/g, '""')}"`,
+        `"${groupCode.replace(/"/g, '""')}"`,
         v.pax_qty,
         v.exit_time ? fmtTime(v.exit_time) : '',
         dur,
@@ -92,11 +107,12 @@ export function VisitsLedger({
         r.arrival_time && r.exit_time
           ? Math.floor((parsePbDate(r.exit_time).getTime() - parsePbDate(r.arrival_time).getTime()) / 60000)
           : '';
+      const groupCode = toPublicGroupCode(r.guest_name, r.id) ?? '';
       return [
         fmtTime(arrival),
         `"${(p?.name ?? r.place_id).replace(/"/g, '""')}"`,
         p?.type ?? '',
-        `"${(r.guest_name ?? '').replace(/"/g, '""')}"`,
+        `"${groupCode.replace(/"/g, '""')}"`,
         r.pax_qty,
         r.exit_time ? fmtTime(r.exit_time) : '',
         dur,
@@ -104,7 +120,7 @@ export function VisitsLedger({
       ].join(',');
     });
     const csv = [
-      'Entrada_BRT,Local,Tipo,Grupo,Visitantes,Saida_BRT,Duracao_min,Status',
+      'Entrada_BRT,Local,Tipo,Codigo_Grupo,Visitantes,Saida_BRT,Duracao_min,Status',
       ...visitRows,
       ...resRows,
     ].join('\n');
@@ -113,6 +129,38 @@ export function VisitsLedger({
     const a = document.createElement('a');
     a.href = url;
     a.download = `jalapao_registros_${historyDate}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function handleExportAuditCsv() {
+    const esc = (s: string) => `"${s.replace(/"/g, '""')}"`;
+    const rows = manualAdjustments.map((adj) =>
+      [
+        fmtTime(adj.occurred_at),
+        esc(adj.place_name),
+        adj.adjustment_type,
+        adj.target_group_code ?? '',
+        adj.previous_value,
+        adj.new_value,
+        adj.delta,
+        adj.reason_category,
+        esc(adj.reason),
+        esc(adj.actor_id),
+        adj.actor_role,
+        esc(adj.device_id),
+        adj.idempotency_key,
+      ].join(','),
+    );
+    const csv = [
+      'Hora_BRT,Atrativo,Tipo_Ajuste,Codigo_Grupo,Valor_Anterior,Novo_Valor,Delta,Categoria_Motivo,Motivo,Ator,Papel,Dispositivo,Idempotency_Key',
+      ...rows,
+    ].join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `jalapao_ajustes_auditados_${historyDate}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -130,7 +178,7 @@ export function VisitsLedger({
         </div>
 
         <div
-          className="grid grid-cols-2 sm:inline-flex gap-2 w-full sm:w-auto"
+          className="grid grid-cols-1 sm:inline-flex gap-2 w-full sm:w-auto"
           role="tablist"
           aria-label="Modo de visualização dos registros"
         >
@@ -159,6 +207,19 @@ export function VisitsLedger({
             }`}
           >
             Histórico ({totalHistory})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'audit'}
+            onClick={() => setTab('audit')}
+            className={`min-h-[44px] px-3 sm:px-4 rounded-lg text-xs sm:text-sm font-semibold border whitespace-nowrap transition-colors ${
+              tab === 'audit'
+                ? 'bg-jalapao-secondaryDeep text-white border-jalapao-secondaryDeep'
+                : 'bg-jalapao-surface text-jalapao-textMuted border-jalapao-border hover:bg-jalapao-terra'
+            }`}
+          >
+            Ajustes auditados ({manualAdjustments.length})
           </button>
         </div>
       </div>
@@ -284,7 +345,7 @@ export function VisitsLedger({
             </div>
           </>
         )
-      ) : (
+      ) : tab === 'history' ? (
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <p className="text-xs text-jalapao-textMuted tabular-nums">
@@ -364,7 +425,7 @@ export function VisitsLedger({
                     >
                       <div className="flex items-start justify-between gap-2">
                         <span className="font-semibold text-sm text-jalapao-text truncate">
-                          {p?.name ?? r.place_id} · {r.guest_name || 'Reserva'}
+                          {p?.name ?? r.place_id} · {toPublicGroupCode(r.guest_name, r.id) ?? 'Reserva'}
                         </span>
                         <span className={`shrink-0 px-2 py-0.5 rounded text-xs font-semibold ${badge.cls}`}>
                           {badge.label}
@@ -413,7 +474,7 @@ export function VisitsLedger({
                             {meta ? meta.singular : '—'}
                           </td>
                           <td className="py-2 pr-3 text-xs text-jalapao-textMuted">
-                            {v.group_name ?? '—'}
+                            {toPublicGroupCode(v.group_name, v.id) ?? '—'}
                             {v.origin_city ? ` · ${v.origin_city}` : ''}
                           </td>
                           <td className="py-2 pr-3 text-right font-bold text-jalapao-text">{v.pax_qty}</td>
@@ -449,7 +510,7 @@ export function VisitsLedger({
                             {meta ? meta.singular : '—'}
                           </td>
                           <td className="py-2 pr-3 text-xs font-medium text-jalapao-primaryDeep">
-                            {r.guest_name || 'Reserva'}
+                            {toPublicGroupCode(r.guest_name, r.id) ?? 'Reserva'}
                             {r.origin_city ? (
                               <span className="font-normal text-jalapao-textMuted"> · {r.origin_city}</span>
                             ) : null}
@@ -463,6 +524,131 @@ export function VisitsLedger({
                             <span className={`inline-block px-2 py-0.5 rounded text-xs font-semibold ${badge.cls}`}>
                               {badge.label}
                             </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p className="text-xs text-jalapao-textMuted flex items-center gap-1.5 tabular-nums">
+              <ShieldCheck className="w-4 h-4 text-jalapao-secondaryDeep shrink-0" aria-hidden="true" />
+              <span>
+                Trilha imutável (append-only · Dec. 099/2026 art. 4º) em {historyDate}: {manualAdjustments.length}{' '}
+                {manualAdjustments.length === 1 ? 'ajuste' : 'ajustes'}
+              </span>
+            </p>
+            <div className="flex items-center gap-2 flex-wrap">
+              <label className="sr-only" htmlFor="data-auditoria">
+                Data dos ajustes auditados
+              </label>
+              <input
+                id="data-auditoria"
+                type="date"
+                value={historyDate}
+                onChange={(e) => onHistoryDateChange(e.target.value)}
+                className="min-h-[44px] text-sm border border-jalapao-borderStrong rounded-lg px-3 py-2 text-jalapao-text bg-jalapao-surface"
+              />
+              <button
+                type="button"
+                onClick={handleExportAuditCsv}
+                disabled={manualAdjustments.length === 0}
+                className="btn-secondary"
+              >
+                <Download className="w-4 h-4 text-jalapao-secondaryDeep" aria-hidden="true" />
+                <span>Baixar auditoria (CSV)</span>
+              </button>
+            </div>
+          </div>
+
+          {manualAdjustments.length === 0 ? (
+            <p className="text-sm text-jalapao-textMuted py-8 text-center rounded-lg bg-jalapao-ground border border-dashed border-jalapao-border">
+              Nenhum ajuste manual de contagem ou capacidade registrado em {historyDate}.
+            </p>
+          ) : (
+            <>
+              <ul className="space-y-2.5 md:hidden">
+                {manualAdjustments.map((adj) => {
+                  const deltaStr = adj.delta > 0 ? `+${adj.delta}` : `${adj.delta}`;
+                  return (
+                    <li
+                      key={`m-adj-${adj.id}`}
+                      className="rounded-lg border border-jalapao-border bg-jalapao-ground/60 p-3.5 space-y-1.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="font-semibold text-sm text-jalapao-text">
+                          {adj.place_name} · {MANUAL_ADJUSTMENT_TYPE_LABELS[adj.adjustment_type] ?? adj.adjustment_type}
+                        </span>
+                        <span className="shrink-0 px-2 py-0.5 rounded bg-jalapao-cardWater text-jalapao-secondaryDeep text-xs font-bold tabular-nums">
+                          {adj.previous_value} → {adj.new_value} ({deltaStr})
+                        </span>
+                      </div>
+                      <p className="text-xs text-jalapao-text">
+                        <span className="font-semibold">
+                          {MANUAL_ADJUSTMENT_REASON_LABELS[adj.reason_category] ?? adj.reason_category}:
+                        </span>{' '}
+                        {adj.reason}
+                      </p>
+                      <div className="flex items-center justify-between text-xs text-jalapao-textMuted pt-1 border-t border-jalapao-border/70 tabular-nums">
+                        <span>{fmtTime(adj.occurred_at)} BRT</span>
+                        <span>
+                          {adj.actor_id} · {adj.device_id}
+                        </span>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-sm tabular-nums">
+                  <thead>
+                    <tr className="border-b border-jalapao-border text-jalapao-textMuted text-xs font-semibold">
+                      <th className="text-left py-2.5 pr-3">Hora (BRT)</th>
+                      <th className="text-left py-2.5 pr-3">Atrativo</th>
+                      <th className="text-left py-2.5 pr-3">Tipo</th>
+                      <th className="text-right py-2.5 pr-3">Alteração</th>
+                      <th className="text-left py-2.5 pr-3">Motivo obrigatório</th>
+                      <th className="text-left py-2.5">Ator / Dispositivo</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {manualAdjustments.map((adj) => {
+                      const deltaStr = adj.delta > 0 ? `+${adj.delta}` : `${adj.delta}`;
+                      return (
+                        <tr
+                          key={`adj-${adj.id}`}
+                          className="border-b border-jalapao-border/60 last:border-b-0 hover:bg-jalapao-ground/80"
+                        >
+                          <td className="py-2 pr-3 text-jalapao-textMuted">{fmtTime(adj.occurred_at)}</td>
+                          <td className="py-2 pr-3 font-medium text-jalapao-text">
+                            {adj.place_name}
+                            {adj.target_group_code ? (
+                              <span className="ml-1.5 text-xs font-semibold text-jalapao-secondaryDeep">
+                                ({adj.target_group_code})
+                              </span>
+                            ) : null}
+                          </td>
+                          <td className="py-2 pr-3 text-xs text-jalapao-textMuted">
+                            {MANUAL_ADJUSTMENT_TYPE_LABELS[adj.adjustment_type] ?? adj.adjustment_type}
+                          </td>
+                          <td className="py-2 pr-3 text-right font-bold text-jalapao-secondaryDeep whitespace-nowrap">
+                            {adj.previous_value} → {adj.new_value} ({deltaStr})
+                          </td>
+                          <td className="py-2 pr-3 text-xs text-jalapao-text">
+                            <span className="font-semibold text-jalapao-primaryDeep">
+                              {MANUAL_ADJUSTMENT_REASON_LABELS[adj.reason_category] ?? adj.reason_category}:
+                            </span>{' '}
+                            {adj.reason}
+                          </td>
+                          <td className="py-2 text-xs text-jalapao-textMuted">
+                            {adj.actor_id} · {adj.device_id}
                           </td>
                         </tr>
                       );

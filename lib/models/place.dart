@@ -4,6 +4,20 @@ part 'place.g.dart';
 
 @HiveType(typeId: 1)
 class Place extends HiveObject {
+  /// Tipos canônicos de local reconhecidos pelo schema PocketBase, app e Hub.
+  static const List<String> validTypes = [
+    'fervedouro',
+    'cachoeira',
+    'praia_fluvial',
+    'barreira_controle',
+    'restaurante',
+    'pousada',
+    'fazenda',
+    'chacaras',
+    'loja',
+    'atrativo_cultural',
+  ];
+
   @HiveField(0)
   String id; // 15 chars, gerado locally
 
@@ -11,7 +25,7 @@ class Place extends HiveObject {
   String name; // Ex: "Fervedouro Ceiça"
 
   @HiveField(2)
-  String type; // fervedouro|cachoeira|restaurante|pousada|fazenda|chacaras|loja|atrativo_cultural
+  String type; // fervedouro|cachoeira|praia_fluvial|barreira_controle|restaurante|pousada|fazenda|chacaras|loja|atrativo_cultural
 
   @HiveField(3)
   double latitude; // GPS automático
@@ -98,14 +112,12 @@ class Place extends HiveObject {
       id: json['id'] ?? '',
       name: json['name'] ?? '',
       type: json['type'] ?? 'atrativo_cultural',
-      latitude:
-          (json['latitude'] is String)
-              ? double.parse(json['latitude'])
-              : (json['latitude'] as num).toDouble(),
-      longitude:
-          (json['longitude'] is String)
-              ? double.parse(json['longitude'])
-              : (json['longitude'] as num).toDouble(),
+      latitude: (json['latitude'] is String)
+          ? double.parse(json['latitude'])
+          : (json['latitude'] as num).toDouble(),
+      longitude: (json['longitude'] is String)
+          ? double.parse(json['longitude'])
+          : (json['longitude'] as num).toDouble(),
       capacityTotal: (json['capacity_total'] as num?)?.toInt() ?? 0,
       ownerName: json['owner_name'] ?? '',
       contactPhone: json['contact_phone'] ?? '',
@@ -115,17 +127,14 @@ class Place extends HiveObject {
       isSynced: json['isSynced'] ?? false,
       createdAt:
           (json['created_at_v2'] ?? json['created']) != null &&
-                  ((json['created_at_v2'] ?? json['created']) as String)
-                      .isNotEmpty
-              ? DateTime.parse(
-                (json['created_at_v2'] ?? json['created']) as String,
-              )
-              : DateTime.now(),
+              ((json['created_at_v2'] ?? json['created']) as String).isNotEmpty
+          ? DateTime.parse((json['created_at_v2'] ?? json['created']) as String)
+          : DateTime.now(),
       approvedAt:
           json['approved_at'] != null &&
-                  (json['approved_at'] as String).isNotEmpty
-              ? DateTime.parse(json['approved_at'] as String)
-              : null,
+              (json['approved_at'] as String).isNotEmpty
+          ? DateTime.parse(json['approved_at'] as String)
+          : null,
       approvedBy: json['approved_by_user_id'],
       operatingHours: json['operating_hours'],
     );

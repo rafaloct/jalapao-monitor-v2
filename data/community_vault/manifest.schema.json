@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jalapao.ipexdesenvolvimento.cloud/schemas/community-vault-manifest.v1.json",
+  "title": "Jalapao Community Vault Manifest (AUD-5 / AWS-2 WORM)",
+  "description": "Manifesto de integridade e segregacao para ativos comunitarios (pontos_mapa_falado.geojson, audios, TCLEs, atas CLPI e dados fundiarios), alinhado ao bucket S3 Object Lock WORM em sa-east-1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "policy_version",
+    "association_id",
+    "generated_at",
+    "aws_region",
+    "bucket_name",
+    "kms_key_alias",
+    "assets"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "policy_version": {
+      "type": "string",
+      "minLength": 4
+    },
+    "association_id": {
+      "type": "string",
+      "enum": [
+        "ascofagaita",
+        "povoado_do_prata",
+        "quilombo_mumbuca",
+        "quilombo_rio_novo",
+        "quilombo_carrapato",
+        "quilombo_boa_esperanca"
+      ]
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "aws_region": {
+      "const": "sa-east-1"
+    },
+    "bucket_name": {
+      "type": "string",
+      "pattern": "^jalapao-clpi-worm-[a-z0-9-]+$"
+    },
+    "kms_key_alias": {
+      "type": "string",
+      "pattern": "^alias/[a-zA-Z0-9/_-]+$"
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/vaultAsset"
+      }
+    }
+  },
+  "$defs": {
+    "vaultAsset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "asset_id",
+        "association_id",
+        "asset_kind",
+        "classification",
+        "public_export_allowed",
+        "contains_private_residence",
+        "contains_pii_or_voice",
+        "file_name",
+        "mime_type",
+        "sha256",
+        "storage_backend",
+        "storage_uri",
+        "worm_retention_mode",
+        "worm_retain_until",
+        "kms_key_alias",
+        "recorded_at"
+      ],
+      "properties": {
+        "asset_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9._-]{6,120}$"
+        },
+        "association_id": {
+          "type": "string",
+          "enum": [
+            "ascofagaita",
+            "povoado_do_prata",
+            "quilombo_mumbuca",
+            "quilombo_rio_novo",
+            "quilombo_carrapato",
+            "quilombo_boa_esperanca"
+          ]
+        },
+        "asset_kind": {
+          "type": "string",
+          "enum": [
+            "pontos_mapa_falado_geojson",
+            "audio_entrevista",
+            "tcle_assinado",
+            "ata_clpi",
+            "marco_territorial_fundiario"
+          ]
+        },
+        "classification": {
+          "type": "string",
+          "enum": [
+            "private_worm",
+            "restricted_community",
+            "fundiario_fcp_incra"
+          ]
+        },
+        "public_export_allowed": {
+          "const": false
+        },
+        "contains_private_residence": {
+          "type": "boolean"
+        },
+        "contains_pii_or_voice": {
+          "type": "boolean"
+        },
+        "file_name": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "mime_type": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "storage_backend": {
+          "type": "string",
+          "enum": [
+            "local_segregated_vault",
+            "aws_s3_object_lock_worm"
+          ]
+        },
+        "storage_uri": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 512
+        },
+        "worm_retention_mode": {
+          "type": "string",
+          "enum": [
+            "COMPLIANCE",
+            "GOVERNANCE"
+          ]
+        },
+        "worm_retain_until": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "kms_key_alias": {
+          "type": "string",
+          "pattern": "^alias/[a-zA-Z0-9/_-]+$"
+        },
+        "approval_record_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 64
+        },
+        "recorded_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}

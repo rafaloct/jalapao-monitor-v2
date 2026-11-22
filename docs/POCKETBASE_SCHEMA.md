@@ -3,8 +3,17 @@
 PocketBase v0.23+. URL: configurada via `.env`. Auth via `_superusers`.
 
 O schema é versionado em `ops/pocketbase/pb_migrations/`:
-`1791517999_collections_snapshot.js` (snapshot completo) e
-`1791518600_users_role.js` (`users.role` + guarda de papel).
+`1791517999_collections_snapshot.js` (snapshot completo),
+`1791518600_users_role.js` (`users.role` + guarda de papel),
+`1794933300_reconcile_drop_visitsas.js` (remoção segura da órfã `Visitsas`),
+`1795200000_aud2_place_types_and_capacity_limits.js` (tipos `praia_fluvial` +
+`barreira_controle` e collection versionada `normative_capacities` — AUD-2),
+`1795300000_aud3_manual_adjustment_events.js` (collection append-only
+`manual_adjustment_events` para trilha imutável de ajustes manuais — AUD-3) e
+`1795400000_aud5_clpi_and_community_segregation.js` (endurecimento CLPI
+`pending -> active` em `places`, papel `lideranca_comunitaria` em `users` e
+collections `community_associations`, `community_approvals` e
+`community_vault_manifest` — AUD-5).
 Última auditoria de drift: `docs/operations/POCKETBASE_MIGRATION_AUDIT.md`
 (2026-11-17) — este documento reflete o schema **observado** nas migrations.
 
@@ -16,7 +25,7 @@ Cadastro de atrativos. Escrito pelo app (GestorScreen) e lido por todos.
 |---|---|---|---|
 | `id` | string | sim | Auto PocketBase (15 chars) |
 | `name` | string | sim | Nome do local |
-| `type` | select | sim | `fervedouro \| cachoeira \| restaurante \| pousada \| fazenda \| chacaras \| loja \| atrativo_cultural` |
+| `type` | select | sim | `fervedouro \| cachoeira \| praia_fluvial \| barreira_controle \| restaurante \| pousada \| fazenda \| chacaras \| loja \| atrativo_cultural` |
 | `latitude` | number | sim | Validação: -30 ≤ lat ≤ 10 (hemisfério sul) |
 | `longitude` | number | sim | Validação: -60 ≤ long ≤ -40 |
 | `capacity_total` | number | sim | min 1 — capacidade máxima simultânea |
@@ -30,14 +39,21 @@ Cadastro de atrativos. Escrito pelo app (GestorScreen) e lido por todos.
 | `created_at_v2` | datetime | sim | Timestamp de criação (o app preenche; não há autodate) |
 | `approved_by_user_id` | string | não | ID do gestor que aprovou |
 | `approved_at` | datetime | não | Preenchido pelo gestor ao aprovar |
+| `requires_community_approval` | boolean | não | Flag CLPI (AUD-5): exige deliberação de associação comunitária |
+| `community_approval_status` | select | não | `not_required \| pending \| approved \| rejected` (AUD-5) |
+| `community_association_id` | string | não | Slug da associação comunitária (`ascofagaita`, `povoado_do_prata`, etc.) |
+| `community_approval_record_id` | string | não | Referência lógica ao registro imutável em `community_approvals` |
+| `community_approved_by` | string | não | Identificação da associação e referência de ata CLPI |
+| `community_approved_at` | datetime | não | Timestamp UTC da deliberação comunitária |
+| `public_layer_visibility` | select | não | `public_approved \| restricted_community \| blocked_private_residence` (AUD-5) |
 
 **Índice de locais de campo (2026):**
 
 | Nome | Tipo | Capacidade |
 |---|---|---|
-| Fervedouro da Ceiça | fervedouro | — |
-| Fervedouro do Encanto | fervedouro | — |
-| Cachoeira da Formiga | cachoeira | 20 |
+| Fervedouro da Ceiça | fervedouro | 10 *(estimativa operacional)* |
+| Fervedouro do Encanto | fervedouro | 10 *(estimativa operacional)* |
+| Cachoeira da Formiga | cachoeira | 25 *(estimativa operacional unificada — AUD-2; pendente licença Naturatins)* |
 | Museu do Capim Dourado | atrativo_cultural | 30 |
 | Loja Artesanato Jalapão | loja | 15 |
 | Chácara Rio Sono | chacaras | 30 |
@@ -65,7 +81,7 @@ Registros do DashboardScreen. Status segue fluxo próprio de fervedouro.
 | `entry_time` | datetime \| null | não | Entrada na água — **UTC** |
 | `exit_time` | datetime \| null | não | Saída da água — **UTC** |
 | `capacity_limit` | number | não | Capacidade configurada no momento |
-| `group_name` | string \| null | não | Nome do grupo (opcional) |
+| `group_name` | string \| null | não | Código efêmero de grupo (`G-###`, LGPD art. 6º, III — AUD-3; rótulos legados mascarados na projeção) |
 | `origin_city` | string \| null | não | Cidade de origem |
 
 **Mapeamento de status para Hub:**
@@ -91,7 +107,7 @@ Registros do CounterScreen e PlaceReservationScreen (sistema v2).
 | `status` | string | não | `visiting \| exited \| queued` |
 | `tablet_id` | string | não | |
 | `notes` | string \| null | não | |
-| `group_name` | string \| null | não | |
+| `group_name` | string \| null | não | Código efêmero de grupo (`G-###`, LGPD art. 6º, III — AUD-3) |
 | `origin_city` | string \| null | não | Cidade de origem — dado primário da pesquisa |
 
 ---
@@ -125,7 +141,7 @@ Contas de gestores/equipe. Schema padrão de auth (`email`, `name`,
 
 | Campo | Tipo | Notas |
 |---|---|---|
-| `role` | select (max 1) | `operador \| gerente \| coordenador \| pesquisador \| agencia_guia \| display_tv \| turista \| admin \| gestor` — ver `docs/security/ACCESS_MATRIX.md` |
+| `role` | select (max 1) | `operador \| gerente \| coordenador \| pesquisador \| agencia_guia \| display_tv \| turista \| admin \| gestor \| lideranca_comunitaria` — ver `docs/security/ACCESS_MATRIX.md` e `docs/contracts/community-clpi-vault.md` |
 
 `role` é protegido contra autoatribuição: `createRule` e `updateRule`
 rejeitam `role` no body (`@request.body.role:isset = false`); só superuser
@@ -134,11 +150,165 @@ gate do app. Ver `ops/pocketbase/pb_migrations/1791518600_users_role.js`.
 
 ---
 
+## Collection: `normative_capacities` (AUD-2)
+
+Tabela versionada única de limites operacionais/normativos por atrativo
+(limite simultâneo + cota diária + turnos + fonte normativa), espelhada em
+`data/capacity/normative_capacities_v1.json` e consumida pelo app Flutter e
+pelo Hub Next.js. Base normativa verificada em
+`docs/research/NORMAS-VERIFICADAS-JALAPAO.md`.
+
+> Limite operacional/normativo **não equivale** a capacidade de suporte
+> ambiental (`docs/contracts/environmental-indicators.md`).
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `id` | string | sim | Auto PocketBase (15 chars) |
+| `place_id` | string | não | Vínculo opcional a `places.id` (precedência máxima na resolução) |
+| `place_slug` | string | sim | Slug canônico normalizado (ex.: `cachoeira-da-formiga`, `dunas-do-jalapao`) |
+| `aliases` | json | não | Lista de slugs alternativos aceitos na resolução (ex.: `cachoeira-do-formiga`) |
+| `place_name` | string | sim | Nome canônico do atrativo |
+| `place_type` | select | sim | Um dos 10 tipos válidos de `places.type` (inclui `praia_fluvial` e `barreira_controle`) |
+| `capacity_instantaneous` | number | não | Limite simultâneo (banhistas/pessoas no atrativo; `0`/vazio quando só há cota diária) |
+| `capacity_daily` | number | não | Cota diária oficial (ex.: Dunas `600`, Serra do Espírito Santo `250` pela IN Naturatins nº 02/2024) |
+| `capacity_shifts` | json | não | Turnos/janelas (ex.: Dunas `200` manhã `06:00-10:00` + `400` tarde `14:00-17:30`) |
+| `max_pax_per_guide` | number | não | Máximo de visitantes por condutor (`10` Mateiros Lei 174/2019; `12` PEJ IN 02/2024) |
+| `source_norm` | string | sim | Diploma legal exato ou status de licença ambiental |
+| `capacity_status` | select | sim | `normativa_vigente \| licenca_ambiental \| estimativa_operacional \| revogada` |
+| `managing_authority` | select | não | `pej_naturatins \| apa_jalapao \| municipio_mateiros \| municipio_sao_felix \| comunidade_ascofagaita \| privado` |
+| `version` | number | sim | Inteiro ≥ 1; único em `(place_slug, version)` |
+| `effective_from` | datetime | sim | Início da vigência — **UTC** |
+| `effective_until` | datetime | não | Fim da vigência — **UTC** (vazio enquanto ativa) |
+| `is_active` | boolean | não | `true` na versão vigente |
+| `notes` | string | não | Notas operacionais/jurídicas |
+
+---
+
+## Collection: `manual_adjustment_events` (AUD-3 — append-only)
+
+Trilha imutável de ajustes manuais de contagem ou limite operacional com motivo
+obrigatório, atendendo à rastreabilidade do poder de polícia administrativo
+(Decreto Municipal de Mateiros nº 099/2026, art. 4º, P.Ú.) e à limpeza do
+baseline para modelos preditivos futuros (Edital FAPT/SEPLAN nº 02/2024).
+
+> **Imutabilidade estrita:** `updateRule = null` e `deleteRule = null`. Nenhum
+> evento pode ser alterado ou excluído via API.
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `id` | string | sim | Auto/cliente PocketBase (15 chars) |
+| `idempotency_key` | string | sim | Único (`idx_manual_adj_idempotency`); deduplicação de reenvio offline |
+| `adjustment_type` | select | sim | `capacity_override \| occupancy_recount \| queue_removal` |
+| `place_id` | string | não | Vínculo opcional a `places.id` |
+| `place_name` | string | sim | Nome do atrativo auditado |
+| `target_visit_id` | string | não | ID da visita afetada (quando aplicável) |
+| `target_group_code` | string | não | Código efêmero `G-###` do grupo afetado (quando aplicável) |
+| `previous_value` | number | não* | Inteiro ≥ 0 (*`required: false` no PB para aceitar `0`) |
+| `new_value` | number | não* | Inteiro ≥ 0 (*`required: false` no PB para aceitar `0`) |
+| `delta` | number | não | Inteiro (`new_value - previous_value`) |
+| `reason_category` | select | sim | `recontagem_fisica \| saida_nao_registrada \| entrada_duplicada \| condicao_ambiental \| determinacao_fiscal \| outro` |
+| `reason` | string | sim | Motivo obrigatório (mín. 5, máx. 500 chars) |
+| `actor_id` | string | sim | Conta autenticada do gestor/fiscal ou `operador:<tablet_id>` |
+| `actor_role` | select | sim | `operador \| gestor \| coordenador \| admin \| fiscal` |
+| `device_id` | string | sim | ID do tablet emissor (ex.: `TAB-01`) |
+| `source` | select | sim | `app_tablet \| hub \| api` |
+| `occurred_at` | datetime | sim | Timestamp do ajuste — **UTC** |
+
+---
+
+## Collection: `community_associations` (AUD-5 · CLPI)
+
+Catálogo territorial das associações comunitárias e quilombolas reconhecidas
+(ASCOFAGAITA, Povoado do Prata, Mumbuca, Rio Novo, Carrapato, Boa Esperança).
+Reflete a isenção expressa de CADASTUR prevista na **IN SECTUR-TO nº 002/2022,
+art. 2º, parágrafo único**.
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `slug` | string | sim | Único (`idx_community_assoc_slug`): `ascofagaita`, `povoado_do_prata`, etc. |
+| `name` | string | sim | Razão institucional da associação |
+| `territory` | string | sim | Território / comunidade abrangida |
+| `municipality` | string | sim | Município sede (`Mateiros`, `Sao Felix do Tocantins`, etc.) |
+| `legal_basis` | string | sim | Base normativa da legitimidade/isenção |
+| `cadastur_exempt` | boolean | não | `true` para associações quilombolas/comunitárias isentas |
+| `cadastur_number` | string | não | Opcional — **nunca** exigido como campo bloqueante |
+| `clpi_protocol_ref` | string | não | Referência do protocolo CLPI vigente |
+| `is_active` | boolean | não | `true` enquanto ativa |
+
+---
+
+## Collection: `community_approvals` (AUD-5 — append-only)
+
+Trilha imutável de deliberações CLPI (`approved`, `rejected`, `revoked`) que
+fundamentam a transição `pending -> active` em `places` (Convenção nº 169 OIT,
+Lei nº 15.180/2025). Contém apenas metadados de governança — **nunca** PII de
+entrevistados, áudios ou arquivos TCLE brutos.
+
+> **Imutabilidade estrita:** `updateRule = null` e `deleteRule = null`. Revogação
+> comunitária gera um novo registro com `decision = "revoked"`.
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `idempotency_key` | string | sim | Único (`idx_community_approvals_idempotency`) |
+| `place_id` | string | sim | Referência lógica a `places.id` |
+| `place_name` | string | sim | Nome do atrativo deliberado |
+| `association_id` | string | sim | Slug da associação comunitária deliberante |
+| `association_name` | string | sim | Nome da associação comunitária |
+| `decision` | select | sim | `approved \| rejected \| revoked` |
+| `minutes_ref` | string | sim | Referência da ata/assembleia comunitária |
+| `tcle_vault_ref` | string | não | Ponteiro opaco SHA-256 / URI no cofre WORM (sem PII) |
+| `representative_role` | string | sim | Cargo institucional da representação (sem CPF) |
+| `cadastur_exempt` | boolean | não | Confirma dispensa de CADASTUR (IN SECTUR-TO 002/2022) |
+| `conditions` | string | não | Condicionantes comunitárias (horário, cota, acesso) |
+| `public_projection_allowed` | boolean | não | Autorização expressa para projeção na camada pública |
+| `decided_at` | datetime | sim | Timestamp da decisão — **UTC** |
+| `recorded_by_user_id` | string | sim | Conta autenticada registradora |
+| `recorded_by_role` | select | sim | `lideranca_comunitaria \| coordenador \| gestor \| admin` |
+
+---
+
+## Collection: `community_vault_manifest` (AUD-5 — isolada, alinhada ao S3 WORM AWS-2)
+
+Índice segregado de ativos sensíveis da cartografia social (`pontos_mapa_falado.geojson`,
+áudios de entrevistas, TCLEs assinados, atas completas e marcos fundiários FCP/INCRA).
+**Acesso público 100% bloqueado** (LGPD art. 11).
+
+> **Isolamento e imutabilidade:** `listRule` / `viewRule` / `createRule` restritas a
+> `lideranca_comunitaria | coordenador | admin` (com `public_export_allowed = false`);
+> `updateRule = null` e `deleteRule = null` (alinhado ao S3 Object Lock `COMPLIANCE`).
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `asset_id` | string | sim | Único (`idx_community_vault_asset_id`) |
+| `association_id` | string | sim | Slug da associação proprietária |
+| `asset_kind` | select | sim | `pontos_mapa_falado_geojson \| audio_entrevista \| tcle_assinado \| ata_clpi \| marco_territorial_fundiario` |
+| `classification` | select | sim | `private_worm \| restricted_community \| fundiario_fcp_incra` |
+| `public_export_allowed` | boolean | não | Forçado `false` na `createRule` |
+| `contains_private_residence` | boolean | não | Indica presença de coordenadas de residência privada |
+| `contains_pii_or_voice` | boolean | não | Indica presença de voz, nome ou TCLE pessoal |
+| `file_name` | string | sim | Nome do arquivo segregado (ex.: `pontos_mapa_falado.geojson`) |
+| `mime_type` | string | sim | MIME type do artefato |
+| `sha256` | string | sim | Hash SHA-256 (64 hex) para integridade probatória |
+| `storage_backend` | select | sim | `local_segregated_vault \| aws_s3_object_lock_worm` |
+| `storage_uri` | string | sim | URI no cofre local ou `s3://jalapao-clpi-worm-sa-east-1/...` |
+| `worm_retention_mode` | select | sim | `COMPLIANCE \| GOVERNANCE` |
+| `worm_retain_until` | datetime | sim | Data limite de retenção WORM — **UTC** |
+| `kms_key_alias` | string | não | Alias KMS dedicado (`alias/jalapao-clpi-community-vault`) |
+| `approval_record_id` | string | não | Vínculo opcional a `community_approvals.id` |
+| `recorded_at` | datetime | sim | Timestamp de registro — **UTC** |
+
+---
+
 ## Regras de autenticação (observadas)
 
 | Collection | create | list/view | update | delete |
 |---|---|---|---|---|
-| `places` | `""` | `""` | `""` | `@request.auth.id != ""` |
+| `places` | `pending` aberto; `active` exige auth + CLPI | oculta `blocked_private_residence` e `restricted_community` do público | `pending -> active` exige auth + registro CLPI + sem veto/residência privada | `@request.auth.id != ""` |
+| `normative_capacities` | gestor/coord/admin | `""` | gestor/coord/admin | `null` (só superuser) |
+| `manual_adjustment_events` | `""` (append-only) | `""` | `null` (imutável) | `null` (imutável) |
+| `community_associations` | lideranca/coord/admin | `""` | lideranca/coord/admin | `null` (só superuser) |
+| `community_approvals` | lideranca/coord/gestor/admin | `""` (sem PII/TCLE) | `null` (imutável) | `null` (imutável) |
+| `community_vault_manifest` | lideranca/coord/admin (`public_export_allowed = false`) | lideranca/coord/admin (**ZERO acesso público**) | `null` (WORM) | `null` (WORM) |
 | `visits` | `""` | `""` | `""` | `""` |
 | `place_visits` | `""` | `""` | `""` | `null` (só superuser) |
 | `reservations` | `""` | `""` | `""` | `""` |

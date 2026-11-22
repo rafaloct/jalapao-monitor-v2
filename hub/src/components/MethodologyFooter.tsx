@@ -11,7 +11,7 @@ export function MethodologyFooter() {
               Regras de capacidade e semáforo
             </h2>
             <p className="text-xs text-jalapao-textMuted leading-relaxed">
-              Estados calculados por regra determinística sobre a capacidade física cadastrada: fluxo livre (&lt;70%), atenção (70–99%) e limite atingido (≥100%). Em fervedouros, o ciclo de referência na água é de 20 min por grupo.
+              Estados calculados por regra determinística sobre a tabela normativa/operacional unificada (limite simultâneo e cota diária sincronizados entre app e Hub, distintos de capacidade de suporte ambiental): fluxo livre (&lt;70%), atenção (70–99%) e limite atingido (≥100%). Em fervedouros, o ciclo de referência na água é de 20 min por grupo. Redirecionamentos obedecem à trava ecológica anti-concentração (Anexo XII): apenas atrativos com status active, cota diária ≤80%, aprovação comunitária (CLPI) válida e deslocamento viável em estrada 4x4 (≤35 km / 60 min).
             </p>
           </div>
 
@@ -29,7 +29,7 @@ export function MethodologyFooter() {
               Coleta offline e fuso horário
             </h2>
             <p className="text-xs text-jalapao-textMuted leading-relaxed">
-              Dados chegam dos tablets de campo em sincronização a cada 30s (armazenamento UTC no PocketBase; exibição e exportação em America/Sao_Paulo, BRT). Painel informativo passivo, sem previsão automatizada.
+              Dados chegam dos tablets de campo em sincronização a cada 30s (armazenamento UTC no PocketBase; exibição e exportação em America/Sao_Paulo, BRT). Grupos usam códigos efêmeros anônimos (G-###, LGPD art. 6º, III) e todo ajuste manual gera evento imutável com motivo obrigatório (Dec. 099/2026 art. 4º). A ativação de atrativos (pending → active) exige aprovação comunitária CLPI (ASCOFAGAITA/Povoado do Prata, com dispensa de CADASTUR pela IN SECTUR-TO 002/2022) e dados comunitários sensíveis (pontos_mapa_falado.geojson, áudios e TCLEs) são segregados em cofre WORM fora da camada pública.
             </p>
           </div>
         </div>

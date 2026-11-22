@@ -4,10 +4,10 @@ import '../models/place.dart';
 import '../theme/jalapao_theme.dart';
 import '../theme/place_type_style.dart';
 
-/// Cabeçalho compacto (56dp) compartilhado pelas telas operacionais.
+/// Cabeçalho operacional (64dp) compartilhado pelas telas de campo.
 ///
-/// Em tablet landscape o topo é espaço nobre: título + seletor inline,
-/// badge de sync integrado e ações com alvo ≥ 48dp (issue #60, item 4).
+/// Em tablet landscape o topo concentra identidade do local, estado de ocupação
+/// glanceable (Bollenbach 2024 / Putjorn 2025) e ações agrupadas com alvo ≥ 48dp.
 class ScreenHeader extends StatelessWidget implements PreferredSizeWidget {
   const ScreenHeader({
     super.key,
@@ -18,7 +18,7 @@ class ScreenHeader extends StatelessWidget implements PreferredSizeWidget {
     this.center,
   });
 
-  static const double height = 56;
+  static const double height = 64;
 
   final Widget title;
   final Widget? subtitle;
@@ -33,10 +33,12 @@ class ScreenHeader extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     return Container(
       height: height,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: BoxDecoration(
-        color: JalapaoTheme.background,
-        border: Border(bottom: BorderSide(color: JalapaoTheme.outline)),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: const BoxDecoration(
+        color: JalapaoTheme.surface,
+        border: Border(
+          bottom: BorderSide(color: JalapaoTheme.outline, width: 1.5),
+        ),
       ),
       child: Row(
         children: [
@@ -49,123 +51,277 @@ class ScreenHeader extends StatelessWidget implements PreferredSizeWidget {
               children: [
                 DefaultTextStyle(
                   style: const TextStyle(
+                    fontFamily: JalapaoTheme.fontFamily,
                     color: JalapaoTheme.textPrimary,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.3,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   child: title,
                 ),
-                if (subtitle != null)
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
                   DefaultTextStyle(
                     style: const TextStyle(
+                      fontFamily: JalapaoTheme.fontFamily,
                       color: JalapaoTheme.textMuted,
-                      fontSize: 11,
-                      letterSpacing: 1.1,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.6,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     child: subtitle!,
                   ),
+                ],
               ],
             ),
           ),
-          if (center != null) ...[const SizedBox(width: 8), center!],
-          const SizedBox(width: 8),
-          ...actions,
+          if (center != null) ...[const SizedBox(width: 12), center!],
+          if (actions.isNotEmpty) ...[const SizedBox(width: 8), ...actions],
         ],
       ),
     );
   }
 }
 
-/// Seletor de local slim: um botão de 48dp que abre um menu — substitui o
-/// `DropdownButton` largo com `keyboard_arrow_down` de 24px.
+/// Medidor glanceable de ocupação vs. capacidade física (Bollenbach 2024 + Putjorn 2025).
+///
+/// Combina ícone semântico + contagem tabular + barra + rótulo de regra
+/// (`LIVRE` / `ATENÇÃO` / `LOTADO`) — legível sob sol direto sem depender só de cor.
+class OccupancyGaugePill extends StatelessWidget {
+  const OccupancyGaugePill({
+    super.key,
+    required this.occupancy,
+    required this.capacity,
+    this.unitLabel,
+    this.onLongPress,
+    this.hint,
+  });
+
+  final int occupancy;
+  final int capacity;
+  final String? unitLabel;
+  final VoidCallback? onLongPress;
+  final String? hint;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = JalapaoTheme.occupancyColor(occupancy, capacity);
+    final statusLabel = JalapaoTheme.occupancyStatusLabel(occupancy, capacity);
+    final icon = JalapaoTheme.occupancyIcon(occupancy, capacity);
+    final ratio = capacity > 0 ? (occupancy / capacity).clamp(0.0, 1.0) : 0.0;
+    final pct = capacity > 0 ? ((occupancy / capacity) * 100).round() : 0;
+    final countText = capacity > 0 ? '$occupancy / $capacity' : '$occupancy';
+
+    final content = Container(
+      constraints: const BoxConstraints(minHeight: JalapaoTheme.minTouch),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      decoration: BoxDecoration(
+        color: JalapaoTheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color, width: 2),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: color, size: 22),
+          const SizedBox(width: 8),
+          Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    countText,
+                    style: TextStyle(
+                      fontFamily: JalapaoTheme.fontFamily,
+                      color: color,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: JalapaoTheme.tabularFigures,
+                    ),
+                  ),
+                  if (unitLabel != null && unitLabel!.isNotEmpty) ...[
+                    const SizedBox(width: 4),
+                    Text(
+                      unitLabel!,
+                      style: const TextStyle(
+                        fontFamily: JalapaoTheme.fontFamily,
+                        color: JalapaoTheme.textMuted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                  if (capacity > 0) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: color,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        '$statusLabel · $pct%',
+                        style: const TextStyle(
+                          fontFamily: JalapaoTheme.fontFamily,
+                          color: JalapaoTheme.onPrimary,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.4,
+                          fontFeatures: JalapaoTheme.tabularFigures,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              if (capacity > 0) ...[
+                const SizedBox(height: 4),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: 110,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(3),
+                        child: LinearProgressIndicator(
+                          value: ratio,
+                          minHeight: 5,
+                          backgroundColor: JalapaoTheme.surfaceMuted,
+                          valueColor: AlwaysStoppedAnimation<Color>(color),
+                        ),
+                      ),
+                    ),
+                    if (hint != null) ...[
+                      const SizedBox(width: 8),
+                      Text(
+                        hint!,
+                        style: const TextStyle(
+                          fontFamily: JalapaoTheme.fontFamily,
+                          color: JalapaoTheme.textMuted,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+
+    if (onLongPress == null) return content;
+    return GestureDetector(onLongPress: onLongPress, child: content);
+  }
+}
+
+/// Seletor de local slim: um botão de 48dp com largura controlada que abre menu.
 class PlaceSelectorButton extends StatelessWidget {
   const PlaceSelectorButton({
     super.key,
     required this.places,
     required this.selected,
     required this.onSelected,
+    this.maxWidth = 360,
   });
 
   final List<Place> places;
   final Place? selected;
   final ValueChanged<Place> onSelected;
+  final double maxWidth;
 
   @override
   Widget build(BuildContext context) {
     final current = selected;
-    return PopupMenuButton<Place>(
-      tooltip: 'Selecionar local',
-      onSelected: onSelected,
-      itemBuilder: (_) => places
-          .map(
-            (p) => PopupMenuItem<Place>(
-              value: p,
-              height: JalapaoTheme.minTouch,
-              child: Row(
-                children: [
-                  Icon(
-                    PlaceTypeStyle.icon(p.type),
-                    color: PlaceTypeStyle.color(p.type),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      p.name,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth),
+      child: PopupMenuButton<Place>(
+        tooltip: 'Selecionar local',
+        onSelected: onSelected,
+        itemBuilder: (_) => places
+            .map(
+              (p) => PopupMenuItem<Place>(
+                value: p,
+                height: JalapaoTheme.minTouch,
+                child: Row(
+                  children: [
+                    Icon(
+                      PlaceTypeStyle.icon(p.type),
+                      color: PlaceTypeStyle.color(p.type),
                     ),
-                  ),
-                ],
-              ),
-            ),
-          )
-          .toList(),
-      child: Container(
-        constraints: const BoxConstraints(minHeight: JalapaoTheme.minTouch),
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(
-          color: JalapaoTheme.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: JalapaoTheme.outline, width: 1.5),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (current != null)
-              Icon(
-                PlaceTypeStyle.icon(current.type),
-                color: PlaceTypeStyle.color(current.type),
-                size: 22,
-              ),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                current?.name ?? 'Nenhum local ativo',
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: JalapaoTheme.textPrimary,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 15,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        p.name,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-            const Icon(
-              Icons.expand_more,
-              color: JalapaoTheme.textMuted,
-              size: 28,
-            ),
-          ],
+            )
+            .toList(),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: JalapaoTheme.minTouch),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: JalapaoTheme.background,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: JalapaoTheme.outline, width: 1.5),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (current != null) ...[
+                Icon(
+                  PlaceTypeStyle.icon(current.type),
+                  color: PlaceTypeStyle.color(current.type),
+                  size: 22,
+                ),
+                const SizedBox(width: 8),
+              ],
+              Flexible(
+                child: Text(
+                  current?.name ?? 'Nenhum local ativo',
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontFamily: JalapaoTheme.fontFamily,
+                    color: JalapaoTheme.textPrimary,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              const Icon(
+                Icons.expand_more,
+                color: JalapaoTheme.textMuted,
+                size: 24,
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// Badge de sincronização integrado ao header: ícone + contagem pendente.
+/// Badge explícito de sincronização/offline integrado ao header (Jusak 2023).
+/// Alvo ≥ 48dp, mostra estado honesto (`Sync OK`, `N pend.`, `Offline`).
 class SyncBadge extends StatelessWidget {
   const SyncBadge({
     super.key,
@@ -182,18 +338,56 @@ class SyncBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = hasError ? JalapaoTheme.warn : JalapaoTheme.secondaryDeep;
-    return IconButton(
-      onPressed: onTap,
-      tooltip: tooltip ?? (hasError ? 'Erro de sync' : 'Sincronizar'),
-      icon: Badge(
-        isLabelVisible: pending > 0,
-        backgroundColor: JalapaoTheme.danger,
-        textColor: JalapaoTheme.onPrimary,
-        label: Text('$pending'),
-        child: Icon(
-          hasError ? Icons.cloud_off : Icons.cloud_sync,
-          color: color,
+    final Color color = hasError
+        ? JalapaoTheme.warn
+        : (pending > 0 ? JalapaoTheme.primaryDeep : JalapaoTheme.secondaryDeep);
+    final String label = hasError
+        ? 'Offline'
+        : (pending > 0 ? '$pending pend.' : 'Sync OK');
+
+    return Tooltip(
+      message: tooltip ?? (hasError ? 'Erro de sync' : 'Sincronizar'),
+      child: Material(
+        color: JalapaoTheme.background,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            constraints: const BoxConstraints(
+              minWidth: JalapaoTheme.minTouch,
+              minHeight: JalapaoTheme.minTouch,
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: hasError || pending > 0 ? color : JalapaoTheme.outline,
+                width: hasError || pending > 0 ? 2 : 1.5,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  hasError ? Icons.cloud_off : Icons.cloud_sync,
+                  color: color,
+                  size: 20,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontFamily: JalapaoTheme.fontFamily,
+                    color: color,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: JalapaoTheme.tabularFigures,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -223,9 +417,11 @@ class PaxCount extends StatelessWidget {
         Text(
           '×$count',
           style: TextStyle(
+            fontFamily: JalapaoTheme.fontFamily,
             color: color,
             fontSize: size * 0.8,
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w700,
+            fontFeatures: JalapaoTheme.tabularFigures,
           ),
         ),
       ],

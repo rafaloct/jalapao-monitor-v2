@@ -3,9 +3,9 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, Download, X } from 'lucide-react';
 import pb from '@/lib/pb';
-import type { PlaceVisit, Reservation } from '@/lib/types';
+import type { Place, PlaceVisit, Reservation } from '@/lib/types';
 import type { LegacyVisit } from '@/lib/places-service';
-import { parsePbDate } from '@/lib/places-service';
+import { filterPublicSafePlaces, parsePbDate, toPublicGroupCode } from '@/lib/places-service';
 import { dateBRTRange, fmtDateBRT, fmtTimeBRT, todayBRT } from '@/lib/tz';
 
 interface BackupRow {
@@ -48,13 +48,15 @@ async function fetchBackupData(startDate: string, endDate: string): Promise<Back
   const [, utcEnd] = dateBRTRange(endDate);
   const rangeFilter = (field: string) => `${field} >= "${utcStart}" && ${field} <= "${utcEnd}"`;
 
-  const [placeVisits, reservations, legacyVisits, places] = await Promise.all([
+  const [placeVisits, reservations, legacyVisits, rawPlaces] = await Promise.all([
     pb.collection('place_visits').getFullList<PlaceVisit>({ filter: rangeFilter('arrival_time'), sort: 'arrival_time' }).catch(() => [] as PlaceVisit[]),
     pb.collection('reservations').getFullList<Reservation>({ filter: `(${rangeFilter('scheduled_time')}) || (${rangeFilter('arrival_time')})`, sort: 'scheduled_time' }).catch(() => [] as Reservation[]),
     pb.collection('visits').getFullList<LegacyVisit>({ filter: rangeFilter('arrival_time'), sort: 'arrival_time' }).catch(() => [] as LegacyVisit[]),
-    pb.collection('places').getFullList<{ id: string; name: string; type: string }>({ filter: 'status = "active"' }).catch(() => [] as { id: string; name: string; type: string }[]),
+    pb.collection('places').getFullList<Place>({ filter: 'status = "active"' }).catch(() => [] as Place[]),
   ]);
 
+  // Segregacao CLPI (AUD-5): nunca expor residencias privadas nem registros comunitarios restritos no CSV publico.
+  const places = filterPublicSafePlaces(rawPlaces);
   const placeMap = new Map(places.map((p) => [p.id, p]));
   const rows: BackupRow[] = [];
 
@@ -72,7 +74,7 @@ async function fetchBackupData(startDate: string, endDate: string): Promise<Back
       local: p?.name ?? v.place_id,
       tipo: p?.type ?? '',
       colecao: 'place_visits',
-      grupo: v.group_name ?? '',
+      grupo: toPublicGroupCode(v.group_name, v.id) ?? '',
       origem: v.origin_city ?? '',
       pax: v.pax_qty,
       hora_saida: fmtTimeBRT(ex),
@@ -95,7 +97,7 @@ async function fetchBackupData(startDate: string, endDate: string): Promise<Back
       local: p?.name ?? r.place_id,
       tipo: p?.type ?? '',
       colecao: 'reservations',
-      grupo: r.guest_name ?? '',
+      grupo: toPublicGroupCode(r.guest_name, r.id) ?? '',
       origem: r.origin_city ?? '',
       pax: r.pax_qty,
       hora_saida: fmtTimeBRT(ex),
@@ -117,7 +119,7 @@ async function fetchBackupData(startDate: string, endDate: string): Promise<Back
       local: v.atrativo,
       tipo: 'fervedouro',
       colecao: 'visits',
-      grupo: v.group_name ?? v.group_id ?? '',
+      grupo: toPublicGroupCode(v.group_name, v.group_id || v.id) ?? '',
       origem: '',
       pax: v.pax_qty,
       hora_saida: fmtTimeBRT(ex),
@@ -194,6 +196,7 @@ export function BackupModal({ onClose }: BackupModalProps) {
           Consolida as coleções <code className="bg-jalapao-ground px-1.5 py-0.5 rounded text-xs">place_visits</code>,{' '}
           <code className="bg-jalapao-ground px-1.5 py-0.5 rounded text-xs">reservations</code> e{' '}
           <code className="bg-jalapao-ground px-1.5 py-0.5 rounded text-xs">visits</code> no intervalo BRT selecionado.
+          Dados comunitários segregados (cartografia social, áudios e TCLEs) permanecem isolados no cofre CLPI/WORM.
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

@@ -1,0 +1,124 @@
+{
+  "policy_version": "2026-11-22-aud5-v1",
+  "legal_basis": [
+    "Convencao n. 169 da OIT (Decreto Federal n. 10.088/2019) — Consulta Livre, Previa e Informada (CLPI)",
+    "Lei Federal n. 15.180/2025, art. 2o, VIII e art. 3o, II — participacao ativa de povos e comunidades tradicionais",
+    "Lei Federal n. 13.709/2018 (LGPD), arts. 6o, III/VII e 11 — minimizacao, seguranca e protecao de dados sensiveis",
+    "IN SECTUR-TO n. 002/2022 (DOE-TO 6.091, 19/05/2022), art. 2o, paragrafo unico — isencao expressa de CADASTUR para associacoes quilombolas e condutores locais"
+  ],
+  "aws_worm_alignment": {
+    "region": "sa-east-1",
+    "bucket_prefix": "jalapao-clpi-worm",
+    "object_lock_mode": "COMPLIANCE",
+    "default_retention_days": 3650,
+    "encryption": "aws:kms",
+    "kms_key_alias": "alias/jalapao-clpi-community-vault",
+    "versioning": "Enabled",
+    "block_public_access": true,
+    "key_prefixes": {
+      "pontos_mapa_falado_geojson": "geojson",
+      "audio_entrevista": "audios",
+      "tcle_assinado": "tcles",
+      "ata_clpi": "atas-clpi",
+      "marco_territorial_fundiario": "fundiario"
+    }
+  },
+  "segregation_rules": {
+    "public_layer_forbidden_kinds": [
+      "pontos_mapa_falado_geojson",
+      "audio_entrevista",
+      "tcle_assinado",
+      "ata_clpi",
+      "marco_territorial_fundiario"
+    ],
+    "blocked_feature_categories": [
+      "residencia_privada",
+      "area_sagrada",
+      "limite_fundiario_fcp",
+      "limite_fundiario_incra",
+      "coleta_restrita"
+    ],
+    "allowed_public_projection_categories": [
+      "atrativo_turistico_autorizado",
+      "ponto_apoio_comunitario",
+      "prainha_autorizada",
+      "trilha_autorizada"
+    ],
+    "stripped_sensitive_properties": [
+      "audio_ref",
+      "audio_url",
+      "tcle_ref",
+      "tcle_id",
+      "interviewee_name",
+      "informant_name",
+      "cpf",
+      "rg",
+      "phone",
+      "contact_phone",
+      "residence_owner",
+      "owner_personal_id",
+      "incra_code",
+      "fcp_process",
+      "car_private_id",
+      "private_notes"
+    ],
+    "cadastur_exempt_associations": [
+      "ascofagaita",
+      "povoado_do_prata",
+      "quilombo_mumbuca",
+      "quilombo_rio_novo",
+      "quilombo_carrapato",
+      "quilombo_boa_esperanca"
+    ]
+  },
+  "associations": [
+    {
+      "slug": "ascofagaita",
+      "name": "ASCOFAGAITA — Associacao Comunitaria dos Agricultores Familiares e Extrativistas da Regiao do Formiga",
+      "territory": "Regiao do Rio Formiga / Prainhas Comunitarias",
+      "municipality": "Mateiros",
+      "cadastur_exempt": true,
+      "legal_basis": "IN SECTUR-TO n. 002/2022, art. 2o, P.U. · Lei 15.180/2025 · Convencao 169 OIT"
+    },
+    {
+      "slug": "povoado_do_prata",
+      "name": "Associacao Quilombola do Povoado do Prata",
+      "territory": "Comunidade Quilombola Povoado do Prata",
+      "municipality": "Sao Felix do Tocantins",
+      "cadastur_exempt": true,
+      "legal_basis": "IN SECTUR-TO n. 002/2022, art. 2o, P.U. · Lei 15.180/2025 · Convencao 169 OIT"
+    },
+    {
+      "slug": "quilombo_mumbuca",
+      "name": "Associacao Comunitaria dos Artesaos e Pequenos Produtores de Mateiros (Povoado Mumbuca)",
+      "territory": "Comunidade Quilombola Mumbuca",
+      "municipality": "Mateiros",
+      "cadastur_exempt": true,
+      "legal_basis": "IN SECTUR-TO n. 002/2022, art. 2o, P.U. · Lei 15.180/2025 · Convencao 169 OIT"
+    },
+    {
+      "slug": "quilombo_rio_novo",
+      "name": "Associacao Quilombola do Rio Novo",
+      "territory": "Comunidade Quilombola Rio Novo",
+      "municipality": "Mateiros",
+      "cadastur_exempt": true,
+      "legal_basis": "IN SECTUR-TO n. 002/2022, art. 2o, P.U. · Lei 15.180/2025 · Convencao 169 OIT"
+    },
+    {
+      "slug": "quilombo_carrapato",
+      "name": "Associacao Quilombola do Carrapato",
+      "territory": "Comunidade Quilombola Carrapato",
+      "municipality": "Mateiros",
+      "cadastur_exempt": true,
+      "legal_basis": "IN SECTUR-TO n. 002/2022, art. 2o, P.U. · Lei 15.180/2025 · Convencao 169 OIT"
+    },
+    {
+      "slug": "quilombo_boa_esperanca",
+      "name": "Associacao Quilombola de Boa Esperanca",
+      "territory": "Comunidade Quilombola Boa Esperanca",
+      "municipality": "Mateiros",
+      "cadastur_exempt": true,
+      "legal_basis": "IN SECTUR-TO n. 002/2022, art. 2o, P.U. · Lei 15.180/2025 · Convencao 169 OIT"
+    }
+  ]
+}

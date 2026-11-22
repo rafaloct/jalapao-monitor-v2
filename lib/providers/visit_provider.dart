@@ -1,11 +1,15 @@
 import 'dart:io';
 import 'dart:math';
+
 import 'package:csv/csv.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+
+import '../models/ephemeral_group_code.dart';
+import '../models/manual_adjustment_event.dart';
 import '../models/visit.dart';
 import '../services/sync_service.dart';
 
@@ -20,6 +24,7 @@ class VisitProvider extends ChangeNotifier {
   VisitProvider(this._visitsBox, this._configBox) {
     _syncService = SyncService(
       visitsBox: _visitsBox,
+      configBox: _configBox,
       onError: _handleSyncError,
     );
     _syncService.startPeriodicSync();
@@ -98,27 +103,23 @@ class VisitProvider extends ChangeNotifier {
     return waterVisits.fold(0, (sum, v) => sum + v.paxQty);
   }
 
-  /// Registros locais ainda não enviados ao PocketBase
-  int get unsyncedCount => _visitsBox.values.where((v) => !v.isSynced).length;
+  /// Registros locais (visitas + eventos de auditoria) ainda não enviados ao PocketBase
+  int get unsyncedCount =>
+      _visitsBox.values.where((v) => !v.isSynced).length +
+      pendingManualAdjustmentsCount;
+
+  /// Pré-visualização do próximo código efêmero diário (`G-###`, LGPD art. 6º, III).
+  String get nextGroupCode => EphemeralGroupCode.peekNext(_configBox);
+
+  /// Eventos imutáveis de ajuste manual registrados hoje neste tablet.
+  List<ManualAdjustmentEvent> get todayManualAdjustments =>
+      ManualAdjustmentStore.readToday(_configBox);
+
+  /// Eventos imutáveis de ajuste manual aguardando envio ao PocketBase.
+  int get pendingManualAdjustmentsCount =>
+      ManualAdjustmentStore.readPending(_configBox).length;
 
   // ── Actions ──────────────────────────────────────────
-  static const _jalapaoNames = [
-    'Ipê',
-    'Buriti',
-    'Capim-dourado',
-    'Cerrado',
-    'Veredas',
-    'Sertão',
-    'Candeia',
-    'Pequi',
-    'Aroeira',
-    'Mangaba',
-  ];
-
-  String _randomGroupName() {
-    final rand = Random();
-    return 'Grupo ${_jalapaoNames[rand.nextInt(_jalapaoNames.length)]}';
-  }
 
   Future<void> addToQueue(
     int paxQty, {
@@ -126,6 +127,12 @@ class VisitProvider extends ChangeNotifier {
     String? originCity,
   }) async {
     final String uid = _generateId();
+    // AUD-3 (LGPD art. 6º, III / Dec. 099/2026 art. 16): nunca armazenar
+    // rótulos nominais livres; sempre atribuir código efêmero `G-###`.
+    final String ephemeralCode = await EphemeralGroupCode.resolveOrGenerate(
+      _configBox,
+      candidate: groupName,
+    );
     final visit = Visit(
       id: uid,
       paxQty: paxQty,
@@ -135,12 +142,10 @@ class VisitProvider extends ChangeNotifier {
       tabletId: tabletId,
       groupId: uid,
       capacityLimit: poolCapacity,
-      groupName:
-          groupName?.trim().isEmpty ?? true
-              ? _randomGroupName()
-              : groupName!.trim(),
-      originCity:
-          originCity?.trim().isEmpty ?? true ? null : originCity!.trim(),
+      groupName: ephemeralCode,
+      originCity: originCity?.trim().isEmpty ?? true
+          ? null
+          : originCity!.trim(),
     );
     await _visitsBox.put(visit.id, visit);
     notifyListeners();
@@ -157,7 +162,7 @@ class VisitProvider extends ChangeNotifier {
       visit.isSynced = false;
       await visit.save();
 
-      // New visit for those entering water
+      // New visit for those entering water (preserva código efêmero `G-###`)
       final waterVisit = Visit(
         id: _generateId(),
         paxQty: enterCount,
@@ -168,6 +173,8 @@ class VisitProvider extends ChangeNotifier {
         tabletId: tabletId,
         groupId: visit.groupId.isNotEmpty ? visit.groupId : visit.id,
         capacityLimit: poolCapacity,
+        groupName: visit.groupName,
+        originCity: visit.originCity,
       );
       await _visitsBox.put(waterVisit.id, waterVisit);
     } else {
@@ -175,8 +182,9 @@ class VisitProvider extends ChangeNotifier {
       visit.status = 'agua';
       visit.entryTime = now;
       visit.isSynced = false;
-      if (visit.groupId.isEmpty)
+      if (visit.groupId.isEmpty) {
         visit.groupId = visit.id; // Ensure legacy data has groupId
+      }
       await visit.save();
     }
 
@@ -200,7 +208,7 @@ class VisitProvider extends ChangeNotifier {
       visit.isSynced = false;
       await visit.save();
 
-      // 2. Create new concluded visit for those leaving
+      // 2. Create new concluded visit for those leaving (preserva código efêmero `G-###`)
       final concludedVisit = Visit(
         id: _generateId(),
         paxQty: exitCount,
@@ -212,6 +220,8 @@ class VisitProvider extends ChangeNotifier {
         tabletId: tabletId,
         groupId: visit.groupId,
         capacityLimit: poolCapacity,
+        groupName: visit.groupName,
+        originCity: visit.originCity,
       );
       await _visitsBox.put(concludedVisit.id, concludedVisit);
     }
@@ -223,10 +233,138 @@ class VisitProvider extends ChangeNotifier {
     await releasePartially(visit, visit.paxQty);
   }
 
-  /// Remove a group from the queue entirely.
+  /// Remove a group from the queue entirely (mantido p/ compat; UI usa [removeFromQueueAudited]).
   Future<void> removeFromQueue(Visit visit) async {
     await _visitsBox.delete(visit.id);
     notifyListeners();
+  }
+
+  /// Remove um grupo da fila registrando evento imutável auditável (AUD-3).
+  Future<ManualAdjustmentEvent> removeFromQueueAudited(
+    Visit visit, {
+    required String reasonCategory,
+    required String reason,
+    required String actorId,
+    String actorRole = 'operador',
+    String? placeId,
+  }) async {
+    final groupCode = EphemeralGroupCode.displayLabel(
+      visit.groupName,
+      fallbackId: visit.groupId.isNotEmpty ? visit.groupId : visit.id,
+    );
+    final event = ManualAdjustmentEvent.create(
+      adjustmentType: ManualAdjustmentType.queueRemoval,
+      placeId: placeId,
+      placeName: atrativo.isNotEmpty ? atrativo : 'Fervedouro',
+      targetVisitId: visit.id,
+      targetGroupCode: groupCode,
+      previousValue: visit.paxQty,
+      newValue: 0,
+      reasonCategory: reasonCategory,
+      reason: reason,
+      actorId: actorId,
+      actorRole: actorRole,
+      deviceId: tabletId.isNotEmpty ? tabletId : 'tablet-sem-id',
+    );
+    await ManualAdjustmentStore.append(_configBox, event);
+    await _visitsBox.delete(visit.id);
+    notifyListeners();
+    _syncService.syncAll();
+    return event;
+  }
+
+  /// Ajusta a capacidade simultânea do fervedouro gerando evento imutável
+  /// com motivo obrigatório (Dec. 099/2026 art. 4º, P.Ú. + AUD-3).
+  Future<ManualAdjustmentEvent> adjustPoolCapacity({
+    required int newCapacity,
+    required String reasonCategory,
+    required String reason,
+    required String actorId,
+    String actorRole = 'operador',
+    String? placeId,
+  }) async {
+    if (newCapacity < 1) {
+      throw ArgumentError.value(
+        newCapacity,
+        'newCapacity',
+        'Capacidade mínima é 1',
+      );
+    }
+    final event = ManualAdjustmentEvent.create(
+      adjustmentType: ManualAdjustmentType.capacityOverride,
+      placeId: placeId,
+      placeName: atrativo.isNotEmpty ? atrativo : 'Fervedouro',
+      previousValue: poolCapacity,
+      newValue: newCapacity,
+      reasonCategory: reasonCategory,
+      reason: reason,
+      actorId: actorId,
+      actorRole: actorRole,
+      deviceId: tabletId.isNotEmpty ? tabletId : 'tablet-sem-id',
+    );
+    await ManualAdjustmentStore.append(_configBox, event);
+    await _configBox.put('poolCapacity', newCapacity);
+    notifyListeners();
+    _syncService.syncAll();
+    return event;
+  }
+
+  /// Reconcilia manualmente a contagem de banhistas na água gerando evento
+  /// imutável auditável com motivo obrigatório (AUD-3 / baseline limpo de IA).
+  Future<ManualAdjustmentEvent> adjustWaterOccupancy({
+    required int newOccupancy,
+    required String reasonCategory,
+    required String reason,
+    required String actorId,
+    String actorRole = 'operador',
+    String? placeId,
+  }) async {
+    final prevOccupancy = currentOccupancy;
+    final event = ManualAdjustmentEvent.create(
+      adjustmentType: ManualAdjustmentType.occupancyRecount,
+      placeId: placeId,
+      placeName: atrativo.isNotEmpty ? atrativo : 'Fervedouro',
+      previousValue: prevOccupancy,
+      newValue: newOccupancy,
+      reasonCategory: reasonCategory,
+      reason: reason,
+      actorId: actorId,
+      actorRole: actorRole,
+      deviceId: tabletId.isNotEmpty ? tabletId : 'tablet-sem-id',
+    );
+    await ManualAdjustmentStore.append(_configBox, event);
+
+    final delta = newOccupancy - prevOccupancy;
+    final now = DateTime.now();
+    if (delta > 0) {
+      final uid = _generateId();
+      final code = await EphemeralGroupCode.generateNext(_configBox, now: now);
+      final reconciledVisit = Visit(
+        id: uid,
+        paxQty: delta,
+        status: 'agua',
+        arrivalTime: now,
+        entryTime: now,
+        atrativo: atrativo,
+        tabletId: tabletId,
+        groupId: uid,
+        capacityLimit: poolCapacity,
+        groupName: code,
+      );
+      await _visitsBox.put(reconciledVisit.id, reconciledVisit);
+    } else if (delta < 0) {
+      int toRemove = -delta;
+      for (final visit in waterVisits) {
+        if (toRemove <= 0) break;
+        final take = visit.paxQty <= toRemove ? visit.paxQty : toRemove;
+        await releasePartially(visit, take);
+        toRemove -= take;
+      }
+    }
+
+    notifyListeners();
+    _syncService.syncAll();
+    return event;
   }
 
   /// Force an immediate sync

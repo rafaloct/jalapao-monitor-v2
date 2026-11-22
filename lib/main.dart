@@ -1,24 +1,28 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 // GlobalMaterialLocalizations vem do material_ui — já inclui Cupertino+Widgets
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'models/visit.dart';
+
 import 'models/place.dart';
 import 'models/place_visit.dart';
 import 'models/reservation.dart';
-import 'providers/visit_provider.dart';
+import 'models/visit.dart';
 import 'providers/place_provider.dart';
-import 'services/auth_service.dart';
-import 'screens/onboarding_screen.dart';
-import 'screens/session_selector_screen.dart';
-import 'screens/dashboard_screen.dart';
+import 'providers/visit_provider.dart';
 import 'screens/counter_screen.dart';
+import 'screens/dashboard_screen.dart';
+import 'screens/onboarding_screen.dart';
 import 'screens/place_reservation_screen.dart';
+import 'screens/session_selector_screen.dart';
+import 'services/auth_service.dart';
 import 'theme/jalapao_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Fontes Outfit já estão empacotadas em assets/fonts/ — evita chamadas de rede no boot offline.
+  GoogleFonts.config.allowRuntimeFetching = false;
 
   // Force landscape orientation
   await SystemChrome.setPreferredOrientations([
@@ -46,13 +50,12 @@ void main() async {
           create: (_) => VisitProvider(visitsBox, configBox),
         ),
         ChangeNotifierProvider(
-          create:
-              (_) => PlaceProvider(
-                placesBox,
-                placeVisitsBox,
-                reservationsBox,
-                configBox,
-              ),
+          create: (_) => PlaceProvider(
+            placesBox,
+            placeVisitsBox,
+            reservationsBox,
+            configBox,
+          ),
         ),
         ChangeNotifierProvider(create: (_) => AuthService(configBox)),
       ],
@@ -80,7 +83,8 @@ class JalapaoApp extends StatelessWidget {
   }
 }
 
-/// Roteador principal. Reage a mudanças em VisitProvider e PlaceProvider.
+/// Roteador principal. Usa `select` granular para não reconstruir a árvore raiz
+/// a cada registro de visita/reserva — reage somente a troca de sessão/config.
 /// Fluxo: onboarding → seleção de sessão → tela por tipo de local.
 class HomeRouter extends StatelessWidget {
   const HomeRouter({super.key});
@@ -94,28 +98,43 @@ class HomeRouter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final visitProvider = context.watch<VisitProvider>();
-    final placeProvider = context.watch<PlaceProvider>();
+    final isConfigured = context.select<VisitProvider, bool>(
+      (vp) => vp.isConfigured,
+    );
 
     // Passo 1: tablet ainda não configurado → onboarding
-    if (!visitProvider.isConfigured) {
+    if (!isConfigured) {
       return const OnboardingScreen();
     }
 
+    final routeState = context
+        .select<
+          PlaceProvider,
+          ({String? sessionId, bool hasApproved, String? status, String? type})
+        >((pp) {
+          final id = pp.activeSessionPlaceId;
+          final place = id != null ? pp.getPlace(id) : null;
+          return (
+            sessionId: id,
+            hasApproved: pp.approvedPlaces.isNotEmpty,
+            status: place?.status,
+            type: place?.type,
+          );
+        });
+
     // Passo 2: sessão não selecionada → seleção de local
-    final sessionPlaceId = placeProvider.activeSessionPlaceId;
-    if (sessionPlaceId == null) {
+    if (routeState.sessionId == null) {
       // Tablet fervedouro dedicado: sem places ativos no Hub → DashboardScreen
-      if (placeProvider.approvedPlaces.isEmpty) {
+      if (!routeState.hasApproved) {
         return const DashboardScreen();
       }
       return const SessionSelectorScreen();
     }
 
     // Passo 3: valida que o local ainda existe e está ativo
-    final place = placeProvider.getPlace(sessionPlaceId);
-    if (place == null || place.status != 'active') {
+    if (routeState.status != 'active') {
       // Local foi desativado/removido → volta para seleção
+      final placeProvider = context.read<PlaceProvider>();
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => placeProvider.clearActiveSession(),
       );
@@ -123,13 +142,13 @@ class HomeRouter extends StatelessWidget {
     }
 
     // Passo 4: roteia por tipo
-    if (place.type == 'fervedouro') {
+    if (routeState.type == 'fervedouro') {
       return const DashboardScreen();
     }
-    if (_reservationTypes.contains(place.type)) {
+    if (_reservationTypes.contains(routeState.type)) {
       return const PlaceReservationScreen();
     }
-    // cachoeira, atrativo_cultural, camping, loja
+    // cachoeira, praia_fluvial, barreira_controle, atrativo_cultural, camping, loja
     return const CounterScreen();
   }
 }

@@ -1,6 +1,108 @@
 import pb from './pb';
-import type { CapacityLevel, Place, PlaceVisit, PlaceWithStats, Reservation } from './types';
+import type {
+  CapacityLevel,
+  CommunityApprovalRecord,
+  CommunityAssociation,
+  ManualAdjustmentEvent,
+  NormativeCapacity,
+  Place,
+  PlaceVisit,
+  PlaceWithStats,
+  Reservation,
+} from './types';
+import { toPublicGroupCode } from './ephemeral-code';
+import {
+  COMMUNITY_ASSOCIATIONS,
+  buildCommunityApprovalPayload,
+  communityApprovalBadgeLabel,
+  communityAssociationShortLabel,
+  filterPublicSafePlaces,
+  findCommunityAssociation,
+  isCadasturExemptAssociation,
+  requiresCommunityApproval,
+  validatePendingToActiveTransition,
+  type CommunityApprovalBundle,
+  type CommunityApprovalInput,
+  type ClpiTransitionBlockReason,
+  type ClpiTransitionValidation,
+} from './clpi-governance';
+import {
+  AWS_WORM_ALIGNMENT,
+  COMMUNITY_VAULT_POLICY,
+  COMMUNITY_VAULT_POLICY_VERSION,
+  buildWormObjectKey,
+  isPublicLayerForbiddenAsset,
+  sanitizeCommunityGeoJsonForPublicLayer,
+  validateVaultAssetManifestEntry,
+  type GeoJsonFeatureCollection,
+  type PublicGeoJsonProjectionResult,
+  type WormObjectLocation,
+} from './community-vault';
+import {
+  fetchNormativeCapacities,
+  resolveEffectiveCapacity,
+  capacityStatusLabel,
+} from './normative-capacity';
+import {
+  MAX_REDIRECT_DAILY_QUOTA_RATIO,
+  MAX_REDIRECT_INSTANTANEOUS_RATIO,
+  MAX_REDIRECT_ROAD_KM,
+  MAX_REDIRECT_TRAVEL_MIN,
+  blockReasonLabel,
+  evaluateRedirectCandidate,
+  formatRedirectAction,
+  resolveCommunityApprovalStatus,
+  selectEcologicalRedirect,
+  type EcologicalRedirectOptions,
+  type EcologicalRedirectSelection,
+  type RedirectCandidateEvaluation,
+  type RedirectRecommendation,
+} from './ecological-redirect';
 import { todayBRT, dateBRTRange, hourBRT, dateBRTStr, lastNDaysBRT } from './tz';
+
+export {
+  fetchNormativeCapacities,
+  resolveEffectiveCapacity,
+  capacityStatusLabel,
+  toPublicGroupCode,
+  COMMUNITY_ASSOCIATIONS,
+  buildCommunityApprovalPayload,
+  communityApprovalBadgeLabel,
+  communityAssociationShortLabel,
+  filterPublicSafePlaces,
+  findCommunityAssociation,
+  isCadasturExemptAssociation,
+  requiresCommunityApproval,
+  validatePendingToActiveTransition,
+  AWS_WORM_ALIGNMENT,
+  COMMUNITY_VAULT_POLICY,
+  COMMUNITY_VAULT_POLICY_VERSION,
+  buildWormObjectKey,
+  isPublicLayerForbiddenAsset,
+  sanitizeCommunityGeoJsonForPublicLayer,
+  validateVaultAssetManifestEntry,
+  MAX_REDIRECT_DAILY_QUOTA_RATIO,
+  MAX_REDIRECT_INSTANTANEOUS_RATIO,
+  MAX_REDIRECT_ROAD_KM,
+  MAX_REDIRECT_TRAVEL_MIN,
+  blockReasonLabel,
+  evaluateRedirectCandidate,
+  resolveCommunityApprovalStatus,
+  selectEcologicalRedirect,
+};
+export type {
+  CommunityApprovalBundle,
+  CommunityApprovalInput,
+  ClpiTransitionBlockReason,
+  ClpiTransitionValidation,
+  GeoJsonFeatureCollection,
+  PublicGeoJsonProjectionResult,
+  WormObjectLocation,
+  EcologicalRedirectOptions,
+  EcologicalRedirectSelection,
+  RedirectCandidateEvaluation,
+  RedirectRecommendation,
+};
 
 // ── Legacy visits (fervedouro/cachoeira — coleção 'visits') ──────────────────
 
@@ -63,7 +165,7 @@ export function convertLegacyVisits(
         status: v.status === 'agua' ? 'visiting' : v.status === 'fila' ? 'queued' : 'exited',
         tablet_id: v.tablet_id,
         notes: null,
-        group_name: v.group_name ?? v.group_id ?? null,
+        group_name: toPublicGroupCode(v.group_name, v.group_id || v.id),
         origin_city: null,
       };
     })
@@ -80,9 +182,16 @@ export function parsePbDate(s: string | null | undefined): Date {
   return new Date(s.replace(' ', 'T'));
 }
 
-export function getCapacityLevel(ratio: number): CapacityLevel {
-  if (ratio >= 1.0) return 'critical';
-  if (ratio >= 0.7) return 'warn';
+export function getCapacityLevel(
+  ratio: number,
+  dailyQuotaRatio: number | null = null,
+): CapacityLevel {
+  if (ratio >= 1.0 || (dailyQuotaRatio !== null && dailyQuotaRatio >= 1.0)) {
+    return 'critical';
+  }
+  if (ratio >= 0.7 || (dailyQuotaRatio !== null && dailyQuotaRatio > MAX_REDIRECT_DAILY_QUOTA_RATIO)) {
+    return 'warn';
+  }
   return 'ok';
 }
 
@@ -91,42 +200,103 @@ export interface OperationalDirective {
   badge: string;
   action: string;
   ruleLabel: string;
+  /** Alternativa aprovada pela trava ecológica (nula se nenhuma alternativa passar nos 4 critérios). */
+  redirect?: RedirectRecommendation | null;
+  /** Quantidade de alternativas do mesmo tipo descartadas pela trava ecológica. */
+  blockedAlternativesCount?: number;
+  /** Resumo auditável dos motivos de bloqueio aplicados pela trava ecológica. */
+  guardSummary?: string | null;
 }
 
 /**
- * Regra explícita de orientação operacional (Neubig 2024; Putjorn 2025 SAFER).
- * Opera 100% sobre limites físicos e contagem manual, sem depender de ML.
+ * Regra explícita de orientação operacional com trava ecológica anti-concentração
+ * (Neubig 2024; Putjorn 2025 SAFER; Anexo XII — AUD-4).
+ *
+ * Opera 100% sobre limites normativos/operacionais, cota diária restante (<= 80%),
+ * distância/tempo real de estrada 4x4, status `active` e aprovação comunitária (CLPI).
+ * Nunca redireciona para atrativo > 80% da cota diária ou sem status `active`.
  */
 export function getOperationalDirective(
   place: PlaceWithStats,
-  alternativePlace?: PlaceWithStats | null,
+  candidatesOrAlternative?: PlaceWithStats | PlaceWithStats[] | null,
+  options?: EcologicalRedirectOptions,
 ): OperationalDirective {
-  if (place.occupancyRatio >= 1.0) {
-    const altHint = alternativePlace
-      ? `Redirecionar para ${alternativePlace.name} (${Math.round(alternativePlace.occupancyRatio * 100)}%)`
-      : 'Reter novas entradas até liberar vagas';
+  const candidates: PlaceWithStats[] = Array.isArray(candidatesOrAlternative)
+    ? candidatesOrAlternative
+    : candidatesOrAlternative
+      ? [candidatesOrAlternative]
+      : [];
+
+  const dailyQuotaExhausted =
+    place.dailyQuotaRatio !== null && place.dailyQuotaRatio >= 1.0;
+  const dailyQuotaHigh =
+    place.dailyQuotaRatio !== null &&
+    place.dailyQuotaRatio > MAX_REDIRECT_DAILY_QUOTA_RATIO;
+  const instantaneousFull = place.occupancyRatio >= 1.0;
+
+  if (instantaneousFull || dailyQuotaExhausted) {
+    const selection = selectEcologicalRedirect(place, candidates, options);
+    const sameTypeBlocked = selection.blocked.filter(
+      (b) =>
+        !b.reasons.includes('same_place') &&
+        !b.reasons.includes('incompatible_type') &&
+        !b.reasons.includes('control_barrier_excluded'),
+    );
+
+    const action = selection.selected
+      ? formatRedirectAction(selection.selected)
+      : sameTypeBlocked.length > 0
+        ? 'Reter novas entradas — nenhuma alternativa passou na trava ecológica'
+        : 'Reter novas entradas até liberar vagas';
+
+    const badge = dailyQuotaExhausted ? 'Cota diária esgotada' : 'Limite atingido';
+    const triggerRule = dailyQuotaExhausted
+      ? 'cota diária ≥ 100%'
+      : 'lotação ≥ 100% da capacidade';
+
     return {
       level: 'critical',
-      badge: 'Limite atingido',
-      action: altHint,
-      ruleLabel: 'Regra: lotacao >= 100% da capacidade',
+      badge,
+      action,
+      ruleLabel: `Regra: ${triggerRule} · trava ecológica (active, cota ≤ 80%, CLPI, 4x4)`,
+      redirect: selection.selected,
+      blockedAlternativesCount: sameTypeBlocked.length,
+      guardSummary: selection.guardSummary,
     };
   }
-  if (place.occupancyRatio >= 0.7) {
+
+  if (place.occupancyRatio >= 0.7 || dailyQuotaHigh) {
+    const badge = dailyQuotaHigh && place.occupancyRatio < 0.7
+      ? 'Cota diária >80%'
+      : 'Capacidade alta';
+    const action = dailyQuotaHigh
+      ? 'Trava ecológica ativa (>80% da cota diária) — não receber redirecionamento e cadenciar entradas'
+      : place.type === 'fervedouro'
+        ? 'Organizar próximo ciclo e monitorar tempo na água'
+        : 'Controlar entrada de novos grupos';
+    const ruleLabel = dailyQuotaHigh
+      ? 'Regra: cota diária > 80% (bloqueado para redirecionamento · Anexo XII)'
+      : 'Regra: ocupação entre 70% e 99%';
+
     return {
       level: 'warn',
-      badge: 'Capacidade alta',
-      action: place.type === 'fervedouro'
-        ? 'Organizar próximo ciclo e monitorar tempo na água'
-        : 'Controlar entrada de novos grupos',
-      ruleLabel: 'Regra: ocupacao entre 70% e 99%',
+      badge,
+      action,
+      ruleLabel,
+      redirect: null,
+      blockedAlternativesCount: 0,
+      guardSummary: null,
     };
   }
+
   return {
     level: 'ok',
     badge: 'Fluxo livre',
     action: 'Entrada liberada dentro da capacidade física',
-    ruleLabel: 'Regra: ocupacao abaixo de 70%',
+    ruleLabel: 'Regra: ocupação abaixo de 70% e cota diária dentro da margem',
+    redirect: null,
+    blockedAlternativesCount: 0,
+    guardSummary: null,
   };
 }
 
@@ -136,10 +306,65 @@ export async function fetchActivePlaces(): Promise<Place[]> {
       filter: 'status = "active"',
       sort: 'name',
     });
-    return records;
+    // Defesa em profundidade (AUD-5 / CLPI): exclui residencias privadas,
+    // pontos comunitarios restritos e registros sob veto comunitario.
+    return filterPublicSafePlaces(records);
   } catch {
     return [];
   }
+}
+
+/** Catálogo de associações comunitárias/quilombolas reconhecidas (AUD-5 · isentas de CADASTUR). */
+export async function fetchCommunityAssociations(): Promise<CommunityAssociation[]> {
+  try {
+    const records = await pb
+      .collection('community_associations')
+      .getFullList<CommunityAssociation>({
+        filter: 'is_active = true',
+        sort: 'name',
+      });
+    return records.length > 0 ? records : [...COMMUNITY_ASSOCIATIONS];
+  } catch {
+    return [...COMMUNITY_ASSOCIATIONS];
+  }
+}
+
+/** Trilha imutável de deliberações CLPI por atrativo (metadados sem PII/TCLE bruto). */
+export async function fetchCommunityApprovals(
+  placeId?: string,
+): Promise<CommunityApprovalRecord[]> {
+  try {
+    const options: Record<string, string> = { sort: '-decided_at' };
+    if (placeId) {
+      options.filter = `place_id = "${placeId.replace(/"/g, '')}"`;
+    }
+    return await pb
+      .collection('community_approvals')
+      .getFullList<CommunityApprovalRecord>(options);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Efetiva transição endurecida `pending -> active` exigindo registro imutável
+ * em `community_approvals` antes da atualização de `places` (AUD-5 / CLPI).
+ */
+export async function approvePlaceWithClpi(
+  input: CommunityApprovalInput,
+): Promise<{ approval: CommunityApprovalRecord; place: Place }> {
+  const provisionalBundle = buildCommunityApprovalPayload(input, 'pending_id');
+  const { id: _ignored, ...recordPayload } = provisionalBundle.approvalRecord;
+  const created = await pb
+    .collection('community_approvals')
+    .create<CommunityApprovalRecord>(recordPayload);
+
+  const finalBundle = buildCommunityApprovalPayload(input, created.id!);
+  const updatedPlace = await pb
+    .collection('places')
+    .update<Place>(input.place.id, finalBundle.placePatch);
+
+  return { approval: created, place: updatedPlace };
 }
 
 /**
@@ -170,6 +395,24 @@ export async function fetchAllPlaceVisits(todayOnly = true, dateFilter?: string)
  */
 export function filterActiveVisits(allVisits: PlaceVisit[]): PlaceVisit[] {
   return allVisits.filter((v) => v.status === 'visiting');
+}
+
+/** Eventos imutáveis de ajuste manual (AUD-3) filtrados pelo dia em BRT. */
+export async function fetchManualAdjustmentEvents(
+  dateFilter?: string,
+): Promise<ManualAdjustmentEvent[]> {
+  try {
+    const [start, end] = dateBRTRange(dateFilter ?? todayBRT());
+    return await pb
+      .collection('manual_adjustment_events')
+      .getFullList<ManualAdjustmentEvent>({
+        filter: `occurred_at >= "${start}" && occurred_at <= "${end}"`,
+        sort: '-occurred_at',
+      });
+  } catch {
+    // Compatibilidade: servidores ainda sem a migration AUD-3 retornam lista vazia.
+    return [];
+  }
 }
 
 // ── Reservations (pousadas / restaurantes) ───────────────────────────────────
@@ -212,8 +455,12 @@ export function enrichPlacesWithStats(
   activeVisits: PlaceVisit[],
   activeReservations: Reservation[] = [],
   todayReservations: Reservation[] = [],
+  normativeCapacities: NormativeCapacity[] = [],
 ): PlaceWithStats[] {
   return places.map((place) => {
+    const effective = resolveEffectiveCapacity(place, normativeCapacities);
+    const effectiveCapacity = effective.instantaneousLimit;
+
     const activeForPlace = activeVisits.filter((v) => v.place_id === place.id);
     const reservationsForPlace = activeReservations.filter((r) => r.place_id === place.id);
 
@@ -245,18 +492,35 @@ export function enrichPlacesWithStats(
         ? durations.reduce((s, d) => s + d, 0) / durations.length
         : null;
 
-    const occupancyRatio = place.capacity_total > 0 ? currentOccupancy / place.capacity_total : 0;
-    const dailyTurnover = place.capacity_total > 0 ? todayPax / place.capacity_total : 0;
+    const occupancyRatio = effectiveCapacity > 0 ? currentOccupancy / effectiveCapacity : 0;
+    const dailyTurnover = effectiveCapacity > 0 ? todayPax / effectiveCapacity : 0;
+    const dailyQuotaRatio =
+      effective.dailyQuota && effective.dailyQuota > 0 ? todayPax / effective.dailyQuota : null;
+
+    const communityApprovalStatus = resolveCommunityApprovalStatus(
+      place,
+      effective.managingAuthority,
+    );
 
     return {
       ...place,
+      capacity_total: effectiveCapacity,
       currentOccupancy,
       occupancyRatio,
       todayPax,
       todayVisitsCount: todayForPlace.length + todayResForPlace.length,
       avgDurationMinutes,
       dailyTurnover,
-      capacityLevel: getCapacityLevel(occupancyRatio),
+      capacityLevel: getCapacityLevel(occupancyRatio, dailyQuotaRatio),
+      capacityDaily: effective.dailyQuota,
+      dailyQuotaRatio,
+      capacityShifts: effective.shifts,
+      capacitySourceNorm: effective.sourceNorm,
+      capacityStatus: effective.capacityStatus,
+      managingAuthority: effective.managingAuthority,
+      communityApprovalStatus,
+      capacityVersion: effective.version,
+      maxPaxPerGuide: effective.maxPaxPerGuide,
     };
   });
 }

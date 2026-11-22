@@ -1,0 +1,17 @@
+# Protecao contra commit acidental de dados comunitarios sensiveis (AUD-5 / CLPI / LGPD art. 11)
+# NUNCA commitar pontos_mapa_falado.geojson reais, audios de entrevistas, TCLEs assinados
+# ou bases fundiarias FCP/INCRA neste repositorio. Esses artefatos pertencem exclusivamente
+# ao cofre local segregado (nao versionado) e ao bucket S3 Object Lock WORM (AWS-2).
+restricted/
+*.geojson
+*.mp3
+*.wav
+*.m4a
+*.ogg
+*.opus
+*.aac
+*.pdf
+tcles/
+audios/
+atas/
+fundiario/

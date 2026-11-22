@@ -1,9 +1,15 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 import 'package:pocketbase/pocketbase.dart';
+
 import '../config/app_config.dart';
+import '../models/ephemeral_group_code.dart';
+import '../models/manual_adjustment_event.dart';
+import '../models/normative_capacity.dart';
 import '../models/place.dart';
 import '../models/place_visit.dart';
 import '../models/reservation.dart';
@@ -11,6 +17,8 @@ import '../services/auth_service.dart';
 import '../services/sync_service.dart';
 
 class PlaceProvider extends ChangeNotifier {
+  static const String _normativeCacheKey = 'normativeCapacitiesCache';
+
   final Box<Place> _placesBox;
   final Box<PlaceVisit> _placeVisitsBox;
   final Box<Reservation> _reservationsBox;
@@ -18,9 +26,13 @@ class PlaceProvider extends ChangeNotifier {
   late final SyncService _syncService;
   final PocketBase _pb = PocketBase(AppConfig.pbUrl);
   Timer? _syncDownTimer;
+  List<NormativeCapacity> _normativeCapacities = const [];
 
   String? _lastSyncError;
   String? get lastSyncError => _lastSyncError;
+
+  List<NormativeCapacity> get normativeCapacities =>
+      List.unmodifiable(_normativeCapacities);
 
   PlaceProvider(
     this._placesBox,
@@ -28,17 +40,63 @@ class PlaceProvider extends ChangeNotifier {
     this._reservationsBox,
     this._configBox,
   ) {
+    _loadNormativeCapacitiesFromCache();
     _syncService = SyncService(
       placesBox: _placesBox,
       placeVisitsBox: _placeVisitsBox,
       reservationsBox: _reservationsBox,
+      configBox: _configBox,
       onError: _handleSyncError,
     );
     _syncService.startPeriodicSync();
     // Reset de sessão se for um novo dia (fiscal deve reconfirmar local toda manhã)
     _clearStaleSession();
-    // Sync-down: baixa places ativos do PocketBase periodicamente
+    // Sync-down: baixa places ativos e tabela normativa do PocketBase periodicamente
     _startSyncDownTimer();
+  }
+
+  void _loadNormativeCapacitiesFromCache() {
+    final raw = _configBox.get(_normativeCacheKey);
+    if (raw is String && raw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          _normativeCapacities = decoded
+              .whereType<Map>()
+              .map(
+                (e) => NormativeCapacity.fromJson(Map<String, dynamic>.from(e)),
+              )
+              .toList();
+        }
+      } catch (e) {
+        debugPrint('[PlaceProvider] Normative cache decode error: $e');
+      }
+    }
+  }
+
+  /// Resolve a capacidade efetiva (simultânea + cota diária + fonte normativa)
+  /// a partir da tabela versionada única (remoto PocketBase → embarcada → local).
+  EffectiveCapacity effectiveCapacityFor(Place place) {
+    return NormativeCapacityCatalog.resolveForPlace(
+      place,
+      remoteEntries: _normativeCapacities,
+    );
+  }
+
+  /// Limite simultâneo efetivo unificado entre app Flutter e Hub.
+  int effectiveInstantaneousCapacity(Place place) {
+    return effectiveCapacityFor(place).instantaneousLimit;
+  }
+
+  /// Total de visitantes registrados hoje para um local específico.
+  int getTodayVisitorsForPlace(String placeId) {
+    final now = DateTime.now();
+    final todayStart = DateTime(now.year, now.month, now.day);
+    return _placeVisitsBox.values
+        .where(
+          (v) => v.placeId == placeId && !v.arrivalTime.isBefore(todayStart),
+        )
+        .fold<int>(0, (sum, v) => sum + v.paxQty);
   }
 
   /// Limpa a sessão ativa se foi definida em um dia anterior.
@@ -79,6 +137,8 @@ class PlaceProvider extends ChangeNotifier {
   }
 
   // ── Session Management ────────────────────────────────
+  String get tabletId => (_configBox.get('tabletId') as String? ?? '').trim();
+
   String? get activeSessionPlaceId =>
       _configBox.get('activeSessionPlaceId') as String?;
 
@@ -107,8 +167,9 @@ class PlaceProvider extends ChangeNotifier {
 
   // ── Sync-Down: Baixa places ativos do PocketBase ──────
 
-  /// Baixa todos os places com status=active do PocketBase e salva no Hive local.
-  /// Permite que tablets de operadores vejam places aprovados pelo gestor.
+  /// Baixa todos os places com status=active e a tabela normativa de capacidades
+  /// do PocketBase e salva no Hive local.
+  /// Permite que tablets de operadores vejam places aprovados e limites unificados.
   Future<void> syncDownActivePlaces() async {
     try {
       final records = await _pb
@@ -119,16 +180,21 @@ class PlaceProvider extends ChangeNotifier {
       for (final record in records) {
         final existing = _placesBox.get(record.id);
         final incomingData = <String, dynamic>{'id': record.id, ...record.data};
+        final incoming = Place.fromJson(incomingData).copyWith(isSynced: true);
 
         if (existing == null) {
           // Novo place ativo — adicionar ao Hive
-          final place = Place.fromJson(incomingData).copyWith(isSynced: true);
-          await _placesBox.put(record.id, place);
+          await _placesBox.put(record.id, incoming);
           changed = true;
-        } else if (existing.status != 'active') {
-          // Place que foi aprovado remotamente — atualizar localmente
-          final updated = existing.copyWith(status: 'active', isSynced: true);
-          await _placesBox.put(record.id, updated);
+        } else if (existing.status != 'active' ||
+            (existing.isSynced &&
+                (existing.capacityTotal != incoming.capacityTotal ||
+                    existing.name != incoming.name ||
+                    existing.type != incoming.type ||
+                    existing.operatingHours != incoming.operatingHours ||
+                    existing.description != incoming.description))) {
+          // Atualiza mudanças remotas (aprovação, capacidade unificada, tipo, nome)
+          await _placesBox.put(record.id, incoming);
           changed = true;
         }
       }
@@ -137,6 +203,40 @@ class PlaceProvider extends ChangeNotifier {
       debugPrint('[PlaceProvider] SyncDown: ${records.length} places ativos');
     } catch (e) {
       debugPrint('[PlaceProvider] SyncDown error: $e');
+    }
+
+    await syncDownNormativeCapacities();
+  }
+
+  /// Baixa registros vigentes de `normative_capacities` do PocketBase e persiste
+  /// em cache local (`_configBox`) para operação offline-first.
+  Future<void> syncDownNormativeCapacities() async {
+    try {
+      final records = await _pb
+          .collection('normative_capacities')
+          .getFullList(filter: 'is_active = true', sort: 'place_slug,-version');
+
+      final parsed = records
+          .map(
+            (r) => NormativeCapacity.fromJson(<String, dynamic>{
+              'id': r.id,
+              ...r.data,
+            }),
+          )
+          .toList();
+
+      _normativeCapacities = parsed;
+      await _configBox.put(
+        _normativeCacheKey,
+        jsonEncode(parsed.map((e) => e.toJson()).toList()),
+      );
+      notifyListeners();
+      debugPrint(
+        '[PlaceProvider] SyncDown normative_capacities: ${parsed.length} vigentes',
+      );
+    } catch (e) {
+      // Compatibilidade: servidores ainda sem a collection usam cache local + tabela embarcada.
+      debugPrint('[PlaceProvider] SyncDown normative_capacities skipped: $e');
     }
   }
 
@@ -277,9 +377,8 @@ class PlaceProvider extends ChangeNotifier {
     final placeId = placeData['id'] as String;
     final syncedRemote = await authService.rejectPlace(placeId);
     if (syncedRemote) {
-      final place = Place.fromJson(
-        placeData,
-      ).copyWith(status: 'rejected', isSynced: true);
+      final place = Place.fromJson(placeData)
+          .copyWith(status: 'rejected', isSynced: true);
       await _placesBox.put(placeId, place);
       notifyListeners();
     }
@@ -288,23 +387,16 @@ class PlaceProvider extends ChangeNotifier {
 
   // ── PlaceVisit Management ──────────────────────────────
 
-  static const _jalapaoNames = [
-    'Ipê',
-    'Buriti',
-    'Capim-dourado',
-    'Cerrado',
-    'Veredas',
-    'Sertão',
-    'Candeia',
-    'Pequi',
-    'Aroeira',
-    'Mangaba',
-  ];
+  /// Pré-visualização do próximo código efêmero diário (`G-###`, LGPD art. 6º, III).
+  String get nextGroupCode => EphemeralGroupCode.peekNext(_configBox);
 
-  String _randomGroupName() {
-    final rand = Random();
-    return 'Grupo ${_jalapaoNames[rand.nextInt(_jalapaoNames.length)]}';
-  }
+  /// Gera e persiste o próximo código efêmero diário (`G-###`).
+  Future<String> generateNextGroupCode() =>
+      EphemeralGroupCode.generateNext(_configBox);
+
+  /// Eventos imutáveis de ajuste manual registrados hoje neste tablet.
+  List<ManualAdjustmentEvent> get todayManualAdjustments =>
+      ManualAdjustmentStore.readToday(_configBox);
 
   Future<String> registerArrival({
     required String placeId,
@@ -318,6 +410,11 @@ class PlaceProvider extends ChangeNotifier {
     final visitId = id ?? _generateId();
     // Idempotent: skip if PlaceVisit with this ID already exists
     if (_placeVisitsBox.containsKey(visitId)) return visitId;
+    // AUD-3 (LGPD art. 6º, III): somente código efêmero `G-###` é gravado.
+    final ephemeralCode = await EphemeralGroupCode.resolveOrGenerate(
+      _configBox,
+      candidate: groupName,
+    );
     final visit = PlaceVisit(
       id: visitId,
       placeId: placeId,
@@ -326,16 +423,91 @@ class PlaceProvider extends ChangeNotifier {
       entryTime: entryTime,
       status: 'visiting',
       tabletId: _configBox.get('tabletId') as String? ?? 'tablet-sem-id',
-      groupName:
-          groupName?.trim().isEmpty ?? true
-              ? _randomGroupName()
-              : groupName!.trim(),
-      originCity:
-          originCity?.trim().isEmpty ?? true ? null : originCity!.trim(),
+      groupName: ephemeralCode,
+      originCity: originCity?.trim().isEmpty ?? true
+          ? null
+          : originCity!.trim(),
     );
     await _placeVisitsBox.put(visitId, visit);
     notifyListeners();
     return visitId;
+  }
+
+  /// Reconcilia manualmente a ocupação atual de um atrativo (CounterScreen),
+  /// gerando evento imutável auditável com motivo obrigatório (AUD-3).
+  Future<ManualAdjustmentEvent> adjustPlaceOccupancy({
+    required Place place,
+    required int newOccupancy,
+    required String reasonCategory,
+    required String reason,
+    required String actorId,
+    String actorRole = 'operador',
+  }) async {
+    final prevOccupancy = getCurrentOccupancy(place.id);
+    final deviceId = (_configBox.get('tabletId') as String? ?? '').trim();
+    final event = ManualAdjustmentEvent.create(
+      adjustmentType: ManualAdjustmentType.occupancyRecount,
+      placeId: place.id,
+      placeName: place.name,
+      previousValue: prevOccupancy,
+      newValue: newOccupancy,
+      reasonCategory: reasonCategory,
+      reason: reason,
+      actorId: actorId,
+      actorRole: actorRole,
+      deviceId: deviceId.isNotEmpty ? deviceId : 'tablet-sem-id',
+    );
+    await ManualAdjustmentStore.append(_configBox, event);
+
+    final delta = newOccupancy - prevOccupancy;
+    final now = DateTime.now();
+    if (delta > 0) {
+      final visitId = _generateId();
+      final code = await EphemeralGroupCode.generateNext(_configBox, now: now);
+      final reconciled = PlaceVisit(
+        id: visitId,
+        placeId: place.id,
+        paxQty: delta,
+        arrivalTime: now,
+        entryTime: now,
+        status: 'visiting',
+        tabletId: deviceId.isNotEmpty ? deviceId : 'tablet-sem-id',
+        groupName: code,
+        notes: '[AUD-3] Recontagem manual: ${event.reason}',
+      );
+      await _placeVisitsBox.put(visitId, reconciled);
+    } else if (delta < 0) {
+      int toRemove = -delta;
+      final activeForPlace = activeVisits
+          .where((v) => v.placeId == place.id)
+          .toList();
+      for (final visit in activeForPlace) {
+        if (toRemove <= 0) break;
+        if (visit.paxQty <= toRemove) {
+          final updated = visit.copyWith(
+            exitTime: now,
+            status: 'exited',
+            isSynced: false,
+            notes: '[AUD-3] Baixa por recontagem manual: ${event.reason}',
+          );
+          await _placeVisitsBox.put(visit.id, updated);
+          toRemove -= visit.paxQty;
+        } else {
+          final remaining = visit.paxQty - toRemove;
+          final updated = visit.copyWith(
+            paxQty: remaining,
+            isSynced: false,
+            notes: '[AUD-3] Recontagem manual (-$toRemove): ${event.reason}',
+          );
+          await _placeVisitsBox.put(visit.id, updated);
+          toRemove = 0;
+        }
+      }
+    }
+
+    notifyListeners();
+    _syncService.syncAll();
+    return event;
   }
 
   /// Registra a entrada efetiva no atrativo (após staging area).
@@ -387,10 +559,9 @@ class PlaceProvider extends ChangeNotifier {
   }
 
   double? getAverageStay(String placeId) {
-    final visits =
-        _placeVisitsBox.values
-            .where((v) => v.placeId == placeId && v.status == 'exited')
-            .toList();
+    final visits = _placeVisitsBox.values
+        .where((v) => v.placeId == placeId && v.status == 'exited')
+        .toList();
     if (visits.isEmpty) return null;
     final totalMinutes = visits.fold<int>(
       0,
@@ -440,8 +611,9 @@ class PlaceProvider extends ChangeNotifier {
       status: 'reserva',
       notes: notes,
       tabletId: tabletId,
-      originCity:
-          originCity?.trim().isEmpty ?? true ? null : originCity!.trim(),
+      originCity: originCity?.trim().isEmpty ?? true
+          ? null
+          : originCity!.trim(),
     );
     await _reservationsBox.put(id, reservation);
     notifyListeners();
@@ -483,7 +655,7 @@ class PlaceProvider extends ChangeNotifier {
   }
 
   /// Entrada Rápida: cria reserva já com check-in (sem agendamento prévio)
-  /// Usado quando um grupo chega sem reserva — prioridade de volume sobre nome
+  /// Usado quando um grupo chega sem reserva — usa código efêmero `G-###` (LGPD).
   Future<void> quickEntry({
     required String placeId,
     required int paxQty,
@@ -493,20 +665,23 @@ class PlaceProvider extends ChangeNotifier {
   }) async {
     final id = _generateId();
     final now = DateTime.now();
+    final ephemeralCode = await EphemeralGroupCode.resolveOrGenerate(
+      _configBox,
+      candidate: groupName,
+      now: now,
+    );
     final reservation = Reservation(
       id: id,
       placeId: placeId,
       paxQty: paxQty,
-      guestName:
-          groupName?.trim().isEmpty ?? true
-              ? _randomGroupName()
-              : groupName!.trim(),
+      guestName: ephemeralCode,
       scheduledTime: now,
       arrivalTime: now,
       status: 'no_local',
       tabletId: tabletId,
-      originCity:
-          originCity?.trim().isEmpty ?? true ? null : originCity!.trim(),
+      originCity: originCity?.trim().isEmpty ?? true
+          ? null
+          : originCity!.trim(),
     );
     await _reservationsBox.put(id, reservation);
     notifyListeners();

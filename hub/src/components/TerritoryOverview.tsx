@@ -45,11 +45,8 @@ export function TerritoryOverview({
   const territoryPct = Math.round(territoryRatio * 100);
   const dailyPressure = totalCapacity > 0 ? visitsToday / totalCapacity : 0;
 
-  const overcrowded = places.filter((p) => p.occupancyRatio >= 1.0);
-  const nearCapacity = places.filter((p) => p.occupancyRatio >= 0.7 && p.occupancyRatio < 1.0);
-  const freeFervedouros = places
-    .filter((p) => p.type === 'fervedouro' && p.occupancyRatio < 0.7)
-    .sort((a, b) => a.occupancyRatio - b.occupancyRatio);
+  const overcrowded = places.filter((p) => p.capacityLevel === 'critical');
+  const nearCapacity = places.filter((p) => p.capacityLevel === 'warn');
 
   const loadBarColor =
     territoryRatio >= 1.0
@@ -263,31 +260,39 @@ export function TerritoryOverview({
                   </span>
                 </div>
                 <span className="text-xs font-medium text-jalapao-danger">
-                  Regra: lotação ≥ 100%
+                  Regra: lotação ≥ 100% ou cota esgotada · trava ecológica ativa
                 </span>
               </div>
               <ul className="space-y-2">
                 {overcrowded.map((place) => {
-                  const alt =
-                    place.type === 'fervedouro'
-                      ? freeFervedouros.find((f) => f.id !== place.id) ?? null
-                      : null;
-                  const directive = getOperationalDirective(place, alt);
+                  const directive = getOperationalDirective(place, places);
                   return (
                     <li
                       key={place.id}
-                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 rounded-lg bg-white/90 border border-jalapao-danger/20 px-3 py-2 text-sm"
+                      className="flex flex-col gap-1.5 rounded-lg bg-white/90 border border-jalapao-danger/20 px-3 py-2 text-sm"
                     >
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-semibold text-jalapao-text">{place.name}</span>
-                        <span className="tabular-nums font-bold text-jalapao-danger">
-                          {place.currentOccupancy}/{place.capacity_total} ({Math.round(place.occupancyRatio * 100)}%)
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-semibold text-jalapao-text">{place.name}</span>
+                          <span className="tabular-nums font-bold text-jalapao-danger">
+                            {place.currentOccupancy}/{place.capacity_total} ({Math.round(place.occupancyRatio * 100)}%)
+                          </span>
+                          {place.capacityDaily !== null && place.dailyQuotaRatio !== null && (
+                            <span className="tabular-nums text-xs font-semibold text-jalapao-textMuted">
+                              · cota {place.todayPax}/{place.capacityDaily} ({Math.round(place.dailyQuotaRatio * 100)}%)
+                            </span>
+                          )}
+                        </div>
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-jalapao-danger">
+                          <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          {directive.action}
                         </span>
                       </div>
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-jalapao-danger">
-                        <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                        {directive.action}
-                      </span>
+                      {directive.guardSummary && !directive.redirect && (
+                        <p className="text-[11px] text-jalapao-textMuted">
+                          {directive.guardSummary}
+                        </p>
+                      )}
                     </li>
                   );
                 })}
