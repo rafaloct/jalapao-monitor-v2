@@ -113,16 +113,19 @@ REGRAS DESTE CICLO:
 EOF
 )
 
+  START_SHA=$(git rev-parse HEAD 2>/dev/null || echo "")
   "$HOME/.opencode/bin/opencode" run -m "$OC_MODEL" "$PROMPT" 2>&1 | tee -a "$LOG_FILE"
   RC=${PIPESTATUS[0]}
+  NEW_COMMITS=0
+  [ -n "$START_SHA" ] && NEW_COMMITS=$(git rev-list --count "${START_SHA}..HEAD" 2>/dev/null || echo 0)
 
   AFTER=$(pending_count)
-  if [ "$AFTER" -lt "$REMAINING" ]; then
+  if [ "$AFTER" -lt "$REMAINING" ] || [ "$NEW_COMMITS" -gt 0 ]; then
     FAIL=0
-    log "Ciclo $CYCLE concluido: fila $REMAINING → $AFTER (opencode exit=$RC)."
+    log "Ciclo $CYCLE concluido: fila $REMAINING → $AFTER (+$NEW_COMMITS commits, opencode exit=$RC)."
   else
     FAIL=$((FAIL + 1))
-    log "AVISO ciclo $CYCLE: fila nao avancou ($REMAINING → $AFTER, agy exit=$RC, FAIL=$FAIL/$MAX_FAIL)."
+    log "AVISO ciclo $CYCLE: fila nao avancou ($REMAINING → $AFTER, +$NEW_COMMITS commits, opencode exit=$RC, FAIL=$FAIL/$MAX_FAIL)."
     if [ "$FAIL" -ge "$MAX_FAIL" ]; then
       log "ERRO: agente travou na mesma tarefa $MAX_FAIL vezes. Encerrando para revisao humana."
       break
