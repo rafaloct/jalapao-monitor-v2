@@ -18,7 +18,7 @@ resource "aws_s3_bucket" "jalapao_clpi_worm" {
     }
   }
   object_lock_configuration {
-    object_lock_enabled = true
+    object_lock_enabled = "Enabled"
   }
   tags = {
     project = "jalapao-monitor"
@@ -47,7 +47,7 @@ resource "aws_lambda_function" "monitor_delta" {
   filename     = "../lambda/monitor_delta.zip"
 }
 
-resource "aws_eventbridge_rule" "weekly_schedule" {
+resource "aws_cloudwatch_events_rule" "weekly_schedule" {
   name         = "weekly-schedule"
   schedule_expression = "cron(0 9 * *? *)"
   description  = "Runs monitor_delta Lambda weekly"
@@ -66,23 +66,6 @@ resource "aws_lambda_permission" "allow_eventbridge" {
 }
 
 resource "aws_budgets_budget" "budget_50" {
-  name        = "budget-50"
-  budget_type = "COST"
-  cost_filter {
-    TagValue = ["project=jalapao-monitor"]
-  }
-  cost_types {
-    include_credit = false
-    include_discount = false
-    include_other_subscription = false
-    include_recurring = false
-    include_refund = false
-    include_subscription = false
-    include_support = false
-    include_tax = false
-    include_upfront = false
-    use_blended = false
-  }
   budget_limit {
     amount   = 16
     unit     = "USD"
@@ -92,34 +75,26 @@ resource "aws_budgets_budget" "budget_50" {
     comparison_operator = "GREATER_THAN"
     threshold          = 50
     threshold_type     = "PERCENTAGE"
-    notification {
-      notification_type = "ACTUAL"
-      comparison_operator = "GREATER_THAN"
-      threshold          = 50
-      threshold_type     = "PERCENTAGE"
-      topic_arns = [aws_sns_topic.alerts.arn]
-    }
+    topic_arns = [aws_sns_topic.alerts.arn]
   }
+}
+  time_unit = "MONTHLY"
+  cost_filter {
+    name = "TagValue"
+    values = ["project=jalapao-monitor"]
+  }
+  budget_limit {
+    amount = 50
+    unit = "PERCENT"
+  }
+  notification {
+    threshold = 50
+    topic_arn = aws_sns_topic.alerts.arn
+  }
+}
 }
 
 resource "aws_budgets_budget" "budget_80" {
-  name        = "budget-80"
-  budget_type = "COST"
-  cost_filter {
-    TagValue = ["project=jalapao-monitor"]
-  }
-  cost_types {
-    include_credit = false
-    include_discount = false
-    include_other_subscription = false
-    include_recurring = false
-    include_refund = false
-    include_subscription = false
-    include_support = false
-    include_tax = false
-    include_upfront = false
-    use_blended = false
-  }
   budget_limit {
     amount   = 26
     unit     = "USD"
@@ -132,25 +107,23 @@ resource "aws_budgets_budget" "budget_80" {
     topic_arns = [aws_sns_topic.alerts.arn]
   }
 }
+  time_unit = "MONTHLY"
+  cost_filter {
+    name = "TagValue"
+    values = ["project=jalapao-monitor"]
+  }
+  budget_limit {
+    amount = 80
+    unit = "PERCENT"
+  }
+  notification {
+    threshold = 80
+    topic_arn = aws_sns_topic.alerts.arn
+  }
+}
+}
 
 resource "aws_budgets_budget" "budget_100" {
-  name        = "budget-100"
-  budget_type = "COST"
-  cost_filter {
-    TagValue = ["project=jalapao-monitor"]
-  }
-  cost_types {
-    include_credit = false
-    include_discount = false
-    include_other_subscription = false
-    include_recurring = false
-    include_refund = false
-    include_subscription = false
-    include_support = false
-    include_tax = false
-    include_upfront = false
-    use_blended = false
-  }
   budget_limit {
     amount   = 32
     unit     = "USD"
@@ -162,4 +135,19 @@ resource "aws_budgets_budget" "budget_100" {
     threshold_type     = "PERCENTAGE"
     topic_arns = [aws_sns_topic.alerts.arn]
   }
+}
+  time_unit = "MONTHLY"
+  cost_filter {
+    name = "TagValue"
+    values = ["project=jalapao-monitor"]
+  }
+  budget_limit {
+    amount = 100
+    unit = "PERCENT"
+  }
+  notification {
+    threshold = 100
+    topic_arn = aws_sns_topic.alerts.arn
+  }
+}
 }
