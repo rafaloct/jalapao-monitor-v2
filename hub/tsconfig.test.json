@@ -20,6 +20,7 @@
     "src/lib/jalapao-roads.ts",
     "src/lib/ecological-redirect.ts",
     "src/lib/places-service.ts",
+    "src/lib/tv-metrics.ts",
     "tests/**/*.ts"
   ],
   "exclude": ["node_modules", ".next"]

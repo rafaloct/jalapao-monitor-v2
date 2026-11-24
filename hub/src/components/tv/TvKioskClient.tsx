@@ -1,0 +1,303 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { MapPin, RefreshCw, Tv } from 'lucide-react';
+import pb from '@/lib/pb';
+import {
+  buildHourlyFlowData,
+  convertLegacyVisits,
+  enrichPlacesWithStats,
+  fetchActivePlaces,
+  fetchActiveReservations,
+  fetchAllPlaceVisits,
+  fetchNormativeCapacities,
+  fetchTodayLegacyVisits,
+  fetchTodayReservations,
+  filterActiveVisits,
+  type LegacyVisit,
+} from '@/lib/places-service';
+import type { Place, PlaceVisit, PlaceWithStats, Reservation } from '@/lib/types';
+import {
+  TV_POLL_INTERVAL_MS,
+  TV_REALTIME_DEBOUNCE_MS,
+  buildTvTerritorySnapshot,
+  resolveTvPlace,
+} from '@/lib/tv-metrics';
+import { TvHeader } from './TvHeader';
+import { TvTerritoryView } from './TvTerritoryView';
+import { TvPlaceView } from './TvPlaceView';
+
+const REALTIME_COLLECTIONS = ['places', 'place_visits', 'visits', 'reservations'] as const;
+
+export function TvKioskSkeleton() {
+  return (
+    <div
+      className="min-h-screen bg-[#0D0B0A] text-[#FAF6F3]"
+      aria-busy="true"
+      aria-label="Carregando painel TV Kiosk"
+    >
+      <div className="w-full border-b border-[#2E2723] bg-[#13100E] h-20" />
+      <div className="w-full max-w-[1840px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <div className="flex items-center gap-3 text-[#CFC3BC]">
+          <RefreshCw
+            className="w-5 h-5 text-[#E8925C] motion-safe:animate-spin motion-reduce:animate-none"
+            aria-hidden="true"
+          />
+          <p className="font-display text-lg font-semibold">
+            Sincronizando ocupação e fluxo do Território do Jalapão...
+          </p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div
+              key={i}
+              className="h-40 rounded-2xl bg-[#171412] border border-[#2E2723]"
+            />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className="h-64 rounded-2xl bg-[#171412] border border-[#2E2723]"
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function TvKioskClient() {
+  const searchParams = useSearchParams();
+  const placeParam = searchParams.get('place');
+  const hasPlaceParam = Boolean(placeParam && placeParam.trim().length > 0);
+
+  const [rawPlaces, setRawPlaces] = useState<Place[]>([]);
+  const [places, setPlaces] = useState<PlaceWithStats[]>([]);
+  const [todayVisits, setTodayVisits] = useState<PlaceVisit[]>([]);
+  const [activeVisits, setActiveVisits] = useState<PlaceVisit[]>([]);
+  const [activeReservations, setActiveReservations] = useState<Reservation[]>([]);
+  const [todayReservations, setTodayReservations] = useState<Reservation[]>([]);
+  const [legacyToday, setLegacyToday] = useState<LegacyVisit[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [syncError, setSyncError] = useState(false);
+  const [realtimeConnected, setRealtimeConnected] = useState(false);
+  const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
+  const [clockNow, setClockNow] = useState<Date>(() => new Date());
+
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mountedRef = useRef(true);
+
+  const fetchData = useCallback(async () => {
+    try {
+      const [rawP, normativeCaps, todayPv, activeRes, todayRes, legacy] =
+        await Promise.all([
+          fetchActivePlaces(),
+          fetchNormativeCapacities(),
+          fetchAllPlaceVisits(true),
+          fetchActiveReservations(),
+          fetchTodayReservations(),
+          fetchTodayLegacyVisits(),
+        ]);
+
+      if (!mountedRef.current) return;
+
+      const active = filterActiveVisits(todayPv);
+      const legacyAsVisits = convertLegacyVisits(legacy, rawP);
+      const legacyActiveVisits = legacyAsVisits.filter((v) => v.status === 'visiting');
+
+      const mergedToday = [...todayPv, ...legacyAsVisits];
+      const mergedActive = [...active, ...legacyActiveVisits];
+
+      setRawPlaces(rawP);
+      setTodayVisits(mergedToday);
+      setActiveVisits(mergedActive);
+      setActiveReservations(activeRes);
+      setTodayReservations(todayRes);
+      setLegacyToday(legacy);
+      setPlaces(
+        enrichPlacesWithStats(
+          rawP,
+          mergedToday,
+          mergedActive,
+          activeRes,
+          todayRes,
+          normativeCaps,
+        ),
+      );
+      const now = new Date();
+      setLastUpdate(now);
+      setClockNow(now);
+      setSyncError(false);
+    } catch {
+      if (!mountedRef.current) return;
+      setSyncError(true);
+    } finally {
+      if (mountedRef.current) {
+        setLoading(false);
+      }
+    }
+  }, []);
+
+  // Polling resiliente (20s) + assinatura PocketBase realtime com debounce
+  useEffect(() => {
+    mountedRef.current = true;
+    fetchData();
+
+    const pollInterval = setInterval(fetchData, TV_POLL_INTERVAL_MS);
+    const clockInterval = setInterval(() => {
+      setClockNow(new Date());
+    }, 15_000);
+
+    const scheduleRealtimeRefresh = () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      debounceRef.current = setTimeout(() => {
+        fetchData();
+      }, TV_REALTIME_DEBOUNCE_MS);
+    };
+
+    let activeSubs = 0;
+    const subscribeAll = async () => {
+      for (const col of REALTIME_COLLECTIONS) {
+        try {
+          await pb.collection(col).subscribe('*', scheduleRealtimeRefresh);
+          activeSubs += 1;
+        } catch {
+          // Realtime indisponível: polling de 20s mantém o telão atualizado sem quebrar.
+        }
+      }
+      if (mountedRef.current && activeSubs > 0) {
+        setRealtimeConnected(true);
+      }
+    };
+    subscribeAll();
+
+    return () => {
+      mountedRef.current = false;
+      clearInterval(pollInterval);
+      clearInterval(clockInterval);
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      for (const col of REALTIME_COLLECTIONS) {
+        pb.collection(col).unsubscribe('*').catch(() => {
+          // Ignora erro de desconexão no unmount
+        });
+      }
+    };
+  }, [fetchData]);
+
+  const snapshot = useMemo(
+    () =>
+      buildTvTerritorySnapshot(
+        places,
+        todayVisits,
+        activeVisits,
+        activeReservations,
+        todayReservations,
+        legacyToday,
+        clockNow.getTime(),
+      ),
+    [
+      places,
+      todayVisits,
+      activeVisits,
+      activeReservations,
+      todayReservations,
+      legacyToday,
+      clockNow,
+    ],
+  );
+
+  const focusedSummary = useMemo(
+    () => (hasPlaceParam ? resolveTvPlace(snapshot.places, placeParam) : null),
+    [hasPlaceParam, snapshot.places, placeParam],
+  );
+
+  const focusedHourlyFlow = useMemo(() => {
+    if (!focusedSummary) return [];
+    return buildHourlyFlowData(
+      todayVisits,
+      focusedSummary.place.id,
+      undefined,
+      rawPlaces,
+      todayReservations,
+    );
+  }, [focusedSummary, todayVisits, rawPlaces, todayReservations]);
+
+  if (loading) {
+    return <TvKioskSkeleton />;
+  }
+
+  const pollIntervalSeconds = Math.round(TV_POLL_INTERVAL_MS / 1000);
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#0D0B0A] text-[#FAF6F3]">
+      <TvHeader
+        mode={hasPlaceParam ? 'place' : 'territory'}
+        clockNow={clockNow}
+        lastUpdate={lastUpdate}
+        realtimeConnected={realtimeConnected}
+        syncError={syncError}
+        pollIntervalSeconds={pollIntervalSeconds}
+      />
+
+      {snapshot.places.length === 0 ? (
+        <main className="flex-1 w-full max-w-3xl mx-auto px-6 py-16 flex flex-col items-center justify-center text-center gap-4">
+          <span
+            className="w-16 h-16 rounded-2xl bg-[#171412] border border-[#2E2723] text-[#E8925C] flex items-center justify-center"
+            aria-hidden="true"
+          >
+            <Tv className="w-8 h-8" />
+          </span>
+          <h1 className="font-display text-3xl font-bold text-[#FAF6F3]">
+            Nenhum atrativo ativo sincronizado
+          </h1>
+          <p className="text-base text-[#CFC3BC] max-w-xl">
+            Este painel atualiza automaticamente a cada {pollIntervalSeconds}&nbsp;s assim que houver atrativos ativos disponíveis no servidor PocketBase.
+          </p>
+        </main>
+      ) : hasPlaceParam && !focusedSummary ? (
+        <main className="flex-1 w-full max-w-4xl mx-auto px-6 py-12 space-y-6">
+          <div className="rounded-2xl bg-[#171412] border border-[#F7C948]/45 p-6 sm:p-8 space-y-3">
+            <div className="flex items-center gap-3 text-[#FDE047]">
+              <MapPin className="w-6 h-6 shrink-0" aria-hidden="true" />
+              <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#FAF6F3]">
+                Atrativo não encontrado para este telão
+              </h1>
+            </div>
+            <p className="text-base text-[#CFC3BC]">
+              O parâmetro <code className="px-2 py-0.5 rounded bg-[#26201D] text-[#FAF6F3]">place={placeParam}</code> não corresponde a um atrativo ativo no território. Configure a URL com um dos identificadores abaixo ou abra <code className="px-2 py-0.5 rounded bg-[#26201D] text-[#FAF6F3]">/tv</code> para a visão territorial.
+            </p>
+          </div>
+
+          <section aria-labelledby="titulo-atrativos-disponiveis" className="space-y-3">
+            <h2
+              id="titulo-atrativos-disponiveis"
+              className="font-display text-lg font-bold text-[#FAF6F3]"
+            >
+              Atrativos ativos disponíveis ({snapshot.places.length})
+            </h2>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {snapshot.places.map(({ place }) => (
+                <li
+                  key={place.id}
+                  className="rounded-xl bg-[#171412] border border-[#2E2723] px-4 py-3 flex items-center justify-between gap-3"
+                >
+                  <span className="font-semibold text-[#FAF6F3] truncate">{place.name}</span>
+                  <code className="text-xs sm:text-sm text-[#38D1E6] shrink-0">
+                    /tv?place={place.id}
+                  </code>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </main>
+      ) : hasPlaceParam && focusedSummary ? (
+        <TvPlaceView summary={focusedSummary} hourlyFlow={focusedHourlyFlow} />
+      ) : (
+        <TvTerritoryView snapshot={snapshot} />
+      )}
+    </div>
+  );
+}
