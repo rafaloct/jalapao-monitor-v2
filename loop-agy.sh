@@ -14,7 +14,7 @@
 #
 # Tags na fila: #manual = exige humano (ignorada) · #P0..#P3 = prioridade.
 # O agente marca '- [x]' na mesma linha com ' → commit <sha>' ao concluir.
-# Modelo: gemini-4-neon-high (override: AGY_MODEL=... ./loop-agy.sh)
+# Modelo: gemini-4-hydrogen-high (override: AGY_MODEL=... ./loop-agy.sh)
 
 set -u
 export PATH="$HOME/.local/bin:$PATH"
@@ -28,7 +28,7 @@ AGENTS='AGENTS.md'
 LOG_DIR='logs'
 LOG_FILE="$LOG_DIR/fila-agy-$(date +%Y%m%d).log"
 LOCK_FILE='/tmp/loop-fila-agy-jalapao.lock'
-AGY_MODEL="${AGY_MODEL:-gemini-4-neon-high}"
+AGY_MODEL="${AGY_MODEL:-gemini-4-hydrogen-high}"
 MAX_FAIL=2
 MAX_CYCLES=100
 CYCLE=0
