@@ -31,10 +31,7 @@ resource "aws_s3_bucket" "jalapao_clpi_worm_sa_east_1" {
     }
   }
   object_lock_enabled = true
-  tags = {
-    project = "jalapao-monitor"
-    managed_by = "iac"
-  }
+
 }
 
 resource "aws_s3_bucket" "jalapao_normative_watch_sa_east_1" {
@@ -44,10 +41,7 @@ resource "aws_s3_bucket" "jalapao_normative_watch_sa_east_1" {
   versioning {
     enabled = true
   }
-  tags = {
-    project = "jalapao-monitor"
-    managed_by = "iac"
-  }
+
 }
 
 resource "aws_iam_role" "jalapao_lambda_exec" {
@@ -62,13 +56,11 @@ resource "aws_iam_role" "jalapao_lambda_exec" {
       Action = "sts:AssumeRole"
     }]
   })
-  tags = {
-    project = "jalapao-monitor"
-    managed_by = "iac"
-  }
+
 }
 
 resource "aws_lambda_function" "monitor_delta" {
+  filename = "${path.module}/monitor_delta.py"
   function_name = "monitor_delta"
   role = aws_iam_role.jalapao_lambda_exec.arn
   handler = "monitor_delta.handler"
@@ -79,36 +71,24 @@ resource "aws_lambda_function" "monitor_delta" {
       BUCKET_NAME = aws_s3_bucket.jalapao_normative_watch_sa_east_1.bucket
     }
   }
-  tags = {
-    project = "jalapao-monitor"
-    managed_by = "iac"
-  }
+
 }
 
 resource "aws_sns_topic" "monitor_delta_alerts" {
   name = "monitor_delta_alerts"
-  tags = {
-    project = "jalapao-monitor"
-    managed_by = "iac"
-  }
+
 }
 
 resource "aws_cloudwatch_event_rule" "monitor_delta_schedule" {
   name = "monitor_delta_schedule"
   schedule_expression = "cron(0 0? * * *)"
-  tags = {
-    project = "jalapao-monitor"
-    managed_by = "iac"
-  }
+
 }
 
 resource "aws_cloudwatch_event_target" "monitor_delta_target" {
   rule = aws_cloudwatch_event_rule.monitor_delta_schedule.name
   arn = aws_lambda_function.monitor_delta.arn
-  tags = {
-    project = "jalapao-monitor"
-    managed_by = "iac"
-  }
+
 }
 
 resource "aws_lambda_permission" "monitor_delta_permission" {
@@ -117,10 +97,7 @@ resource "aws_lambda_permission" "monitor_delta_permission" {
   function_name = aws_lambda_function.monitor_delta.function_name
   principal = "events.amazonaws.com"
   source_arn = aws_cloudwatch_event_rule.monitor_delta_schedule.arn
-  tags = {
-    project = "jalapao-monitor"
-    managed_by = "iac"
-  }
+
 }
 
 resource "aws_budgets_budget" "jalapao_monitor_budget" {
@@ -144,35 +121,35 @@ resource "aws_budgets_budget" "jalapao_monitor_budget" {
     notification_type = "ACTUAL"
     threshold = 50
     threshold_type = "PERCENTAGE"
-    subscribers {
-      address = "jalapao-monitor-budget@example.com"
-      subscription_type = "EMAIL"
-    }
+        notification {
+          address = "jalapao-monitor-budget@example.com"
+          subscription_type = "EMAIL"
+        }
+
   }
   notification {
     comparison_operator = "GREATER_THAN"
     notification_type = "ACTUAL"
     threshold = 80
     threshold_type = "PERCENTAGE"
-    subscribers {
-      address = "jalapao-monitor-budget@example.com"
-      subscription_type = "EMAIL"
-    }
+        notification {
+          address = "jalapao-monitor-budget@example.com"
+          subscription_type = "EMAIL"
+        }
+
   }
   notification {
     comparison_operator = "GREATER_THAN"
     notification_type = "ACTUAL"
     threshold = 100
     threshold_type = "PERCENTAGE"
-    subscribers {
-      address = "jalapao-monitor-budget@example.com"
-      subscription_type = "EMAIL"
-    }
+        notification {
+          address = "jalapao-monitor-budget@example.com"
+          subscription_type = "EMAIL"
+        }
+
   }
-  tags = {
-    project = "jalapao-monitor"
-    managed_by = "iac"
-  }
+
 }
 
 output "aws_account_id" {
