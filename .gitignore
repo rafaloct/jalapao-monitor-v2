@@ -96,3 +96,15 @@ POCKETBASE_GESTOR_SETUP.md
 E2E_TEST_PROCEDURE.md
 IMPLEMENTATION_CHECKLIST_V2.1.md
 DATA_COLLECTION_METHODOLOGY_V2.1.md
+
+# Runs brutos do AWS Device Farm em producao (mesma convencao de tooling/staging/devicefarm/raw/)
+tooling/production/devicefarm/j*-run-*/
+
+# Logs runtime dos loops de auto-desenvolvimento
+logs/
+
+# Terraform local: providers baixados e state nunca vao pro git
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
