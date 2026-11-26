@@ -5,6 +5,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'db/outbox_store.dart';
 import 'models/place.dart';
 import 'models/place_visit.dart';
 import 'models/reservation.dart';
@@ -43,11 +44,28 @@ void main() async {
   final reservationsBox = await Hive.openBox<Reservation>('reservations');
   final configBox = await Hive.openBox('config');
 
+  // SYNC-01: outbox transacional SQLite (Drift, isolate, WAL). Sem ela o
+  // SyncService degrada para a varredura legada por `isSynced` — o tablet
+  // nunca fica sem caminho de sync.
+  OutboxStore? outbox;
+  try {
+    outbox = await OutboxStore.open();
+  } catch (e) {
+    debugPrint('Outbox SQLite indisponível — fallback para varredura Hive: $e');
+  }
+
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider(
-          create: (_) => VisitProvider(visitsBox, configBox),
+          create: (_) => VisitProvider(
+            visitsBox,
+            configBox,
+            outbox: outbox,
+            placesBox: placesBox,
+            placeVisitsBox: placeVisitsBox,
+            reservationsBox: reservationsBox,
+          ),
         ),
         ChangeNotifierProvider(
           create: (_) => PlaceProvider(
@@ -55,6 +73,8 @@ void main() async {
             placeVisitsBox,
             reservationsBox,
             configBox,
+            outbox: outbox,
+            visitsBox: visitsBox,
           ),
         ),
         ChangeNotifierProvider(create: (_) => AuthService(configBox)),

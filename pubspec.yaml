@@ -51,6 +51,8 @@ dependencies:
   flutter_secure_storage: ^9.2.2
 
   material_ui: ^1.0.0
+  drift: ^2.35.4
+  sqlite3_flutter_libs: ^0.6.0+eol
 dev_dependencies:
   flutter_test:
     sdk: flutter

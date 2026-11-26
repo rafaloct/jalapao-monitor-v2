@@ -1,20 +1,22 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 import 'package:pocketbase/pocketbase.dart';
 
 import '../config/app_config.dart';
+import '../db/outbox_store.dart';
 import '../models/ephemeral_group_code.dart';
 import '../models/manual_adjustment_event.dart';
 import '../models/normative_capacity.dart';
 import '../models/place.dart';
 import '../models/place_visit.dart';
 import '../models/reservation.dart';
+import '../models/visit.dart';
 import '../services/auth_service.dart';
 import '../services/sync_service.dart';
+import '../utils/secure_id.dart';
 
 class PlaceProvider extends ChangeNotifier {
   static const String _normativeCacheKey = 'normativeCapacitiesCache';
@@ -38,14 +40,20 @@ class PlaceProvider extends ChangeNotifier {
     this._placesBox,
     this._placeVisitsBox,
     this._reservationsBox,
-    this._configBox,
-  ) {
+    this._configBox, {
+    OutboxStore? outbox,
+    Box<Visit>? visitsBox,
+  }) {
     _loadNormativeCapacitiesFromCache();
+    // Recebe todas as boxes: o mutex de dreno é compartilhado e a instância
+    // que vencer precisa varrer/marcar `isSynced` de qualquer entidade (SYNC-01).
     _syncService = SyncService(
+      visitsBox: visitsBox,
       placesBox: _placesBox,
       placeVisitsBox: _placeVisitsBox,
       reservationsBox: _reservationsBox,
       configBox: _configBox,
+      outbox: outbox,
       onError: _handleSyncError,
     );
     _syncService.startPeriodicSync();
@@ -121,6 +129,12 @@ class PlaceProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Operações pendentes na outbox transacional SQLite (SYNC-01).
+  int get pendingOutboxCount => _syncService.stats.pendingCount;
+
+  /// Falhas consecutivas de sincronização — contador visível (SYNC-01).
+  int get syncFailureCount => _syncService.stats.consecutiveFailures;
+
   void clearSyncError() {
     _lastSyncError = null;
     notifyListeners();
@@ -156,14 +170,8 @@ class PlaceProvider extends ChangeNotifier {
   Place? getPlace(String placeId) => _placesBox.get(placeId);
 
   // ── ID Generator ─────────────────────────────────────
-  String _generateId() {
-    const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
-    final rand = Random();
-    return List.generate(
-      15,
-      (index) => chars[rand.nextInt(chars.length)],
-    ).join();
-  }
+  /// SYNC-01: `Random.secure()` em vez de `Random()` não criptográfico.
+  String _generateId() => SecureIds.short();
 
   // ── Sync-Down: Baixa places ativos do PocketBase ──────
 
@@ -245,11 +253,21 @@ class PlaceProvider extends ChangeNotifier {
   Future<void> addPlace(Place place) async {
     final placeWithId = place.copyWith(id: _generateId(), isSynced: false);
     await _placesBox.put(placeWithId.id, placeWithId);
+    await _syncService.recordMutation(
+      SyncMutation.upsert(
+        OutboxStore.entityPlace,
+        placeWithId.id,
+        placeWithId.toJson(),
+      ),
+    );
     notifyListeners();
   }
 
   Future<void> updatePlace(Place place) async {
     await _placesBox.put(place.id, place);
+    await _syncService.recordMutation(
+      SyncMutation.upsert(OutboxStore.entityPlace, place.id, place.toJson()),
+    );
     notifyListeners();
   }
 
@@ -278,6 +296,7 @@ class PlaceProvider extends ChangeNotifier {
     final place = _placesBox.get(placeId);
     if (place != null && !place.isSynced) {
       await _placesBox.delete(placeId);
+      await _syncService.discardPending(OutboxStore.entityPlace, placeId);
       notifyListeners();
     }
   }
@@ -307,6 +326,15 @@ class PlaceProvider extends ChangeNotifier {
         placeId,
         confirmed ? updated : place, // falha: devolve pendente ao sync
       );
+      if (!confirmed) {
+        await _syncService.recordMutation(
+          SyncMutation.upsert(
+            OutboxStore.entityPlace,
+            place.id,
+            place.toJson(),
+          ),
+        );
+      }
       notifyListeners();
       return confirmed;
     }
@@ -336,6 +364,15 @@ class PlaceProvider extends ChangeNotifier {
       final updated = place.copyWith(status: 'rejected', isSynced: true);
       final confirmed = await authService.upsertPlace(updated.toJson());
       await _placesBox.put(placeId, confirmed ? updated : place);
+      if (!confirmed) {
+        await _syncService.recordMutation(
+          SyncMutation.upsert(
+            OutboxStore.entityPlace,
+            place.id,
+            place.toJson(),
+          ),
+        );
+      }
       notifyListeners();
       return confirmed;
     }
@@ -429,6 +466,13 @@ class PlaceProvider extends ChangeNotifier {
           : originCity!.trim(),
     );
     await _placeVisitsBox.put(visitId, visit);
+    await _syncService.recordMutation(
+      SyncMutation.upsert(
+        OutboxStore.entityPlaceVisit,
+        visit.id,
+        visit.toJson(),
+      ),
+    );
     notifyListeners();
     return visitId;
   }
@@ -458,6 +502,13 @@ class PlaceProvider extends ChangeNotifier {
       deviceId: deviceId.isNotEmpty ? deviceId : 'tablet-sem-id',
     );
     await ManualAdjustmentStore.append(_configBox, event);
+    final mutations = <SyncMutation>[
+      SyncMutation.create(
+        OutboxStore.entityManualAdjustment,
+        event.id,
+        event.toJson(),
+      ),
+    ];
 
     final delta = newOccupancy - prevOccupancy;
     final now = DateTime.now();
@@ -476,6 +527,13 @@ class PlaceProvider extends ChangeNotifier {
         notes: '[AUD-3] Recontagem manual: ${event.reason}',
       );
       await _placeVisitsBox.put(visitId, reconciled);
+      mutations.add(
+        SyncMutation.upsert(
+          OutboxStore.entityPlaceVisit,
+          reconciled.id,
+          reconciled.toJson(),
+        ),
+      );
     } else if (delta < 0) {
       int toRemove = -delta;
       final activeForPlace = activeVisits
@@ -491,6 +549,13 @@ class PlaceProvider extends ChangeNotifier {
             notes: '[AUD-3] Baixa por recontagem manual: ${event.reason}',
           );
           await _placeVisitsBox.put(visit.id, updated);
+          mutations.add(
+            SyncMutation.upsert(
+              OutboxStore.entityPlaceVisit,
+              updated.id,
+              updated.toJson(),
+            ),
+          );
           toRemove -= visit.paxQty;
         } else {
           final remaining = visit.paxQty - toRemove;
@@ -500,11 +565,20 @@ class PlaceProvider extends ChangeNotifier {
             notes: '[AUD-3] Recontagem manual (-$toRemove): ${event.reason}',
           );
           await _placeVisitsBox.put(visit.id, updated);
+          mutations.add(
+            SyncMutation.upsert(
+              OutboxStore.entityPlaceVisit,
+              updated.id,
+              updated.toJson(),
+            ),
+          );
           toRemove = 0;
         }
       }
     }
 
+    // Evento auditável + mutações de domínio na mesma transação (SYNC-01).
+    await _syncService.recordMutations(mutations);
     notifyListeners();
     _syncService.syncAll();
     return event;
@@ -517,6 +591,13 @@ class PlaceProvider extends ChangeNotifier {
     if (visit != null && visit.entryTime == null) {
       final updated = visit.copyWith(entryTime: DateTime.now());
       await _placeVisitsBox.put(visitId, updated);
+      await _syncService.recordMutation(
+        SyncMutation.upsert(
+          OutboxStore.entityPlaceVisit,
+          updated.id,
+          updated.toJson(),
+        ),
+      );
       notifyListeners();
     }
   }
@@ -529,6 +610,13 @@ class PlaceProvider extends ChangeNotifier {
         status: 'exited',
       );
       await _placeVisitsBox.put(visitId, updated);
+      await _syncService.recordMutation(
+        SyncMutation.upsert(
+          OutboxStore.entityPlaceVisit,
+          updated.id,
+          updated.toJson(),
+        ),
+      );
       notifyListeners();
     }
   }
@@ -616,6 +704,13 @@ class PlaceProvider extends ChangeNotifier {
           : originCity!.trim(),
     );
     await _reservationsBox.put(id, reservation);
+    await _syncService.recordMutation(
+      SyncMutation.upsert(
+        OutboxStore.entityReservation,
+        reservation.id,
+        reservation.toJson(),
+      ),
+    );
     notifyListeners();
   }
 
@@ -623,12 +718,17 @@ class PlaceProvider extends ChangeNotifier {
   Future<void> checkIn(String reservationId) async {
     final r = _reservationsBox.get(reservationId);
     if (r == null) return;
-    await _reservationsBox.put(
-      reservationId,
-      r.copyWith(
-        status: 'no_local',
-        arrivalTime: DateTime.now(),
-        isSynced: false,
+    final updated = r.copyWith(
+      status: 'no_local',
+      arrivalTime: DateTime.now(),
+      isSynced: false,
+    );
+    await _reservationsBox.put(reservationId, updated);
+    await _syncService.recordMutation(
+      SyncMutation.upsert(
+        OutboxStore.entityReservation,
+        updated.id,
+        updated.toJson(),
       ),
     );
     notifyListeners();
@@ -642,13 +742,18 @@ class PlaceProvider extends ChangeNotifier {
   }) async {
     final r = _reservationsBox.get(reservationId);
     if (r == null || r.status != 'no_local') return;
-    await _reservationsBox.put(
-      reservationId,
-      r.copyWith(
-        status: 'concluida',
-        exitTime: DateTime.now(),
-        isSynced: false,
-        isEstimated: isEstimated,
+    final updated = r.copyWith(
+      status: 'concluida',
+      exitTime: DateTime.now(),
+      isSynced: false,
+      isEstimated: isEstimated,
+    );
+    await _reservationsBox.put(reservationId, updated);
+    await _syncService.recordMutation(
+      SyncMutation.upsert(
+        OutboxStore.entityReservation,
+        updated.id,
+        updated.toJson(),
       ),
     );
     notifyListeners();
@@ -684,6 +789,13 @@ class PlaceProvider extends ChangeNotifier {
           : originCity!.trim(),
     );
     await _reservationsBox.put(id, reservation);
+    await _syncService.recordMutation(
+      SyncMutation.upsert(
+        OutboxStore.entityReservation,
+        reservation.id,
+        reservation.toJson(),
+      ),
+    );
     notifyListeners();
   }
 
@@ -721,6 +833,13 @@ class PlaceProvider extends ChangeNotifier {
       isEstimated: false,
     );
     await _reservationsBox.put(reservationId, restored);
+    await _syncService.recordMutation(
+      SyncMutation.upsert(
+        OutboxStore.entityReservation,
+        restored.id,
+        restored.toJson(),
+      ),
+    );
     notifyListeners();
   }
 
@@ -728,9 +847,14 @@ class PlaceProvider extends ChangeNotifier {
   Future<void> cancelReservation(String reservationId) async {
     final r = _reservationsBox.get(reservationId);
     if (r == null) return;
-    await _reservationsBox.put(
-      reservationId,
-      r.copyWith(status: 'cancelada', isSynced: false),
+    final updated = r.copyWith(status: 'cancelada', isSynced: false);
+    await _reservationsBox.put(reservationId, updated);
+    await _syncService.recordMutation(
+      SyncMutation.upsert(
+        OutboxStore.entityReservation,
+        updated.id,
+        updated.toJson(),
+      ),
     );
     notifyListeners();
   }

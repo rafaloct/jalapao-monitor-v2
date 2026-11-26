@@ -1,0 +1,288 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:drift/drift.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../utils/secure_id.dart';
+import 'app_database.dart';
+
+/// Mutação de domínio a registrar na outbox transacional (SYNC-01).
+///
+/// `upsert` replica a semântica update→create-em-404 do sync legado;
+/// `create` é append-only (eventos imutáveis de auditoria).
+class SyncMutation {
+  final String entityType;
+  final String entityId;
+  final String operation;
+  final Map<String, dynamic> payload;
+  final int priority;
+
+  const SyncMutation._(
+    this.entityType,
+    this.entityId,
+    this.operation,
+    this.payload,
+    this.priority,
+  );
+
+  const SyncMutation.upsert(
+    String entityType,
+    String entityId,
+    Map<String, dynamic> payload, {
+    int priority = OutboxStore.priorityMetadata,
+  }) : this._(entityType, entityId, OutboxStore.opUpsert, payload, priority);
+
+  const SyncMutation.create(
+    String entityType,
+    String entityId,
+    Map<String, dynamic> payload, {
+    int priority = OutboxStore.priorityMetadata,
+  }) : this._(entityType, entityId, OutboxStore.opCreate, payload, priority);
+}
+
+/// Operação pendente lida da tabela `outbox`, em ordem causal (`seq`).
+class OutboxOp {
+  final int seq;
+  final String opId;
+  final String entityType;
+  final String entityId;
+  final String operation;
+  final String payloadJson;
+  final int priority;
+  final int attempts;
+  final String? lastError;
+  final DateTime createdAt;
+
+  const OutboxOp({
+    required this.seq,
+    required this.opId,
+    required this.entityType,
+    required this.entityId,
+    required this.operation,
+    required this.payloadJson,
+    required this.priority,
+    required this.attempts,
+    this.lastError,
+    required this.createdAt,
+  });
+
+  factory OutboxOp.fromRow(QueryRow row) {
+    return OutboxOp(
+      seq: row.read<int>('seq'),
+      opId: row.read<String>('op_id'),
+      entityType: row.read<String>('entity_type'),
+      entityId: row.read<String>('entity_id'),
+      operation: row.read<String>('operation'),
+      payloadJson: row.read<String>('payload'),
+      priority: row.read<int>('priority'),
+      attempts: row.read<int>('attempts'),
+      lastError: row.readNullable<String>('last_error'),
+      createdAt: DateTime.fromMillisecondsSinceEpoch(
+        row.read<int>('created_at'),
+        isUtc: true,
+      ),
+    );
+  }
+
+  /// Collection PocketBase de destino desta operação.
+  String get collection => OutboxStore.collectionFor(entityType);
+
+  Map<String, dynamic> get payload =>
+      jsonDecode(payloadJson) as Map<String, dynamic>;
+}
+
+/// Outbox transacional em SQLite/Drift (SYNC-01).
+///
+/// Cada `recordMutations` grava, **na mesma transação**, a projeção da
+/// mutação de domínio (`domain_mutations`) e a entrada de transporte
+/// (`outbox`) — um crash no meio não deixa estado parcial. `op_id` é UUID v4
+/// via `Random.secure()` e `seq` AUTOINCREMENT garante ordenação causal.
+///
+/// A fila é priorizada: P0 (metadados, [priorityMetadata]) drena antes de P1
+/// (mídia, [priorityMedia]) dentro de cada lote de [defaultBatchSize].
+class OutboxStore {
+  static const int priorityMetadata = 0; // P0
+  static const int priorityMedia = 1; // P1
+  static const int defaultBatchSize = 50;
+
+  static const String entityVisit = 'visit';
+  static const String entityPlaceVisit = 'place_visit';
+  static const String entityPlace = 'place';
+  static const String entityReservation = 'reservation';
+  static const String entityManualAdjustment = 'manual_adjustment_event';
+
+  static const String opUpsert = 'upsert';
+  static const String opCreate = 'create';
+
+  static String collectionFor(String entityType) {
+    switch (entityType) {
+      case entityVisit:
+        return 'visits';
+      case entityPlaceVisit:
+        return 'place_visits';
+      case entityPlace:
+        return 'places';
+      case entityReservation:
+        return 'reservations';
+      case entityManualAdjustment:
+        return 'manual_adjustment_events';
+    }
+    throw ArgumentError.value(entityType, 'entityType', 'Tipo desconhecido');
+  }
+
+  final AppDatabase _db;
+
+  OutboxStore(this._db);
+
+  /// Acesso ao banco subjacente — usado por testes para verificar o estado
+  /// transacional diretamente.
+  AppDatabase get database => _db;
+
+  /// Abre o banco de produção (`jalapao_sync.db` nos documentos do app) em
+  /// isolate dedicado com os pragmas WAL/FULL/busy_timeout.
+  static Future<OutboxStore> open({String fileName = 'jalapao_sync.db'}) async {
+    final dir = await getApplicationDocumentsDirectory();
+    final file = File('${dir.path}${Platform.pathSeparator}$fileName');
+    final db = AppDatabase.connect(AppDatabase.backgroundConnection(file));
+    // Força open + schema antes de devolver o store.
+    await db.customSelect('SELECT 1').get();
+    return OutboxStore(db);
+  }
+
+  /// Store de teste sobre executor arbitrário (memória/arquivo sem isolate).
+  factory OutboxStore.onExecutor(QueryExecutor executor) {
+    return OutboxStore(AppDatabase(executor));
+  }
+
+  /// Grava mutações de domínio + entradas de outbox **na mesma transação**.
+  ///
+  /// Deduplicação por entidade pendente: se já existe op pendente para
+  /// `(entity_type, entity_id)`, o payload é atualizado para o estado mais
+  /// recente (upsert-latest-wins) em vez de empilhar ops redundantes.
+  Future<void> recordMutations(Iterable<SyncMutation> mutations) async {
+    final list = mutations.toList();
+    if (list.isEmpty) return;
+    final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+    await _db.transaction(() async {
+      for (final m in list) {
+        final payloadJson = jsonEncode(m.payload);
+        await _db.customStatement(
+          'INSERT INTO domain_mutations '
+          '(entity_type, entity_id, payload, updated_at) VALUES (?, ?, ?, ?) '
+          'ON CONFLICT(entity_type, entity_id) DO UPDATE SET '
+          'payload = excluded.payload, updated_at = excluded.updated_at',
+          [m.entityType, m.entityId, payloadJson, now],
+        );
+        final pending = await _db
+            .customSelect(
+              'SELECT seq FROM outbox WHERE entity_type = ? AND entity_id = ? '
+              'AND synced_at IS NULL ORDER BY seq LIMIT 1',
+              variables: [Variable(m.entityType), Variable(m.entityId)],
+            )
+            .get();
+        if (pending.isNotEmpty) {
+          await _db.customStatement(
+            'UPDATE outbox SET payload = ?, operation = ?, priority = ? '
+            'WHERE seq = ?',
+            [
+              payloadJson,
+              m.operation,
+              m.priority,
+              pending.first.read<int>('seq'),
+            ],
+          );
+        } else {
+          await _db.customStatement(
+            'INSERT INTO outbox '
+            '(op_id, entity_type, entity_id, operation, payload, priority, '
+            'created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [
+              SecureIds.uuidV4(),
+              m.entityType,
+              m.entityId,
+              m.operation,
+              payloadJson,
+              m.priority,
+              now,
+            ],
+          );
+        }
+      }
+    });
+  }
+
+  Future<void> recordMutation(SyncMutation mutation) =>
+      recordMutations([mutation]);
+
+  /// Descarta operações pendentes e a projeção de uma entidade removida
+  /// localmente antes de qualquer envio (evita ressuscitar no servidor um
+  /// registro apagado no tablet).
+  Future<void> discardPending(String entityType, String entityId) async {
+    await _db.transaction(() async {
+      await _db.customStatement(
+        'DELETE FROM outbox WHERE entity_type = ? AND entity_id = ? '
+        'AND synced_at IS NULL',
+        [entityType, entityId],
+      );
+      await _db.customStatement(
+        'DELETE FROM domain_mutations WHERE entity_type = ? AND entity_id = ?',
+        [entityType, entityId],
+      );
+    });
+  }
+
+  /// Próximo lote a drenar: P0 antes de P1 e ordem causal (`seq`) dentro de
+  /// cada prioridade.
+  Future<List<OutboxOp>> pendingBatch({int limit = defaultBatchSize}) async {
+    final rows = await _db
+        .customSelect(
+          'SELECT seq, op_id, entity_type, entity_id, operation, payload, '
+          'priority, attempts, last_error, created_at FROM outbox '
+          'WHERE synced_at IS NULL ORDER BY priority ASC, seq ASC LIMIT ?',
+          variables: [Variable(limit)],
+        )
+        .get();
+    return rows.map(OutboxOp.fromRow).toList();
+  }
+
+  Future<int> pendingCount() async {
+    final rows = await _db
+        .customSelect(
+          'SELECT COUNT(*) AS c FROM outbox WHERE synced_at IS NULL',
+        )
+        .get();
+    return rows.first.read<int>('c');
+  }
+
+  Future<void> markSynced(int seq) async {
+    await _db.customStatement(
+      'UPDATE outbox SET synced_at = ?, last_error = NULL WHERE seq = ?',
+      [DateTime.now().toUtc().millisecondsSinceEpoch, seq],
+    );
+  }
+
+  Future<void> markFailed(int seq, String error) async {
+    await _db.customStatement(
+      'UPDATE outbox SET attempts = attempts + 1, last_error = ? WHERE seq = ?',
+      [error, seq],
+    );
+  }
+
+  /// Apoio a testes: contagens das duas tabelas do par transacional.
+  Future<int> domainMutationCount() async {
+    final rows = await _db
+        .customSelect('SELECT COUNT(*) AS c FROM domain_mutations')
+        .get();
+    return rows.first.read<int>('c');
+  }
+
+  Future<int> outboxRowCount() async {
+    final rows = await _db
+        .customSelect('SELECT COUNT(*) AS c FROM outbox')
+        .get();
+    return rows.first.read<int>('c');
+  }
+
+  Future<void> close() => _db.close();
+}

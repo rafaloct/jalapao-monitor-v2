@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:math';
 
 import 'package:csv/csv.dart';
 import 'package:flutter/foundation.dart';
@@ -8,10 +7,15 @@ import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../db/outbox_store.dart';
 import '../models/ephemeral_group_code.dart';
 import '../models/manual_adjustment_event.dart';
+import '../models/place.dart';
+import '../models/place_visit.dart';
+import '../models/reservation.dart';
 import '../models/visit.dart';
 import '../services/sync_service.dart';
+import '../utils/secure_id.dart';
 
 class VisitProvider extends ChangeNotifier {
   final Box<Visit> _visitsBox;
@@ -21,10 +25,24 @@ class VisitProvider extends ChangeNotifier {
   String? _lastSyncError;
   String? get lastSyncError => _lastSyncError;
 
-  VisitProvider(this._visitsBox, this._configBox) {
+  VisitProvider(
+    this._visitsBox,
+    this._configBox, {
+    OutboxStore? outbox,
+    Box<Place>? placesBox,
+    Box<PlaceVisit>? placeVisitsBox,
+    Box<Reservation>? reservationsBox,
+  }) {
+    // O mutex de dreno é compartilhado entre as instâncias — a instância que
+    // vencer a corrida precisa de todas as boxes para varrer e marcar
+    // `isSynced` de qualquer entidade (SYNC-01).
     _syncService = SyncService(
       visitsBox: _visitsBox,
+      placesBox: placesBox,
+      placeVisitsBox: placeVisitsBox,
+      reservationsBox: reservationsBox,
       configBox: _configBox,
+      outbox: outbox,
       onError: _handleSyncError,
     );
     _syncService.startPeriodicSync();
@@ -42,14 +60,8 @@ class VisitProvider extends ChangeNotifier {
 
   // ── ID Generator ─────────────────────────────────────
   /// PocketBase IDs must be exactly 15 alphanumeric characters.
-  String _generateId() {
-    const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
-    final rand = Random();
-    return List.generate(
-      15,
-      (index) => chars[rand.nextInt(chars.length)],
-    ).join();
-  }
+  /// SYNC-01: `Random.secure()` em vez de `Random()` não criptográfico.
+  String _generateId() => SecureIds.short();
 
   // ── Config Getters ───────────────────────────────────
   String get atrativo => _configBox.get('atrativo', defaultValue: '');
@@ -108,6 +120,12 @@ class VisitProvider extends ChangeNotifier {
       _visitsBox.values.where((v) => !v.isSynced).length +
       pendingManualAdjustmentsCount;
 
+  /// Operações pendentes na outbox transacional SQLite (SYNC-01).
+  int get pendingOutboxCount => _syncService.stats.pendingCount;
+
+  /// Falhas consecutivas de sincronização — contador visível (SYNC-01).
+  int get syncFailureCount => _syncService.stats.consecutiveFailures;
+
   /// Pré-visualização do próximo código efêmero diário (`G-###`, LGPD art. 6º, III).
   String get nextGroupCode => EphemeralGroupCode.peekNext(_configBox);
 
@@ -148,6 +166,9 @@ class VisitProvider extends ChangeNotifier {
           : originCity!.trim(),
     );
     await _visitsBox.put(visit.id, visit);
+    await _syncService.recordMutation(
+      SyncMutation.upsert(OutboxStore.entityVisit, visit.id, visit.toJson()),
+    );
     notifyListeners();
   }
 
@@ -155,12 +176,16 @@ class VisitProvider extends ChangeNotifier {
   Future<void> moveToWater(Visit visit, int enterCount) async {
     final int remaining = visit.paxQty - enterCount;
     final now = DateTime.now();
+    final mutations = <SyncMutation>[];
 
     if (remaining > 0) {
       // Shrink original visit in queue
       visit.paxQty = remaining;
       visit.isSynced = false;
       await visit.save();
+      mutations.add(
+        SyncMutation.upsert(OutboxStore.entityVisit, visit.id, visit.toJson()),
+      );
 
       // New visit for those entering water (preserva código efêmero `G-###`)
       final waterVisit = Visit(
@@ -177,6 +202,13 @@ class VisitProvider extends ChangeNotifier {
         originCity: visit.originCity,
       );
       await _visitsBox.put(waterVisit.id, waterVisit);
+      mutations.add(
+        SyncMutation.upsert(
+          OutboxStore.entityVisit,
+          waterVisit.id,
+          waterVisit.toJson(),
+        ),
+      );
     } else {
       // Whole group enters the water
       visit.status = 'agua';
@@ -186,14 +218,21 @@ class VisitProvider extends ChangeNotifier {
         visit.groupId = visit.id; // Ensure legacy data has groupId
       }
       await visit.save();
+      mutations.add(
+        SyncMutation.upsert(OutboxStore.entityVisit, visit.id, visit.toJson()),
+      );
     }
 
+    await _syncService.recordMutations(mutations);
     notifyListeners();
   }
 
-  /// Release a group or partial group from the water (mark as concluded).
-  Future<void> releasePartially(Visit visit, int exitCount) async {
+  /// Aplica a baixa (parcial ou total) na box Hive e devolve as mutações de
+  /// domínio resultantes — a entrada de outbox fica a cargo do chamador,
+  /// que pode agrupá-la com outras mutações na mesma transação (SYNC-01).
+  Future<List<SyncMutation>> _applyRelease(Visit visit, int exitCount) async {
     final now = DateTime.now();
+    final mutations = <SyncMutation>[];
 
     if (exitCount >= visit.paxQty) {
       // Full release
@@ -201,12 +240,18 @@ class VisitProvider extends ChangeNotifier {
       visit.exitTime = now;
       visit.isSynced = false;
       await visit.save();
+      mutations.add(
+        SyncMutation.upsert(OutboxStore.entityVisit, visit.id, visit.toJson()),
+      );
     } else {
       // Partial release
       // 1. Update remaining people in water
       visit.paxQty -= exitCount;
       visit.isSynced = false;
       await visit.save();
+      mutations.add(
+        SyncMutation.upsert(OutboxStore.entityVisit, visit.id, visit.toJson()),
+      );
 
       // 2. Create new concluded visit for those leaving (preserva código efêmero `G-###`)
       final concludedVisit = Visit(
@@ -224,7 +269,21 @@ class VisitProvider extends ChangeNotifier {
         originCity: visit.originCity,
       );
       await _visitsBox.put(concludedVisit.id, concludedVisit);
+      mutations.add(
+        SyncMutation.upsert(
+          OutboxStore.entityVisit,
+          concludedVisit.id,
+          concludedVisit.toJson(),
+        ),
+      );
     }
+    return mutations;
+  }
+
+  /// Release a group or partial group from the water (mark as concluded).
+  Future<void> releasePartially(Visit visit, int exitCount) async {
+    final mutations = await _applyRelease(visit, exitCount);
+    await _syncService.recordMutations(mutations);
     notifyListeners();
   }
 
@@ -236,6 +295,7 @@ class VisitProvider extends ChangeNotifier {
   /// Remove a group from the queue entirely (mantido p/ compat; UI usa [removeFromQueueAudited]).
   Future<void> removeFromQueue(Visit visit) async {
     await _visitsBox.delete(visit.id);
+    await _syncService.discardPending(OutboxStore.entityVisit, visit.id);
     notifyListeners();
   }
 
@@ -268,6 +328,14 @@ class VisitProvider extends ChangeNotifier {
     );
     await ManualAdjustmentStore.append(_configBox, event);
     await _visitsBox.delete(visit.id);
+    await _syncService.recordMutation(
+      SyncMutation.create(
+        OutboxStore.entityManualAdjustment,
+        event.id,
+        event.toJson(),
+      ),
+    );
+    await _syncService.discardPending(OutboxStore.entityVisit, visit.id);
     notifyListeners();
     _syncService.syncAll();
     return event;
@@ -304,6 +372,13 @@ class VisitProvider extends ChangeNotifier {
     );
     await ManualAdjustmentStore.append(_configBox, event);
     await _configBox.put('poolCapacity', newCapacity);
+    await _syncService.recordMutation(
+      SyncMutation.create(
+        OutboxStore.entityManualAdjustment,
+        event.id,
+        event.toJson(),
+      ),
+    );
     notifyListeners();
     _syncService.syncAll();
     return event;
@@ -333,6 +408,13 @@ class VisitProvider extends ChangeNotifier {
       deviceId: tabletId.isNotEmpty ? tabletId : 'tablet-sem-id',
     );
     await ManualAdjustmentStore.append(_configBox, event);
+    final mutations = <SyncMutation>[
+      SyncMutation.create(
+        OutboxStore.entityManualAdjustment,
+        event.id,
+        event.toJson(),
+      ),
+    ];
 
     final delta = newOccupancy - prevOccupancy;
     final now = DateTime.now();
@@ -352,16 +434,25 @@ class VisitProvider extends ChangeNotifier {
         groupName: code,
       );
       await _visitsBox.put(reconciledVisit.id, reconciledVisit);
+      mutations.add(
+        SyncMutation.upsert(
+          OutboxStore.entityVisit,
+          reconciledVisit.id,
+          reconciledVisit.toJson(),
+        ),
+      );
     } else if (delta < 0) {
       int toRemove = -delta;
       for (final visit in waterVisits) {
         if (toRemove <= 0) break;
         final take = visit.paxQty <= toRemove ? visit.paxQty : toRemove;
-        await releasePartially(visit, take);
+        mutations.addAll(await _applyRelease(visit, take));
         toRemove -= take;
       }
     }
 
+    // Evento auditável + mutações de domínio na mesma transação (SYNC-01).
+    await _syncService.recordMutations(mutations);
     notifyListeners();
     _syncService.syncAll();
     return event;

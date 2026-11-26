@@ -1,7 +1,8 @@
 import 'dart:convert';
-import 'dart:math';
 
 import 'package:hive/hive.dart';
+
+import '../utils/secure_id.dart';
 
 /// Tipos canônicos de ajuste manual auditável (AUD-3).
 class ManualAdjustmentType {
@@ -364,11 +365,8 @@ class ManualAdjustmentEvent {
     );
   }
 
-  static String _generatePbId() {
-    const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
-    final rand = Random();
-    return List.generate(15, (_) => chars[rand.nextInt(chars.length)]).join();
-  }
+  /// SYNC-01: `Random.secure()` em vez de `Random()` não criptográfico.
+  static String _generatePbId() => SecureIds.short();
 }
 
 /// Armazenamento local append-only no Hive (`config` box) para eventos imutáveis

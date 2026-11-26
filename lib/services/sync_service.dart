@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -6,131 +7,548 @@ import 'package:hive/hive.dart';
 import 'package:pocketbase/pocketbase.dart';
 
 import '../config/app_config.dart';
+import '../db/outbox_store.dart';
 import '../models/manual_adjustment_event.dart';
 import '../models/visit.dart';
 import '../models/place.dart';
 import '../models/place_visit.dart';
 import '../models/reservation.dart';
+import 'sync_sink.dart';
 
+/// Handle de cancelamento devolvido por [SyncScheduler].
+typedef ScheduleHandle = void Function();
+
+/// Injeta a criação de timers — testes capturam `delay` + `action` em vez de
+/// esperar tempo real.
+typedef SyncScheduler = ScheduleHandle Function(
+  Duration delay,
+  void Function() action,
+);
+
+/// Probe de conectividade injetável — `connectivity_plus` usa platform
+/// channels indisponíveis em testes unitários.
+abstract class ConnectivityProbe {
+  Future<bool> isOnline();
+
+  /// Emite quando a conectividade retorna (janela de jitter de reconexão).
+  Stream<bool> get onReconnected;
+}
+
+/// Implementação real sobre `connectivity_plus`.
+class ConnectivityPlusProbe implements ConnectivityProbe {
+  final Connectivity _connectivity;
+
+  ConnectivityPlusProbe([Connectivity? connectivity])
+    : _connectivity = connectivity ?? Connectivity();
+
+  @override
+  Future<bool> isOnline() async {
+    try {
+      final result = await _connectivity.checkConnectivity();
+      return !result.contains(ConnectivityResult.none);
+    } catch (_) {
+      return false; // falha no check → assume offline (comportamento legado)
+    }
+  }
+
+  @override
+  Stream<bool> get onReconnected => _connectivity.onConnectivityChanged
+      .where((result) => !result.contains(ConnectivityResult.none))
+      .map((_) => true);
+}
+
+/// Contadores visíveis do estado de sync (SYNC-01 — substitui o debugPrint
+/// como única forma de observar falhas; alimenta o painel de operação e o
+/// `pending_outbox_count` do contrato device-heartbeat).
+class SyncStats {
+  final int pendingCount;
+  final int consecutiveFailures;
+  final int totalFailures;
+  final int totalSent;
+  final DateTime? lastSyncAt;
+  final DateTime? lastFailureAt;
+  final String? lastError;
+  final bool isRunning;
+
+  const SyncStats({
+    required this.pendingCount,
+    required this.consecutiveFailures,
+    required this.totalFailures,
+    required this.totalSent,
+    this.lastSyncAt,
+    this.lastFailureAt,
+    this.lastError,
+    required this.isRunning,
+  });
+}
+
+enum _Outcome { clean, backlog, offline, error }
+
+/// SyncService — drena a outbox transacional SQLite (SYNC-01) para o
+/// PocketBase com Exponential Backoff **Full Jitter**.
+///
+/// Substituído o `Timer.periodic(30s)` rígido por um agendador adaptativo
+/// (thundering herd de tablets reconectando em massa):
+/// - `base=2s`, `cap=180s`, delay = `uniform(0, min(cap, base * 2^streak))`;
+/// - jitter inicial/de reconexão `0–15s` (start e retorno de conectividade);
+/// - mutex *single-flight* de processo: `syncAll` concorrente coalesce no
+///   mesmo ciclo em voo — nunca duplica envio;
+/// - dreno em lotes de 50 ops, filas P0 (metadados) antes de P1 (mídia) e
+///   ordenação causal por `seq`;
+/// - contador de falhas exposto via [stats] em vez de apenas `debugPrint`.
+///
+/// Sem [OutboxStore] o serviço degrada para a varredura legada por `isSynced`
+/// nas boxes Hive (comportamento anterior preservado).
 class SyncService {
+  static const int batchSize = OutboxStore.defaultBatchSize;
+  static const Duration backoffBase = Duration(seconds: 2);
+  static const Duration backoffCap = Duration(seconds: 180);
+  static const Duration reconnectJitterMax = Duration(seconds: 15);
+
   final PocketBase _pb = PocketBase(AppConfig.pbUrl);
 
   /// Callback acionado quando um erro de sync ocorre.
   /// Permite que Providers exibam o erro na UI sem acoplamento.
   final void Function(String message)? onError;
+
+  /// Callback com os contadores atualizados a cada mudança de estado.
+  final void Function(SyncStats stats)? onStats;
+
   final Box<Visit>? _visitsBox;
   final Box<Place>? _placesBox;
   final Box<PlaceVisit>? _placeVisitsBox;
   final Box<Reservation>? _reservationsBox;
   final Box? _configBox;
-  Timer? _timer;
+  final OutboxStore? _outbox;
+  final SyncSink _sink;
+  final ConnectivityProbe _probe;
+  final Random _jitter;
+  final SyncScheduler _scheduler;
+
+  /// Mutex single-flight **de processo** (static): os dois providers criam
+  /// instâncias próprias de SyncService sobre a mesma outbox — o lock
+  /// compartilhado impede drenos concorrentes entre elas.
+  static Future<void>? _sharedInFlight;
+
+  ScheduleHandle? _cancelScheduled;
+  StreamSubscription<bool>? _reconnectSub;
+  bool _started = false;
+  int _backoffStreak = 0;
+  int _pendingCount = 0;
+  int _consecutiveFailures = 0;
+  int _totalFailures = 0;
+  int _totalSent = 0;
+  DateTime? _lastSyncAt;
+  DateTime? _lastFailureAt;
+  String? _lastError;
   bool _isSyncing = false;
 
   /// Constructor com suporte opcional a Places e eventos de auditoria (AUD-3)
+  /// + outbox transacional SQLite (SYNC-01).
   SyncService({
     Box<Visit>? visitsBox,
     Box<Place>? placesBox,
     Box<PlaceVisit>? placeVisitsBox,
     Box<Reservation>? reservationsBox,
     Box? configBox,
+    OutboxStore? outbox,
+    SyncSink? sink,
+    ConnectivityProbe? probe,
+    Random? jitter,
+    SyncScheduler? scheduler,
     this.onError,
+    this.onStats,
   }) : _visitsBox = visitsBox,
        _placesBox = placesBox,
        _placeVisitsBox = placeVisitsBox,
        _reservationsBox = reservationsBox,
-       _configBox = configBox;
+       _configBox = configBox,
+       _outbox = outbox,
+       _sink = sink ?? PocketBaseSyncSink(PocketBase(AppConfig.pbUrl)),
+       _probe = probe ?? ConnectivityPlusProbe(),
+       _jitter = jitter ?? Random.secure(),
+       _scheduler = scheduler ?? _defaultScheduler;
 
   /// Backwards compatibility constructor
   SyncService.legacy(Box<Visit> visitsBox, {Box? configBox, this.onError})
-    : _visitsBox = visitsBox,
+    : onStats = null,
+      _visitsBox = visitsBox,
       _placesBox = null,
       _placeVisitsBox = null,
       _reservationsBox = null,
-      _configBox = configBox;
+      _configBox = configBox,
+      _outbox = null,
+      _sink = PocketBaseSyncSink(PocketBase(AppConfig.pbUrl)),
+      _probe = ConnectivityPlusProbe(),
+      _jitter = Random.secure(),
+      _scheduler = _defaultScheduler;
+
+  static ScheduleHandle _defaultScheduler(
+    Duration delay,
+    void Function() action,
+  ) {
+    final timer = Timer(delay, action);
+    return timer.cancel;
+  }
+
+  /// Estado observável atual (contador de falhas visível — SYNC-01).
+  SyncStats get stats => SyncStats(
+    pendingCount: _pendingCount,
+    consecutiveFailures: _consecutiveFailures,
+    totalFailures: _totalFailures,
+    totalSent: _totalSent,
+    lastSyncAt: _lastSyncAt,
+    lastFailureAt: _lastFailureAt,
+    lastError: _lastError,
+    isRunning: _isSyncing,
+  );
 
   void startPeriodicSync() {
-    _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 30), (_) => syncAll());
-    // Also do an immediate sync attempt
-    syncAll();
+    _started = true;
+    _reconnectSub ??= _probe.onReconnected.listen((_) => _onReconnected());
+    // Jitter inicial (0–15s): a frota não sincroniza em bloco ao ligar.
+    _schedule(_reconnectJitter());
   }
 
   void stopSync() {
-    _timer?.cancel();
-    _timer = null;
+    _started = false;
+    _cancelScheduled?.call();
+    _cancelScheduled = null;
   }
 
-  Future<void> syncAll() async {
-    if (_isSyncing) return;
+  /// Alias backwards compatibility
+  void stopPeriodicSync() => stopSync();
 
+  void dispose() {
+    stopSync();
+    _reconnectSub?.cancel();
+    _reconnectSub = null;
+  }
+
+  /// Executa um ciclo de drenagem agora, coalescendo chamadas concorrentes
+  /// no mesmo ciclo em voo (mutex single-flight — sem duplicidade de envio).
+  Future<void> syncAll() {
+    final running = _sharedInFlight;
+    if (running != null) return running;
+    final run = _cycle();
+    _sharedInFlight = run;
+    run.whenComplete(() {
+      if (identical(_sharedInFlight, run)) _sharedInFlight = null;
+    });
+    return run;
+  }
+
+  /// Agenda um flush rápido após registrar mutações (jitter ~[0, base]).
+  void kick() {
+    if (_started) _schedule(_fullJitter(0));
+  }
+
+  /// Registra mutações de domínio + entradas de outbox **na mesma transação**
+  /// SQLite e agenda a drenagem. Sem outbox configurada é no-op (o chamador
+  /// continua coberto pela varredura legada por `isSynced`).
+  Future<void> recordMutations(Iterable<SyncMutation> mutations) async {
+    final outbox = _outbox;
+    if (outbox == null) return;
+    await outbox.recordMutations(mutations);
+    _pendingCount = await outbox.pendingCount();
+    _emitStats();
+    kick();
+  }
+
+  Future<void> recordMutation(SyncMutation mutation) =>
+      recordMutations([mutation]);
+
+  /// Descarta operações pendentes de uma entidade removida localmente antes
+  /// de qualquer envio (não ressuscita no servidor o que foi apagado).
+  Future<void> discardPending(String entityType, String entityId) async {
+    await _outbox?.discardPending(entityType, entityId);
+  }
+
+  // ── Ciclo de drenagem + agendamento adaptativo ─────────────────────────
+
+  Future<void> _cycle() async {
     _isSyncing = true;
-
+    _emitStats();
+    _Outcome outcome;
     try {
-      // Check connectivity safely
-      try {
-        final connectivityResult = await Connectivity().checkConnectivity();
-        if (connectivityResult.contains(ConnectivityResult.none)) return;
-      } catch (e) {
-        debugPrint('Connectivity check failed: $e');
-        return; // Assume offline if check fails
-      }
+      outcome = await _drain();
+    } catch (e) {
+      _registerFailure('Falha geral de sincronização', e);
+      outcome = _Outcome.error;
+    }
+    _isSyncing = false;
 
-      // Sync v2.0 visits (backwards compatibility)
-      if (_visitsBox != null) {
-        await _syncVisits();
-      }
+    switch (outcome) {
+      case _Outcome.clean:
+        _consecutiveFailures = 0;
+        _backoffStreak = 0;
+        _lastSyncAt = DateTime.now();
+        // Varredura idle no teto: sem tráfego ocioso de 30s — mutações
+        // disparam `kick()` e reconexão tem jitter próprio.
+        if (_started) _schedule(backoffCap);
+      case _Outcome.backlog:
+      case _Outcome.offline:
+      case _Outcome.error:
+        _backoffStreak++;
+        if (_started) _schedule(_fullJitter(_backoffStreak));
+    }
+    _emitStats();
+  }
 
-      // Sync v2.1-beta places and place_visits
-      if (_placesBox != null) {
-        await _syncPlaces();
+  Future<_Outcome> _drain() async {
+    if (!await _probe.isOnline()) return _Outcome.offline;
+
+    final outbox = _outbox;
+    if (outbox == null) {
+      await _legacyDrain();
+      return _Outcome.clean;
+    }
+
+    await _reconcileSweep();
+
+    while (true) {
+      final batch = await outbox.pendingBatch(limit: batchSize);
+      if (batch.isEmpty) break;
+      var batchClean = true;
+      for (final op in batch) {
+        try {
+          await _sink.apply(op);
+          await outbox.markSynced(op.seq);
+          await _markLocalSynced(op);
+          _totalSent++;
+        } on SyncUnavailableException {
+          rethrow; // transporte morto — aborta o lote inteiro
+        } catch (e) {
+          batchClean = false;
+          _registerFailure(_messageFor(op), e);
+          try {
+            await outbox.markFailed(op.seq, e.toString());
+          } catch (_) {}
+        }
       }
-      if (_placeVisitsBox != null) {
-        await _syncPlaceVisits();
+      // Ops falhas permanecem pendentes — sem `break` elas seriam
+      // re-selecionadas no próximo pendingBatch e retentadas em loop
+      // dentro do mesmo ciclo. O retry acontece no ciclo seguinte, já
+      // com backoff exponencial.
+      if (!batchClean) break;
+    }
+
+    _pendingCount = await outbox.pendingCount();
+    return _pendingCount > 0 ? _Outcome.backlog : _Outcome.clean;
+  }
+
+  /// Varredura de reconciliação: todo registro Hive ainda `!isSynced` —
+  /// inclusive os anteriores à migração — entra na outbox. É assim que a
+  /// **migração do outbox legado acontece** no primeiro dreno; a escrita é
+  /// idempotente (`recordMutations` deduplica/atualiza por entidade).
+  Future<void> _reconcileSweep() async {
+    final mutations = <SyncMutation>[];
+
+    final visits = _visitsBox;
+    if (visits != null) {
+      for (final v in visits.values.where((v) => !v.isSynced)) {
+        // Sanitização legada de IDs UUID (>15 chars) antes da outbox.
+        await _sanitizeLegacyVisitId(v);
+        mutations.add(
+          SyncMutation.upsert(OutboxStore.entityVisit, v.id, v.toJson()),
+        );
       }
-      if (_reservationsBox != null) {
-        await _syncReservations();
+    }
+    final places = _placesBox;
+    if (places != null) {
+      for (final p in places.values.where((p) => !p.isSynced)) {
+        mutations.add(
+          SyncMutation.upsert(OutboxStore.entityPlace, p.id, p.toJson()),
+        );
       }
-      if (_configBox != null) {
-        await _syncManualAdjustments();
+    }
+    final placeVisits = _placeVisitsBox;
+    if (placeVisits != null) {
+      for (final pv in placeVisits.values.where((v) => !v.isSynced)) {
+        mutations.add(
+          SyncMutation.upsert(OutboxStore.entityPlaceVisit, pv.id, pv.toJson()),
+        );
+      }
+    }
+    final reservations = _reservationsBox;
+    if (reservations != null) {
+      for (final r in reservations.values.where((r) => !r.isSynced)) {
+        mutations.add(
+          SyncMutation.upsert(OutboxStore.entityReservation, r.id, r.toJson()),
+        );
+      }
+    }
+    final config = _configBox;
+    if (config != null) {
+      for (final e in ManualAdjustmentStore.readPending(config)) {
+        mutations.add(
+          SyncMutation.create(
+            OutboxStore.entityManualAdjustment,
+            e.id,
+            e.toJson(),
+          ),
+        );
+      }
+    }
+
+    await _outbox!.recordMutations(mutations);
+  }
+
+  /// Marca `isSynced` no read-model Hive após o ACK do servidor — a UI
+  /// (`Sync: Pendente no tablet`) continua verdadeira.
+  Future<void> _markLocalSynced(OutboxOp op) async {
+    try {
+      switch (op.entityType) {
+        case OutboxStore.entityVisit:
+          final v = _visitsBox?.get(op.entityId);
+          if (v != null && !v.isSynced) {
+            v.isSynced = true;
+            await v.save();
+          }
+        case OutboxStore.entityPlaceVisit:
+          final pv = _placeVisitsBox?.get(op.entityId);
+          if (pv != null && !pv.isSynced) {
+            await _placeVisitsBox!.put(
+              op.entityId,
+              pv.copyWith(isSynced: true),
+            );
+          }
+        case OutboxStore.entityPlace:
+          final p = _placesBox?.get(op.entityId);
+          if (p != null && !p.isSynced) {
+            await _placesBox!.put(op.entityId, p.copyWith(isSynced: true));
+          }
+        case OutboxStore.entityReservation:
+          final r = _reservationsBox?.get(op.entityId);
+          if (r != null && !r.isSynced) {
+            await _reservationsBox!.put(
+              op.entityId,
+              r.copyWith(isSynced: true),
+            );
+          }
+        case OutboxStore.entityManualAdjustment:
+          final config = _configBox;
+          if (config != null) {
+            await ManualAdjustmentStore.markSynced(config, op.entityId);
+          }
       }
     } catch (e) {
-      debugPrint('General sync error: $e');
-      onError?.call('Falha geral de sincronização');
-    } finally {
-      _isSyncing = false;
+      // O servidor já confirmou — a flag local é cosmética e a próxima
+      // varredura/reinício a recupera; não derruba o dreno por causa dela.
+      debugPrint('markLocalSynced ${op.entityType}/${op.entityId}: $e');
+    }
+  }
+
+  /// Sanitização legada: IDs UUID antigos (>15 chars) migram para a chave
+  /// curta do PocketBase antes de entrar na outbox.
+  Future<void> _sanitizeLegacyVisitId(Visit visit) async {
+    final box = _visitsBox;
+    if (box == null) return;
+    if (visit.id.length > 15) {
+      final oldId = visit.id;
+      final newId = oldId.replaceAll('-', '').substring(0, 15);
+      await box.delete(oldId);
+      visit.id = newId;
+      if (visit.groupId.length > 15) {
+        visit.groupId = visit.groupId.replaceAll('-', '').substring(0, 15);
+      }
+      await box.put(newId, visit);
+    } else if (visit.groupId.length > 15) {
+      visit.groupId = visit.groupId.replaceAll('-', '').substring(0, 15);
+      await visit.save();
+    }
+  }
+
+  // ── Agendamento com backoff exponencial + Full Jitter ──────────────────
+
+  /// Full Jitter (AWS): `random_between(0, min(cap, base * 2^streak))`.
+  Duration _fullJitter(int streak) {
+    final bound = min(
+      backoffCap.inMilliseconds,
+      backoffBase.inMilliseconds << min(streak, 10),
+    );
+    return Duration(milliseconds: _jitter.nextInt(bound + 1));
+  }
+
+  /// Jitter inicial/de reconexão: uniforme em `0–15s`.
+  Duration _reconnectJitter() => Duration(
+    milliseconds: _jitter.nextInt(reconnectJitterMax.inMilliseconds + 1),
+  );
+
+  void _schedule(Duration delay) {
+    _cancelScheduled?.call();
+    _cancelScheduled = _scheduler(delay, () {
+      _cancelScheduled = null;
+      unawaited(syncAll());
+    });
+  }
+
+  void _onReconnected() {
+    _backoffStreak = 0;
+    if (_started) _schedule(_reconnectJitter());
+  }
+
+  void _registerFailure(String message, Object error) {
+    _consecutiveFailures++;
+    _totalFailures++;
+    _lastFailureAt = DateTime.now();
+    _lastError = error.toString();
+    debugPrint('$message: $error');
+    onError?.call(message);
+  }
+
+  void _emitStats() => onStats?.call(stats);
+
+  String _messageFor(OutboxOp op) {
+    switch (op.entityType) {
+      case OutboxStore.entityVisit:
+        return 'Visita não sincronizada — sem conexão com servidor';
+      case OutboxStore.entityPlace:
+        return 'Local não sincronizado — verifique conexão';
+      case OutboxStore.entityPlaceVisit:
+        return 'Registro de visita não sincronizado — verifique conexão';
+      case OutboxStore.entityReservation:
+        return 'Reserva não sincronizada — verifique conexão';
+      case OutboxStore.entityManualAdjustment:
+        return 'Evento de auditoria não sincronizado — verifique conexão';
+    }
+    return 'Registro não sincronizado — verifique conexão';
+  }
+
+  // ── Fallback legado (sem outbox): varredura por `isSynced` ─────────────
+
+  /// Sem outbox configurada, mantém a semântica anterior: varre as boxes
+  /// Hive por `isSynced == false` e envia um a um.
+  Future<void> _legacyDrain() async {
+    if (_visitsBox != null) {
+      await _syncVisits();
+    }
+    if (_placesBox != null) {
+      await _syncPlaces();
+    }
+    if (_placeVisitsBox != null) {
+      await _syncPlaceVisits();
+    }
+    if (_reservationsBox != null) {
+      await _syncReservations();
+    }
+    if (_configBox != null) {
+      await _syncManualAdjustments();
     }
   }
 
   /// Sincroniza visits (v2.0 - funcionalidade existente)
   Future<void> _syncVisits() async {
-    if (_visitsBox == null) return;
+    final box = _visitsBox;
+    if (box == null) return;
 
-    final unsyncedVisits = _visitsBox.values.where((v) => !v.isSynced).toList();
+    final unsyncedVisits = box.values.where((v) => !v.isSynced).toList();
 
     for (var visit in unsyncedVisits) {
       try {
         // PocketBase ID limit: 15 chars.
         // If we have an old UUID (> 15 chars), we sanitize it and migrate Hive.
-        if (visit.id.length > 15) {
-          final oldId = visit.id;
-          final newId = oldId.replaceAll('-', '').substring(0, 15);
-
-          // 1. Delete old record FIRST to free the HiveObject instance
-          await _visitsBox.delete(oldId);
-
-          // 2. Update the object
-          visit.id = newId;
-          if (visit.groupId.length > 15) {
-            visit.groupId = visit.groupId.replaceAll('-', '').substring(0, 15);
-          }
-
-          // 3. Put back with the new key
-          await _visitsBox.put(newId, visit);
-        } else if (visit.groupId.length > 15) {
-          // Handle case where ID is fine but GroupID is old UUID
-          visit.groupId = visit.groupId.replaceAll('-', '').substring(0, 15);
-          await visit.save();
-        }
+        await _sanitizeLegacyVisitId(visit);
 
         // Try to update existing record first, create if not found
         try {
@@ -145,17 +563,20 @@ class SyncService {
         visit.isSynced = true;
         await visit.save();
       } catch (e) {
-        debugPrint('Sync failed for visit ${visit.id}: $e');
-        onError?.call('Visita não sincronizada — sem conexão com servidor');
+        _registerFailure(
+          'Visita não sincronizada — sem conexão com servidor',
+          e,
+        );
       }
     }
   }
 
   /// Sincroniza places (v2.1-beta)
   Future<void> _syncPlaces() async {
-    if (_placesBox == null) return;
+    final box = _placesBox;
+    if (box == null) return;
 
-    final unsyncedPlaces = _placesBox.values.where((p) => !p.isSynced).toList();
+    final unsyncedPlaces = box.values.where((p) => !p.isSynced).toList();
 
     for (var place in unsyncedPlaces) {
       try {
@@ -172,9 +593,9 @@ class SyncService {
         place.isSynced = true;
         await place.save();
       } catch (e) {
-        debugPrint('Sync failed for place ${place.id}: $e');
-        onError?.call(
+        _registerFailure(
           'Local "${place.name}" não sincronizado — verifique conexão',
+          e,
         );
       }
     }
@@ -183,11 +604,10 @@ class SyncService {
   /// Sincroniza place_visits (v2.1-beta)
   /// CRÍTICO: Tratamento de erro para imagens deletadas
   Future<void> _syncPlaceVisits() async {
-    if (_placeVisitsBox == null) return;
+    final box = _placeVisitsBox;
+    if (box == null) return;
 
-    final unsyncedVisits = _placeVisitsBox.values
-        .where((pv) => !pv.isSynced)
-        .toList();
+    final unsyncedVisits = box.values.where((pv) => !pv.isSynced).toList();
 
     for (var visit in unsyncedVisits) {
       try {
@@ -206,9 +626,9 @@ class SyncService {
         visit.isSynced = true;
         await visit.save();
       } catch (e) {
-        debugPrint('Sync failed for place_visit ${visit.id}: $e');
-        onError?.call(
+        _registerFailure(
           'Registro de visita não sincronizado — verifique conexão',
+          e,
         );
       }
     }
@@ -216,9 +636,10 @@ class SyncService {
 
   /// Sincroniza reservations (v2.1-beta)
   Future<void> _syncReservations() async {
-    if (_reservationsBox == null) return;
+    final box = _reservationsBox;
+    if (box == null) return;
 
-    final unsynced = _reservationsBox.values.where((r) => !r.isSynced).toList();
+    final unsynced = box.values.where((r) => !r.isSynced).toList();
 
     for (var reservation in unsynced) {
       try {
@@ -238,8 +659,7 @@ class SyncService {
         reservation.isSynced = true;
         await reservation.save();
       } catch (e) {
-        debugPrint('Sync failed for reservation ${reservation.id}: $e');
-        onError?.call('Reserva não sincronizada — verifique conexão');
+        _registerFailure('Reserva não sincronizada — verifique conexão', e);
       }
     }
   }
@@ -277,23 +697,16 @@ class SyncService {
           await ManualAdjustmentStore.markSynced(configBox, event.id);
           continue;
         }
-        debugPrint('Sync failed for manual_adjustment ${event.id}: $e');
-        onError?.call(
+        _registerFailure(
           'Evento de auditoria não sincronizado — verifique conexão',
+          e,
         );
       } catch (e) {
-        debugPrint('Sync failed for manual_adjustment ${event.id}: $e');
-        onError?.call(
+        _registerFailure(
           'Evento de auditoria não sincronizado — verifique conexão',
+          e,
         );
       }
     }
-  }
-
-  /// Alias backwards compatibility
-  void stopPeriodicSync() => stopSync();
-
-  void dispose() {
-    stopSync();
   }
 }
