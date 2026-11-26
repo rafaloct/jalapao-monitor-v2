@@ -29,4 +29,18 @@ class SecureIds {
         '${hex.substring(12, 16)}-${hex.substring(16, 20)}-'
         '${hex.substring(20)}';
   }
+
+  /// Trace ID W3C — 16 bytes em hex (32 chars, Trace Context Level 1).
+  /// Identidade estável de uma operação da outbox (SEC-01): todos os retries
+  /// da mesma op compartilham o trace.
+  static String traceId() => _hex(16);
+
+  /// Span ID W3C — 8 bytes em hex (16 chars). Cada tentativa de envio de uma
+  /// op é um span distinto dentro do trace persistido.
+  static String spanId() => _hex(8);
+
+  static String _hex(int byteCount) => List<int>.generate(
+    byteCount,
+    (_) => _rng.nextInt(256),
+  ).map((b) => b.toRadixString(16).padLeft(2, '0')).join();
 }

@@ -1,8 +1,10 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hive/hive.dart';
 import 'package:pocketbase/pocketbase.dart';
+
 import '../config/app_config.dart';
 
 /// Gerencia autenticação do Gestor.
@@ -28,8 +30,17 @@ class AuthService extends ChangeNotifier {
   final PocketBase pb;
   final Box _configBox;
 
+  // flutter_secure_storage v10 (SEC-01): EncryptedSharedPreferences foi
+  // descontinuado (Jetpack Security). Os dados gravados pela v9 em campo são
+  // migrados automaticamente para o cipher custom no primeiro acesso;
+  // migrateWithBackup cria cópia antes de migrar (recuperação se o app cair
+  // no meio da migração). Sem restore cross-device (allowBackup=false no
+  // manifest), o caso InvalidKeyException não se apresenta.
   final _ss = const FlutterSecureStorage(
-    aOptions: AndroidOptions(encryptedSharedPreferences: true),
+    aOptions: AndroidOptions(
+      migrateOnAlgorithmChange: true,
+      migrateWithBackup: true,
+    ),
   );
 
   bool _isLoggedIn = false;

@@ -54,6 +54,14 @@ class OutboxOp {
   final String? lastError;
   final DateTime createdAt;
 
+  /// Trace ID W3C (32 hex) gravado na criação da op (SEC-01) — `null` em linhas
+  /// anteriores à coluna (migração v1→v2).
+  final String? traceId;
+
+  /// `server_received_at - occurred_at` da confirmação, medido no ACK — `null`
+  /// até o op ser confirmado (leitura de auditoria, não usada no dreno).
+  final int? freshnessMs;
+
   const OutboxOp({
     required this.seq,
     required this.opId,
@@ -65,6 +73,8 @@ class OutboxOp {
     required this.attempts,
     this.lastError,
     required this.createdAt,
+    this.traceId,
+    this.freshnessMs,
   });
 
   factory OutboxOp.fromRow(QueryRow row) {
@@ -82,6 +92,8 @@ class OutboxOp {
         row.read<int>('created_at'),
         isUtc: true,
       ),
+      traceId: row.readNullable<String>('trace_id'),
+      freshnessMs: row.readNullable<int>('freshness_ms'),
     );
   }
 
@@ -90,6 +102,17 @@ class OutboxOp {
 
   Map<String, dynamic> get payload =>
       jsonDecode(payloadJson) as Map<String, dynamic>;
+
+  /// `traceparent` W3C (Trace Context Level 1) desta tentativa de envio:
+  /// `00-<trace_id>-<span_id>-01`. O `trace_id` é estável por op (persistido);
+  /// o `span_id` é gerado a cada chamada — cada retry é um span novo dentro do
+  /// mesmo trace. `null` em ops anteriores à SEC-01 (sem coluna) — o sink
+  /// então omite o header em vez de propagar um contexto inválido.
+  String? get traceparentHeader {
+    final id = traceId;
+    if (id == null || id.length != 32) return null;
+    return '00-$id-${SecureIds.spanId()}-01';
+  }
 }
 
 /// Outbox transacional em SQLite/Drift (SYNC-01).
@@ -196,7 +219,7 @@ class OutboxStore {
           await _db.customStatement(
             'INSERT INTO outbox '
             '(op_id, entity_type, entity_id, operation, payload, priority, '
-            'created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            'created_at, trace_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
             [
               SecureIds.uuidV4(),
               m.entityType,
@@ -205,6 +228,7 @@ class OutboxStore {
               payloadJson,
               m.priority,
               now,
+              SecureIds.traceId(),
             ],
           );
         }
@@ -238,7 +262,8 @@ class OutboxStore {
     final rows = await _db
         .customSelect(
           'SELECT seq, op_id, entity_type, entity_id, operation, payload, '
-          'priority, attempts, last_error, created_at FROM outbox '
+          'priority, attempts, last_error, created_at, trace_id, '
+          'freshness_ms FROM outbox '
           'WHERE synced_at IS NULL ORDER BY priority ASC, seq ASC LIMIT ?',
           variables: [Variable(limit)],
         )
@@ -255,10 +280,13 @@ class OutboxStore {
     return rows.first.read<int>('c');
   }
 
-  Future<void> markSynced(int seq) async {
+  /// [freshnessMs] é o `server_received_at - occurred_at` medido no ACK
+  /// (SEC-01 — sync freshness); `null` em replay `duplicate` sem record novo.
+  Future<void> markSynced(int seq, {int? freshnessMs}) async {
     await _db.customStatement(
-      'UPDATE outbox SET synced_at = ?, last_error = NULL WHERE seq = ?',
-      [DateTime.now().toUtc().millisecondsSinceEpoch, seq],
+      'UPDATE outbox SET synced_at = ?, freshness_ms = ?, '
+      'last_error = NULL WHERE seq = ?',
+      [DateTime.now().toUtc().millisecondsSinceEpoch, freshnessMs, seq],
     );
   }
 

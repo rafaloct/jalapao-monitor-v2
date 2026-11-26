@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:drift/drift.dart' show Variable;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -30,6 +31,14 @@ class FakeProbe implements ConnectivityProbe {
 class FakeSink implements SyncSink {
   final applied = <OutboxOp>[];
 
+  /// `traceparent` W3C capturado por envio (SEC-01) — verifica a propagação
+  /// do contexto por tentativa.
+  final traceparents = <String?>[];
+
+  /// `server_received_at` a devolver por apply — o dreno grava a diferença
+  /// contra `op.createdAt` em `freshness_ms`.
+  DateTime? serverTime;
+
   /// Quando definido, `apply` aguarda este completer — usado para manter um
   /// dreno "em voo" e exercitar o mutex single-flight.
   Completer<void>? gate;
@@ -39,11 +48,13 @@ class FakeSink implements SyncSink {
   final failures = <String, Object Function()>{};
 
   @override
-  Future<void> apply(OutboxOp op) async {
+  Future<DateTime?> apply(OutboxOp op) async {
     await gate?.future;
     final fail = failures[op.entityId] ?? failures['*'];
     if (fail != null) throw fail();
     applied.add(op);
+    traceparents.add(op.traceparentHeader);
+    return serverTime;
   }
 }
 
@@ -217,6 +228,38 @@ void main() {
         expect(ManualAdjustmentStore.readPending(configBox), isEmpty);
       },
     );
+
+    test('envelope SEC-01: traceparent W3C propagado e freshness persistida no ACK', () async {
+      final svc = buildService();
+      sink.serverTime = DateTime.utc(2026, 11, 26, 15, 0, 3);
+      await svc.recordMutation(
+        SyncMutation.upsert(OutboxStore.entityVisit, 'v-env', {'id': 'v-env'}),
+      );
+
+      await svc.syncAll();
+
+      // Cada envio carrega um traceparent válido com o trace_id da op.
+      final tp = sink.traceparents.single!;
+      expect(tp, matches(RegExp(r'^00-[0-9a-f]{32}-[0-9a-f]{16}-01$')));
+      expect(tp.substring(3, 35), sink.applied.single.traceId);
+
+      // freshness = server_received_at - occurred_at gravado na linha e
+      // exposto no último stat do ciclo.
+      final row = await outbox.database
+          .customSelect(
+            'SELECT freshness_ms FROM outbox WHERE seq = ?',
+            variables: [Variable(sink.applied.single.seq)],
+          )
+          .getSingle();
+      final expected = sink.serverTime!
+          .difference(sink.applied.single.createdAt)
+          .inMilliseconds;
+      expect(row.read<int>('freshness_ms'), expected);
+      expect(
+        svc.stats.lastFreshness,
+        sink.serverTime!.difference(sink.applied.single.createdAt),
+      );
+    });
   });
 
   group('backoff exponencial com Full Jitter', () {

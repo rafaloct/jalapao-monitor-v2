@@ -19,7 +19,7 @@ class AppDatabase extends GeneratedDatabase {
   AppDatabase.connect(super.connection) : super.connect();
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   /// Sem tabelas declaradas no DSL — o schema abaixo é gerenciado por DDL
   /// idempotente (ver doc da classe).
@@ -50,23 +50,39 @@ class AppDatabase extends GeneratedDatabase {
     ''');
     await customStatement('''
       CREATE TABLE IF NOT EXISTS outbox (
-        seq         INTEGER PRIMARY KEY AUTOINCREMENT,
-        op_id       TEXT NOT NULL UNIQUE,
-        entity_type TEXT NOT NULL,
-        entity_id   TEXT NOT NULL,
-        operation   TEXT NOT NULL,
-        payload     TEXT NOT NULL,
-        priority    INTEGER NOT NULL DEFAULT 0,
-        attempts    INTEGER NOT NULL DEFAULT 0,
-        last_error  TEXT,
-        created_at  INTEGER NOT NULL,
-        synced_at   INTEGER
+        seq          INTEGER PRIMARY KEY AUTOINCREMENT,
+        op_id        TEXT NOT NULL UNIQUE,
+        entity_type  TEXT NOT NULL,
+        entity_id    TEXT NOT NULL,
+        operation    TEXT NOT NULL,
+        payload      TEXT NOT NULL,
+        priority     INTEGER NOT NULL DEFAULT 0,
+        attempts     INTEGER NOT NULL DEFAULT 0,
+        last_error   TEXT,
+        created_at   INTEGER NOT NULL,
+        synced_at    INTEGER,
+        trace_id     TEXT,
+        freshness_ms INTEGER
       )
     ''');
     await customStatement(
       'CREATE INDEX IF NOT EXISTS idx_outbox_pending '
       'ON outbox (synced_at, priority, seq)',
     );
+    // SEC-01: `CREATE TABLE IF NOT EXISTS` não adiciona colunas em bancos já
+    // existentes no campo — ALTER idempotente cobre a migração v1→v2.
+    await _ensureColumn('outbox', 'trace_id', 'trace_id TEXT');
+    await _ensureColumn('outbox', 'freshness_ms', 'freshness_ms INTEGER');
+  }
+
+  /// Adiciona a coluna se ausente (`PRAGMA table_info`), sem erro quando já
+  /// existe — migração barata e repetível a cada open.
+  Future<void> _ensureColumn(String table, String column, String ddl) async {
+    final cols = await customSelect('PRAGMA table_info($table)').get();
+    final exists = cols.any((row) => row.read<String>('name') == column);
+    if (!exists) {
+      await customStatement('ALTER TABLE $table ADD COLUMN $ddl');
+    }
   }
 
   /// Conexão com o arquivo em isolate dedicado (WAL permite leitores

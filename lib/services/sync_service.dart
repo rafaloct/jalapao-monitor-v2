@@ -70,6 +70,11 @@ class SyncStats {
   final String? lastError;
   final bool isRunning;
 
+  /// SEC-01 — *sync freshness* do último op confirmado:
+  /// `server_received_at - occurred_at`. Valor negativo expõe skew de relógio
+  /// do tablet (device à frente do servidor).
+  final Duration? lastFreshness;
+
   const SyncStats({
     required this.pendingCount,
     required this.consecutiveFailures,
@@ -79,6 +84,7 @@ class SyncStats {
     this.lastFailureAt,
     this.lastError,
     required this.isRunning,
+    this.lastFreshness,
   });
 }
 
@@ -141,6 +147,7 @@ class SyncService {
   DateTime? _lastSyncAt;
   DateTime? _lastFailureAt;
   String? _lastError;
+  Duration? _lastFreshness;
   bool _isSyncing = false;
 
   /// Constructor com suporte opcional a Places e eventos de auditoria (AUD-3)
@@ -201,6 +208,7 @@ class SyncService {
     lastFailureAt: _lastFailureAt,
     lastError: _lastError,
     isRunning: _isSyncing,
+    lastFreshness: _lastFreshness,
   );
 
   void startPeriodicSync() {
@@ -312,8 +320,15 @@ class SyncService {
       var batchClean = true;
       for (final op in batch) {
         try {
-          await _sink.apply(op);
-          await outbox.markSynced(op.seq);
+          final receivedAt = await _sink.apply(op);
+          // SEC-01 — sync freshness = server_received_at - occurred_at;
+          // null em replay duplicate (sem record novo para medir).
+          final freshness = receivedAt?.difference(op.createdAt);
+          await outbox.markSynced(
+            op.seq,
+            freshnessMs: freshness?.inMilliseconds,
+          );
+          _lastFreshness = freshness ?? _lastFreshness;
           await _markLocalSynced(op);
           _totalSent++;
         } on SyncUnavailableException {

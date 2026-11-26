@@ -1,9 +1,11 @@
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Variable;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jalapao_monitor/db/app_database.dart';
 import 'package:jalapao_monitor/db/outbox_store.dart';
+import 'package:sqlite3/sqlite3.dart' as sqlite3;
 
 OutboxStore memoryStore() => OutboxStore.onExecutor(
   NativeDatabase.memory(setup: AppDatabase.applyPragmas),
@@ -169,6 +171,128 @@ void main() {
       );
       expect(ids.every(uuidV4.hasMatch), isTrue);
     });
+  });
+
+  group('OutboxStore — envelope W3C + freshness (SEC-01)', () {
+    test(
+      'op nasce com trace_id (32 hex) e traceparent W3C por tentativa',
+      () async {
+        final store = memoryStore();
+        addTearDown(store.close);
+
+        await store.recordMutation(
+          SyncMutation.upsert(OutboxStore.entityVisit, 'v1', {'id': 'v1'}),
+        );
+
+        final op = (await store.pendingBatch()).single;
+        expect(op.traceId, matches(RegExp(r'^[0-9a-f]{32}$')));
+
+        // `00-<trace_id>-<span_id>-01`: trace_id estável, span novo por chamada
+        // (cada tentativa de envio é um span distinto no mesmo trace).
+        final tp = op.traceparentHeader!;
+        expect(tp, matches(RegExp(r'^00-[0-9a-f]{32}-[0-9a-f]{16}-01$')));
+        expect(tp.substring(3, 35), op.traceId);
+        expect(op.traceparentHeader, isNot(tp));
+      },
+    );
+
+    test('upsert-latest-wins preserva o trace_id da op pendente', () async {
+      final store = memoryStore();
+      addTearDown(store.close);
+
+      await store.recordMutation(
+        SyncMutation.upsert(OutboxStore.entityVisit, 'v1', {'s': 'a'}),
+      );
+      final first = (await store.pendingBatch()).single;
+      await store.recordMutation(
+        SyncMutation.upsert(OutboxStore.entityVisit, 'v1', {'s': 'b'}),
+      );
+
+      final second = (await store.pendingBatch()).single;
+      expect(second.traceId, first.traceId);
+    });
+
+    test('markSynced persiste freshness_ms do ACK', () async {
+      final store = memoryStore();
+      addTearDown(store.close);
+
+      await store.recordMutation(
+        SyncMutation.upsert(OutboxStore.entityVisit, 'v1', {'id': 'v1'}),
+      );
+      final op = (await store.pendingBatch()).single;
+      await store.markSynced(op.seq, freshnessMs: 4200);
+
+      // pendingBatch não devolve ops confirmadas — lê a linha direto.
+      final row = await store.database
+          .customSelect(
+            'SELECT freshness_ms FROM outbox WHERE seq = ?',
+            variables: [Variable(op.seq)],
+          )
+          .getSingle();
+      expect(row.read<int>('freshness_ms'), 4200);
+    });
+
+    test(
+      'migração v1→v2: ALTER idempotente cobre banco sem as colunas novas',
+      () async {
+        final dir = await Directory.systemTemp.createTemp('outbox_mig');
+        addTearDown(() => dir.delete(recursive: true));
+        final file = File('${dir.path}/outbox.db');
+
+        // Fixture do schema ORIGINAL (v1 — sem trace_id/freshness_ms) criado
+        // por SQLite cru, fora do _ensureSchema do AppDatabase.
+        final raw = sqlite3.sqlite3.open(file.path);
+        raw.execute('''
+          CREATE TABLE outbox (
+            seq         INTEGER PRIMARY KEY AUTOINCREMENT,
+            op_id       TEXT NOT NULL UNIQUE,
+            entity_type TEXT NOT NULL,
+            entity_id   TEXT NOT NULL,
+            operation   TEXT NOT NULL,
+            payload     TEXT NOT NULL,
+            priority    INTEGER NOT NULL DEFAULT 0,
+            attempts    INTEGER NOT NULL DEFAULT 0,
+            last_error  TEXT,
+            created_at  INTEGER NOT NULL,
+            synced_at   INTEGER
+          )
+        ''');
+        raw.execute(
+          "INSERT INTO outbox (op_id, entity_type, entity_id, operation, "
+          "payload, priority, created_at) VALUES ('op-legado', 'visit', "
+          "'v-legacy', 'upsert', '{}', 0, 1700000000000)",
+        );
+        raw.close();
+
+        // Abertura pela store roda _ensureSchema → ALTER TABLE das colunas.
+        final store = OutboxStore.onExecutor(
+          NativeDatabase(file, setup: AppDatabase.applyPragmas),
+        );
+        addTearDown(store.close);
+
+        // Linha pré-migração: trace_id null → header omitido (nunca inválido).
+        final legacy = (await store.pendingBatch()).single;
+        expect(legacy.opId, 'op-legado');
+        expect(legacy.traceId, isNull);
+        expect(legacy.traceparentHeader, isNull);
+
+        // Escrita pós-migração recebe trace_id normalmente.
+        await store.recordMutation(
+          SyncMutation.upsert(OutboxStore.entityVisit, 'v-new', {'id': 'x'}),
+        );
+        final ops = await store.pendingBatch();
+        expect(ops.last.traceId, matches(RegExp(r'^[0-9a-f]{32}$')));
+
+        // Reabrir o mesmo arquivo é idempotente (segunda execução do ALTER
+        // não pode lançar "duplicate column").
+        await store.close();
+        final reopened = OutboxStore.onExecutor(
+          NativeDatabase(file, setup: AppDatabase.applyPragmas),
+        );
+        addTearDown(reopened.close);
+        expect(await reopened.pendingCount(), 2); // legado + novo
+      },
+    );
   });
 
   group('OutboxStore — durabilidade em arquivo', () {
