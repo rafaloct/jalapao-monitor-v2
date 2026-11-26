@@ -94,7 +94,7 @@
 - [x] GH-118 Spec de ocorrências e manutenção do empreendimento — executar issue #118 (gh issue view 118) #P2 #docs → commit 1d1e0c9
 - [x] GH-119 Contrato de incident_event e decision_log — executar issue #119 (gh issue view 119) #P2 #docs → commit 697a7dd
 - [x] GH-120 Spec do workflow de fechamento temporário e recuperação de atrativo — executar issue #120 (gh issue view 120) #P2 #docs → commit 146b5ad
-- [ ] GH-121 Contrato do evento media_snapshot — executar issue #121 (gh issue view 121) #P2 #docs
+- [x] GH-121 Contrato do evento media_snapshot — executar issue #121 (gh issue view 121) #P2 #docs → commit 1958c89
 
 ## Bloqueadas — exigem humano
 
