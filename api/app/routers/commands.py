@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..db import get_session
 from ..schemas import CommandRequest, CommandResponse
 from ..services import commands as commands_service
+from ..services.commands import PayloadFingerprintMismatch
 
 router = APIRouter(prefix="/v1")
 
@@ -14,7 +15,18 @@ router = APIRouter(prefix="/v1")
 async def post_command(
     req: CommandRequest, db: AsyncSession = Depends(get_session)
 ) -> CommandResponse:
-    return await commands_service.apply_command(db, req)
+    try:
+        return await commands_service.apply_command(db, req)
+    except PayloadFingerprintMismatch:
+        # IETF Idempotency-Key draft-09: mesma chave com payload
+        # divergente e erro de cliente (422), nao `duplicate`.
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "PAYLOAD_FINGERPRINT_MISMATCH",
+                "message": "idempotency_key ja usada com payload diferente",
+            },
+        )
 
 
 @router.get("/commands/{idempotency_key}", response_model=CommandResponse)

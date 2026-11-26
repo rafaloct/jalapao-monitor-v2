@@ -110,6 +110,37 @@ async def test_version_increments_per_entity(client):
     assert (await client.post("/v1/commands", json=second)).json()["version"] == 2
 
 
+async def test_same_key_tampered_payload_is_422(client, session_factory):
+    # IETF Idempotency-Key draft-09 + spec AWS-IDEM-01: mesma chave com
+    # payload adulterado nao e `duplicate` — e 422, sem gravar nada.
+    cmd = make_command()
+    (await client.post("/v1/commands", json=cmd)).json()
+
+    tampered = make_command(payload={"place_id": "plc_synth01", "shift": "night"})
+    resp = await client.post("/v1/commands", json=tampered)
+    assert resp.status_code == 422
+    assert resp.json()["detail"]["code"] == "PAYLOAD_FINGERPRINT_MISMATCH"
+
+    async with session_factory() as session:
+        count = await session.scalar(select(func.count()).select_from(Event))
+    assert count == 1
+
+
+async def test_same_key_reordered_payload_is_duplicate(client):
+    # Payload semanticamente igual (ordem de chaves diferente) tem o mesmo
+    # fingerprint canonico — continua `duplicate` normal.
+    cmd = make_command()
+    first = (await client.post("/v1/commands", json=cmd)).json()
+    reordered = make_command(
+        payload={"shift": "morning", "place_id": "plc_synth01"}
+    )
+    resp = await client.post("/v1/commands", json=reordered)
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["status"] == "duplicate"
+    assert body["event_id"] == first["event_id"]
+
+
 async def test_missing_field_is_422(client):
     cmd = make_command()
     del cmd["idempotency_key"]

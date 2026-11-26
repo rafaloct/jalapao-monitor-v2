@@ -50,3 +50,7 @@ class Event(Base):
     payload: Mapped[dict] = mapped_column(
         JSON().with_variant(JSONB, "postgresql")
     )
+    # SHA-256 do payload canonico (app/fingerprint.py): mesma chave de
+    # dedup com payload divergente vira 422, nao `duplicate` (IETF
+    # Idempotency-Key draft-09; paridade com o ledger sombra AWS-IDEM-01).
+    payload_fingerprint: Mapped[str] = mapped_column(String(64))
