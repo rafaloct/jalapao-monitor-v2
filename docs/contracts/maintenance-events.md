@@ -421,7 +421,7 @@ Todos os exemplos abaixo seguem estritamente
 {
   "schema_version": "1.0.0",
   "command": "maintenance.create",
-  "idempotency_key": "550e8400-e29b-41d4-a716-446655440101",
+  "idempotency_key": "1a2b3c4d-0101-4aaa-8bbb-cccccccccccc",
   "actor_id": "usr_synth_gerente_01",
   "device_id": "dev_synth_tablet_01",
   "occurred_at": "2026-11-25T14:15:00Z",
@@ -450,7 +450,7 @@ Todos os exemplos abaixo seguem estritamente
 
 ```json
 {
-  "event_id": "660e8400-e29b-41d4-a716-446655440102",
+  "event_id": "1a2b3c4d-0102-4aaa-8bbb-cccccccccccc",
   "status": "applied",
   "server_timestamp": "2026-11-25T14:15:02Z",
   "entity": "maintenance_task",
@@ -466,7 +466,7 @@ Todos os exemplos abaixo seguem estritamente
 {
   "schema_version": "1.0.0",
   "command": "maintenance_plan.define",
-  "idempotency_key": "550e8400-e29b-41d4-a716-446655440103",
+  "idempotency_key": "1a2b3c4d-0103-4aaa-8bbb-cccccccccccc",
   "actor_id": "usr_synth_gerente_01",
   "device_id": "dev_synth_hub_01",
   "occurred_at": "2026-11-25T15:00:00Z",
@@ -494,7 +494,7 @@ Todos os exemplos abaixo seguem estritamente
 {
   "schema_version": "1.0.0",
   "command": "supplier.register",
-  "idempotency_key": "550e8400-e29b-41d4-a716-446655440104",
+  "idempotency_key": "1a2b3c4d-0104-4aaa-8bbb-cccccccccccc",
   "actor_id": "usr_synth_gerente_01",
   "device_id": "dev_synth_hub_01",
   "occurred_at": "2026-11-25T15:05:00Z",

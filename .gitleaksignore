@@ -1,0 +1,2 @@
+# False positive on synthetic RFC-4122 example UUID in idempotency_key (commit 1d1e0c9; superseded in HEAD without rewriting history).
+1d1e0c9f35b6f335d7cc78ee631dae10deed3c4b:docs/contracts/maintenance-events.md:generic-api-key:469
