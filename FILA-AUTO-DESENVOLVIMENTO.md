@@ -93,7 +93,7 @@
 - [x] GH-117 Catálogo de indicadores do empreendimento — executar issue #117 (gh issue view 117): spec do catalogo de indicadores, formato e fonte de dados #P2 #docs → commit d82ea3f
 - [x] GH-118 Spec de ocorrências e manutenção do empreendimento — executar issue #118 (gh issue view 118) #P2 #docs → commit 1d1e0c9
 - [x] GH-119 Contrato de incident_event e decision_log — executar issue #119 (gh issue view 119) #P2 #docs → commit 697a7dd
-- [ ] GH-120 Spec do workflow de fechamento temporário e recuperação de atrativo — executar issue #120 (gh issue view 120) #P2 #docs
+- [x] GH-120 Spec do workflow de fechamento temporário e recuperação de atrativo — executar issue #120 (gh issue view 120) #P2 #docs → commit 146b5ad
 - [ ] GH-121 Contrato do evento media_snapshot — executar issue #121 (gh issue view 121) #P2 #docs
 
 ## Bloqueadas — exigem humano
