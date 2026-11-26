@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0.0",
+  "command": "incident.acknowledge",
+  "idempotency_key": "1b2c3d4e-1002-4aaa-8bbb-dddddddddddd",
+  "actor_id": "act_synth_ger01",
+  "device_id": "dev_synth_hub01",
+  "occurred_at": "2026-11-26T10:28:00Z",
+  "payload": {
+    "incident_ref": "inc_synth01",
+    "verify": true,
+    "acknowledgement_notes": "Vistoria presencial confirmou pranchas soltas; ordem corretiva e avaliacao da coordenacao acionadas.",
+    "source": "hub"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "event_id": "2b3c4d5e-2004-4eee-9fff-eeeeeeeeeeee",
+  "status": "applied",
+  "server_timestamp": "2026-11-26T10:45:02Z",
+  "entity": "decision_log",
+  "entity_id": "dec_synth01",
+  "version": 1,
+  "error": null
+}

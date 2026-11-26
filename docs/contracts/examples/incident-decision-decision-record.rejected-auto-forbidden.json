@@ -1,0 +1,16 @@
+{
+  "event_id": "00000000-0000-4000-8000-000000000000",
+  "status": "rejected",
+  "server_timestamp": "2026-11-26T10:46:00Z",
+  "entity": "decision_log",
+  "entity_id": "dec_synth02",
+  "version": 1,
+  "error": {
+    "code": "AUTO_DECISION_FORBIDDEN",
+    "message": "Decisoes exigem ator humano autenticado; fontes automaticas ou sensores sao proibidos.",
+    "details": {
+      "source": "sensor",
+      "kind": "limit_change"
+    }
+  }
+}
