@@ -185,9 +185,10 @@ describe('TV-1 · Métricas do modo TV Kiosk (fluxo 1h, fila, alertas, privacida
     assert.equal(buritis.overstayGroupsCount, 1);
     assert.match(buritis.nextCycleCue ?? '', /troca imediata/i);
 
-    // Garante que nenhum nome pessoal vaze nos grupos exibidos no telão (mascara G-L### da AUD-3)
-    assert.match(buritis.insideGroups[0].code, /^G-L\d{3}$/);
-    assert.match(buritis.queueGroups[0].code, /^G-L\d{3}$/);
+    // Garante que nenhum nome pessoal vaze nos grupos exibidos no telão —
+    // rótulos livres viram identificador público P-... (HMAC + salt diário, PRIV-01)
+    assert.match(buritis.insideGroups[0].code, /^P-[0-9a-f]{10}$/);
+    assert.match(buritis.queueGroups[0].code, /^P-[0-9a-f]{10}$/);
     assert.notEqual(buritis.insideGroups[0].code, 'Familia Oliveira');
     assert.notEqual(buritis.queueGroups[0].code, 'Joao Santos');
 

@@ -6,6 +6,11 @@ import pb from '@/lib/pb';
 import type { Place, PlaceVisit, Reservation } from '@/lib/types';
 import type { LegacyVisit } from '@/lib/places-service';
 import { filterPublicSafePlaces, parsePbDate, toPublicGroupCode } from '@/lib/places-service';
+import {
+  isLowCapacityAttraction,
+  publicRecordId,
+  publicTimeBucketBRT,
+} from '@/lib/ephemeral-code';
 import { dateBRTRange, fmtDateBRT, fmtTimeBRT, todayBRT } from '@/lib/tz';
 
 interface BackupRow {
@@ -20,10 +25,11 @@ interface BackupRow {
   hora_saida: string;
   duracao_min: string;
   status: string;
+  public_id: string;
 }
 
 function toCsv(rows: BackupRow[]): string {
-  const header = 'Data,Hora_Entrada,Local,Tipo,Colecao,Grupo,Origem,Pax,Hora_Saida,Duracao_min,Status';
+  const header = 'Data,Hora_Entrada,Local,Tipo,Colecao,Grupo,Origem,Pax,Hora_Saida,Duracao_min,Status,Public_Id';
   const esc = (s: string) => `"${s.replace(/"/g, '""')}"`;
   const lines = rows.map((r) =>
     [
@@ -38,6 +44,7 @@ function toCsv(rows: BackupRow[]): string {
       r.hora_saida,
       r.duracao_min,
       r.status,
+      r.public_id,
     ].join(','),
   );
   return [header, ...lines].join('\n');
@@ -68,18 +75,22 @@ async function fetchBackupData(startDate: string, endDate: string): Promise<Back
       !isNaN(arr.getTime()) && !isNaN(ex.getTime())
         ? String(Math.floor((ex.getTime() - arr.getTime()) / 60000))
         : '';
+    // PRIV-01: baixa capacidade (fervedouros ~10 vagas) agrega horários em
+    // janelas de 30 min — sem timestamps individuais exatos na camada pública.
+    const lowCap = isLowCapacityAttraction(p?.capacity_total);
     rows.push({
       data: fmtDateBRT(arr),
-      hora_entrada: fmtTimeBRT(arr),
+      hora_entrada: lowCap ? publicTimeBucketBRT(arr) : fmtTimeBRT(arr),
       local: p?.name ?? v.place_id,
       tipo: p?.type ?? '',
       colecao: 'place_visits',
       grupo: toPublicGroupCode(v.group_name, v.id) ?? '',
       origem: v.origin_city ?? '',
       pax: v.pax_qty,
-      hora_saida: fmtTimeBRT(ex),
+      hora_saida: lowCap ? publicTimeBucketBRT(ex) : fmtTimeBRT(ex),
       duracao_min: dur,
       status: v.status,
+      public_id: publicRecordId(v.id),
     });
   }
 
@@ -91,18 +102,20 @@ async function fetchBackupData(startDate: string, endDate: string): Promise<Back
       r.arrival_time && r.exit_time
         ? String(Math.floor((ex.getTime() - arr.getTime()) / 60000))
         : '';
+    const lowCap = isLowCapacityAttraction(p?.capacity_total);
     rows.push({
       data: fmtDateBRT(parsePbDate(r.scheduled_time)),
-      hora_entrada: fmtTimeBRT(arr),
+      hora_entrada: lowCap ? publicTimeBucketBRT(arr) : fmtTimeBRT(arr),
       local: p?.name ?? r.place_id,
       tipo: p?.type ?? '',
       colecao: 'reservations',
       grupo: toPublicGroupCode(r.guest_name, r.id) ?? '',
       origem: r.origin_city ?? '',
       pax: r.pax_qty,
-      hora_saida: fmtTimeBRT(ex),
+      hora_saida: lowCap ? publicTimeBucketBRT(ex) : fmtTimeBRT(ex),
       duracao_min: dur,
       status: r.status,
+      public_id: publicRecordId(r.id),
     });
   }
 
@@ -113,18 +126,20 @@ async function fetchBackupData(startDate: string, endDate: string): Promise<Back
       v.entry_time && v.exit_time
         ? String(Math.floor((parsePbDate(v.exit_time).getTime() - parsePbDate(v.entry_time).getTime()) / 60000))
         : '';
+    const lowCap = isLowCapacityAttraction(v.capacity_limit);
     rows.push({
       data: fmtDateBRT(arr),
-      hora_entrada: fmtTimeBRT(arr),
+      hora_entrada: lowCap ? publicTimeBucketBRT(arr) : fmtTimeBRT(arr),
       local: v.atrativo,
       tipo: 'fervedouro',
       colecao: 'visits',
       grupo: toPublicGroupCode(v.group_name, v.group_id || v.id) ?? '',
       origem: '',
       pax: v.pax_qty,
-      hora_saida: fmtTimeBRT(ex),
+      hora_saida: lowCap ? publicTimeBucketBRT(ex) : fmtTimeBRT(ex),
       duracao_min: dur,
       status: v.status,
+      public_id: publicRecordId(v.group_id || v.id),
     });
   }
 

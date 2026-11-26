@@ -468,10 +468,11 @@ class VisitProvider extends ChangeNotifier {
   Future<void> exportCsv() async {
     final List<List<dynamic>> rows = [];
 
-    // Header (BigQuery Compatible)
+    // Header (BigQuery Compatible). PRIV-01: ids internos nunca saem —
+    // a projeção usa `P-...` (HMAC-SHA256 + salt diário).
     rows.add([
-      'id',
-      'group_id',
+      'public_id',
+      'public_group_id',
       'arrival_date',
       'atrativo',
       'tablet_id',
@@ -486,6 +487,11 @@ class VisitProvider extends ChangeNotifier {
 
     final dateFormat = DateFormat('yyyy-MM-dd');
     final timeFormat = DateFormat('HH:mm:ss');
+    final salt = await EphemeralGroupCode.dailyPublicSalt(_configBox);
+
+    String publicTime(DateTime dt, bool lowCapacity) => lowCapacity
+        ? EphemeralGroupCode.publicTimeBucket(dt)
+        : timeFormat.format(dt);
 
     for (final visit in historyVisits) {
       int? durationMin;
@@ -493,16 +499,28 @@ class VisitProvider extends ChangeNotifier {
         durationMin = visit.exitTime!.difference(visit.entryTime!).inMinutes;
       }
 
+      // PRIV-01 (k-anonymity): baixa capacidade (~10 vagas) agrega horários
+      // em janelas de 30 min — sem timestamps individuais exatos na camada
+      // pública/pesquisa.
+      final lowCapacity = EphemeralGroupCode.isLowCapacityAttraction(
+        visit.capacityLimit,
+      );
+
       rows.add([
-        visit.id,
-        visit.groupId,
+        EphemeralGroupCode.publicGroupId(visit.id, salt: salt),
+        EphemeralGroupCode.publicGroupId(
+          visit.groupId.isNotEmpty ? visit.groupId : visit.id,
+          salt: salt,
+        ),
         dateFormat.format(visit.arrivalTime),
         visit.atrativo,
         visit.tabletId,
         visit.paxQty,
-        timeFormat.format(visit.arrivalTime),
-        visit.entryTime != null ? timeFormat.format(visit.entryTime!) : '',
-        visit.exitTime != null ? timeFormat.format(visit.exitTime!) : '',
+        publicTime(visit.arrivalTime, lowCapacity),
+        visit.entryTime != null
+            ? publicTime(visit.entryTime!, lowCapacity)
+            : '',
+        visit.exitTime != null ? publicTime(visit.exitTime!, lowCapacity) : '',
         durationMin ?? '',
         visit.status,
         visit.capacityLimit,
