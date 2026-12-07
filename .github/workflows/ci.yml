@@ -94,13 +94,18 @@ jobs:
           GITLEAKS_ENABLE_COMMENTS: 'false'
           GITLEAKS_ENABLE_SUMMARY: 'false'
 
-  # Baseline E2E em emulador contra PocketBase efêmero (schema real via
-  # ops/pocketbase/pb_migrations + seed sintético). Não toca em produção;
-  # remove a dependência de tablet físico para a walkthrough operacional.
-  e2e-emulator:
-    name: ci/e2e-emulator
+  # Baseline E2E em DEVICE REAL via Firebase Test Lab (jalapao-monitor-v2) —
+  # substitui o emulador: Pixel Tablet fisico (tangor, API 34) e o mesmo
+  # hardware-alvo do campo. App APK leva PB_URL de staging (device real nao
+  # alcanca localhost); o androidTest APK leva -Ptarget/-Pdart-defines.
+  # PRE-REQUISITO manual: conta gestor e2e existir em pb-jalapao-staging.
+  e2e-testlab:
+    name: ci/e2e-testlab
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write  # WIF — autentica sa-ci-github sem chave JSON
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
@@ -112,62 +117,34 @@ jobs:
           flutter-version: '3.47.7'
           channel: stable
           cache: true
-      - name: KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - name: PocketBase efêmero (schema real + seed sintético)
-        run: |
-          curl -sLO https://github.com/pocketbase/pocketbase/releases/download/v0.36.2/pocketbase_0.36.2_linux_amd64.zip
-          unzip -oq pocketbase_0.36.2_linux_amd64.zip -d /tmp/pb-bin
-          PB_BIN=/tmp/pb-bin/pocketbase ./ops/pocketbase/seed_ci.sh
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: 'projects/1072070237989/locations/global/workloadIdentityPools/github-pool/providers/github'
+          service_account: 'sa-ci-github@jalapao-monitor-v2.iam.gserviceaccount.com'
+      - uses: google-github-actions/setup-gcloud@v2
       - name: flutter pub get
         run: flutter pub get
-      # qemu-system-x86_64 (emulator 37.x) tem NEEDED libpulse.so.0: sem ela o
-      # processo morre silencioso apos "Found systemPath" e o adb nunca ve o
-      # dispositivo (-noaudio nao ajuda — e dependencia de link-time). Runner
-      # hosted tem sudo sem senha.
-      - name: libs do qemu (libpulse)
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq libpulse0
-      # Pico de RAM do e2e: qemu + daemon Gradle (assembleDebug no flutter test).
-      # Runner hosted tem ~7GB e zero swap — limita o heap do daemon via
-      # properties no nivel do usuario (nao altera o repo).
-      - name: heap do Gradle contido (runner sem swap)
+      - name: app APK staging (PB_URL + gestor e2e embutidos)
+        run: flutter build apk --debug --flavor staging --dart-define=PB_URL=https://pb-jalapao-staging.ipexdesenvolvimento.cloud --dart-define=TEST_GESTOR_EMAIL=gestor-e2e@example.invalid --dart-define=TEST_GESTOR_PASSWORD=e2e-gestor-sintetico
+      # gradlew/gradle-wrapper.jar nao sao versionados (REPOSITORY_BASELINE §50):
+      # baixa a dist Gradle 8.14 pinada em gradle-wrapper.properties e chama
+      # o binario direto.
+      - name: Gradle 8.14 (pinado em gradle-wrapper.properties)
         run: |
-          mkdir -p "${GRADLE_USER_HOME:-$HOME/.gradle}"
-          grep -q '^org.gradle.jvmargs=' "${GRADLE_USER_HOME:-$HOME/.gradle}/gradle.properties" 2>/dev/null || \
-            echo 'org.gradle.jvmargs=-Xmx768m -Dfile.encoding=UTF-8' >> "${GRADLE_USER_HOME:-$HOME/.gradle}/gradle.properties"
-      - name: baseline walkthrough em emulador
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 30
-          arch: x86_64
-          target: default
-          # tablet: app é desenhado p/ tablet (SM-T835 ~1280dp); Nexus 6 (phone,
-          # ~731dp) causava RenderFlex overflow no dashboard_screen
-          profile: Nexus 10
-          disable-animations: true
-          # ram-size: 2048 (default do profile) → qemu ~3.4GB RSS e, com
-          # Gradle/java + runner de ~7GB sem swap, o OOM killer matava o
-          # qemu (derrubava o servico do runner). 1280 provou apertado p/ o guest:
-          # PackageManager morria ("Can't find service: package"). 1792 meio-termo;
-          # -no-snapshot evita o pico de RAM/IO do quickboot no shutdown.
-          ram-size: 1792
-          # disk-size: default do AVD (~800MB) enche na instalacao do APK debug —
-          # adb install falhava com NPE em freeStorage (StorageManagerService).
-          disk-size: 4G
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          emulator-boot-timeout: 1500
-          # NOTA: android-emulator-runner executa UMA linha por sh -c — sem continuação "\".
-          # O comando flutter test precisa ficar inteiro numa única linha.
-          script: |
-            # settle: pós-boot lento (dexopt); sem espera o
-            # PackageManager ainda está subindo e o install falha com
-            # "Can't find service: package"
-            sleep 90
-            # estado limpo: remove pacote staging remanescente (Hive/secure-storage)
-            adb uninstall br.gov.to.jalapao.jalapao_monitor.staging || true
-            flutter test integration_test/baseline_operational_walkthrough_test.dart -d emulator-5554 --flavor staging --dart-define=PB_URL=http://10.0.2.2:8090 --dart-define=TEST_GESTOR_EMAIL=gestor-e2e@example.invalid --dart-define=TEST_GESTOR_PASSWORD=e2e-gestor-sintetico
-      - name: log do PB efêmero (falha)
-        if: failure()
-        run: cat /tmp/jalapao-e2e-pb.log || true
+          curl -sLO https://services.gradle.org/distributions/gradle-8.14-bin.zip
+          unzip -oq gradle-8.14-bin.zip -d /tmp/gradle-dist
+          echo "/tmp/gradle-dist/gradle-8.14/bin" >> "$GITHUB_PATH"
+      - name: androidTest APK (walkthrough + defines)
+        run: |
+          DEFINES=$(printf 'TEST_GESTOR_EMAIL=gestor-e2e@example.invalid,TEST_GESTOR_PASSWORD=e2e-gestor-sintetico' | base64 -w0)
+          cd android && gradle app:assembleStagingDebugAndroidTest -Ptarget=integration_test/baseline_operational_walkthrough_test.dart -Pdart-defines="$DEFINES" --no-daemon
+      - name: Firebase Test Lab — Pixel Tablet real
+        run: |
+          TEST_APK=$(ls build/app/outputs/apk/androidTest/staging/debug/*androidTest*.apk | head -1)
+          gcloud firebase test android run \
+            --type instrumentation \
+            --app build/app/outputs/flutter-apk/app-staging-debug.apk \
+            --test "$TEST_APK" \
+            --device model=tangor,version=34,locale=pt_BR,orientation=portrait \
+            --timeout 25m \
+            --project jalapao-monitor-v2
