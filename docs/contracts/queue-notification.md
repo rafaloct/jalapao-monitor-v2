@@ -29,7 +29,7 @@ Mostra, com tipografia grande e zero cadastro:
 - **Posição na fila** (nº de grupos à frente) ou estado `na água` / `concluído`
 - **Estimativa de espera** (§4)
 - Regra local visível (ex.: "20 min por grupo quando há fila")
-- Auto-refresh 30–60s; PWA cache-first para funcionar com sinal intermitente
+- Auto-refresh 15–30s (turista está no Wi-Fi do atrativo — pode ser realtime); PWA cache-first apenas para resistir a quedas pontuais do Wi-Fi
 
 Restrições (LGPD/minimização): zero nomes, zero PII de outros grupos (posição é por código próprio), zero `actor_id`/`device_id` na resposta.
 
@@ -37,13 +37,15 @@ Restrições (LGPD/minimização): zero nomes, zero PII de outros grupos (posiç
 
 `wait_est = grupos_a_frente × mediana_movel(ciclo_local)` onde `ciclo_local` = mediana dos últimos N=10 `water_at → exited_at` do `place_id` (fallback: `bath_time_limit` configurado; piloto mediu ~21 min). Atualizada a cada evento; exibida como faixa ("~40–60 min") — nunca precisão falsa.
 
-## 5. Canais de notificação (degradados por conectividade real)
+## 5. Canais de notificação
+
+> **Premissa corrigida pelo mantenedor (2026-12-07):** os atrativos **sempre têm Wi-Fi/internet** (Starlink ou local); sem sinal só o percurso/estrada — onde fila não existe. O celular do turista **está online dentro do atrativo**: real-time é o canal principal, não o degradado. Offline segue obrigatório apenas no tablet do monitor (outbox/sync) e irrelevante na estrada.
 
 | Canal | Cobertura | Implementação |
 |---|---|---|
-| Ticket QR + telão + verbal | **100%** (zero sinal) | PRN-01 + rota `/tv` existente |
-| Wi-Fi local (Starlink) | crescente nos atrativos | PWA polling 30–60s; **Web Push API** (Android Chrome, sem app instalado) quando o grupo é chamado |
-| Pós-sinal (vila/pousada) | turista fora do local | Webhook → Triovia WhatsApp Cloud API: "seu grupo entrou na água / faltam ~2 grupos" — integração Fase 2, opcional por atrativo |
+| **Wi-Fi do atrativo (PRIMÁRIO)** | 100% no local | PWA `/fila/<token>` com realtime/polling 15–30s + **Web Push API** (Android Chrome, sem app instalado): "faltam 2 grupos", "seu grupo entrou na água", "tempo esgotando em 3 min" |
+| Ticket QR + telão + verbal | fallback e para quem não quer celular | PRN-01 + rota `/tv` existente |
+| Pós-sinal (estrada/vila/pousada) | quando sai do atrativo | Webhook → Triovia WhatsApp Cloud API (opcional fase 2): confirmação de visita, "como foi" — não fila |
 
 ## 6. Estado de espera inteligente (das dinâmicas reais)
 
