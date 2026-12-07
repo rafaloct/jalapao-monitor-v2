@@ -31,13 +31,15 @@ class ReservationAdapter extends TypeAdapter<Reservation> {
       isSynced: fields[11] as bool,
       isEstimated: fields[12] as bool,
       originCity: fields[13] as String?,
+      tableLabel: fields[14] as String?,
+      channel: fields[15] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, Reservation obj) {
     writer
-      ..writeByte(14)
+      ..writeByte(16)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -65,7 +67,11 @@ class ReservationAdapter extends TypeAdapter<Reservation> {
       ..writeByte(12)
       ..write(obj.isEstimated)
       ..writeByte(13)
-      ..write(obj.originCity);
+      ..write(obj.originCity)
+      ..writeByte(14)
+      ..write(obj.tableLabel)
+      ..writeByte(15)
+      ..write(obj.channel);
   }
 
   @override

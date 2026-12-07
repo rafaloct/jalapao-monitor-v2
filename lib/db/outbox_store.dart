@@ -135,6 +135,9 @@ class OutboxStore {
   static const String entityReservation = 'reservation';
   static const String entityManualAdjustment = 'manual_adjustment_event';
   static const String entityPrintJob = 'print_job';
+  static const String entityReceipt = 'receipt';
+  static const String entityDailyClose = 'daily_close';
+  static const String entityCloseDivergence = 'close_divergence';
 
   static const String opUpsert = 'upsert';
   static const String opCreate = 'create';
@@ -153,6 +156,12 @@ class OutboxStore {
         return 'manual_adjustment_events';
       case entityPrintJob:
         return 'print_jobs';
+      case entityReceipt:
+        return 'receipts';
+      case entityDailyClose:
+        return 'daily_closes';
+      case entityCloseDivergence:
+        return 'close_divergences';
     }
     throw ArgumentError.value(entityType, 'entityType', 'Tipo desconhecido');
   }

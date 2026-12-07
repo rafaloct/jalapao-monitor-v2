@@ -9,10 +9,13 @@ import 'package:provider/provider.dart';
 
 import 'db/outbox_store.dart';
 import 'db/print_job_store.dart';
+import 'models/daily_close.dart';
+import 'models/enterprise_receipt.dart';
 import 'models/place.dart';
 import 'models/place_visit.dart';
 import 'models/reservation.dart';
 import 'models/visit.dart';
+import 'providers/enterprise_provider.dart';
 import 'providers/place_provider.dart';
 import 'providers/visit_provider.dart';
 import 'screens/counter_screen.dart';
@@ -42,11 +45,17 @@ void main() async {
   if (!Hive.isAdapterRegistered(1)) Hive.registerAdapter(PlaceAdapter());
   if (!Hive.isAdapterRegistered(2)) Hive.registerAdapter(PlaceVisitAdapter());
   if (!Hive.isAdapterRegistered(3)) Hive.registerAdapter(ReservationAdapter());
+  if (!Hive.isAdapterRegistered(4)) {
+    Hive.registerAdapter(EnterpriseReceiptAdapter());
+  }
+  if (!Hive.isAdapterRegistered(5)) Hive.registerAdapter(DailyCloseAdapter());
 
   final visitsBox = await Hive.openBox<Visit>('visits');
   final placesBox = await Hive.openBox<Place>('places');
   final placeVisitsBox = await Hive.openBox<PlaceVisit>('place_visits');
   final reservationsBox = await Hive.openBox<Reservation>('reservations');
+  final receiptsBox = await Hive.openBox<EnterpriseReceipt>('receipts');
+  final dailyClosesBox = await Hive.openBox<DailyClose>('daily_closes');
   final configBox = await Hive.openBox('config');
 
   // SYNC-01: outbox transacional SQLite (Drift, isolate, WAL). Sem ela o
@@ -64,12 +73,10 @@ void main() async {
   // fluxo de campo nunca bloqueia no periférico.
   final printerManager = PrinterManager(configBox: configBox);
   PrintQueueService? printQueue;
+  PrintJobStore? printJobs;
   if (outbox != null) {
-    printQueue = PrintQueueService(
-      PrintJobStore(outbox.database),
-      printerManager,
-      outbox,
-    );
+    printJobs = PrintJobStore(outbox.database);
+    printQueue = PrintQueueService(printJobs, printerManager, outbox);
     unawaited(printQueue.recoverAndDrain());
   }
 
@@ -97,6 +104,19 @@ void main() async {
           ),
         ),
         ChangeNotifierProvider(create: (_) => AuthService(configBox)),
+        // RES-01: recibos + fechamento do empreendimento — compõe com
+        // PlaceProvider na tela; ausente nos testes de widget (Provider<T?>).
+        ChangeNotifierProvider(
+          create: (_) => EnterpriseProvider(
+            reservationsBox: reservationsBox,
+            receiptsBox: receiptsBox,
+            closesBox: dailyClosesBox,
+            configBox: configBox,
+            outbox: outbox,
+            printQueue: printQueue,
+            printJobs: printJobs,
+          ),
+        ),
         ChangeNotifierProvider.value(value: printerManager),
         Provider<PrintQueueService?>.value(value: printQueue),
       ],

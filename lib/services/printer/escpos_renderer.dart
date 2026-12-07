@@ -39,6 +39,9 @@ class ReceiptPrintData {
   /// em `queue_ticket`; proibido nome de turista (matriz §2 `pii`).
   final String? ticketLabel;
 
+  /// Mesa/comanda de restaurante (RES-01) — linha operacional do recibo.
+  final String? tableLabel;
+
   /// Quantidade de pessoas do grupo.
   final int paxQty;
 
@@ -65,6 +68,10 @@ class ReceiptPrintData {
   /// pagamento confirmado.
   final String? paymentMethodRef;
 
+  /// Rótulo humano do método (ex.: `PIX`) — preferido sobre o `pm_*` cru
+  /// no papel quando presente; o ref opaco permanece no documento.
+  final String? paymentMethodLabel;
+
   /// Valor em centavos — só `receipt` com pagamento confirmado.
   final int? paymentAmountCents;
 
@@ -79,12 +86,14 @@ class ReceiptPrintData {
     required this.paxQty,
     this.receiptNumber,
     this.ticketLabel,
+    this.tableLabel,
     this.channel,
     this.verifyCode,
     this.queueUrl,
     this.issuedAtUtc,
     this.issuedAtBrt,
     this.paymentMethodRef,
+    this.paymentMethodLabel,
     this.paymentAmountCents,
     this.reprintCount = 0,
   });
@@ -158,6 +167,10 @@ class EscPosRenderer {
     if (channel != null && channel.isNotEmpty) {
       _line(out, 'Canal: ${_channelLabel(channel)}', cols);
     }
+    final table = doc.tableLabel;
+    if (table != null && table.isNotEmpty) {
+      _line(out, 'Mesa/Comanda: $table', cols);
+    }
 
     final utc = doc.issuedAtUtc;
     if (utc != null && utc.isNotEmpty) _line(out, 'UTC: $utc', cols);
@@ -167,7 +180,11 @@ class EscPosRenderer {
     final amount = doc.paymentAmountCents;
     if (doc.kind == PrintDocumentKind.receipt && amount != null) {
       _rule(out, cols);
-      _line(out, 'Pagamento: ${doc.paymentMethodRef ?? '-'}', cols);
+      _line(
+        out,
+        'Pagamento: ${doc.paymentMethodLabel ?? doc.paymentMethodRef ?? '-'}',
+        cols,
+      );
       _line(out, 'Valor: R\$ ${_formatCents(amount)}', cols, bold: true);
     }
 

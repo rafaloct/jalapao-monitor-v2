@@ -6,8 +6,11 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../models/daily_close.dart';
+import '../models/enterprise_receipt.dart';
 import '../models/place.dart';
 import '../models/reservation.dart';
+import '../providers/enterprise_provider.dart';
 import '../providers/place_provider.dart';
 import '../services/auth_service.dart';
 import '../theme/jalapao_theme.dart';
@@ -107,6 +110,8 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
     // Valores via onChanged; TextField gerencia o controller internamente.
     final nextCode = provider.nextGroupCode;
     String originCity = '';
+    String tableLabel = '';
+    final isRestaurant = _selectedPlace!.type == 'restaurante';
 
     showDialog<void>(
       context: context,
@@ -168,6 +173,17 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                     ),
                     onChanged: (v) => originCity = v,
                   ),
+                  if (isRestaurant) ...[
+                    const SizedBox(height: 10),
+                    TextField(
+                      decoration: const InputDecoration(
+                        labelText: 'Mesa/Comanda (opcional)',
+                        hintText: 'Ex: Mesa 4, Comanda 12',
+                        prefixIcon: Icon(Icons.table_restaurant_outlined),
+                      ),
+                      onChanged: (v) => tableLabel = v,
+                    ),
+                  ],
                   const SizedBox(height: 24),
                   Row(
                     children: [
@@ -198,6 +214,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                                       placeId: _selectedPlace!.id,
                                       paxQty: paxCount,
                                       originCity: originCity,
+                                      tableLabel: tableLabel,
                                     );
                                     Navigator.pop(ctx);
                                   }
@@ -235,10 +252,12 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
     String phone = '';
     String notes = '';
     String originCity = '';
+    String tableLabel = '';
     int paxCount = 1;
     bool isAnonymous = true;
     DateTime scheduledDate = _selectedDate;
     TimeOfDay scheduledTime = TimeOfDay.now();
+    final isRestaurant = _selectedPlace!.type == 'restaurante';
 
     showDialog<void>(
       context: context,
@@ -431,6 +450,17 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                     ),
                     onChanged: (v) => originCity = v,
                   ),
+                  if (isRestaurant) ...[
+                    const SizedBox(height: 12),
+                    TextField(
+                      decoration: const InputDecoration(
+                        labelText: 'Mesa/Comanda (opcional)',
+                        prefixIcon: Icon(Icons.table_restaurant_outlined),
+                        hintText: 'Ex: Mesa 4, Comanda 12',
+                      ),
+                      onChanged: (v) => tableLabel = v,
+                    ),
+                  ],
                   const SizedBox(height: 22),
                   Row(
                     children: [
@@ -481,6 +511,9 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                                       originCity: originCity.isEmpty
                                           ? null
                                           : originCity,
+                                      tableLabel: tableLabel.isEmpty
+                                          ? null
+                                          : tableLabel,
                                     );
                                     if (ctx.mounted) Navigator.pop(ctx);
                                   }
@@ -506,6 +539,784 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  // ── Check-out com cobrança + recibo (RES-01) ──────────
+  /// `no_local → concluida` + `receipt` não-fiscal emitido (GH-85) via
+  /// `PrinterAdapter` pela fila física. Cortesia = documento sem cobrança
+  /// (`channel=courtesy`); método selecionado registra `payment settled`.
+  void _showCheckOutDialog(PlaceProvider provider, Reservation r) {
+    final ent = context.read<EnterpriseProvider>();
+    String? methodRef;
+    String amountText = '';
+    bool courtesy = false;
+    bool busy = false;
+
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => Dialog(
+          backgroundColor: JalapaoTheme.background,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+            side: const BorderSide(color: JalapaoTheme.outline, width: 1.5),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'CHECK-OUT + RECIBO',
+                    style: Theme.of(context).textTheme.displayMedium
+                        ?.copyWith(color: JalapaoTheme.secondaryDeep),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${r.guestName} · ${r.paxQty} PAX'
+                    '${r.tableLabel != null ? ' · ${r.tableLabel}' : ''}',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: JalapaoTheme.textMuted,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final e in EnterpriseProvider.paymentMethods.entries)
+                        ChoiceChip(
+                          label: Text(e.value),
+                          selected: !courtesy && methodRef == e.key,
+                          onSelected: courtesy
+                              ? null
+                              : (_) => setDialogState(() => methodRef = e.key),
+                        ),
+                      ChoiceChip(
+                        label: const Text('Cortesia'),
+                        avatar: const Icon(Icons.card_giftcard, size: 18),
+                        selected: courtesy,
+                        onSelected: (_) => setDialogState(() {
+                          courtesy = !courtesy;
+                          if (courtesy) methodRef = null;
+                        }),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    enabled: !courtesy,
+                    decoration: const InputDecoration(
+                      labelText: 'Valor recebido (R\$)',
+                      prefixIcon: Icon(Icons.payments_outlined),
+                      hintText: 'Ex: 120,00',
+                    ),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    onChanged: (v) => amountText = v,
+                  ),
+                  const SizedBox(height: 10),
+                  const StatusPill(
+                    label: 'Documento operacional — sem valor fiscal',
+                    color: JalapaoTheme.textMuted,
+                    icon: Icons.receipt_long,
+                  ),
+                  const SizedBox(height: 22),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: busy ? null : () => Navigator.pop(ctx),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(JalapaoTheme.minTouch, 52),
+                            side: const BorderSide(
+                              color: JalapaoTheme.outline,
+                              width: 1.5,
+                            ),
+                            foregroundColor: JalapaoTheme.textMuted,
+                          ),
+                          child: const Text('CANCELAR'),
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        flex: 2,
+                        child: SizedBox(
+                          height: 56,
+                          child: ElevatedButton.icon(
+                            onPressed:
+                                busy ||
+                                    (!courtesy &&
+                                        (methodRef == null ||
+                                            _parseCents(amountText) == null))
+                                ? null
+                                : () async {
+                                    setDialogState(() => busy = true);
+                                    HapticFeedback.mediumImpact();
+                                    try {
+                                      final receipt = await ent
+                                          .checkOutAndIssueReceipt(
+                                            places: provider,
+                                            reservation: r,
+                                            place: _selectedPlace!,
+                                            methodRef: methodRef,
+                                            amountCents: _parseCents(
+                                              amountText,
+                                            ),
+                                            courtesy: courtesy,
+                                            sessionId:
+                                                provider.activeSessionPlaceId,
+                                            deviceId: provider.tabletId.isEmpty
+                                                ? null
+                                                : provider.tabletId,
+                                          );
+                                      if (!ctx.mounted) return;
+                                      Navigator.pop(ctx);
+                                      _showReceiptSnack(
+                                        provider,
+                                        ent,
+                                        r,
+                                        receipt,
+                                      );
+                                    } catch (e) {
+                                      if (!ctx.mounted) return;
+                                      setDialogState(() => busy = false);
+                                      ScaffoldMessenger.of(ctx).showSnackBar(
+                                        SnackBar(
+                                          content: Text('Falha: $e'),
+                                          backgroundColor: JalapaoTheme.error,
+                                        ),
+                                      );
+                                    }
+                                  },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: JalapaoTheme.secondaryDeep,
+                              foregroundColor: JalapaoTheme.onPrimary,
+                            ),
+                            icon: const Icon(Icons.logout, size: 20),
+                            label: Text(
+                              courtesy ? 'SAÍDA + RECIBO' : 'COBRAR E SAIR',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  static int? _parseCents(String v) {
+    final t = v.trim().replaceAll(RegExp(r'[R$\s]'), '');
+    if (t.isEmpty) return null;
+    final cents = (double.tryParse(t.replaceAll(',', '.')) ?? -1) * 100;
+    final rounded = cents.round();
+    return rounded >= 0 ? rounded : null;
+  }
+
+  void _showReceiptSnack(
+    PlaceProvider provider,
+    EnterpriseProvider ent,
+    Reservation r,
+    EnterpriseReceipt receipt,
+  ) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Check-out de ${r.guestName} — recibo ${receipt.receiptNumber}',
+        ),
+        duration: const Duration(seconds: 6),
+        action: SnackBarAction(
+          label: 'DESFAZER',
+          onPressed: () async {
+            await provider.undoCheckOut(r.id);
+            await ent.voidReceipt(
+              receipt.id,
+              reason: 'check-out desfeito pelo operador',
+              refund: true,
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  // ── Fechamento diário (RES-01, GH-88) ─────────────────
+  /// `close.compute/diverge/attest/reopen` derivados das collections locais
+  /// (input_mode=legacy). Attest exige dia encerrado + papel gerente.
+  void _showDailyCloseDialog(PlaceProvider provider) {
+    final place = _selectedPlace;
+    if (place == null) return;
+    final ent = context.read<EnterpriseProvider>();
+    final auth = context.read<AuthService>();
+    var closeDate = _selectedDate;
+    DailyClose? close = ent.currentClose(place.id, closeDate);
+    String dvgKind = 'cash_total';
+    String dvgObserved = '';
+    String dvgNote = '';
+    String busyOp = '';
+
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          Future<void> run(String op, Future<DailyClose> Function() fn) async {
+            setDialogState(() => busyOp = op);
+            try {
+              close = await fn();
+            } catch (e) {
+              if (ctx.mounted) {
+                ScaffoldMessenger.of(ctx).showSnackBar(
+                  SnackBar(
+                    content: Text('$e'),
+                    backgroundColor: JalapaoTheme.error,
+                  ),
+                );
+              }
+            } finally {
+              if (ctx.mounted) setDialogState(() => busyOp = '');
+            }
+          }
+
+          final totals = close?.totals;
+          final findings = close?.findings ?? const [];
+          final divergences = close?.divergences ?? const [];
+          final isPast =
+              DateUtils.isSameDay(closeDate, DateTime.now()) ||
+              closeDate.isAfter(DateTime.now());
+          final canAttest =
+              close?.state == 'computed' &&
+              !isPast &&
+              !close!.hasFailFinding &&
+              auth.isLoggedIn;
+
+          return Dialog(
+            backgroundColor: JalapaoTheme.background,
+            insetPadding: const EdgeInsets.all(20),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(24),
+              side: const BorderSide(color: JalapaoTheme.outline, width: 1.5),
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640, maxHeight: 620),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'FECHAMENTO — ${place.name.toUpperCase()}',
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(
+                                  color: JalapaoTheme.primaryDeep,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                          ),
+                        ),
+                        if (close != null)
+                          StatusPill(
+                            label:
+                                'rev${close!.revision} ${close!.state.toUpperCase()}',
+                            color: close!.state == 'attested'
+                                ? JalapaoTheme.ok
+                                : JalapaoTheme.warn,
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: SizedBox(
+                            height: 48,
+                            child: OutlinedButton.icon(
+                              onPressed: () async {
+                                final picked = await showDatePicker(
+                                  context: ctx,
+                                  initialDate: closeDate,
+                                  firstDate: DateTime.now().subtract(
+                                    const Duration(days: 90),
+                                  ),
+                                  lastDate: DateTime.now(),
+                                );
+                                if (picked != null) {
+                                  setDialogState(() {
+                                    closeDate = picked;
+                                    close = ent.currentClose(
+                                      place.id,
+                                      closeDate,
+                                    );
+                                  });
+                                }
+                              },
+                              icon: const Icon(Icons.calendar_today, size: 18),
+                              label: Text(
+                                DateFormat('dd/MM/yyyy').format(closeDate),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontFeatures: JalapaoTheme.tabularFigures,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: SizedBox(
+                            height: 48,
+                            child: ElevatedButton.icon(
+                              onPressed: busyOp.isNotEmpty
+                                  ? null
+                                  : () => run(
+                                      'compute',
+                                      () =>
+                                          ent.computeClose(place.id, closeDate),
+                                    ),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: JalapaoTheme.primaryDeep,
+                                foregroundColor: JalapaoTheme.onPrimary,
+                              ),
+                              icon: const Icon(
+                                Icons.calculate_outlined,
+                                size: 18,
+                              ),
+                              label: Text(
+                                busyOp == 'compute'
+                                    ? 'COMPUTANDO...'
+                                    : 'COMPUTAR',
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (totals != null) ...[
+                      const SizedBox(height: 16),
+                      _closeTotals(totals),
+                    ],
+                    if (findings.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final f in findings)
+                            StatusPill(
+                              label: '${f['kind']} — ${f['severity']}',
+                              color: f['severity'] == 'fail'
+                                  ? JalapaoTheme.error
+                                  : f['severity'] == 'warn'
+                                  ? JalapaoTheme.warn
+                                  : JalapaoTheme.textMuted,
+                            ),
+                        ],
+                      ),
+                    ],
+                    if (close != null) ...[
+                      const SizedBox(height: 14),
+                      _divergenceList(divergences),
+                      if (close!.state == 'computed') ...[
+                        const SizedBox(height: 10),
+                        _divergenceForm(
+                          kind: dvgKind,
+                          onKind: (k) => setDialogState(() => dvgKind = k),
+                          onObserved: (v) => dvgObserved = v,
+                          onNote: (v) => dvgNote = v,
+                          busy: busyOp.isNotEmpty,
+                          onSubmit: () => run(
+                            'dvg',
+                            () => ent.declareDivergence(
+                              closeRef: close!.closeRef,
+                              kind: dvgKind,
+                              observedQty:
+                                  dvgKind == 'pax_total' ||
+                                      dvgKind == 'unrecorded_entry'
+                                  ? int.tryParse(dvgObserved.trim())
+                                  : null,
+                              observedCents:
+                                  dvgKind == 'pax_total' ||
+                                      dvgKind == 'unrecorded_entry'
+                                  ? null
+                                  : _parseCents(dvgObserved),
+                              note: dvgNote,
+                              recordedBy: auth.isLoggedIn
+                                  ? auth.gestorName
+                                  : 'operador',
+                            ),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          if (canAttest)
+                            Expanded(
+                              child: SizedBox(
+                                height: 52,
+                                child: ElevatedButton.icon(
+                                  onPressed: busyOp.isNotEmpty
+                                      ? null
+                                      : () => run(
+                                          'attest',
+                                          () => ent.attestClose(
+                                            closeRef: close!.closeRef,
+                                            actorId:
+                                                auth.gestorName ??
+                                                'gestor-local',
+                                          ),
+                                        ),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: JalapaoTheme.ok,
+                                    foregroundColor: JalapaoTheme.onPrimary,
+                                  ),
+                                  icon: const Icon(
+                                    Icons.verified_outlined,
+                                    size: 18,
+                                  ),
+                                  label: const Text('ATESTAR FECHAMENTO'),
+                                ),
+                              ),
+                            ),
+                          if (close!.state == 'attested' && auth.isLoggedIn)
+                            Expanded(
+                              child: SizedBox(
+                                height: 52,
+                                child: OutlinedButton.icon(
+                                  onPressed: busyOp.isNotEmpty
+                                      ? null
+                                      : () => _promptReopen(ctx, (reason) {
+                                          run(
+                                            'reopen',
+                                            () => ent.reopenClose(
+                                              closeRef: close!.closeRef,
+                                              trigger: 'declared_error',
+                                              reason: reason,
+                                              actorId:
+                                                  auth.gestorName ??
+                                                  'gestor-local',
+                                            ),
+                                          );
+                                        }),
+                                  icon: const Icon(Icons.lock_open, size: 18),
+                                  label: const Text('REABRIR'),
+                                ),
+                              ),
+                            ),
+                          if (close!.state == 'computed' && !canAttest) ...[
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                isPast
+                                    ? 'Atestar exige gestor logado.'
+                                    : 'Atestar liberado após o dia encerrar.',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: JalapaoTheme.textMuted,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                    _receiptList(provider, ent, place, closeDate),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _promptReopen(
+    BuildContext ctx,
+    void Function(String reason) onReason,
+  ) async {
+    String reason = '';
+    final ok = await showDialog<bool>(
+      context: ctx,
+      builder: (dCtx) => AlertDialog(
+        title: const Text('Reabrir fechamento?'),
+        content: TextField(
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Motivo (obrigatório)'),
+          onChanged: (v) => reason = v,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dCtx, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dCtx, reason.trim().isNotEmpty),
+            child: const Text('Reabrir'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) onReason(reason.trim());
+  }
+
+  Widget _closeTotals(Map<String, dynamic> totals) {
+    final visits = totals['visits'] as Map? ?? const {};
+    final payments = totals['payments'] as Map? ?? const {};
+    final receipts = totals['receipts'] as Map? ?? const {};
+    final print_ = totals['print'] as Map? ?? const {};
+    final byMethod = payments['by_method'] as Map? ?? const {};
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: JalapaoTheme.surfaceMuted,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: JalapaoTheme.outline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Entradas: ${visits['checkins'] ?? 0} '
+            '(${visits['pax_entered'] ?? 0} pax) · '
+            'Saídas: ${visits['checkouts'] ?? 0} '
+            '(${visits['pax_exited'] ?? 0} pax) · '
+            'Presentes: ${visits['pax_present'] ?? 0} · '
+            'Canceladas: ${visits['cancelled'] ?? 0}',
+            style: const TextStyle(fontSize: 13),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Recibos: ${receipts['issued'] ?? 0} emitidos · '
+            '${receipts['voided'] ?? 0} anulados · '
+            '${receipts['reprint_total'] ?? 0} reimpressões · '
+            'Cortesias: ${payments['courtesy_count'] ?? 0} · '
+            'Saídas sem cobrança: ${payments['unpaid_checkouts'] ?? 0}',
+            style: const TextStyle(fontSize: 13),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Recebido: R\$ ${_fmtCents(payments['total_settled_cents'])}'
+            '${byMethod.entries.map((e) {
+              final m = e.value as Map;
+              return ' · ${EnterpriseProvider.paymentMethods[e.key] ?? e.key}: '
+                  '${m['count']}× R\$ ${_fmtCents(m['cents'])}';
+            }).join()}',
+            style: const TextStyle(fontSize: 13),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Impressão: ${print_['completed'] ?? 0} ok · '
+            '${print_['failed'] ?? 0} falhas · '
+            '${print_['pending_count'] ?? 0} pendentes',
+            style: const TextStyle(fontSize: 13),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static String _fmtCents(Object? cents) {
+    final c = cents is int ? cents : 0;
+    return '${(c ~/ 100).toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.')},${(c % 100).toString().padLeft(2, '0')}';
+  }
+
+  Widget _divergenceList(List<Map<String, dynamic>> divergences) {
+    if (divergences.isEmpty) {
+      return const Text(
+        'Sem divergências declaradas.',
+        style: TextStyle(fontSize: 13, color: JalapaoTheme.textMuted),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'DIVERGÊNCIAS',
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: JalapaoTheme.warn,
+          ),
+        ),
+        const SizedBox(height: 6),
+        for (final d in divergences)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Text(
+              '• ${d['kind']}: '
+              '${d['observed_cents'] != null ? 'R\$ ${_fmtCents(d['observed_cents'])}' : '${d['observed_qty'] ?? '-'}'}'
+              '${d['expected_cents'] != null ? ' (derivado R\$ ${_fmtCents(d['expected_cents'])})' : ''}'
+              ' — ${d['note']}',
+              style: const TextStyle(fontSize: 12),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _divergenceForm({
+    required String kind,
+    required ValueChanged<String> onKind,
+    required ValueChanged<String> onObserved,
+    required ValueChanged<String> onNote,
+    required bool busy,
+    required VoidCallback onSubmit,
+  }) {
+    const kinds = {
+      'cash_total': 'Caixa contado',
+      'pax_total': 'Contagem física',
+      'unrecorded_sale': 'Venda não registrada',
+      'unrecorded_entry': 'Entrada não registrada',
+      'offline_gap': 'Intervalo sem registro',
+      'other': 'Outra',
+    };
+    final qty = kind == 'pax_total' || kind == 'unrecorded_entry';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: DropdownButtonFormField<String>(
+                initialValue: kind,
+                decoration: const InputDecoration(labelText: 'Tipo'),
+                items: [
+                  for (final e in kinds.entries)
+                    DropdownMenuItem(value: e.key, child: Text(e.value)),
+                ],
+                onChanged: (v) {
+                  if (v != null) onKind(v);
+                },
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: TextField(
+                decoration: InputDecoration(
+                  labelText: qty
+                      ? 'Pessoas observadas'
+                      : 'Valor observado (R\$)',
+                ),
+                keyboardType: TextInputType.number,
+                onChanged: onObserved,
+              ),
+            ),
+          ],
+        ),
+        TextField(
+          decoration: const InputDecoration(labelText: 'Nota (obrigatória)'),
+          onChanged: onNote,
+        ),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerRight,
+          child: OutlinedButton(
+            onPressed: busy ? null : onSubmit,
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(JalapaoTheme.minTouch, 44),
+            ),
+            child: const Text('DECLARAR DIVERGÊNCIA'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _receiptList(
+    PlaceProvider provider,
+    EnterpriseProvider ent,
+    Place place,
+    DateTime date,
+  ) {
+    final receipts = ent.receiptsOfDay(place.id, date);
+    if (receipts.isEmpty) {
+      return const Text(
+        'Sem recibos emitidos no dia.',
+        style: TextStyle(fontSize: 13, color: JalapaoTheme.textMuted),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'RECIBOS DO DIA',
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: JalapaoTheme.primaryDeep,
+          ),
+        ),
+        const SizedBox(height: 6),
+        for (final r in receipts)
+          Container(
+            margin: const EdgeInsets.only(bottom: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: JalapaoTheme.surface,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: JalapaoTheme.outline),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${r.receiptNumber} · ${r.ticketLabel} · '
+                        '${r.paxQty} PAX'
+                        '${r.tableLabel != null ? ' · ${r.tableLabel}' : ''}',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        '${r.channel}${r.hasPayment ? ' · R\$ ${_fmtCents(r.paymentAmountCents)}' : ''} · ${r.state}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: r.state == 'voided'
+                              ? JalapaoTheme.error
+                              : JalapaoTheme.textMuted,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (r.state == 'issued')
+                  IconButton(
+                    tooltip: 'Reimprimir',
+                    icon: const Icon(Icons.print_outlined, size: 20),
+                    onPressed: () => ent.reprintReceipt(r.id, place: place),
+                  ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 
@@ -553,7 +1364,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
 
             return Column(
               children: [
-                _buildHeader(places, occupancy, capacity),
+                _buildHeader(provider, places, occupancy, capacity),
                 if (_selectedPlace != null)
                   FieldDirectiveBanner(
                     occupancy: occupancy,
@@ -649,7 +1460,12 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
     );
   }
 
-  Widget _buildHeader(List<Place> places, int occupancy, int capacity) {
+  Widget _buildHeader(
+    PlaceProvider provider,
+    List<Place> places,
+    int occupancy,
+    int capacity,
+  ) {
     return Container(
       height: ScreenHeader.height,
       padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -709,12 +1525,24 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
             ),
           ),
           const Spacer(),
-          if (_selectedPlace != null)
+          if (_selectedPlace != null) ...[
             OccupancyGaugePill(
               occupancy: occupancy,
               capacity: capacity,
               unitLabel: _unitLabel(_selectedPlace!.type).toLowerCase(),
             ),
+            const SizedBox(width: 4),
+            // RES-01: fechamento diário + conciliação do empreendimento
+            IconButton(
+              onPressed: () => _showDailyCloseDialog(provider),
+              icon: const Icon(
+                Icons.point_of_sale,
+                color: JalapaoTheme.primaryDeep,
+              ),
+              iconSize: 26,
+              tooltip: 'Fechamento diário',
+            ),
+          ],
           const SizedBox(width: 8),
           Consumer<AuthService>(
             builder: (context, authService, _) => IconButton(
@@ -930,23 +1758,9 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                     itemBuilder: (context, i) => _OnSiteCard(
                       reservation: onSite[i],
                       clock: _clock,
-                      onCheckOut: () async {
-                        final r = onSite[i];
+                      onCheckOut: () {
                         HapticFeedback.mediumImpact();
-                        await provider.checkOut(r.id);
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              'Check-out de ${r.guestName} registrado',
-                            ),
-                            duration: const Duration(seconds: 5),
-                            action: SnackBarAction(
-                              label: 'DESFAZER',
-                              onPressed: () => provider.undoCheckOut(r.id),
-                            ),
-                          ),
-                        );
+                        _showCheckOutDialog(provider, onSite[i]);
                       },
                     ),
                   ),
@@ -1242,7 +2056,8 @@ class _OnSiteCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Reserva: ${DateFormat('HH:mm').format(reservation.scheduledTime)} · Entrada: ${DateFormat('HH:mm').format(checkInTime)}',
+                          '${reservation.channel == 'walk_in' ? 'Entrada rápida' : 'Reserva'}: ${DateFormat('HH:mm').format(reservation.scheduledTime)} · Entrada: ${DateFormat('HH:mm').format(checkInTime)}'
+                          '${reservation.tableLabel != null ? ' · ${reservation.tableLabel}' : ''}',
                           style: const TextStyle(
                             fontSize: 12,
                             color: JalapaoTheme.textMuted,

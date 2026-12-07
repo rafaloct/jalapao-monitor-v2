@@ -43,6 +43,7 @@ class PlaceProvider extends ChangeNotifier {
     this._configBox, {
     OutboxStore? outbox,
     Box<Visit>? visitsBox,
+    ConnectivityProbe? connectivityProbe,
   }) {
     _loadNormativeCapacitiesFromCache();
     // Recebe todas as boxes: o mutex de dreno é compartilhado e a instância
@@ -54,6 +55,7 @@ class PlaceProvider extends ChangeNotifier {
       reservationsBox: _reservationsBox,
       configBox: _configBox,
       outbox: outbox,
+      probe: connectivityProbe,
       onError: _handleSyncError,
     );
     _syncService.startPeriodicSync();
@@ -678,6 +680,8 @@ class PlaceProvider extends ChangeNotifier {
   // ── Reservation Management ────────────────────────────
 
   /// Cria uma nova reserva com horário agendado.
+  /// `channel='online'` — reserva prévia/remota (receipt.md §2); `tableLabel`
+  /// registra mesa/comanda em restaurantes.
   Future<void> addReservation({
     required String placeId,
     required int paxQty,
@@ -687,6 +691,8 @@ class PlaceProvider extends ChangeNotifier {
     String? notes,
     String? tabletId,
     String? originCity,
+    String? tableLabel,
+    String channel = 'online',
   }) async {
     final id = _generateId();
     final reservation = Reservation(
@@ -702,6 +708,10 @@ class PlaceProvider extends ChangeNotifier {
       originCity: originCity?.trim().isEmpty ?? true
           ? null
           : originCity!.trim(),
+      tableLabel: tableLabel?.trim().isEmpty ?? true
+          ? null
+          : tableLabel!.trim(),
+      channel: channel,
     );
     await _reservationsBox.put(id, reservation);
     await _syncService.recordMutation(
@@ -767,6 +777,7 @@ class PlaceProvider extends ChangeNotifier {
     String? tabletId,
     String? groupName,
     String? originCity,
+    String? tableLabel,
   }) async {
     final id = _generateId();
     final now = DateTime.now();
@@ -787,6 +798,10 @@ class PlaceProvider extends ChangeNotifier {
       originCity: originCity?.trim().isEmpty ?? true
           ? null
           : originCity!.trim(),
+      tableLabel: tableLabel?.trim().isEmpty ?? true
+          ? null
+          : tableLabel!.trim(),
+      channel: 'walk_in',
     );
     await _reservationsBox.put(id, reservation);
     await _syncService.recordMutation(
@@ -858,6 +873,10 @@ class PlaceProvider extends ChangeNotifier {
     );
     notifyListeners();
   }
+
+  /// Reserva por ID — estado fresco da box (pós-check-in/out).
+  Reservation? reservationById(String reservationId) =>
+      _reservationsBox.get(reservationId);
 
   /// Reservas pendentes para um place em uma data específica, ordenadas por horário
   List<Reservation> reservationsByPlace(String placeId, DateTime date) {

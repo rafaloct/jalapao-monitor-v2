@@ -55,6 +55,16 @@ class Reservation extends HiveObject {
   @HiveField(13)
   String? originCity;
 
+  /// Mesa/comanda simples de restaurante (RES-01) — ex.: "Mesa 4", "Comanda 12".
+  @HiveField(14)
+  String? tableLabel;
+
+  /// Canal da transação para o recibo (`receipt.md` §2):
+  /// `walk_in` (entrada rápida) | `online` (reserva prévia/remota) |
+  /// `agency` (agência/guia) | `courtesy` (cortesia).
+  @HiveField(15)
+  String? channel;
+
   Reservation({
     required this.id,
     required this.placeId,
@@ -70,6 +80,8 @@ class Reservation extends HiveObject {
     this.isSynced = false,
     this.isEstimated = false,
     this.originCity,
+    this.tableLabel,
+    this.channel,
   });
 
   int? getDurationMinutes() {
@@ -91,6 +103,8 @@ class Reservation extends HiveObject {
     'tablet_id': tabletId,
     'is_estimated': isEstimated,
     'origin_city': originCity,
+    if (tableLabel != null) 'table_label': tableLabel,
+    if (channel != null) 'channel': channel,
   };
 
   Reservation copyWith({
@@ -108,6 +122,8 @@ class Reservation extends HiveObject {
     bool? isSynced,
     bool? isEstimated,
     String? originCity,
+    String? tableLabel,
+    String? channel,
   }) {
     return Reservation(
       id: id ?? this.id,
@@ -124,6 +140,8 @@ class Reservation extends HiveObject {
       isSynced: isSynced ?? this.isSynced,
       isEstimated: isEstimated ?? this.isEstimated,
       originCity: originCity ?? this.originCity,
+      tableLabel: tableLabel ?? this.tableLabel,
+      channel: channel ?? this.channel,
     );
   }
 }

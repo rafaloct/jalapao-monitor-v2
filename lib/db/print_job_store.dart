@@ -117,6 +117,9 @@ class PrintJobStore {
 
   PrintJobStore(this._db);
 
+  /// Banco subjacente — consultas agregadas de fechamento (RES-01).
+  AppDatabase get database => _db;
+
   static const String statePending = 'pending';
   static const String statePrinting = 'printing';
   static const String stateDone = 'done';

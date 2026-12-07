@@ -18,7 +18,10 @@ collections `community_associations`, `community_approvals` e
 índice — QUEUE-01; o token vai na collection `visits` porque a fila do
 fervedouro vive nela via `VisitProvider.addToQueue`, não em `place_visits`),
 `1795500000_prn1_print_jobs.js` (collection append-only `print_jobs` para a
-trilha imutável do ciclo de vida dos jobs de impressão térmica — PRN-01).
+trilha imutável do ciclo de vida dos jobs de impressão térmica — PRN-01) e
+`1795600000_res1_enterprise_ops.js` (loop operacional do empreendimento —
+RES-01: `reservations.table_label`/`channel` + collections `receipts`,
+`daily_closes` e `close_divergences`).
 Última auditoria de drift: `docs/operations/POCKETBASE_MIGRATION_AUDIT.md`
 (2026-11-17) — este documento reflete o schema **observado** nas migrations.
 
@@ -137,6 +140,97 @@ Reservas e check-ins de pousadas/restaurantes.
 | `tablet_id` | string \| null | não | |
 | `is_estimated` | boolean | não | true = horário aproximado |
 | `origin_city` | string \| null | não | |
+| `table_label` | string \| null | não | Mesa/comanda de restaurante (RES-01) — ex.: `Mesa 4` |
+| `channel` | select \| null | não | `walk_in \| agency \| online \| courtesy` — canal da transação para o recibo (RES-01) |
+
+---
+
+## Collection: `receipts` (RES-01)
+
+Recibo operacional **não-fiscal** emitido no empreendimento — espelho
+server-side da entidade `receipt` de `docs/contracts/receipt.md` (GH-85).
+O papel carrega "DOCUMENTO OPERACIONAL — SEM VALOR FISCAL"; a numeração é
+série local por `place_id`+`document_kind` enquanto a API v1 não existe.
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `id` | string | sim | Auto/cliente PocketBase (15 chars) |
+| `receipt_id` | string | sim | `rcp_*` — referência opaca canônica do documento (única) |
+| `place_id` | string | sim | Empreendimento emissor |
+| `linked_ref` | string | sim | Transação de origem (`res_*` da reserva) — chave natural: 1 recibo ativo por transação |
+| `document_kind` | select | sim | `receipt \| queue_ticket` |
+| `receipt_number` | string | sim | `{label}-R-{seq:06d}` — nunca reutilizado (buraco de void = evidência) |
+| `ticket_label` | string | não | Designação do grupo (`G-###`) — nunca nome de turista |
+| `table_label` | string \| null | não | Mesa/comanda |
+| `pax_qty` | number | sim | ≥1 |
+| `channel` | select | sim | `walk_in \| agency \| online \| courtesy` |
+| `state` | select | sim | `issued \| voided` (terminal) |
+| `payment_ref` | string \| null | não | `pay_*` local — presente só com pagamento confirmado |
+| `method_ref` | string \| null | não | `pm_*` do catálogo do empreendimento |
+| `amount_cents` | number \| null | não | Valor em centavos |
+| `payment_state` | select \| null | não | `settled \| refunded` — estorno precede void |
+| `verify_code` | string | sim | Opaco alta entropia — QR `JMV2-RCP1:<code>` |
+| `reprint_count` | number | sim | ≥0 — vias de reimpressão auditadas |
+| `issued_at` | datetime | sim | Emissão — **UTC** (relógio de cliente, modo legado) |
+| `issued_at_brt` | string | não | Mesmo instante `YYYY-MM-DD HH:mm` America/Sao_Paulo |
+| `voided_at` | datetime \| null | não | |
+| `void_reason` | string \| null | não | Motivo da anulação |
+| `session_id` | string \| null | não | Sessão/local ativo do tablet |
+| `device_id` | string \| null | não | ID do tablet emissor |
+
+---
+
+## Collection: `daily_closes` (RES-01 · GH-88)
+
+Fechamento derivado por `place_id` × dia civil BRT — artefato computado
+das collections locais, nunca fonte digitada (`docs/contracts/daily-close.md`).
+A cadeia de revisões (`computed → attested → superseded`) permanece
+consultável — reabertura nunca apaga o snapshot.
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `id` | string | sim | Auto/cliente PocketBase (15 chars) |
+| `close_ref` | string | sim | `cls_*` — referência opaca do fechamento/revisão |
+| `place_id` | string | sim | Empreendimento fechado |
+| `close_date` | string | sim | Dia civil BRT `YYYY-MM-DD` — chave natural com `place_id` |
+| `state` | select | sim | `computed \| attested \| superseded` |
+| `revision` | number | sim | ≥1 — incrementa a cada compute pós-reopen |
+| `reopen_count` | number | sim | ≥0 — nº de `close.reopened` aplicados |
+| `input_mode` | select | sim | `canonical \| legacy \| mixed` — sempre `legacy` nesta fase (§11) |
+| `totals` | json | não | Totais derivados por bloco (visits/receipts/payments/print; sessions/queue/corrections `not_computable`) |
+| `findings` | json | não | Findings computados `[{kind, severity, message, entity_refs[]}]` |
+| `divergences` | json | não | `close_divergence`s declaradas na revisão |
+| `event_cursor` | json | não | Corte da série local (janela + contagens por fonte) |
+| `computed_at` | datetime | sim | Último compute — **UTC** |
+| `attested_at` | datetime \| null | não | |
+| `attested_by` | string \| null | não | Gerente/coordenador attestante |
+| `superseded_at` | datetime \| null | não | |
+| `superseded_by` | string \| null | não | |
+| `supersede_reason` | string \| null | não | Motivo do reopen |
+| `spec_version` | string | não | SemVer da spec que produziu o relatório |
+
+---
+
+## Collection: `close_divergences` (RES-01 · GH-88)
+
+Declaração humana de diferença registro×realidade (`docs/contracts/daily-close.md`
+§3): caixa contado, contagem física, venda/entrada fora do sistema. Não
+altera `totals` — registra o gap para a conciliação.
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `id` | string | sim | Auto PocketBase (15 chars) |
+| `dvg_ref` | string | sim | `dvg_*` — ID opaco da divergência |
+| `close_ref` | string | sim | Fechamento ao qual se vincula |
+| `place_id` | string | sim | Herdado do fechamento |
+| `close_date` | string | sim | Herdado do fechamento |
+| `kind` | select | sim | `cash_total \| pax_total \| unrecorded_sale \| unrecorded_entry \| offline_gap \| late_arrival_ack \| other` |
+| `expected_qty` / `expected_cents` | number \| null | cond. | Valor **derivado** confrontado (do `totals` vigente) |
+| `observed_qty` / `observed_cents` | number \| null | cond. | Valor **declarado** — obrigatório em `cash_total`/`pax_total`/`unrecorded_*` |
+| `linked_ref` | string \| null | não | Objeto relacionado (`payment_ref`, `res_*`) |
+| `note` | string | sim | Explicação operacional curta — sem nome de turista |
+| `recorded_at` | datetime | sim | **UTC** |
+| `recorded_by` | string \| null | não | Ator declarante |
 
 ---
 
@@ -351,6 +445,9 @@ entrevistados, áudios ou arquivos TCLE brutos.
 | `visits` | `""` | `""` | `""` | `""` |
 | `place_visits` | `""` | `""` | `""` | `null` (só superuser) |
 | `reservations` | `""` | `""` | `""` | `""` |
+| `receipts` | `""` | `""` | `""` (void/reprint são update de estado) | `null` (nada se apaga) |
+| `daily_closes` | `""` | `""` | `""` (transições de estado) | `null` (revisões preservadas) |
+| `close_divergences` | `""` | `""` | `""` | `null` (nada se apaga) |
 | `users` | role guard | `id = @request.auth.id` | self + role guard | `id = @request.auth.id` |
 
 Leitura/escrita anônimas seguem abertas nas 4 collections de dados para
