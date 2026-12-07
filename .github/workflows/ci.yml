@@ -25,7 +25,7 @@ concurrency:
 jobs:
   flutter-unit:
     name: ci/flutter-unit
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -41,7 +41,7 @@ jobs:
 
   flutter-analyze:
     name: ci/flutter-analyze
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -56,7 +56,7 @@ jobs:
 
   dart-format:
     name: ci/dart-format
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -71,7 +71,7 @@ jobs:
 
   docs-integrity:
     name: ci/docs-integrity
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -82,16 +82,12 @@ jobs:
 
   secrets-scan:
     name: ci/secrets-scan
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           fetch-depth: 0
-      # runner self-hosted é persistente: /tmp/gitleaks.tmp e /tmp/gitleaks-*
-      # de runs anteriores fazem o action falhar ("already exists")
-      - name: limpar artefatos stale do gitleaks em /tmp
-        run: rm -f /tmp/gitleaks.tmp && rm -rf /tmp/gitleaks-* || true
       - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -103,7 +99,7 @@ jobs:
   # remove a dependência de tablet físico para a walkthrough operacional.
   e2e-emulator:
     name: ci/e2e-emulator
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -118,95 +114,31 @@ jobs:
           cache: true
       - name: KVM
         run: |
-          if [ -e /dev/kvm ]; then
-            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-            sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          else
-            echo 'Sem /dev/kvm (self-hosted EC2): emulador usara aceleracao por software (TCG).'
-          fi
-      # /opt/android-sdk é provisionado ubuntu:dev 755 — o runner nao grava
-      # nele, o sdkmanager aborta ("install properties file", exit 1) e sudo
-      # exige senha. Espelha o SDK p/ $HOME (persiste entre runs neste
-      # self-hosted) e aponta ANDROID_HOME/ANDROID_SDK_ROOT para a copia.
-      - name: Android SDK gravavel em $HOME (runner self-hosted)
-        run: |
-          if [ ! -d "$HOME/android-sdk/emulator" ]; then
-            rm -rf "$HOME/android-sdk.tmp"
-            cp -r /opt/android-sdk "$HOME/android-sdk.tmp"
-            mv "$HOME/android-sdk.tmp" "$HOME/android-sdk"
-          fi
-          echo "ANDROID_HOME=$HOME/android-sdk" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$HOME/android-sdk" >> "$GITHUB_ENV"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: PocketBase efêmero (schema real + seed sintético)
         run: |
           curl -sLO https://github.com/pocketbase/pocketbase/releases/download/v0.36.2/pocketbase_0.36.2_linux_amd64.zip
           unzip -oq pocketbase_0.36.2_linux_amd64.zip -d /tmp/pb-bin
           PB_BIN=/tmp/pb-bin/pocketbase ./ops/pocketbase/seed_ci.sh
-      # Este host é compartilhado: um workflow de manutencao de OUTRO repo
-      # roda como o mesmo usuario `runner` e apaga ~/.gradle/caches e varre
-      # todos os _work/_tool por mtime (dirs restaurados via tar herdam
-      # mtime antigo do cache e sao removidos no ato — runs 44373060694,
-      # 44380181708 e 44384597556 morreram com SDK/JDK/transforms sumindo
-      # no meio do job). Isola tudo que o job usa fora dos alvos da limpeza:
-      # Flutter e JDK em $HOME (mesmo padrao do Android SDK acima; persiste
-      # entre runs) e GRADLE_USER_HOME fora de ~/.gradle/caches.
-      - name: Ferramentas imunes a limpeza externa (_tool + gradle caches)
-        run: |
-          if [ ! -x "$HOME/flutter-3.47.7/bin/flutter" ]; then
-            rm -rf "$HOME/flutter-3.47.7.tmp"
-            cp -r /opt/flutter "$HOME/flutter-3.47.7.tmp"
-            mv "$HOME/flutter-3.47.7.tmp" "$HOME/flutter-3.47.7"
-          fi
-          if [ -n "$JAVA_HOME" ] && [ ! -x "$HOME/jdk-17/bin/java" ]; then
-            rm -rf "$HOME/jdk-17.tmp"
-            cp -r "$JAVA_HOME" "$HOME/jdk-17.tmp"
-            mv "$HOME/jdk-17.tmp" "$HOME/jdk-17"
-          fi
-          mkdir -p "$HOME/.gradle-e2e"
-          echo "GRADLE_USER_HOME=$HOME/.gradle-e2e" >> "$GITHUB_ENV"
-          echo "JAVA_HOME=$HOME/jdk-17" >> "$GITHUB_ENV"
-          echo "PATH=$HOME/flutter-3.47.7/bin:$HOME/jdk-17/bin:$PATH" >> "$GITHUB_ENV"
-          git config --global --add safe.directory /opt/flutter || true
       - name: flutter pub get
         run: flutter pub get
       # qemu-system-x86_64 (emulator 37.x) tem NEEDED libpulse.so.0: sem ela o
       # processo morre silencioso apos "Found systemPath" e o adb nunca ve o
-      # dispositivo (-noaudio nao ajuda — e dependencia de link-time). O runner
-      # nao tem o pacote instalado e sudo exige senha, entao baixamos os .debs
-      # com apt-get download (sem root) e extraimos em $HOME/emulator-syslibs,
-      # que persiste entre runs neste self-hosted.
-      - name: libs do qemu (libpulse) sem sudo
-        run: |
-          SYS="$HOME/emulator-syslibs"
-          if [ ! -f "$SYS/.ok" ]; then
-            rm -rf "$SYS" "$SYS.tmp"
-            mkdir -p "$SYS.tmp/root"
-            cd "$SYS.tmp"
-            apt-get download libpulse0 libsndfile1 libx11-xcb1 libasyncns0 \
-              libflac12t64 libvorbis0a libvorbisenc2 libopus0 libogg0 \
-              libmpg123-0t64 libmp3lame0
-            for d in ./*.deb; do dpkg -x "$d" root; done
-            touch root/.ok
-            mv "$SYS.tmp" "$SYS"
-          fi
-          LIB="$SYS/root/usr/lib/x86_64-linux-gnu"
-          echo "LD_LIBRARY_PATH=$LIB:$LIB/pulseaudio" >> "$GITHUB_ENV"
+      # dispositivo (-noaudio nao ajuda — e dependencia de link-time). Runner
+      # hosted tem sudo sem senha.
+      - name: libs do qemu (libpulse)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libpulse0
       # Pico de RAM do e2e: qemu + daemon Gradle (assembleDebug no flutter test).
-      # Runner tem 7.6GB e zero swap — limita o heap do daemon via properties
-      # no nivel do usuario (nao altera o repo; persiste entre runs).
+      # Runner hosted tem ~7GB e zero swap — limita o heap do daemon via
+      # properties no nivel do usuario (nao altera o repo).
       - name: heap do Gradle contido (runner sem swap)
         run: |
-          mkdir -p "$GRADLE_USER_HOME"
-          grep -q '^org.gradle.jvmargs=' "$GRADLE_USER_HOME/gradle.properties" 2>/dev/null || \
-            echo 'org.gradle.jvmargs=-Xmx768m -Dfile.encoding=UTF-8' >> "$GRADLE_USER_HOME/gradle.properties"
+          mkdir -p "${GRADLE_USER_HOME:-$HOME/.gradle}"
+          grep -q '^org.gradle.jvmargs=' "${GRADLE_USER_HOME:-$HOME/.gradle}/gradle.properties" 2>/dev/null || \
+            echo 'org.gradle.jvmargs=-Xmx768m -Dfile.encoding=UTF-8' >> "${GRADLE_USER_HOME:-$HOME/.gradle}/gradle.properties"
       - name: baseline walkthrough em emulador
         uses: reactivecircus/android-emulator-runner@v2
-        env:
-          # Emulator 37.3+ rejeita `-accel off` sem acelerador de hardware —
-          # exige TCG explicito (este runner nao tem /dev/kvm; ver step "KVM").
-          # Sem a env o emulador aborta no launch e o adb espera ate o timeout
-          # de boot (run 44719996943, emulator 37.3.10; o 37.2.13 ainda aceitava).
-          ANDROID_I_WANT_MY_TCG: 'yes'
         with:
           api-level: 30
           arch: x86_64
@@ -216,7 +148,7 @@ jobs:
           profile: Nexus 10
           disable-animations: true
           # ram-size: 2048 (default do profile) → qemu ~3.4GB RSS e, com
-          # Gradle/java + runner na EC2 de 7.6GB sem swap, o OOM killer matava o
+          # Gradle/java + runner de ~7GB sem swap, o OOM killer matava o
           # qemu (derrubava o servico do runner). 1280 provou apertado p/ o guest:
           # PackageManager morria ("Can't find service: package"). 1792 meio-termo;
           # -no-snapshot evita o pico de RAM/IO do quickboot no shutdown.
@@ -229,7 +161,7 @@ jobs:
           # NOTA: android-emulator-runner executa UMA linha por sh -c — sem continuação "\".
           # O comando flutter test precisa ficar inteiro numa única linha.
           script: |
-            # settle: TCG torna o pós-boot lento (dexopt); sem espera o
+            # settle: pós-boot lento (dexopt); sem espera o
             # PackageManager ainda está subindo e o install falha com
             # "Can't find service: package"
             sleep 90
