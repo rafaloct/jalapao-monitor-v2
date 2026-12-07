@@ -1,6 +1,8 @@
 # Plano de Arquitetura AWS (`sa-east-1`) — Jalapão Monitor v2
 
-- **Status:** `PROPOSED` — plano técnico de arquitetura alvo na AWS (São Paulo, `sa-east-1`). **Não provisiona recursos**, não altera o schema PocketBase/Hive atual e não autoriza cutover de produção sem aprovação humana explícita dos gates listados na §10.
+> **SUPERSEDED por [`GCP-SOUTHAMERICA-EAST1.md`](GCP-SOUTHAMERICA-EAST1.md)** (2026-12-07): a arquitetura alvo migrou para Google Cloud após bloqueio de permissões IAM na AWS (`AWS-3..6`). Este documento permanece como referência dos invariantes normativos, tenants, RBAC, fases de migração e gates — a implementação de serviços segue o mapa de equivalência do plano GCP.
+
+- **Status:** `SUPERSEDED` — ver [`GCP-SOUTHAMERICA-EAST1.md`](GCP-SOUTHAMERICA-EAST1.md). **Não provisiona recursos**, não altera o schema PocketBase/Hive atual e não autoriza cutover de produção sem aprovação humana explícita dos gates listados na §10.
 - **Tarefa:** `AWS-1` (`FILA-AUTO-DESENVOLVIMENTO.md`, frente `AUDITORIA-AWS`).
 - **Dependência atendida:** `AUD-1` concluída em [`docs/research/NORMAS-VERIFICADAS-JALAPAO.md`](../research/NORMAS-VERIFICADAS-JALAPAO.md) (`commit 37180e1`), cujas **8 correções normativas vinculantes** governam integralmente a camada de Voucher/TTS, capacidades de carga, isenções e multi-tenancy deste plano.
 - **Alinhamento no repositório:**
