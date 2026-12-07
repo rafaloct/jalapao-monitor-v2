@@ -40,8 +40,8 @@ Mesmas fases do plano AWS §7.1 — Fase 0 fundação desacoplada, Fase 1 sombra
 
 | # | Decisão | Recomendação |
 |---|---|---|
-| **GCP-0** | **Projeto dedicado `jalapao-monitor` vs reusar `tds-app-ipex`** | **Dedicado** — isolamento de billing/quotas do projeto pessoal, mesmo raciocínio da "conta AWS separada" do plano anterior. Se billing account não permitir segundo projeto, reusa `tds-app-ipex` com labels/rótulos `app=jalapao-monitor`. |
-| **GCP-AUTH** | `gcloud auth login` expirado (`invalid_grant`) | **Passo manual do mantenedor** — 30s, abre OAuth no browser |
+| **GCP-0** | **Projeto dedicado vs reusar `tds-app-ipex`** | **RESOLVIDA (2026-12-07):** projeto dedicado `jalapao-monitor-v2` criado pelo mantenedor; billing vinculado à conta `0146E5-D0A292-09A567` (`mentosca`); APIs do pipeline habilitadas (run, pubsub, cloudfunctions, cloudbuild, firestore, cloudscheduler, cloudkms, monitoring, logging, identitytoolkit, firebase, billingbudgets, eventarc, artifactregistry). |
+| **GCP-AUTH** | `gcloud auth` do mantenedor | **RESOLVIDA:** `rafaloct@gmail.com` autenticada; default project `jalapao-monitor-v2` |
 | **GCP-ORG** | Service accounts por função | `sa-ingest@`, `sa-monitor@`, `sa-hub@` — nunca chave de usuário em CI (mesma regra "credencial de prod fora da EC2-dev") |
 | **GCP-COST** | Teto financeiro | Budget `jalapao-monitor-monthly` US$ 32 (paridade com estimativa Fase 1A AWS — GCP tende a ficar abaixo pelos free tiers maiores) |
 
