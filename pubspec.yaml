@@ -54,6 +54,13 @@ dependencies:
   material_ui: ^1.0.0
   drift: ^2.35.4
   sqlite3_flutter_libs: ^0.6.0+eol
+  # PRN-01: transportes de impressão térmica ESC/POS (genéricos, sem marca).
+  # usb_serial: canal USB OTG serial (CDC/FTDI/CP210x/CH34x/PL2303 vendored).
+  # print_bluetooth_thermal: canal Bluetooth classic+LE sem permissão de
+  # localização — usado só como tubo de bytes; os frames ESC/POS são gerados
+  # pelo próprio app (EscPosRenderer), sem depender de modelo/fabricante.
+  usb_serial: ^0.6.0
+  print_bluetooth_thermal: ^1.2.5
 dev_dependencies:
   flutter_test:
     sdk: flutter

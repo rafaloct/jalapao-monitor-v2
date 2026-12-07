@@ -13,7 +13,9 @@ O schema é versionado em `ops/pocketbase/pb_migrations/`:
 `1795400000_aud5_clpi_and_community_segregation.js` (endurecimento CLPI
 `pending -> active` em `places`, papel `lideranca_comunitaria` em `users` e
 collections `community_associations`, `community_approvals` e
-`community_vault_manifest` — AUD-5).
+`community_vault_manifest` — AUD-5) e
+`1795500000_prn1_print_jobs.js` (collection append-only `print_jobs` para a
+trilha imutável do ciclo de vida dos jobs de impressão térmica — PRN-01).
 Última auditoria de drift: `docs/operations/POCKETBASE_MIGRATION_AUDIT.md`
 (2026-11-17) — este documento reflete o schema **observado** nas migrations.
 
@@ -216,6 +218,38 @@ baseline para modelos preditivos futuros (Edital FAPT/SEPLAN nº 02/2024).
 
 ---
 
+## Collection: `print_jobs` (PRN-01 — append-only)
+
+Trilha imutável do ciclo de vida dos jobs de impressão térmica do tablet
+(contrato `docs/contracts/payment-print-events.md`, spec
+`docs/contracts/printer-adapter.md`). Cada linha é um **evento** do job —
+a reconciliação deriva o estado corrente por `job_ref`; o shadow ingest
+mapeia a entidade `print` → `print_job`/`job_ref`.
+
+> **Imutabilidade estrita:** `updateRule = null` e `deleteRule = null`. A
+> trilha não se edita nem se apaga; correções são evento `corrected` novo.
+> Campos de endereço do periférico (host/MAC/devicePath) **nunca** existem
+> nesta collection — são configuração local do tablet.
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `id` | string | sim | Auto/cliente PocketBase (15 chars) |
+| `idempotency_key` | string | sim | Único (`idx_print_jobs_idempotency`); `pev_*` por evento — deduplica replay da outbox |
+| `event` | select | sim | `requested \| completed \| failed \| corrected` |
+| `job_ref` | string | sim | `prj_*` — identidade lógica do job |
+| `document_kind` | select | sim | `receipt \| queue_ticket` |
+| `linked_ref` | string | sim | Referência opaca ao documento de origem |
+| `printer_ref` | string | não | `prn_*` do vínculo lógico — nunca endereço físico |
+| `reprint_count` | number | sim | Inteiro ≥ 0 — vias de reimpressão do documento de origem |
+| `session_id` | string | não | Sessão de monitoramento de origem |
+| `place_id` | string | não | Empreendimento emissor |
+| `device_id` | string | não | ID do tablet emissor |
+| `error_kind` | select | não | `paper_jam \| paper_out \| printer_offline \| timeout \| adapter_error` — só o observável |
+| `detail` | string | não | Detalhe técnico curto (máx. 240), sem PII |
+| `occurred_at` | datetime | sim | Timestamp do evento — **UTC** |
+
+---
+
 ## Collection: `community_associations` (AUD-5 · CLPI)
 
 Catálogo territorial das associações comunitárias e quilombolas reconhecidas
@@ -306,6 +340,7 @@ entrevistados, áudios ou arquivos TCLE brutos.
 | `places` | `pending` aberto; `active` exige auth + CLPI | oculta `blocked_private_residence` e `restricted_community` do público | `pending -> active` exige auth + registro CLPI + sem veto/residência privada | `@request.auth.id != ""` |
 | `normative_capacities` | gestor/coord/admin | `""` | gestor/coord/admin | `null` (só superuser) |
 | `manual_adjustment_events` | `""` (append-only) | `""` | `null` (imutável) | `null` (imutável) |
+| `print_jobs` | `""` (append-only) | `""` | `null` (imutável) | `null` (imutável) |
 | `community_associations` | lideranca/coord/admin | `""` | lideranca/coord/admin | `null` (só superuser) |
 | `community_approvals` | lideranca/coord/gestor/admin | `""` (sem PII/TCLE) | `null` (imutável) | `null` (imutável) |
 | `community_vault_manifest` | lideranca/coord/admin (`public_export_allowed = false`) | lideranca/coord/admin (**ZERO acesso público**) | `null` (WORM) | `null` (WORM) |

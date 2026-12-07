@@ -134,6 +134,7 @@ class OutboxStore {
   static const String entityPlace = 'place';
   static const String entityReservation = 'reservation';
   static const String entityManualAdjustment = 'manual_adjustment_event';
+  static const String entityPrintJob = 'print_job';
 
   static const String opUpsert = 'upsert';
   static const String opCreate = 'create';
@@ -150,6 +151,8 @@ class OutboxStore {
         return 'reservations';
       case entityManualAdjustment:
         return 'manual_adjustment_events';
+      case entityPrintJob:
+        return 'print_jobs';
     }
     throw ArgumentError.value(entityType, 'entityType', 'Tipo desconhecido');
   }

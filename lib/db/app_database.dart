@@ -19,7 +19,7 @@ class AppDatabase extends GeneratedDatabase {
   AppDatabase.connect(super.connection) : super.connect();
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   /// Sem tabelas declaradas no DSL — o schema abaixo é gerenciado por DDL
   /// idempotente (ver doc da classe).
@@ -68,6 +68,36 @@ class AppDatabase extends GeneratedDatabase {
     await customStatement(
       'CREATE INDEX IF NOT EXISTS idx_outbox_pending '
       'ON outbox (synced_at, priority, seq)',
+    );
+    // PRN-01: fila física de impressão (job pendente sobrevive a restart —
+    // F4). `state`: pending|printing|done|failed — terminal `failed` deixa o
+    // documento intacto; reenvio cria job novo com o mesmo `reprint_count`
+    // (payment-print-events.md §4.2).
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS print_queue (
+        seq           INTEGER PRIMARY KEY AUTOINCREMENT,
+        job_ref       TEXT NOT NULL UNIQUE,
+        document_kind TEXT NOT NULL,
+        linked_ref    TEXT NOT NULL,
+        printer_ref   TEXT,
+        session_id    TEXT,
+        place_id      TEXT,
+        device_id     TEXT,
+        payload_b64   TEXT NOT NULL,
+        qr_payload    TEXT,
+        cut           INTEGER NOT NULL DEFAULT 1,
+        reprint_count INTEGER NOT NULL DEFAULT 0,
+        state         TEXT NOT NULL DEFAULT 'pending',
+        error_kind    TEXT,
+        detail        TEXT,
+        attempts      INTEGER NOT NULL DEFAULT 0,
+        created_at    INTEGER NOT NULL,
+        finished_at   INTEGER
+      )
+    ''');
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_print_queue_pending '
+      'ON print_queue (state, seq)',
     );
     // SEC-01: `CREATE TABLE IF NOT EXISTS` não adiciona colunas em bancos já
     // existentes no campo — ALTER idempotente cobre a migração v1→v2.

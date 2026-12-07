@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 // GlobalMaterialLocalizations vem do material_ui — já inclui Cupertino+Widgets
@@ -6,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'db/outbox_store.dart';
+import 'db/print_job_store.dart';
 import 'models/place.dart';
 import 'models/place_visit.dart';
 import 'models/reservation.dart';
@@ -18,6 +21,8 @@ import 'screens/onboarding_screen.dart';
 import 'screens/place_reservation_screen.dart';
 import 'screens/session_selector_screen.dart';
 import 'services/auth_service.dart';
+import 'services/printer/print_queue_service.dart';
+import 'services/printer/printer_manager.dart';
 import 'theme/jalapao_theme.dart';
 
 void main() async {
@@ -54,6 +59,20 @@ void main() async {
     debugPrint('Outbox SQLite indisponível — fallback para varredura Hive: $e');
   }
 
+  // PRN-01: adapter de impressora do empreendimento + fila física durável
+  // (mesmo SQLite da outbox). Sem vínculo o manager cai em `unpaired` — o
+  // fluxo de campo nunca bloqueia no periférico.
+  final printerManager = PrinterManager(configBox: configBox);
+  PrintQueueService? printQueue;
+  if (outbox != null) {
+    printQueue = PrintQueueService(
+      PrintJobStore(outbox.database),
+      printerManager,
+      outbox,
+    );
+    unawaited(printQueue.recoverAndDrain());
+  }
+
   runApp(
     MultiProvider(
       providers: [
@@ -78,6 +97,8 @@ void main() async {
           ),
         ),
         ChangeNotifierProvider(create: (_) => AuthService(configBox)),
+        ChangeNotifierProvider.value(value: printerManager),
+        Provider<PrintQueueService?>.value(value: printQueue),
       ],
       child: const JalapaoApp(),
     ),
