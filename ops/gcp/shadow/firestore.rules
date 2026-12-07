@@ -1,0 +1,33 @@
+rules_version = '2';
+
+// Trilha append-only da ingestao sombra (GCP-IAC-01, spec §1):
+// `allow update, delete: if false` nas colecoes de trilha — eventos nunca
+// se reescrevem; correcoes sao eventos compensatorios (invariante §3.3.1).
+//
+// IMPORTANTE: Security Rules so se aplicam a client SDKs (app/web). Os
+// acessos server-side (Cloud Function via google-cloud-firestore com
+// sa-ingest) bypassam rules — o enforcement real do append-only server
+// e o uso de transaction.create() no codigo + este ruleset como barreira
+// contra escrita direta de qualquer cliente nao-servidor.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /events/{doc} {
+      allow create: if true;
+      allow update, delete: if false;
+      allow read: if false;
+    }
+    match /aggregates/{doc} {
+      allow create: if true;
+      allow update, delete: if false;
+      allow read: if false;
+    }
+    match /idempotency_ledger/{doc} {
+      allow create: if true;
+      allow update, delete: if false;
+      allow read: if false;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
