@@ -119,14 +119,8 @@ class VisitProvider extends ChangeNotifier {
     required int bathTimeMinutes,
     required int photoBufferMinutes,
   }) async {
-    await _configBox.put(
-      'bathTimeMinutes',
-      bathTimeMinutes.clamp(1, 120),
-    );
-    await _configBox.put(
-      'photoBufferMinutes',
-      photoBufferMinutes.clamp(0, 30),
-    );
+    await _configBox.put('bathTimeMinutes', bathTimeMinutes.clamp(1, 120));
+    await _configBox.put('photoBufferMinutes', photoBufferMinutes.clamp(0, 30));
     notifyListeners();
   }
 
@@ -194,10 +188,11 @@ class VisitProvider extends ChangeNotifier {
   /// `mediana_movel(ciclo_local)`; fallback = `bathTimeMinutes` configurado,
   /// piloto mediu ~21 min). Espelha o cálculo do Hub em `queue-position.ts`.
   int get localCycleMinutes {
-    final concluded = historyVisits
-        .where((v) => v.entryTime != null && v.exitTime != null)
-        .toList()
-      ..sort((a, b) => b.exitTime!.compareTo(a.exitTime!));
+    final concluded =
+        historyVisits
+            .where((v) => v.entryTime != null && v.exitTime != null)
+            .toList()
+          ..sort((a, b) => b.exitTime!.compareTo(a.exitTime!));
     final durations = concluded
         .take(10)
         .map((v) => v.exitTime!.difference(v.entryTime!).inMinutes)

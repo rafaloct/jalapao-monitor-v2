@@ -63,46 +63,46 @@ void main() {
   });
 
   group('síntese #5 — comboio (agências chegam com 2–6 grupos juntos)', () {
-    test('N grupos enfileirados numa transação, G-### e tokens distintos', () async {
-      final visits = await provider.addConvoyToQueue(
-        groups: 3,
-        paxPerGroup: 6,
-        originCity: 'Palmas',
-      );
+    test(
+      'N grupos enfileirados numa transação, G-### e tokens distintos',
+      () async {
+        final visits = await provider.addConvoyToQueue(
+          groups: 3,
+          paxPerGroup: 6,
+          originCity: 'Palmas',
+        );
 
-      expect(visits, hasLength(3));
-      final queue = provider.queueVisits;
-      expect(queue, hasLength(3));
+        expect(visits, hasLength(3));
+        final queue = provider.queueVisits;
+        expect(queue, hasLength(3));
 
-      // Códigos efêmeros sequenciais e group_ids distintos por grupo.
-      expect(queue[0].groupName, 'G-001');
-      expect(queue[1].groupName, 'G-002');
-      expect(queue[2].groupName, 'G-003');
-      expect(queue[0].groupId, isNot(queue[1].groupId));
+        // Códigos efêmeros sequenciais e group_ids distintos por grupo.
+        expect(queue[0].groupName, 'G-001');
+        expect(queue[1].groupName, 'G-002');
+        expect(queue[2].groupName, 'G-003');
+        expect(queue[0].groupId, isNot(queue[1].groupId));
 
-      // arrival_time ordenado — o comboio inteiro vira posições consecutivas.
-      expect(
-        queue[0].arrivalTime.isBefore(queue[1].arrivalTime) ||
-            queue[0].arrivalTime.isAtSameMomentAs(queue[1].arrivalTime),
-        isTrue,
-      );
-      expect(
-        queue[1].arrivalTime.isBefore(queue[2].arrivalTime) ||
-            queue[1].arrivalTime.isAtSameMomentAs(queue[2].arrivalTime),
-        isTrue,
-      );
+        // arrival_time ordenado — o comboio inteiro vira posições consecutivas.
+        expect(
+          queue[0].arrivalTime.isBefore(queue[1].arrivalTime) ||
+              queue[0].arrivalTime.isAtSameMomentAs(queue[1].arrivalTime),
+          isTrue,
+        );
+        expect(
+          queue[1].arrivalTime.isBefore(queue[2].arrivalTime) ||
+              queue[1].arrivalTime.isAtSameMomentAs(queue[2].arrivalTime),
+          isTrue,
+        );
 
-      // Uma única transação de outbox: 3 upserts pendentes com tokens opacos
-      // distintos (contrato §6 — tokens/grupos sequenciais).
-      final batch = await outbox.pendingBatch();
-      expect(batch, hasLength(3));
-      final tokens = batch.map((op) => op.payload['queue_token']).toSet();
-      expect(tokens, hasLength(3));
-      expect(
-        tokens.every((t) => t is String && t.length >= 20),
-        isTrue,
-      );
-    });
+        // Uma única transação de outbox: 3 upserts pendentes com tokens opacos
+        // distintos (contrato §6 — tokens/grupos sequenciais).
+        final batch = await outbox.pendingBatch();
+        expect(batch, hasLength(3));
+        final tokens = batch.map((op) => op.payload['queue_token']).toSet();
+        expect(tokens, hasLength(3));
+        expect(tokens.every((t) => t is String && t.length >= 20), isTrue);
+      },
+    );
 
     test('comboio de 1 grupo equivale a addToQueue', () async {
       final visits = await provider.addConvoyToQueue(groups: 1, paxPerGroup: 4);
@@ -112,10 +112,10 @@ void main() {
     });
   });
 
-  group(
-    'síntese #2 + contrato §6 — reentrada "sair e voltar ao fim da fila"',
-    () {
-      test('reentrada total preserva G-###, group_id, origem e queue_token', () async {
+  group('síntese #2 + contrato §6 — reentrada "sair e voltar ao fim da fila"', () {
+    test(
+      'reentrada total preserva G-###, group_id, origem e queue_token',
+      () async {
         final queued = await provider.addToQueue(5, originCity: 'Goiânia');
         final token = provider.queueTokenFor(queued.id);
         expect(token, isNotNull);
@@ -142,9 +142,12 @@ void main() {
         final batch = await outbox.pendingBatch();
         final reentryOp = batch.firstWhere((op) => op.entityId == reentry.id);
         expect(reentryOp.payload['queue_token'], token);
-      });
+      },
+    );
 
-      test('reentrada parcial: parte sai p/ o fim da fila, resto fica na água', () async {
+    test(
+      'reentrada parcial: parte sai p/ o fim da fila, resto fica na água',
+      () async {
         final queued = await provider.addToQueue(6, originCity: 'Palmas');
         await provider.moveToWater(queued, 6);
         final water = provider.waterVisits.single;
@@ -165,9 +168,12 @@ void main() {
           (v) => v.status == 'concluido',
         );
         expect(concluded.single.paxQty, 2);
-      });
+      },
+    );
 
-      test('reentrada vai para o FIM da fila (arrival_time mais recente)', () async {
+    test(
+      'reentrada vai para o FIM da fila (arrival_time mais recente)',
+      () async {
         final first = await provider.addToQueue(3);
         await provider.moveToWater(first, 3);
         final water = provider.waterVisits.single;
@@ -179,9 +185,12 @@ void main() {
         final queue = provider.queueVisits;
         expect(queue.first.id, other.id);
         expect(queue.last.id, reentry.id);
-      });
+      },
+    );
 
-      test('token propaga do registro de fila p/ água na entrada parcial', () async {
+    test(
+      'token propaga do registro de fila p/ água na entrada parcial',
+      () async {
         final queued = await provider.addToQueue(8);
         final token = provider.queueTokenFor(queued.id);
 
@@ -191,9 +200,9 @@ void main() {
         // A visita de água criada na entrada parcial herda o token do grupo
         // — sem isso `returnToQueue` perderia o vínculo com o QR do ticket.
         expect(provider.queueTokenFor(water.id), token);
-      });
-    },
-  );
+      },
+    );
+  });
 
   group('síntese #11 — noite exclusiva de hóspedes', () {
     test('toggle persiste no configBox e é desligável', () async {
@@ -210,19 +219,13 @@ void main() {
 
   group('sínteses #3/#4 — ritmo banho + buffer de fotos ajustável', () {
     test('saveBathCycle persiste, clampa e compõe ciclo efetivo', () async {
-      await provider.saveBathCycle(
-        bathTimeMinutes: 10,
-        photoBufferMinutes: 7,
-      );
+      await provider.saveBathCycle(bathTimeMinutes: 10, photoBufferMinutes: 7);
       expect(provider.bathTimeMinutes, 10);
       expect(provider.photoBufferMinutes, 7);
       expect(provider.effectiveCycleMinutes, 17);
 
       // Limites operacionais: banho 1–120, fotos 0–30.
-      await provider.saveBathCycle(
-        bathTimeMinutes: 0,
-        photoBufferMinutes: 99,
-      );
+      await provider.saveBathCycle(bathTimeMinutes: 0, photoBufferMinutes: 99);
       expect(provider.bathTimeMinutes, 1);
       expect(provider.photoBufferMinutes, 30);
     });
@@ -235,33 +238,35 @@ void main() {
       expect(provider.waitEstimateMinutes(2), 20);
     });
 
-    test('mediana dos ciclos entry→exit recentes alimenta a estimativa', () async {
-      final now = DateTime.now();
-      Future<void> seedConcluded(String id, int minutes) =>
-          visitsBox.put(
-            id,
-            Visit(
-              id: id,
-              paxQty: 4,
-              status: 'concluido',
-              arrivalTime: now.subtract(Duration(minutes: minutes + 40)),
-              entryTime: now.subtract(Duration(minutes: minutes + 20)),
-              exitTime: now.subtract(const Duration(minutes: 20)),
-              atrativo: 'Fervedouro Teste',
-              tabletId: 'TAB-DYN',
-              groupId: id,
-              isSynced: true,
-            ),
-          );
+    test(
+      'mediana dos ciclos entry→exit recentes alimenta a estimativa',
+      () async {
+        final now = DateTime.now();
+        Future<void> seedConcluded(String id, int minutes) => visitsBox.put(
+          id,
+          Visit(
+            id: id,
+            paxQty: 4,
+            status: 'concluido',
+            arrivalTime: now.subtract(Duration(minutes: minutes + 40)),
+            entryTime: now.subtract(Duration(minutes: minutes + 20)),
+            exitTime: now.subtract(const Duration(minutes: 20)),
+            atrativo: 'Fervedouro Teste',
+            tabletId: 'TAB-DYN',
+            groupId: id,
+            isSynced: true,
+          ),
+        );
 
-      await seedConcluded('h1', 30);
-      await seedConcluded('h2', 40);
+        await seedConcluded('h1', 30);
+        await seedConcluded('h2', 40);
 
-      // Mediana de [30, 40] = 35 — substitui o fallback de 20 min.
-      expect(provider.localCycleMinutes, 35);
-      expect(provider.waitEstimateMinutes(1), 0);
-      expect(provider.waitEstimateMinutes(2), 35);
-      expect(provider.waitEstimateMinutes(3), 70);
-    });
+        // Mediana de [30, 40] = 35 — substitui o fallback de 20 min.
+        expect(provider.localCycleMinutes, 35);
+        expect(provider.waitEstimateMinutes(1), 0);
+        expect(provider.waitEstimateMinutes(2), 35);
+        expect(provider.waitEstimateMinutes(3), 70);
+      },
+    );
   });
 }

@@ -180,9 +180,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   Text(
                     'CHEGADA DE GRUPO',
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                      color: JalapaoTheme.primaryDeep,
-                    ),
+                    style: Theme.of(context).textTheme.displayMedium
+                        ?.copyWith(color: JalapaoTheme.primaryDeep),
                   ),
                   const SizedBox(height: 20),
                   PaxSelector(
@@ -370,9 +369,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   Text(
                     'ENTRAR NO FERVEDOURO',
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                      color: JalapaoTheme.secondaryDeep,
-                    ),
+                    style: Theme.of(context).textTheme.displayMedium
+                        ?.copyWith(color: JalapaoTheme.secondaryDeep),
                   ),
                   const SizedBox(height: 10),
                   StatusPill(
@@ -497,9 +495,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   Text(
                     'SAÍDA DO BANHO',
                     textAlign: TextAlign.center,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.displayMedium?.copyWith(color: JalapaoTheme.ok),
+                    style: Theme.of(context).textTheme.displayMedium
+                        ?.copyWith(color: JalapaoTheme.ok),
                   ),
                   const SizedBox(height: 20),
                   PaxSelector(
@@ -865,9 +862,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ),
         IconButton(
-          onPressed: () => Navigator.of(
-            context,
-          ).push(MaterialPageRoute(builder: (_) => const HistoryScreen())),
+          onPressed: () => Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => const HistoryScreen())),
           icon: const Icon(Icons.history, color: JalapaoTheme.primaryDeep),
           tooltip: 'Histórico',
         ),
@@ -1114,9 +1110,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   Text(
                     'RITMO DO FERVEDOURO',
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                      color: JalapaoTheme.secondaryDeep,
-                    ),
+                    style: Theme.of(context).textTheme.displayMedium
+                        ?.copyWith(color: JalapaoTheme.secondaryDeep),
                   ),
                   const SizedBox(height: 20),
                   _CycleStepper(
@@ -1468,8 +1463,7 @@ class _QueueCard extends StatelessWidget {
                                     fontSize: 13,
                                     color: JalapaoTheme.primaryDeep,
                                     fontWeight: FontWeight.w700,
-                                    fontFeatures:
-                                        JalapaoTheme.tabularFigures,
+                                    fontFeatures: JalapaoTheme.tabularFigures,
                                   ),
                                 ),
                               ],
@@ -1799,8 +1793,8 @@ class _WaterCard extends StatelessWidget {
     final elapsed = now.difference(visit.entryTime!);
     // Síntese #4: buffer de fotos na entrada corre antes do banho.
     final bufferSeconds = bufferMinutes.clamp(0, 30) * 60;
-    final totalSeconds = bufferSeconds +
-        (bathMinutes > 0 ? bathMinutes * 60 : 1200);
+    final totalSeconds =
+        bufferSeconds + (bathMinutes > 0 ? bathMinutes * 60 : 1200);
     final total = Duration(seconds: totalSeconds);
     final remaining = total - elapsed;
     final progress = (elapsed.inSeconds / totalSeconds).clamp(0.0, 1.0);
@@ -1995,9 +1989,7 @@ class _CycleStepper extends StatelessWidget {
         ),
         IconButton(
           tooltip: 'Diminuir',
-          onPressed: value - step >= min
-              ? () => onChanged(value - step)
-              : null,
+          onPressed: value - step >= min ? () => onChanged(value - step) : null,
           icon: const Icon(Icons.remove_circle_outline),
           color: color,
         ),
@@ -2016,9 +2008,7 @@ class _CycleStepper extends StatelessWidget {
         ),
         IconButton(
           tooltip: 'Aumentar',
-          onPressed: value + step <= max
-              ? () => onChanged(value + step)
-              : null,
+          onPressed: value + step <= max ? () => onChanged(value + step) : null,
           icon: const Icon(Icons.add_circle_outline),
           color: color,
         ),
