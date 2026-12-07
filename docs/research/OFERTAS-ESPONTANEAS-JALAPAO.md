@@ -205,12 +205,12 @@
 
 ---
 
-## Decisões pendentes para o mantenedor
+## Decisões pendentes para o mantenedor — **TRAVADAS 2026-12-07**
 
-- (a) oferta como `kind` de `place_notice` vs. entidade `place_offer` separada (recomendado: separada);
-- (b) templates estruturados nascerem `published` sem verificação (vs. regra P5 estrita);
-- (c) prioridade do feed do guia vs. superfície `/fila`;
-- (d) política de `offer_subscriber`/WhatsApp (LGPD, base legal) — provável `HUMAN_GATE` por envolver coleta de contato.
+- (a) oferta como `kind` de `place_notice` vs. entidade `place_offer` separada → **DECIDIDO: `place_offer` separada** (recomendação aceita);
+- (b) templates estruturados nascerem `published` sem verificação → **DECIDIDO: sim, `origin=structured` nasce `published`; texto livre mantém `pending_verification`** (recomendação aceita);
+- (c) prioridade do feed do guia vs. superfície `/fila` → **feed do guia é o canal dominante** (~85% chegam por agência) — prioridade igual, ambos na v1;
+- (d) política de `offer_subscriber`/WhatsApp (LGPD) → **DECIDIDO: política genérica em `docs/security/OPTIN-COMUNICACAO-LGPD.md`** (DRAFT com CNPJ em abertura — consentimento art. 7º I, digest 1×/dia, revogação "SAIR", expiração 180d). Não é mais `HUMAN_GATE` para specs/implementação — só para ativação em produção.
 
 ## Ressalva de fonte
 
