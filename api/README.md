@@ -50,6 +50,60 @@ curl -X POST localhost:8000/v1/commands -H 'content-type: application/json' -d '
 
 Testes: `.venv/bin/pytest` (não exige Postgres — usa SQLite em memória).
 
+## Backend `shadow` — produtor do pipeline GCP (GCP-3B)
+
+Com `JALAPAO_API_BACKEND=shadow`, `POST /v1/commands` vira **produtor** da
+Fase 1 Sombra GCP (`docs/architecture/GCP-SOUTHAMERICA-EAST1.md` §1): em vez
+de persistir no Postgres, publica o envelope no Pub/Sub para a Cloud
+Function `ingest_idempotente` (em `ops/gcp/shadow/function/`) aplicar a
+dedup e gravar no Firestore. O caminho `postgres` é o default e permanece
+inalterado — todo código Google usa import lazy e só é exigido via extra
+`pip install ".[shadow]"`.
+
+Variáveis (prefixo `JALAPAO_API_`):
+
+| Env | Default | Uso |
+|---|---|---|
+| `BACKEND` | `postgres` | `postgres` = autoritativo GH-116; `shadow` = produtor Pub/Sub |
+| `GCP_PROJECT` | `""` | **obrigatório** em `shadow` — projeto GCP (topic path + aud JWT) |
+| `PUBSUB_TOPIC` | `jalapao-ingest` | tópico de ingestão |
+| `FIRESTORE_LEDGER_COLLECTION` | `idempotency_ledger` | coleção do ledger da função |
+| `FIRESTORE_LOOKUP_COLLECTION` | `idempotency_lookup` | coleção auxiliar da API: `TENANT#t#LOOKUP#{key}` → actor/device, para resolver o doc id `TENANT#t#IDEMP#actor#device#key` do ledger no GET (os campos persistidos pela função não permitem `.where` pela chave) |
+| `DEFAULT_TENANT` | `jalapao` | tenant quando a auth não fornece claim `tenant_id` |
+| `AUTH_MODE` | `none` | `none` = sem verificação; `identity_platform` = Bearer JWT Identity Platform (RS256, `iss=https://securetoken.google.com/<GCP_PROJECT>`, `aud=GCP_PROJECT`; custom claims `tenant_id`/`role`) — 401 em token ausente/inválido |
+
+Semântica do POST em `shadow`:
+
+- Schema major incompatível → `rejected` (nada publicado). Chave já
+  confirmada no ledger → `duplicate`/`422` por fingerprint, sem republicar
+  — paridade com a dedup da função.
+- Comando novo → publica com `ordering_key = {tenant_id}#{place_id}`,
+  `tenant_id`/`place_id`/`actor_id`/`device_id` em message attributes (o
+  envelope público é `additionalProperties:false` — contexto não vai no
+  body) e `place_id = payload["place_id"] or "unknown"` (mesma derivação da
+  função). Resposta: `status="accepted"` com `event_id` nulo — o enum do
+  contrato não tem status de fila e `applied` confirmaria antes do evento
+  existir; a confirmação autoritativa chega via `GET /v1/commands/{key}`
+  quando a função grava o ledger (404 enquanto não houver confirmação ou
+  após o sweep da TTL do ledger — o GET só resolve chaves publicadas por
+  esta API).
+- Chamadas aos SDKs Google são síncronas e rodam via `asyncio.to_thread`.
+
+## Docker (Cloud Run `jalapao-ingest-api`)
+
+`Dockerfile` multi-stage `python:3.12-slim` (venv com `".[shadow]"`,
+usuário não-root, `uvicorn` em `${PORT:-8080}` — contrato Cloud Run).
+Contexto de build: `api/` (ver `.dockerignore`).
+
+```bash
+docker build -t jalapao-ingest-api api/
+docker run -p 8080:8080 \
+  -e JALAPAO_API_BACKEND=shadow \
+  -e JALAPAO_API_GCP_PROJECT=<projeto> \
+  jalapao-ingest-api
+# ADC via service account do Cloud Run (Sem segredos no env file em produção)
+```
+
 ## Limites do scaffold (fora de escopo, tarefas seguintes)
 
 - **Semântica por comando:** pré-condições, transições de estado, chaves

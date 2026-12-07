@@ -23,6 +23,15 @@ dev = [
     "httpx>=0.27",
     "aiosqlite>=0.19",
 ]
+# Backend "shadow" (GCP-3B): SDKs Google so sao exigidos no deploy
+# Cloud Run — o extra mantem a instalacao default (postgres) sem deps
+# GCP. Os imports no codigo sao lazy dentro das factories, entao tests/
+# rodando so com .[dev] continuam verdes sem os SDKs.
+shadow = [
+    "google-cloud-pubsub>=2.21",
+    "google-cloud-firestore>=2.16",
+    "google-auth[requests]>=2.29",
+]
 
 [tool.setuptools.packages.find]
 include = ["app*"]

@@ -1,0 +1,15 @@
+# Contexto de build do Dockerfile (contexto = api/).
+.git
+.gitignore
+.venv/
+__pycache__/
+*.py[co]
+.pytest_cache/
+.env
+.env.*
+*.db
+tests/
+Dockerfile
+.dockerignore
+docker-compose.yml
+README.md

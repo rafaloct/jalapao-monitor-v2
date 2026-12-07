@@ -33,7 +33,15 @@ class CommandResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     event_id: uuid.UUID
-    status: Literal["applied", "duplicate", "rejected"]
+    # Extensao minima sombra (GCP-3B): "accepted" so e emitido pelo caminho
+    # backend="shadow" no POST — o comando foi enfileirado de forma duravel
+    # no Pub/Sub e a confirmacao autoritativa (applied/duplicate) chega via
+    # GET /v1/commands/{key} quando a funcao `ingest_idempotente` grava o
+    # ledger. O schema publico docs/contracts/schema/command-envelope.schema.json
+    # mantem enum [applied|duplicate|rejected]; alinhar o contrato e decisao
+    # de contrato posterior, nao desta tarefa. O caminho postgres nunca emite
+    # "accepted".
+    status: Literal["applied", "duplicate", "rejected", "accepted"]
     server_timestamp: datetime
     entity: str = Field(min_length=1)
     entity_id: str = Field(min_length=1)
