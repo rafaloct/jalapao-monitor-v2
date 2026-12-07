@@ -14,6 +14,9 @@ O schema é versionado em `ops/pocketbase/pb_migrations/`:
 `pending -> active` em `places`, papel `lideranca_comunitaria` em `users` e
 collections `community_associations`, `community_approvals` e
 `community_vault_manifest` — AUD-5) e
+`1795600000_queue01_visits_queue_token.js` (`visits.queue_token` opaco +
+índice — QUEUE-01; o token vai na collection `visits` porque a fila do
+fervedouro vive nela via `VisitProvider.addToQueue`, não em `place_visits`),
 `1795500000_prn1_print_jobs.js` (collection append-only `print_jobs` para a
 trilha imutável do ciclo de vida dos jobs de impressão térmica — PRN-01).
 Última auditoria de drift: `docs/operations/POCKETBASE_MIGRATION_AUDIT.md`
@@ -85,6 +88,7 @@ Registros do DashboardScreen. Status segue fluxo próprio de fervedouro.
 | `capacity_limit` | number | não | Capacidade configurada no momento |
 | `group_name` | string \| null | não | Código efêmero de grupo (`G-###`, LGPD art. 6º, III — AUD-3; rótulos legados mascarados na projeção) |
 | `origin_city` | string \| null | não | Cidade de origem |
+| `queue_token` | string \| null | não | Token opaco `/fila/<token>` emitido no check-in (QUEUE-01; regex `^[a-z0-9]{20,40}$`, `Random.secure()`; índice `idx_visits_queue_token`) |
 
 **Mapeamento de status para Hub:**
 - `fila` → `queued`

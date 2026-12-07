@@ -50,6 +50,11 @@ class ReceiptPrintData {
   /// `supportsQr`.
   final String? verifyCode;
 
+  /// URL pública `…/fila/<queue_token>` (QUEUE-01): quando presente, é o
+  /// payload do QR do `queue_ticket` (precede o formato `JMV2-RCP1:`) e sai
+  /// como linha de texto no papel — fallback para digitar o endereço.
+  final String? queueUrl;
+
   /// `issued_at` UTC do servidor (RFC 3339 ou `YYYY-MM-DD HH:mm`).
   final String? issuedAtUtc;
 
@@ -76,6 +81,7 @@ class ReceiptPrintData {
     this.ticketLabel,
     this.channel,
     this.verifyCode,
+    this.queueUrl,
     this.issuedAtUtc,
     this.issuedAtBrt,
     this.paymentMethodRef,
@@ -177,13 +183,22 @@ class EscPosRenderer {
       _line(out, '', cols);
     }
 
+    final queueUrl = doc.queueUrl;
+    if (queueUrl != null && queueUrl.isNotEmpty) {
+      _line(out, 'Posicao da fila no celular:', cols);
+      _line(out, queueUrl, cols);
+      _line(out, '', cols);
+    }
+
     out.add(_alignLeft);
     out.add(const [_lf, _lf]);
 
     return PrintDocument(
       jobRef: jobRef,
       payload: out.toBytes(),
-      qrPayload: verify != null && verify.isNotEmpty
+      qrPayload: queueUrl != null && queueUrl.isNotEmpty
+          ? queueUrl
+          : verify != null && verify.isNotEmpty
           ? 'JMV2-RCP1:$verify'
           : null,
       cut: cut,

@@ -56,3 +56,40 @@ Restrições (LGPD/minimização): zero nomes, zero PII de outros grupos (posiç
 ## 7. Fora de escopo
 
 - Cadastro/login do turista, app instalado, notificações push FCM nativas, dados pessoais, integração com voucher fiscal/TTS (flag opcional futura — síntese #10).
+
+## 8. Addendum de implementação (QUEUE-01 — ciclo autônomo)
+
+Implementação de referência no repo (decisões tomadas neste ciclo):
+
+- **Token na collection `visits`** (não `place_visits`): a fila do fervedouro
+  vive em `visits` (`VisitProvider.addToQueue` → `status='fila'`);
+  `place_visits` só recebe registro na entrada na água. Migration:
+  `ops/pocketbase/pb_migrations/1795600000_queue01_visits_queue_token.js`
+  (`queue_token` text + pattern `^[a-z0-9]{20,40}$` + índice).
+- **Emissão:** `SecureIds.short(24)` (~124 bits) no check-in; token vive no
+  `configBox` (`qtok_<visitId>`), fora do adapter Hive, e viaja em todo
+  upsert do registro via `VisitProvider._visitPayload`.
+- **Endpoints Hub:** `GET /api/fila/posicao?token|code&place`,
+  `GET /api/fila/locais`; páginas `/fila/[token]` (QR do ticket) e `/fila`
+  (lookup `G-###` + atrativo). Sanitização na camada de rota — a resposta
+  carrega só `code` (G-###/P-…), posição agregada, faixa de espera e label
+  do atrativo; nunca `tablet_id`, ids internos, `origin_city` nem rótulos
+  de outros grupos.
+- **Ciclo local:** mediana dos últimos N=10 `entry_time→exit_time` do
+  atrativo na `visits`; fallback fixo `CYCLE_FALLBACK_MINUTES = 21` (piloto)
+  — `bathTimeMinutes` do `configBox` é config local do tablet e não é
+  sincronizada ao PocketBase, então não pode alimentar o Hub.
+- **QR do ticket:** `EscPosRenderer` ganhou `queueUrl` (payload do QR =
+  `HUB_PUBLIC_URL/fila/<token>`; precede `JMV2-RCP1:`); `dashboard_screen`
+  enfileira `queue_ticket` via `PrintQueueService` após `addToQueue` —
+  sem impressora o job fica pendente e o check-in não bloqueia (PRN-01 §4).
+- **Notificações:** `public/sw-queue.js` + opt-in na página
+  (`Notification.requestPermission` + `registration.showNotification` na
+  virada de estado do polling: "faltam ≤2 grupos" / "entrou na água").
+  **Limite conhecido:** entrega Web Push com aba fechada exige backend
+  VAPID + sender (#manual — `NEXT_PUBLIC_VAPID_PUBLIC_KEY` + rota de envio
+  ficam como follow-up; a inscrição já é tentada quando a chave existir).
+- **Comboio/reentrada parcial** (§6) não implementados neste ciclo —
+  dependem de modelagem de "comboio" e de suspensão de ciclo no app;
+  a posição por `group_id` já tolera reentrada (ordena pelo `arrival_time`
+  do registro de fila mais antigo do grupo).

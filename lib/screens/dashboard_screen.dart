@@ -2,16 +2,21 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../config/app_config.dart';
 import '../models/ephemeral_group_code.dart';
 import '../models/manual_adjustment_event.dart';
 import '../models/visit.dart';
 import '../providers/place_provider.dart';
 import '../providers/visit_provider.dart';
 import '../services/auth_service.dart';
+import '../services/printer/escpos_renderer.dart';
+import '../services/printer/print_queue_service.dart';
 import '../theme/jalapao_theme.dart';
+import '../utils/secure_id.dart';
 import '../widgets/ephemeral_code_badge.dart';
 import '../widgets/field_status_widgets.dart';
 import '../widgets/manual_adjustment_dialog.dart';
@@ -82,6 +87,56 @@ class _DashboardScreenState extends State<DashboardScreen> {
     super.dispose();
   }
 
+  /// QUEUE-01: emite o `queue_ticket` do grupo na fila física — `G-###`
+  /// grande + QR `/fila/<queue_token>` quando o adapter declara `supportsQr`.
+  /// Sem impressora pareada o job permanece pendente e o fluxo de campo não
+  /// bloqueia (PRN-01 §4, fallback gracioso).
+  Future<void> _enqueueQueueTicket(Visit visit) async {
+    final queue = context.read<PrintQueueService?>();
+    if (queue == null || !mounted) return;
+    final vp = context.read<VisitProvider>();
+    final pp = context.read<PlaceProvider>();
+    final token = vp.queueTokenFor(visit.id);
+    final queueUrl = token != null
+        ? '${AppConfig.hubPublicUrl}/fila/$token'
+        : null;
+    // Largura fixa 80mm: todos os adapters pareáveis hoje reportam 80
+    // (`PrinterCapabilities.paperWidthMm`); revisitar quando 58mm existir.
+    final jobRef = 'prj_${SecureIds.short()}';
+    final now = DateTime.now();
+    final doc = EscPosRenderer.render(
+      ReceiptPrintData(
+        kind: PrintDocumentKind.queueTicket,
+        placeName: vp.atrativo.isNotEmpty ? vp.atrativo : 'Atrativo',
+        ticketLabel: visit.groupName ?? 'G-${visit.id}',
+        paxQty: visit.paxQty,
+        channel: 'walk_in',
+        queueUrl: queueUrl,
+        issuedAtUtc: now.toUtc().toIso8601String().substring(0, 19),
+        issuedAtBrt: DateFormat('yyyy-MM-dd HH:mm').format(now),
+      ),
+      jobRef: jobRef,
+    );
+    try {
+      await queue.enqueue(
+        EnqueuePrintRequest(
+          documentKind: 'queue_ticket',
+          linkedRef: visit.id,
+          payload: doc.payload,
+          qrPayload: doc.qrPayload,
+          cut: doc.cut,
+          jobRef: jobRef,
+          sessionId: pp.activeSessionPlaceId,
+          placeId: pp.activeSessionPlaceId,
+          deviceId: vp.tabletId.isEmpty ? null : vp.tabletId,
+        ),
+      );
+    } catch (e) {
+      // Falha de enfileiramento nunca bloqueia o check-in (PRN-01 §4).
+      debugPrint('[DashboardScreen] queue_ticket enqueue falhou: $e');
+    }
+  }
+
   // ── Add to Queue Dialog ────────────────────────────
   void _showAddToQueueDialog() {
     int selected = 1;
@@ -124,8 +179,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   Text(
                     'CHEGADA DE GRUPO',
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.displayMedium
-                        ?.copyWith(color: JalapaoTheme.primaryDeep),
+                    style: Theme.of(context).textTheme.displayMedium?.copyWith(
+                      color: JalapaoTheme.primaryDeep,
+                    ),
                   ),
                   const SizedBox(height: 20),
                   PaxSelector(
@@ -167,13 +223,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         flex: 2,
                         child: ElevatedButton(
                           onPressed: selected > 0
-                              ? () {
+                              ? () async {
                                   HapticFeedback.mediumImpact();
-                                  context.read<VisitProvider>().addToQueue(
-                                    selected,
-                                    originCity: originCity,
-                                  );
-                                  Navigator.pop(ctx);
+                                  final visit = await context
+                                      .read<VisitProvider>()
+                                      .addToQueue(
+                                        selected,
+                                        originCity: originCity,
+                                      );
+                                  if (ctx.mounted) Navigator.pop(ctx);
+                                  unawaited(_enqueueQueueTicket(visit));
                                 }
                               : null,
                           style: ElevatedButton.styleFrom(
@@ -221,8 +280,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   Text(
                     'ENTRAR NO FERVEDOURO',
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.displayMedium
-                        ?.copyWith(color: JalapaoTheme.secondaryDeep),
+                    style: Theme.of(context).textTheme.displayMedium?.copyWith(
+                      color: JalapaoTheme.secondaryDeep,
+                    ),
                   ),
                   const SizedBox(height: 10),
                   StatusPill(
@@ -347,8 +407,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   Text(
                     'SAÍDA DO BANHO',
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.displayMedium
-                        ?.copyWith(color: JalapaoTheme.ok),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.displayMedium?.copyWith(color: JalapaoTheme.ok),
                   ),
                   const SizedBox(height: 20),
                   PaxSelector(
@@ -651,8 +712,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ),
         IconButton(
-          onPressed: () => Navigator.of(context)
-              .push(MaterialPageRoute(builder: (_) => const HistoryScreen())),
+          onPressed: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => const HistoryScreen())),
           icon: const Icon(Icons.history, color: JalapaoTheme.primaryDeep),
           tooltip: 'Histórico',
         ),

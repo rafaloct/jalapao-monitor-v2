@@ -1,0 +1,350 @@
+/**
+ * Posição de fila pública do turista (QUEUE-01) — spec
+ * `docs/contracts/queue-notification.md`.
+ *
+ * Camada de sanitização do endpoint `/api/fila/posicao` e das páginas
+ * `/fila` e `/fila/[token]`. A collection `visits` tem list/view rule
+ * aberta (risco baseline documentado): este módulo é o ÚNICO caminho
+ * público e projeta somente campos agregados/necessários — nunca
+ * `tablet_id`, `group_id` interno, `id` de registro, `origin_city` nem
+ * rótulos livres de outros grupos (LGPD art. 6º, III; Dec. 099/2026 art. 16).
+ *
+ * Regras:
+ * - `queue_token` opaco (regex `^[a-z0-9]{20,40}$`, ~124 bits emitido por
+ *   `SecureIds.short(24)` no check-in) identifica o grupo sem expor PII.
+ * - Lookup alternativo por código efêmero `G-###` + atrativo (mesmo dia BRT).
+ * - Posição = nº de grupos distintos (`group_id`) com registro `fila` à
+ *   frente, ordenados por `arrival_time` do registro mais antigo da fila.
+ * - Estimativa = `grupos_a_frente × mediana_movel(ciclo_local)` onde
+ *   `ciclo_local` = mediana dos últimos N=10 `entry_time → exit_time` do
+ *   atrativo; fallback `CYCLE_FALLBACK_MINUTES` (piloto ~21 min). Exibida
+ *   como faixa (×0.8 / ×1.25 arredondada em 5 min) — nunca precisão falsa.
+ */
+
+import pb from './pb';
+import { todayBRTRange } from './tz';
+import { isEphemeralGroupCode, toPublicGroupCode } from './ephemeral-code';
+
+// ── Constantes do contrato ──────────────────────────────────────────────────
+
+/** Formato do `queue_token` (ver migration `1795600000_queue01_*`). */
+export const QUEUE_TOKEN_RE = /^[a-z0-9]{20,40}$/;
+
+/** Janela móvel de ciclos `entry→exit` usados na mediana (spec §4, N=10). */
+export const CYCLE_SAMPLE_SIZE = 10;
+
+/** Fallback do ciclo local quando a amostra é insuficiente (piloto ≈21 min). */
+export const CYCLE_FALLBACK_MINUTES = 21;
+
+/** Faixa de incerteza da estimativa: −20% / +25% sobre a mediana móvel. */
+export const ESTIMATE_LOW_FACTOR = 0.8;
+export const ESTIMATE_HIGH_FACTOR = 1.25;
+
+/** Granulação mínima exibida (min) — evita precisão falsa. */
+export const ESTIMATE_ROUND_MINUTES = 5;
+
+// ── Tipos ───────────────────────────────────────────────────────────────────
+
+/** Projeção mínima do registro legado `visits` usada pelo cálculo. */
+export interface QueueVisitRecord {
+  id: string;
+  group_id: string;
+  atrativo: string;
+  pax_qty: number;
+  status: 'fila' | 'agua' | 'concluido' | string;
+  arrival_time: string;
+  entry_time: string | null;
+  exit_time: string | null;
+  group_name?: string | null;
+  queue_token?: string | null;
+}
+
+export type QueueViewStatus = 'queued' | 'visiting' | 'exited' | 'not_found';
+
+/**
+ * Resposta pública do `/api/fila/posicao` — apenas o necessário para a
+ * página do turista. Não contém PII de terceiros nem identificadores
+ * internos do PocketBase.
+ */
+export interface QueuePositionView {
+  status: QueueViewStatus;
+  /** `G-###` canônico/`G-L###` ou `P-xxxxxxxxxx` — nunca rótulo livre. */
+  code: string | null;
+  /** Posição 1-based na fila (1 = próximo a entrar). `null` fora da fila. */
+  position: number | null;
+  groupsAhead: number;
+  paxAhead: number;
+  /** Faixa de espera em minutos (spec §4). `null` quando fora da fila. */
+  estimateMinMinutes: number | null;
+  estimateMaxMinutes: number | null;
+  /** Mediana móvel do ciclo local usada no cálculo (transparência). */
+  cycleMinutes: number;
+  /** `true` quando o ciclo veio do fallback configurado (amostra < N). */
+  cycleFromFallback: boolean;
+  /** Rótulo do atrativo vindo do próprio registro (sem join interno). */
+  placeLabel: string | null;
+  /** `queue_token` do grupo — permite ao lookup por código usar o QR/push. */
+  token: string | null;
+  updatedAtIso: string;
+}
+
+export interface QueueLookupParams {
+  token?: string | null;
+  code?: string | null;
+  place?: string | null;
+}
+
+const NOT_FOUND: QueuePositionView = {
+  status: 'not_found',
+  code: null,
+  position: null,
+  groupsAhead: 0,
+  paxAhead: 0,
+  estimateMinMinutes: null,
+  estimateMaxMinutes: null,
+  cycleMinutes: CYCLE_FALLBACK_MINUTES,
+  cycleFromFallback: true,
+  placeLabel: null,
+  token: null,
+  updatedAtIso: new Date().toISOString(),
+};
+
+// ── Helpers puros (cobertos por tests/queue-position.test.ts) ───────────────
+
+/** Normaliza entrada do formulário: maiúsculas, trim, `G-###` canônico. */
+export function normalizeGroupCode(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const t = raw.trim().toUpperCase();
+  // Aceita "042"/"42" e normaliza para G-042 (formulário amigável).
+  const digitsOnly = /^(\d{1,3})$/.exec(t);
+  if (digitsOnly) return `G-${digitsOnly[1].padStart(3, '0')}`;
+  return isEphemeralGroupCode(t) ? t : null;
+}
+
+/** Valida formato do token sem vazar regra interna (spec: regex `^[a-z0-9]{20,40}$`). */
+export function isValidQueueToken(token: string | null | undefined): boolean {
+  return !!token && QUEUE_TOKEN_RE.test(token.trim());
+}
+
+/** Mediana de amostras (min). Lista vazia → `fallback`. */
+export function movingMedian(samples: number[], fallback: number): number {
+  const xs = samples.filter((n) => Number.isFinite(n) && n > 0).sort((a, b) => a - b);
+  if (!xs.length) return fallback;
+  const mid = Math.floor(xs.length / 2);
+  return xs.length % 2 ? xs[mid] : (xs[mid - 1] + xs[mid]) / 2;
+}
+
+/** Arredonda para o múltiplo de `step` mais próximo (mínimo `step`). */
+function roundStep(value: number, step: number): number {
+  return Math.max(step, Math.round(value / step) * step);
+}
+
+/**
+ * Faixa de espera em minutos para `groupsAhead` grupos à frente.
+ * `groupsAhead = 0` → [0, ~metade do ciclo] ("você é o próximo").
+ */
+export function estimateRange(
+  groupsAhead: number,
+  cycleMinutes: number,
+): { min: number; max: number } {
+  if (groupsAhead <= 0) {
+    return { min: 0, max: roundStep(cycleMinutes * 0.5, ESTIMATE_ROUND_MINUTES) };
+  }
+  const base = groupsAhead * cycleMinutes;
+  return {
+    min: roundStep(base * ESTIMATE_LOW_FACTOR, ESTIMATE_ROUND_MINUTES),
+    max: roundStep(base * ESTIMATE_HIGH_FACTOR, ESTIMATE_ROUND_MINUTES),
+  };
+}
+
+/** Chave de grupo: `group_id` quando preenchido, senão o `id` do registro. */
+function groupKey(v: QueueVisitRecord): string {
+  return v.group_id?.trim() || v.id;
+}
+
+/**
+ * Computa posição/status de um `groupId` dentro da lista de visitas do dia
+ * (já filtrada pelo atrativo, qualquer ordem — a função ordena internamente).
+ */
+export function computeQueuePosition(
+  dayVisits: QueueVisitRecord[],
+  groupId: string,
+): {
+  status: Exclude<QueueViewStatus, 'not_found'>;
+  position: number | null;
+  groupsAhead: number;
+  paxAhead: number;
+} {
+  const mine = dayVisits.filter((v) => groupKey(v) === groupId);
+  const hasQueued = mine.some((v) => v.status === 'fila');
+  const hasWater = mine.some((v) => v.status === 'agua');
+
+  if (!hasQueued) {
+    return {
+      status: hasWater ? 'visiting' : 'exited',
+      position: null,
+      groupsAhead: 0,
+      paxAhead: 0,
+    };
+  }
+
+  // Fila = grupos distintos com registro `fila`, ordenados pelo arrival_time
+  // do registro de fila mais antigo do grupo (reentrada preserva ordem).
+  const firstQueueArrival = new Map<string, number>();
+  const paxPerGroup = new Map<string, number>();
+  for (const v of dayVisits) {
+    if (v.status !== 'fila') continue;
+    const g = groupKey(v);
+    const t = Date.parse(v.arrival_time.replace(' ', 'T')) || 0;
+    const prev = firstQueueArrival.get(g);
+    if (prev === undefined || t < prev) firstQueueArrival.set(g, t);
+    paxPerGroup.set(g, (paxPerGroup.get(g) ?? 0) + (v.pax_qty || 0));
+  }
+  const ordered = Array.from(firstQueueArrival.entries()).sort(
+    (a, b) => a[1] - b[1],
+  );
+  const idx = ordered.findIndex(([g]) => g === groupId);
+  const ahead = idx <= 0 ? 0 : idx;
+  const paxAhead = ordered
+    .slice(0, ahead)
+    .reduce((s, [g]) => s + (paxPerGroup.get(g) ?? 0), 0);
+
+  return {
+    status: 'queued',
+    position: idx < 0 ? null : idx + 1,
+    groupsAhead: ahead,
+    paxAhead,
+  };
+}
+
+/** Duração (min) de um ciclo `entry_time → exit_time`; `null` se inválida. */
+export function cycleDurationMinutes(v: {
+  entry_time: string | null;
+  exit_time: string | null;
+}): number | null {
+  if (!v.entry_time || !v.exit_time) return null;
+  const a = Date.parse(v.entry_time.replace(' ', 'T'));
+  const b = Date.parse(v.exit_time.replace(' ', 'T'));
+  if (!Number.isFinite(a) || !Number.isFinite(b) || b <= a) return null;
+  return (b - a) / 60000;
+}
+
+// ── Fonte de dados (PocketBase) — injetável para testes ─────────────────────
+
+export interface QueueDataSource {
+  /** Visitas do dia BRT do atrativo (match exato, case-insensitive no `atrativo`). */
+  fetchDayVisits(atrativo: string, range: [string, string]): Promise<QueueVisitRecord[]>;
+  /** Registro único dono do `queue_token` (sem filtro de dia — token é único). */
+  findByToken(token: string): Promise<QueueVisitRecord | null>;
+  /** Últimos ciclos `entry→exit` concluídos do atrativo (mais recentes primeiro). */
+  fetchRecentCycles(atrativo: string, limit: number): Promise<QueueVisitRecord[]>;
+}
+
+function escapeFilter(value: string): string {
+  return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+}
+
+export const pocketbaseQueueSource: QueueDataSource = {
+  async fetchDayVisits(atrativo, [start, end]) {
+    return pb.collection('visits').getFullList<QueueVisitRecord>({
+      filter:
+        `arrival_time >= "${start}" && arrival_time <= "${end}"` +
+        ` && atrativo ~ "${escapeFilter(atrativo)}"`,
+      sort: 'arrival_time',
+    });
+  },
+
+  async findByToken(token) {
+    try {
+      return await pb
+        .collection('visits')
+        .getFirstListItem<QueueVisitRecord>(
+          `queue_token = "${escapeFilter(token)}"`,
+        );
+    } catch {
+      return null;
+    }
+  },
+
+  async fetchRecentCycles(atrativo, limit) {
+    const res = await pb.collection('visits').getList<QueueVisitRecord>(1, limit, {
+      filter:
+        `atrativo ~ "${escapeFilter(atrativo)}"` +
+        ' && entry_time != null && exit_time != null',
+      sort: '-exit_time',
+    });
+    return res.items;
+  },
+};
+
+// ── Resolução pública ───────────────────────────────────────────────────────
+
+/**
+ * Resolve a posição pública por `token` OU por `code`+`place` (dia BRT).
+ * `source` injetável para testes (default: PocketBase).
+ */
+export async function resolveQueuePosition(
+  params: QueueLookupParams,
+  source: QueueDataSource = pocketbaseQueueSource,
+): Promise<QueuePositionView> {
+  const range = todayBRTRange();
+  const now = new Date().toISOString();
+
+  // 1) Resolve o grupo-alvo e o atrativo.
+  let anchor: QueueVisitRecord | null = null;
+  let atrativo: string | null = null;
+  let targetGroupId: string | null = null;
+
+  const token = params.token?.trim();
+  if (isValidQueueToken(token)) {
+    anchor = await source.findByToken(token!);
+    if (!anchor) return { ...NOT_FOUND, updatedAtIso: now };
+    atrativo = anchor.atrativo;
+    targetGroupId = groupKey(anchor);
+  } else {
+    const code = normalizeGroupCode(params.code);
+    const place = params.place?.trim();
+    if (!code || !place) return { ...NOT_FOUND, updatedAtIso: now };
+
+    const dayVisits = await source.fetchDayVisits(place, range);
+    const candidate = dayVisits.find(
+      (v) => isEphemeralGroupCode(v.group_name ?? '') &&
+        (v.group_name ?? '').trim().toUpperCase() === code,
+    );
+    if (!candidate) return { ...NOT_FOUND, updatedAtIso: now };
+    anchor = candidate;
+    atrativo = candidate.atrativo;
+    targetGroupId = groupKey(candidate);
+  }
+
+  // 2) Visitas do dia do atrativo + posição do grupo.
+  const dayVisits = await source.fetchDayVisits(atrativo, range);
+  const pos = computeQueuePosition(dayVisits, targetGroupId);
+
+  // 3) Ciclo local: mediana móvel dos últimos N ciclos do atrativo.
+  const recent = await source.fetchRecentCycles(atrativo, CYCLE_SAMPLE_SIZE);
+  const samples = recent
+    .map(cycleDurationMinutes)
+    .filter((n): n is number => n !== null);
+  const cycleFromFallback = samples.length < CYCLE_SAMPLE_SIZE;
+  const cycleMinutes = movingMedian(samples, CYCLE_FALLBACK_MINUTES);
+
+  // 4) Estimativa somente enquanto há fila à frente do grupo.
+  const est =
+    pos.status === 'queued' ? estimateRange(pos.groupsAhead, cycleMinutes) : null;
+
+  return {
+    status: pos.status,
+    code: toPublicGroupCode(anchor.group_name, targetGroupId),
+    position: pos.position,
+    groupsAhead: pos.groupsAhead,
+    paxAhead: pos.paxAhead,
+    estimateMinMinutes: est?.min ?? null,
+    estimateMaxMinutes: est?.max ?? null,
+    cycleMinutes,
+    cycleFromFallback,
+    placeLabel: atrativo,
+    token: anchor.queue_token ?? (isValidQueueToken(token) ? token! : null),
+    updatedAtIso: now,
+  };
+}

@@ -137,9 +137,26 @@ class VisitProvider extends ChangeNotifier {
   int get pendingManualAdjustmentsCount =>
       ManualAdjustmentStore.readPending(_configBox).length;
 
+  /// Token opaco da rota pública `/fila/<token>` emitido no check-in do grupo
+  /// (QUEUE-01). Persistido no `configBox` (`qtok_<visitId>`) — não é campo
+  /// Hive do `Visit`, então sobrevive a restart sem regerar adapter.
+  String? queueTokenFor(String visitId) {
+    final t = _configBox.get('qtok_$visitId');
+    return t is String && t.isNotEmpty ? t : null;
+  }
+
+  /// Payload do `Visit` para a outbox com `queue_token` injetado quando
+  /// existir — campo vive fora do modelo Hive (ver [queueTokenFor]).
+  Map<String, dynamic> _visitPayload(Visit visit) {
+    final payload = visit.toJson();
+    final token = queueTokenFor(visit.id);
+    if (token != null) payload['queue_token'] = token;
+    return payload;
+  }
+
   // ── Actions ──────────────────────────────────────────
 
-  Future<void> addToQueue(
+  Future<Visit> addToQueue(
     int paxQty, {
     String? groupName,
     String? originCity,
@@ -151,6 +168,10 @@ class VisitProvider extends ChangeNotifier {
       _configBox,
       candidate: groupName,
     );
+    // QUEUE-01: token opaco (~124 bits, `Random.secure()`) vinculado ao grupo
+    // — ancora o QR do ticket e o lookup público `/fila/<token>` no Hub.
+    final queueToken = SecureIds.short(length: 24);
+    await _configBox.put('qtok_$uid', queueToken);
     final visit = Visit(
       id: uid,
       paxQty: paxQty,
@@ -167,9 +188,14 @@ class VisitProvider extends ChangeNotifier {
     );
     await _visitsBox.put(visit.id, visit);
     await _syncService.recordMutation(
-      SyncMutation.upsert(OutboxStore.entityVisit, visit.id, visit.toJson()),
+      SyncMutation.upsert(
+        OutboxStore.entityVisit,
+        visit.id,
+        _visitPayload(visit),
+      ),
     );
     notifyListeners();
+    return visit;
   }
 
   /// Move [enterCount] people from a queue visit into the water.
@@ -184,7 +210,11 @@ class VisitProvider extends ChangeNotifier {
       visit.isSynced = false;
       await visit.save();
       mutations.add(
-        SyncMutation.upsert(OutboxStore.entityVisit, visit.id, visit.toJson()),
+        SyncMutation.upsert(
+          OutboxStore.entityVisit,
+          visit.id,
+          _visitPayload(visit),
+        ),
       );
 
       // New visit for those entering water (preserva código efêmero `G-###`)
@@ -206,7 +236,7 @@ class VisitProvider extends ChangeNotifier {
         SyncMutation.upsert(
           OutboxStore.entityVisit,
           waterVisit.id,
-          waterVisit.toJson(),
+          _visitPayload(waterVisit),
         ),
       );
     } else {
@@ -219,7 +249,11 @@ class VisitProvider extends ChangeNotifier {
       }
       await visit.save();
       mutations.add(
-        SyncMutation.upsert(OutboxStore.entityVisit, visit.id, visit.toJson()),
+        SyncMutation.upsert(
+          OutboxStore.entityVisit,
+          visit.id,
+          _visitPayload(visit),
+        ),
       );
     }
 
@@ -241,7 +275,11 @@ class VisitProvider extends ChangeNotifier {
       visit.isSynced = false;
       await visit.save();
       mutations.add(
-        SyncMutation.upsert(OutboxStore.entityVisit, visit.id, visit.toJson()),
+        SyncMutation.upsert(
+          OutboxStore.entityVisit,
+          visit.id,
+          _visitPayload(visit),
+        ),
       );
     } else {
       // Partial release
@@ -250,7 +288,11 @@ class VisitProvider extends ChangeNotifier {
       visit.isSynced = false;
       await visit.save();
       mutations.add(
-        SyncMutation.upsert(OutboxStore.entityVisit, visit.id, visit.toJson()),
+        SyncMutation.upsert(
+          OutboxStore.entityVisit,
+          visit.id,
+          _visitPayload(visit),
+        ),
       );
 
       // 2. Create new concluded visit for those leaving (preserva código efêmero `G-###`)
@@ -273,7 +315,7 @@ class VisitProvider extends ChangeNotifier {
         SyncMutation.upsert(
           OutboxStore.entityVisit,
           concludedVisit.id,
-          concludedVisit.toJson(),
+          _visitPayload(concludedVisit),
         ),
       );
     }
@@ -438,7 +480,7 @@ class VisitProvider extends ChangeNotifier {
         SyncMutation.upsert(
           OutboxStore.entityVisit,
           reconciledVisit.id,
-          reconciledVisit.toJson(),
+          _visitPayload(reconciledVisit),
         ),
       );
     } else if (delta < 0) {
