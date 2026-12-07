@@ -112,9 +112,11 @@ migrate(
           },
           { name: "verify_code", type: "text", required: true, max: 80 },
           {
+            // FIX-PRINT-01: `required:false` — `required` do PocketBase
+            // (ozzo) trata 0 como vazio e 0 e o valor da primeira via.
             name: "reprint_count",
             type: "number",
-            required: true,
+            required: false,
             min: 0,
             onlyInt: true,
           },
@@ -162,7 +164,15 @@ migrate(
             values: ["computed", "attested", "superseded"],
           },
           { name: "revision", type: "number", required: true, min: 1, onlyInt: true },
-          { name: "reopen_count", type: "number", required: true, min: 0, onlyInt: true },
+          {
+            // FIX-PRINT-01: `required:false` — `required` do PocketBase
+            // (ozzo) trata 0 como vazio e o primeiro fechamento usa 0.
+            name: "reopen_count",
+            type: "number",
+            required: false,
+            min: 0,
+            onlyInt: true,
+          },
           {
             name: "input_mode",
             type: "select",

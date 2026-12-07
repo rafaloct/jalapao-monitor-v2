@@ -170,7 +170,7 @@ série local por `place_id`+`document_kind` enquanto a API v1 não existe.
 | `amount_cents` | number \| null | não | Valor em centavos |
 | `payment_state` | select \| null | não | `settled \| refunded` — estorno precede void |
 | `verify_code` | string | sim | Opaco alta entropia — QR `JMV2-RCP1:<code>` |
-| `reprint_count` | number | sim | ≥0 — vias de reimpressão auditadas |
+| `reprint_count` | number | não* | ≥0 — vias de reimpressão auditadas. *Mesmo relaxamento de `required` do FIX-PRINT-01 (0 é valor legítimo) |
 | `issued_at` | datetime | sim | Emissão — **UTC** (relógio de cliente, modo legado) |
 | `issued_at_brt` | string | não | Mesmo instante `YYYY-MM-DD HH:mm` America/Sao_Paulo |
 | `voided_at` | datetime \| null | não | |
@@ -195,7 +195,7 @@ consultável — reabertura nunca apaga o snapshot.
 | `close_date` | string | sim | Dia civil BRT `YYYY-MM-DD` — chave natural com `place_id` |
 | `state` | select | sim | `computed \| attested \| superseded` |
 | `revision` | number | sim | ≥1 — incrementa a cada compute pós-reopen |
-| `reopen_count` | number | sim | ≥0 — nº de `close.reopened` aplicados |
+| `reopen_count` | number | não* | ≥0 — nº de `close.reopened` aplicados. *Mesmo relaxamento de `required` do FIX-PRINT-01 (0 é valor legítimo) |
 | `input_mode` | select | sim | `canonical \| legacy \| mixed` — sempre `legacy` nesta fase (§11) |
 | `totals` | json | não | Totais derivados por bloco (visits/receipts/payments/print; sessions/queue/corrections `not_computable`) |
 | `findings` | json | não | Findings computados `[{kind, severity, message, entity_refs[]}]` |
@@ -338,7 +338,7 @@ mapeia a entidade `print` → `print_job`/`job_ref`.
 | `document_kind` | select | sim | `receipt \| queue_ticket` |
 | `linked_ref` | string | sim | Referência opaca ao documento de origem |
 | `printer_ref` | string | não | `prn_*` do vínculo lógico — nunca endereço físico |
-| `reprint_count` | number | sim | Inteiro ≥ 0 — vias de reimpressão do documento de origem |
+| `reprint_count` | number | não* | Inteiro ≥ 0 — vias de reimpressão do documento de origem. *Derivado pelo servidor na API v1 (contrato §3); no modo interim o tablet envia o valor observado e a omissão resolve para 0 — `required` foi relaxado porque o validador rejeita 0 (FIX-PRINT-01) |
 | `session_id` | string | não | Sessão de monitoramento de origem |
 | `place_id` | string | não | Empreendimento emissor |
 | `device_id` | string | não | ID do tablet emissor |

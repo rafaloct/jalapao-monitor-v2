@@ -87,9 +87,15 @@ migrate(
           },
           {
             // Vias de reimpressao do documento de origem (0 = primeira via).
+            // FIX-PRINT-01: `required:false` — o validador `required` do
+            // PocketBase (ozzo) trata numero zero como vazio, e `0` e valor
+            // legitimo (primeira via). O contrato §3 define o campo como
+            // derivado pelo servidor na API v1 — no modo interim o tablet
+            // envia o valor observado; a omissao resolve para 0. `min`/
+            // `onlyInt` continuam rejeitando negativo/fracionario.
             name: "reprint_count",
             type: "number",
-            required: true,
+            required: false,
             min: 0,
             onlyInt: true,
           },
