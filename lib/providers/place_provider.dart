@@ -123,6 +123,9 @@ class PlaceProvider extends ChangeNotifier {
     if (!isToday) {
       _configBox.delete('activeSessionPlaceId');
       _configBox.delete('sessionDate');
+      // Regime "noite exclusiva de hóspedes" é por turno/local (síntese #11)
+      // — não vaza para o turno seguinte nem outro atrativo.
+      _configBox.delete('guestExclusiveMode');
     }
   }
 
@@ -161,6 +164,9 @@ class PlaceProvider extends ChangeNotifier {
   Future<void> setActiveSession(String placeId) async {
     await _configBox.put('activeSessionPlaceId', placeId);
     await _configBox.put('sessionDate', DateTime.now().toIso8601String());
+    // Modo hóspedes-exclusivo é regime do local/turno: novo local começa
+    // sempre no regime público normal (o monitor religa se aplicável).
+    await _configBox.delete('guestExclusiveMode');
     notifyListeners();
   }
 
@@ -447,8 +453,28 @@ class PlaceProvider extends ChangeNotifier {
     String? originCity,
   }) async {
     final visitId = id ?? _generateId();
-    // Idempotent: skip if PlaceVisit with this ID already exists
-    if (_placeVisitsBox.containsKey(visitId)) return visitId;
+    final existing = _placeVisitsBox.get(visitId);
+    if (existing != null) {
+      // Idempotente: registro ativo já existe para este grupo.
+      if (existing.status != 'exited') return visitId;
+      // Reentrada ("voltar ao fim da fila" → novo turno de água do mesmo
+      // grupo — síntese #2): reabre o registro em vez de criar duplicata.
+      existing.status = 'visiting';
+      existing.exitTime = null;
+      existing.entryTime = entryTime ?? DateTime.now();
+      existing.paxQty = paxQty;
+      existing.isSynced = false;
+      await existing.save();
+      await _syncService.recordMutation(
+        SyncMutation.upsert(
+          OutboxStore.entityPlaceVisit,
+          existing.id,
+          existing.toJson(),
+        ),
+      );
+      notifyListeners();
+      return visitId;
+    }
     // AUD-3 (LGPD art. 6º, III): somente código efêmero `G-###` é gravado.
     final ephemeralCode = await EphemeralGroupCode.resolveOrGenerate(
       _configBox,

@@ -140,6 +140,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   // ── Add to Queue Dialog ────────────────────────────
   void _showAddToQueueDialog() {
     int selected = 1;
+    int convoyGroups = 1;
     // Valores capturados via onChanged; TextField gerencia o controller
     // internamente, evitando dispose prematuro durante a animação de saída.
     String originCity = '';
@@ -201,6 +202,82 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                     onChanged: (v) => originCity = v,
                   ),
+                  const SizedBox(height: 18),
+                  // Síntese #5 — chegada de comboio: N grupos do mesmo
+                  // comboio entram na fila em segundos (1 toque extra).
+                  Text(
+                    'COMBOIO — GRUPOS NA MESMA CHEGADA',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: JalapaoTheme.textMuted,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.center,
+                    children: [
+                      for (var n = 1; n <= 6; n++)
+                        InkWell(
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            setDialogState(() => convoyGroups = n);
+                          },
+                          borderRadius: BorderRadius.circular(14),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 140),
+                            constraints: const BoxConstraints(
+                              minWidth: JalapaoTheme.minTouch,
+                              minHeight: JalapaoTheme.minTouch,
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: convoyGroups == n
+                                  ? JalapaoTheme.surface
+                                  : JalapaoTheme.textSync.withValues(
+                                      alpha: 0.06,
+                                    ),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: convoyGroups == n
+                                    ? JalapaoTheme.primaryDeep
+                                    : JalapaoTheme.outline,
+                                width: convoyGroups == n ? 2.5 : 1.5,
+                              ),
+                            ),
+                            child: Text(
+                              n == 1 ? '1' : '×$n',
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                                fontFeatures: JalapaoTheme.tabularFigures,
+                                color: convoyGroups == n
+                                    ? JalapaoTheme.primaryDeep
+                                    : JalapaoTheme.textPrimary,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (convoyGroups > 1)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        '$convoyGroups grupos × $selected pax — códigos sequenciais',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: JalapaoTheme.textMuted,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
                   const SizedBox(height: 24),
                   Row(
                     children: [
@@ -225,21 +302,34 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           onPressed: selected > 0
                               ? () async {
                                   HapticFeedback.mediumImpact();
-                                  final visit = await context
-                                      .read<VisitProvider>()
-                                      .addToQueue(
-                                        selected,
-                                        originCity: originCity,
-                                      );
+                                  final vp = context.read<VisitProvider>();
+                                  final visits = convoyGroups > 1
+                                      ? await vp.addConvoyToQueue(
+                                          groups: convoyGroups,
+                                          paxPerGroup: selected,
+                                          originCity: originCity,
+                                        )
+                                      : [
+                                          await vp.addToQueue(
+                                            selected,
+                                            originCity: originCity,
+                                          ),
+                                        ];
                                   if (ctx.mounted) Navigator.pop(ctx);
-                                  unawaited(_enqueueQueueTicket(visit));
+                                  for (final v in visits) {
+                                    unawaited(_enqueueQueueTicket(v));
+                                  }
                                 }
                               : null,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: JalapaoTheme.primaryDeep,
                             minimumSize: const Size(JalapaoTheme.minTouch, 52),
                           ),
-                          child: const Text('CONFIRMAR FILA'),
+                          child: Text(
+                            convoyGroups > 1
+                                ? 'CONFIRMAR $convoyGroups GRUPOS'
+                                : 'CONFIRMAR FILA',
+                          ),
                         ),
                       ),
                     ],
@@ -470,6 +560,58 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 12),
+                  // Síntese #2 + §1.1 — política real de campo: "saia e volte
+                  // para o fim da fila para repetir quantas vezes quiser".
+                  // O grupo preserva `group_id`, `G-###` e o `queue_token`
+                  // do ticket (contrato queue-notification §6).
+                  SizedBox(
+                    width: double.infinity,
+                    height: JalapaoTheme.minTouch,
+                    child: OutlinedButton.icon(
+                      onPressed: selected > 0
+                          ? () {
+                              HapticFeedback.mediumImpact();
+                              context.read<VisitProvider>().returnToQueue(
+                                visit,
+                                paxCount: selected,
+                              );
+                              if (selected >= visit.paxQty) {
+                                final placeProvider = context
+                                    .read<PlaceProvider>();
+                                if (placeProvider.activeSessionPlaceId !=
+                                    null) {
+                                  placeProvider.registerExit(
+                                    visit.groupId.isNotEmpty
+                                        ? visit.groupId
+                                        : visit.id,
+                                  );
+                                }
+                              }
+                              Navigator.pop(ctx);
+                            }
+                          : null,
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(
+                          color: JalapaoTheme.primaryDeep,
+                          width: 1.5,
+                        ),
+                        foregroundColor: JalapaoTheme.primaryDeep,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      icon: const Icon(Icons.replay, size: 20),
+                      label: const Text(
+                        'SAIR E VOLTAR AO FIM DA FILA',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.4,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -563,12 +705,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return FieldDirectiveBanner(
       occupancy: provider.currentOccupancy,
       capacity: provider.poolCapacity,
-      trailing: water.isEmpty
+      trailing: provider.isGuestExclusiveMode
+          ? const StatusPill(
+              label: 'NOITE EXCLUSIVA',
+              color: JalapaoTheme.secondaryDeep,
+              icon: Icons.nights_stay,
+              solid: true,
+            )
+          : water.isEmpty
           ? null
           : _NextCycleIndicator(
               clock: _clock,
               waterVisits: water,
-              bathMinutes: provider.bathTimeMinutes,
+              bathMinutes: provider.effectiveCycleMinutes,
               isFull:
                   provider.poolCapacity > 0 &&
                   provider.currentOccupancy >= provider.poolCapacity,
@@ -667,7 +816,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
       title: Text(placeName.toUpperCase()),
       subtitle: Text(
-        'Ciclo de Banho: ${provider.bathTimeMinutes}min · Limite: ${provider.poolCapacity} banhistas',
+        provider.isGuestExclusiveMode
+            ? 'Noite exclusiva de hóspedes · Limite: ${provider.poolCapacity} banhistas'
+            : 'Ciclo de Banho: ${provider.bathTimeMinutes}min'
+                  '${provider.photoBufferMinutes > 0 ? ' (+${provider.photoBufferMinutes}min fotos)' : ''}'
+                  ' · Limite: ${provider.poolCapacity} banhistas',
       ),
       actions: [
         IconButton(
@@ -789,6 +942,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   itemBuilder: (context, index) => _QueueCard(
                     visit: queue[index],
                     position: index + 1,
+                    estimateMinutes: provider.waitEstimateMinutes(index + 1),
                     clock: _clock,
                     onCallToWater: () {
                       HapticFeedback.lightImpact();
@@ -933,6 +1087,108 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  /// Ajuste rápido do ritmo local — síntese #3: "capacidade E tempo de
+  /// banho são por-local e mudam no dia (fila >10 → tempo cai p/ 10 min;
+  /// sem fila → livre). Monitor ajusta ambos em ≤2 toques, sem gestor".
+  /// Parâmetro operacional — sem evento auditável (não é cota legal).
+  Future<void> _showCycleAdjustDialog(VisitProvider provider) async {
+    int bath = provider.bathTimeMinutes;
+    int buffer = provider.photoBufferMinutes;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => Dialog(
+          backgroundColor: JalapaoTheme.background,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+            side: const BorderSide(color: JalapaoTheme.outline, width: 1.5),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: Padding(
+              padding: const EdgeInsets.all(28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'RITMO DO FERVEDOURO',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.displayMedium?.copyWith(
+                      color: JalapaoTheme.secondaryDeep,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  _CycleStepper(
+                    label: 'BANHO POR GRUPO',
+                    value: bath,
+                    unit: 'min',
+                    step: 5,
+                    min: 5,
+                    max: 60,
+                    color: JalapaoTheme.secondaryDeep,
+                    onChanged: (v) => setDialogState(() => bath = v),
+                  ),
+                  const SizedBox(height: 16),
+                  // Síntese #4 — ritual de fotos na entrada do poço é
+                  // latência real que come o tempo de banho.
+                  _CycleStepper(
+                    label: 'FOTOS NA ENTRADA',
+                    value: buffer,
+                    unit: 'min',
+                    step: 1,
+                    min: 0,
+                    max: 15,
+                    color: JalapaoTheme.info,
+                    onChanged: (v) => setDialogState(() => buffer = v),
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(JalapaoTheme.minTouch, 52),
+                            side: const BorderSide(
+                              color: JalapaoTheme.outline,
+                              width: 1.5,
+                            ),
+                            foregroundColor: JalapaoTheme.textMuted,
+                          ),
+                          child: const Text('CANCELAR'),
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        flex: 2,
+                        child: ElevatedButton(
+                          onPressed: () {
+                            HapticFeedback.mediumImpact();
+                            provider.saveBathCycle(
+                              bathTimeMinutes: bath,
+                              photoBufferMinutes: buffer,
+                            );
+                            Navigator.pop(ctx);
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: JalapaoTheme.secondaryDeep,
+                            minimumSize: const Size(JalapaoTheme.minTouch, 52),
+                          ),
+                          child: const Text('SALVAR'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildWaterColumn(VisitProvider provider, List<Visit> water) {
     final int occ = provider.currentOccupancy;
     final int cap = provider.poolCapacity;
@@ -960,12 +1216,40 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     letterSpacing: 1.0,
                   ),
                 ),
-                const Spacer(),
-                OccupancyGaugePill(
-                  occupancy: occ,
-                  capacity: cap,
-                  hint: 'segure p/ ajustar',
-                  onLongPress: () => _showCapacityDialog(provider),
+                Expanded(
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    children: [
+                      // Síntese #3 — ritmo (banho+fotos) ajustável pelo monitor.
+                      IconButton(
+                        tooltip: 'Ajustar ritmo (banho/fotos)',
+                        onPressed: () => _showCycleAdjustDialog(provider),
+                        icon: const Icon(
+                          Icons.more_time,
+                          color: JalapaoTheme.secondaryDeep,
+                        ),
+                      ),
+                      // Síntese #11 + §1.5 — "noite exclusiva de hóspedes":
+                      // regime livre sem cronômetro (fervedouro-pousada).
+                      _GuestModeToggle(
+                        enabled: provider.isGuestExclusiveMode,
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          provider.setGuestExclusiveMode(
+                            !provider.isGuestExclusiveMode,
+                          );
+                        },
+                      ),
+                      OccupancyGaugePill(
+                        occupancy: occ,
+                        capacity: cap,
+                        hint: 'segure p/ ajustar',
+                        onLongPress: () => _showCapacityDialog(provider),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -984,6 +1268,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     itemBuilder: (context, index) => _WaterCard(
                       visit: water[index],
                       bathMinutes: provider.bathTimeMinutes,
+                      bufferMinutes: provider.photoBufferMinutes,
+                      guestMode: provider.isGuestExclusiveMode,
                       clock: _clock,
                       onRelease: () {
                         HapticFeedback.lightImpact();
@@ -1004,6 +1290,7 @@ class _QueueCard extends StatelessWidget {
   const _QueueCard({
     required this.visit,
     required this.position,
+    required this.estimateMinutes,
     required this.clock,
     required this.onCallToWater,
     required this.onRemove,
@@ -1011,6 +1298,10 @@ class _QueueCard extends StatelessWidget {
 
   final Visit visit;
   final int position;
+
+  /// Estimativa de espera em minutos (síntese #12 — "você é o grupo nº X /
+  /// estimativa Y min" responde a pergunta que o monitor mais ouve).
+  final int estimateMinutes;
   final ValueListenable<DateTime> clock;
   final VoidCallback onCallToWater;
   final VoidCallback onRemove;
@@ -1161,6 +1452,28 @@ class _QueueCard extends StatelessWidget {
                                 ),
                               ],
                             ),
+                          if (estimateMinutes > 0)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.hourglass_top,
+                                  size: 14,
+                                  color: JalapaoTheme.primaryDeep,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  '≈${estimateMinutes}min previstos',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: JalapaoTheme.primaryDeep,
+                                    fontWeight: FontWeight.w700,
+                                    fontFeatures:
+                                        JalapaoTheme.tabularFigures,
+                                  ),
+                                ),
+                              ],
+                            ),
                         ],
                       ),
                     ],
@@ -1230,12 +1543,21 @@ class _WaterCard extends StatelessWidget {
   const _WaterCard({
     required this.visit,
     required this.bathMinutes,
+    required this.bufferMinutes,
+    required this.guestMode,
     required this.clock,
     required this.onRelease,
   });
 
   final Visit visit;
   final int bathMinutes;
+
+  /// Buffer de "fotos na entrada" antes do cronômetro de banho (síntese #4).
+  final int bufferMinutes;
+
+  /// Regime "noite exclusiva de hóspedes" — livre, sem cronômetro
+  /// (síntese #11 + §1.5).
+  final bool guestMode;
   final ValueListenable<DateTime> clock;
   final VoidCallback onRelease;
 
@@ -1253,9 +1575,11 @@ class _WaterCard extends StatelessWidget {
         final info = _computeTimer(now);
         final borderColor = info.isExpired
             ? JalapaoTheme.danger
-            : (info.isEndingSoon
-                  ? JalapaoTheme.warn
-                  : JalapaoTheme.secondaryDeep);
+            : (info.isPhotoPhase
+                  ? JalapaoTheme.info
+                  : (info.isEndingSoon
+                        ? JalapaoTheme.warn
+                        : JalapaoTheme.secondaryDeep));
 
         return Padding(
           padding: const EdgeInsets.only(bottom: 12),
@@ -1313,12 +1637,25 @@ class _WaterCard extends StatelessWidget {
                                       ),
                                     ),
                                   ),
-                                  if (info.isExpired)
+                                  if (info.isFree)
+                                    const StatusPill(
+                                      label: 'HÓSPEDES',
+                                      color: JalapaoTheme.secondaryDeep,
+                                      icon: Icons.nights_stay,
+                                      solid: true,
+                                    )
+                                  else if (info.isExpired)
                                     const StatusPill(
                                       label: 'CHAMAR SAÍDA',
                                       color: JalapaoTheme.danger,
                                       icon: Icons.notifications_active,
                                       solid: true,
+                                    )
+                                  else if (info.isPhotoPhase)
+                                    const StatusPill(
+                                      label: 'FOTOS',
+                                      color: JalapaoTheme.info,
+                                      icon: Icons.photo_camera,
                                     )
                                   else if (info.isEndingSoon)
                                     const StatusPill(
@@ -1393,7 +1730,9 @@ class _WaterCard extends StatelessWidget {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
-                                  Icons.logout,
+                                  info.isFree
+                                      ? Icons.nights_stay
+                                      : Icons.logout,
                                   size: 14,
                                   color: info.isExpired
                                       ? JalapaoTheme.danger
@@ -1401,7 +1740,9 @@ class _WaterCard extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
-                                  'Toque p/ saída',
+                                  info.isFree
+                                      ? 'Janela de hóspedes'
+                                      : 'Toque p/ saída',
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
@@ -1437,6 +1778,16 @@ class _WaterCard extends StatelessWidget {
   }
 
   _TimerInfo _computeTimer(DateTime now) {
+    // Regime exclusivo de hóspedes: livre, sem cronômetro (síntese #11).
+    if (guestMode) {
+      return const _TimerInfo(
+        label: 'LIVRE',
+        progress: 0,
+        isExpired: false,
+        isEndingSoon: false,
+        isFree: true,
+      );
+    }
     if (visit.entryTime == null) {
       return const _TimerInfo(
         label: '--:--',
@@ -1446,10 +1797,14 @@ class _WaterCard extends StatelessWidget {
       );
     }
     final elapsed = now.difference(visit.entryTime!);
-    final totalSeconds = bathMinutes > 0 ? bathMinutes * 60 : 1200;
+    // Síntese #4: buffer de fotos na entrada corre antes do banho.
+    final bufferSeconds = bufferMinutes.clamp(0, 30) * 60;
+    final totalSeconds = bufferSeconds +
+        (bathMinutes > 0 ? bathMinutes * 60 : 1200);
     final total = Duration(seconds: totalSeconds);
     final remaining = total - elapsed;
     final progress = (elapsed.inSeconds / totalSeconds).clamp(0.0, 1.0);
+    final inPhotoPhase = bufferSeconds > 0 && elapsed.inSeconds < bufferSeconds;
 
     if (remaining.isNegative) {
       final over = elapsed - total;
@@ -1466,7 +1821,8 @@ class _WaterCard extends StatelessWidget {
           '${remaining.inMinutes}:${(remaining.inSeconds % 60).toString().padLeft(2, '0')}',
       progress: progress,
       isExpired: false,
-      isEndingSoon: remaining.inMinutes < 5,
+      isEndingSoon: !inPhotoPhase && remaining.inMinutes < 5,
+      isPhotoPhase: inPhotoPhase,
     );
   }
 }
@@ -1523,10 +1879,150 @@ class _TimerInfo {
     required this.progress,
     required this.isExpired,
     required this.isEndingSoon,
+    this.isPhotoPhase = false,
+    this.isFree = false,
   });
 
   final String label;
   final double progress;
   final bool isExpired;
   final bool isEndingSoon;
+
+  /// Dentro do buffer de "fotos na entrada" (síntese #4).
+  final bool isPhotoPhase;
+
+  /// Regime "noite exclusiva de hóspedes" — sem cronômetro (síntese #11).
+  final bool isFree;
+}
+
+/// Toggle compacto do regime exclusivo de hóspedes no cabeçalho da coluna
+/// de água (síntese #11 — fervedouro-pousada 18h–8h só hóspedes).
+class _GuestModeToggle extends StatelessWidget {
+  const _GuestModeToggle({required this.enabled, required this.onTap});
+
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: enabled
+          ? 'Desligar modo hóspedes (volta o cronômetro)'
+          : 'Ligar modo hóspedes exclusivo (livre, sem cronômetro)',
+      child: Material(
+        color: enabled ? JalapaoTheme.secondaryDeep : JalapaoTheme.surface,
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            constraints: const BoxConstraints(
+              minWidth: JalapaoTheme.minTouch,
+              minHeight: JalapaoTheme.minTouch,
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: JalapaoTheme.secondaryDeep, width: 1.5),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.nights_stay,
+                  size: 16,
+                  color: enabled
+                      ? JalapaoTheme.onPrimary
+                      : JalapaoTheme.secondaryDeep,
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  'HÓSPEDES',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.4,
+                    color: enabled
+                        ? JalapaoTheme.onPrimary
+                        : JalapaoTheme.secondaryDeep,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Stepper compacto ± de um parâmetro do ciclo (alvos ≥48dp).
+class _CycleStepper extends StatelessWidget {
+  const _CycleStepper({
+    required this.label,
+    required this.value,
+    required this.unit,
+    required this.step,
+    required this.min,
+    required this.max,
+    required this.color,
+    required this.onChanged,
+  });
+
+  final String label;
+  final int value;
+  final String unit;
+  final int step;
+  final int min;
+  final int max;
+  final Color color;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: JalapaoTheme.textPrimary,
+              letterSpacing: 0.4,
+            ),
+          ),
+        ),
+        IconButton(
+          tooltip: 'Diminuir',
+          onPressed: value - step >= min
+              ? () => onChanged(value - step)
+              : null,
+          icon: const Icon(Icons.remove_circle_outline),
+          color: color,
+        ),
+        SizedBox(
+          width: 64,
+          child: Text(
+            '$value$unit',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.w700,
+              fontFeatures: JalapaoTheme.tabularFigures,
+              color: color,
+            ),
+          ),
+        ),
+        IconButton(
+          tooltip: 'Aumentar',
+          onPressed: value + step <= max
+              ? () => onChanged(value + step)
+              : null,
+          icon: const Icon(Icons.add_circle_outline),
+          color: color,
+        ),
+      ],
+    );
+  }
 }

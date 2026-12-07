@@ -66,6 +66,7 @@ class _VisitProviderStub extends ChangeNotifier implements VisitProvider {
     required this.poolCapacity,
     required this.bathTimeMinutes,
     required this.visits,
+    this.guestExclusiveMode = false,
   });
 
   @override
@@ -79,6 +80,33 @@ class _VisitProviderStub extends ChangeNotifier implements VisitProvider {
 
   @override
   final int bathTimeMinutes;
+
+  @override
+  final int photoBufferMinutes = 5;
+
+  @override
+  int get effectiveCycleMinutes => bathTimeMinutes + photoBufferMinutes;
+
+  final bool guestExclusiveMode;
+
+  @override
+  bool get isGuestExclusiveMode => guestExclusiveMode;
+
+  @override
+  int get localCycleMinutes => bathTimeMinutes;
+
+  @override
+  int waitEstimateMinutes(int queuePosition) =>
+      queuePosition <= 1 ? 0 : (queuePosition - 1) * localCycleMinutes;
+
+  @override
+  Future<void> setGuestExclusiveMode(bool enabled) async {}
+
+  @override
+  Future<void> saveBathCycle({
+    int? bathTimeMinutes,
+    int? photoBufferMinutes,
+  }) async {}
 
   @override
   String? get lastSyncError => null;
@@ -408,7 +436,7 @@ void main() {
       paxQty: 5,
       status: 'agua',
       arrivalTime: now.subtract(const Duration(minutes: 31)),
-      entryTime: now.subtract(const Duration(minutes: 23, seconds: 15)),
+      entryTime: now.subtract(const Duration(minutes: 28, seconds: 15)),
       atrativo: 'Fervedouro Buritis',
       tabletId: 'TAB-01',
       groupId: 'v3',
@@ -568,6 +596,7 @@ void main() {
     required Widget screen,
     required String slug,
     required String activePlaceId,
+    bool guestExclusiveMode = false,
     int settlePumps = 2,
     Future<void> Function()? afterPump,
   }) async {
@@ -582,6 +611,7 @@ void main() {
       poolCapacity: 10,
       bathTimeMinutes: 20,
       visits: buildVisits(),
+      guestExclusiveMode: guestExclusiveMode,
     );
     final placeProvider = _PlaceProviderStub(
       approvedPlaces: places,
@@ -643,6 +673,28 @@ void main() {
       matching: find.byWidgetPredicate((w) => w is ElevatedButton),
     );
     expect(tester.getSize(novoGrupoBtn).height, greaterThanOrEqualTo(48));
+
+    // APP-DYN-01 síntese #12 — ETA determinística no card da fila.
+    expect(find.textContaining('previstos'), findsOneWidget);
+  });
+
+  testWidgets('Captures DashboardScreen no modo exclusivo de hóspedes', (
+    tester,
+  ) async {
+    // APP-DYN-01 síntese #11 + §1.5 — regime "noite de hóspedes" do
+    // fervedouro-pousada: água livre, sem cronômetro nem badge de saída.
+    await pumpHarness(
+      tester,
+      screen: const DashboardScreen(),
+      slug: 'dashboard-guest-exclusive',
+      activePlaceId: 'p-buritis',
+      guestExclusiveMode: true,
+    );
+    expect(find.text('NOITE EXCLUSIVA'), findsOneWidget);
+    expect(find.text('HÓSPEDES'), findsNWidgets(3)); // toggle + 2 cards de água
+    expect(find.text('LIVRE'), findsNWidgets(2));
+    expect(find.text('CHAMAR SAÍDA'), findsNothing);
+    expect(find.textContaining('exclusiva de hóspedes'), findsOneWidget);
   });
 
   testWidgets('Captures CounterScreen (Cachoeira) & verifies 48dp actions', (
