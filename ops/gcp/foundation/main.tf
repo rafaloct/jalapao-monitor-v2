@@ -158,13 +158,29 @@ resource "google_storage_bucket" "jalapao_clpi_worm" {
     default_kms_key_name = google_kms_crypto_key.jalapao_clpi_vault.id
   }
 
-  # Retencao WORM 10 anos SEM lock (decisao CLPI-WORM-01 pendente, #manual).
-  # Bucket Lock (`retention_policy_lock`) seria o equivalente irreversivel
-  # do S3 Object Lock COMPLIANCE — bloqueia exclusao/reducao ate por admin,
-  # em conflito potencial com DSR LGPD. Avaliar com assessoria juridica.
+  # Retencao WORM 10 anos SEM lock (decisao CLPI-WORM-01 adotada 2026-12-07 —
+  # ver docs/security/CLPI-WORM-DECISION.md). Bucket Lock
+  # (`retention_policy_lock`) seria o equivalente irreversivel do S3 Object
+  # Lock COMPLIANCE — bloqueia exclusao/reducao ate por admin, em conflito
+  # potencial com DSR LGPD. Sem CNPJ emitido nem assessoria juridica, a
+  # solucao natural e a reversivel: retention nao-travada + versioning +
+  # UBLA/PAP + IAM estrito. Lock permanece opcao para atas coletivas sem
+  # PII, pendente de revisao juridica antes do gate G7.
   retention_policy {
     is_locked        = false
     retention_period = var.clpi_retention_days * 86400
+  }
+
+  # Audios/atas migram para Archive em 90d (paridade com lifecycle Glacier
+  # do spec AWS — reduz custo em southamerica-east1 mantendo o objeto).
+  lifecycle_rule {
+    action {
+      type          = "SetStorageClass"
+      storage_class = "ARCHIVE"
+    }
+    condition {
+      age = 90
+    }
   }
 
   labels = local.labels
@@ -230,7 +246,13 @@ resource "google_pubsub_topic" "jalapao_normative_alerts" {
 }
 
 # Budgets publicam no topico via service agent Google-managed.
+# A SA de sistema `billing-budget@system.gserviceaccount.com` so materializa
+# algum tempo (ate ~24h) APOS o primeiro budget da billing account — gated
+# por var.budget_pubsub_notifications enquanto a propagacao nao ocorre
+# (criado manualmente 2026-12-07 via gcloud, importado no state).
 resource "google_pubsub_topic_iam_member" "budget_alerts_publisher" {
+  count = var.budget_pubsub_notifications ? 1 : 0
+
   topic   = google_pubsub_topic.jalapao_normative_alerts.id
   role    = "roles/pubsub.publisher"
   member  = "serviceAccount:billing-budget@system.gserviceaccount.com"
@@ -380,13 +402,17 @@ resource "google_billing_budget" "jalapao_monthly" {
 
   amount {
     specified_amount {
-      currency_code = "USD"
-      units         = var.budget_limit_usd
+      # Billing account `mentosca` e em BRL — a API rejeita moeda divergente
+      # ("CostView has different currency code USD than parent BRL").
+      currency_code = "BRL"
+      units         = var.budget_limit_brl
     }
   }
 
+  # API de budgets rejeita projects/<numero> ("Invalid project name") —
+  # exige projects/<project_id> (verificado via gcloud billing budgets create).
   budget_filter {
-    projects = ["projects/${data.google_project.project.number}"]
+    projects = ["projects/${data.google_project.project.project_id}"]
   }
 
   threshold_rules {
@@ -402,9 +428,16 @@ resource "google_billing_budget" "jalapao_monthly" {
     spend_basis       = "CURRENT_SPEND"
   }
 
-  all_updates_rule {
-    pubsub_topic   = google_pubsub_topic.jalapao_normative_alerts.id
-    schema_version = "1.0"
+  # all_updates_rule tambem depende da SA de sistema — gated junto do
+  # IAM binding acima ate a propagacao (ver comentario no
+  # budget_alerts_publisher). Sem a regra, o budget notifica os admins
+  # de billing por e-mail (guardrail preservado).
+  dynamic "all_updates_rule" {
+    for_each = var.budget_pubsub_notifications ? [1] : []
+    content {
+      pubsub_topic   = google_pubsub_topic.jalapao_normative_alerts.id
+      schema_version = "1.0"
+    }
   }
 
   depends_on = [google_project_service.foundation]

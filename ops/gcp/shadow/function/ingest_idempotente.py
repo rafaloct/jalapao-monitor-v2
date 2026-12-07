@@ -144,6 +144,20 @@ def resolve_target(command: str, payload: dict[str, Any]) -> tuple[str, str | No
     return entity, None
 
 
+def _tx_get_one(tx: Any, ref: Any) -> Any:
+    """Normaliza `tx.get(ref)` para um snapshot unico.
+
+    O cliente real do Firestore devolve um GENERATOR de DocumentSnapshots
+    (a assinatura aceita N refs); o FakeTransaction dos testes devolve o
+    snapshot direto. Detectado em producao no smoke test GCP-3
+    (`AttributeError: 'generator' object has no attribute 'exists'`).
+    """
+    snap = tx.get(ref)
+    if not hasattr(snap, "exists"):
+        snap = next(iter(snap))
+    return snap
+
+
 def _iso_now() -> str:
     return datetime.now(UTC).isoformat().replace("+00:00", "Z")
 
@@ -263,23 +277,33 @@ class IdempotencyLedger:
         for _attempt in range(MAX_WRITE_ATTEMPTS):
             transaction = self.client.transaction()
             try:
-                with transaction:
-                    return self._ingest_tx(
-                        transaction,
-                        envelope=envelope,
-                        tenant_id=tenant_id,
-                        key=key,
-                        actor=actor,
-                        device=device,
-                        occurred_at=occurred_at,
-                        place_id=place_id,
-                        entity=entity,
-                        entity_id=entity_id,
-                        fingerprint=fingerprint,
-                    )
+                # O cliente real do Firestore NAO inicia a tx em __enter__
+                # (o context manager vem de WriteBatch e so commita) —
+                # _begin()/_commit()/_rollback() explicitos, mesma
+                # interface exposta pelo FakeTransaction dos testes.
+                transaction._begin()
+                result = self._ingest_tx(
+                    transaction,
+                    envelope=envelope,
+                    tenant_id=tenant_id,
+                    key=key,
+                    actor=actor,
+                    device=device,
+                    occurred_at=occurred_at,
+                    place_id=place_id,
+                    entity=entity,
+                    entity_id=entity_id,
+                    fingerprint=fingerprint,
+                )
+                transaction._commit()
+                return result
             except PayloadFingerprintMismatch:
+                if transaction.in_progress:
+                    transaction._rollback()
                 raise
             except _RETRYABLE_TX_CODES:
+                if transaction.in_progress:
+                    transaction._rollback()
                 continue  # contencao otimista: nova tentativa
         raise IngestWriteConflict(
             f"ingest abortado apos {MAX_WRITE_ATTEMPTS} tentativas "
@@ -330,7 +354,7 @@ class IdempotencyLedger:
         )
 
         # -- reads (todos antes dos writes) -----------------------------------
-        ledger_snap = tx.get(ledger_ref)
+        ledger_snap = _tx_get_one(tx, ledger_ref)
         if ledger_snap.exists:
             data = ledger_snap.to_dict()
             # Validacao explicita de expiration na leitura: doc vencido cujo
@@ -347,7 +371,7 @@ class IdempotencyLedger:
         # Ledger ausente OU expirado: se o evento ja existe (replay apos
         # sweep do TTL do ledger), e dedup legitimo — reconstruir a
         # confirmacao a partir da trilha, sem regravar.
-        event_snap = tx.get(event_ref)
+        event_snap = _tx_get_one(tx, event_ref)
         if event_snap.exists:
             ev = event_snap.to_dict()
             if ev["payload_fingerprint"] != fingerprint:
@@ -365,7 +389,7 @@ class IdempotencyLedger:
                 "error": None,
             }
 
-        seq_snap = tx.get(seq_ref)
+        seq_snap = _tx_get_one(tx, seq_ref)
         seq = int(seq_snap.to_dict()["seq"]) if seq_snap.exists else 0
         version = seq + 1
         event_id = str(uuid.uuid4())

@@ -96,12 +96,24 @@ def _resolve(value, current=None):
 
 
 class FakeTransaction:
+    """Espelha a interface explicita do cliente real: _begin/_commit/_rollback
+    + in_progress (o `with` do Firestore real nao inicia a transacao)."""
+
     def __init__(self, client):
         self._client = client
         self._ops = []
+        self._in_progress = False
 
-    def __enter__(self):
-        return self
+    @property
+    def in_progress(self):
+        return self._in_progress
+
+    def _begin(self):
+        self._in_progress = True
+
+    def _rollback(self):
+        self._ops = []
+        self._in_progress = False
 
     def get(self, ref):
         data = self._client._store.get(ref.collection, {}).get(ref.doc_id)
@@ -113,9 +125,7 @@ class FakeTransaction:
     def create(self, ref, data):
         self._ops.append(("create", ref, data))
 
-    def __exit__(self, exc_type, exc, tb):
-        if exc_type is not None:
-            return False
+    def _commit(self):
         store = self._client._store
         for op in self._ops:
             kind, ref = op[0], op[1]
@@ -130,7 +140,7 @@ class FakeTransaction:
                 for k, v in data.items():
                     doc[k] = _resolve(v, doc.get(k))
                 coll[ref.doc_id] = doc
-        return False
+        self._in_progress = False
 
 
 class FakeFirestoreClient:

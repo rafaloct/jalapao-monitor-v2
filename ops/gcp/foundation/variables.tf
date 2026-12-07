@@ -28,14 +28,20 @@ variable "watch_schedule_cron" {
   default     = "0 9 * * MON"
 }
 
-variable "budget_limit_usd" {
-  description = "Teto mensal da Fase 1A (paridade G1 ~US$32)"
+variable "budget_limit_brl" {
+  description = "Teto mensal da Fase 1A em BRL (billing account mentosca e em BRL; paridade G1 ~US$32 -> ~R$170)"
   type        = string
-  default     = "32"
+  default     = "170"
 }
 
 variable "function_source_bucket" {
   description = "Bucket GCS dos zips de source das Cloud Functions (vazio → '<project_id>-jalapao-cf-src')"
   type        = string
   default     = ""
+}
+
+variable "budget_pubsub_notifications" {
+  description = "Publica alertas do Budget no topico Pub/Sub. Depende da SA de sistema billing-budget@system.gserviceaccount.com que materializa ate ~24h apos o primeiro budget da conta — flipar para true apos a propagacao."
+  type        = bool
+  default     = false
 }
