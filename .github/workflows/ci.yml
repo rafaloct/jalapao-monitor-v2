@@ -95,8 +95,9 @@ jobs:
           GITLEAKS_ENABLE_SUMMARY: 'false'
 
   # Baseline E2E em DEVICE REAL via Firebase Test Lab (jalapao-monitor-v2) —
-  # substitui o emulador: Pixel Tablet fisico (tangor, API 34) e o mesmo
-  # hardware-alvo do campo. App APK leva PB_URL de staging (device real nao
+  # substitui o emulador: Pixel Tablet fisico (tangorpro, API 33 — `tangor`
+  # saiu do catalogo FTL) e o mesmo hardware-alvo do campo. App APK leva PB_URL
+  # de staging (device real nao
   # alcanca localhost); o androidTest APK leva -Ptarget/-Pdart-defines.
   # PRE-REQUISITO manual: conta gestor e2e existir em pb-jalapao-staging.
   e2e-testlab:
@@ -145,6 +146,6 @@ jobs:
             --type instrumentation \
             --app build/app/outputs/flutter-apk/app-staging-debug.apk \
             --test "$TEST_APK" \
-            --device model=tangor,version=34,locale=pt_BR,orientation=portrait \
+            --device model=tangorpro,version=33,locale=pt_BR,orientation=portrait \
             --timeout 25m \
             --project jalapao-monitor-v2
