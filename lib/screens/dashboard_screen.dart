@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pocketbase/pocketbase.dart';
 import 'package:provider/provider.dart';
 
 import '../config/app_config.dart';
@@ -13,10 +14,13 @@ import '../models/visit.dart';
 import '../providers/place_provider.dart';
 import '../providers/visit_provider.dart';
 import '../services/auth_service.dart';
+import '../services/payments/entrance_charge_service.dart';
+import '../services/payments/pay_api_client.dart';
 import '../services/printer/escpos_renderer.dart';
 import '../services/printer/print_queue_service.dart';
 import '../theme/jalapao_theme.dart';
 import '../utils/secure_id.dart';
+import '../widgets/entrance_charge_sheet.dart';
 import '../widgets/ephemeral_code_badge.dart';
 import '../widgets/field_status_widgets.dart';
 import '../widgets/manual_adjustment_dialog.dart';
@@ -85,6 +89,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _tickTimer?.cancel();
     _clock.dispose();
     super.dispose();
+  }
+
+  /// PAY-8: cobranca de entrada opt-in, oferecida DEPOIS do grupo entrar
+  /// na fila — nunca condicao de acesso nem bloqueio do fluxo.
+  void _offerEntranceCharge({required int paxQty}) {
+    final pp = context.read<PlaceProvider>();
+    final placeId = pp.activeSessionPlaceId;
+    final place = placeId == null ? null : pp.getPlace(placeId);
+    if (!EntranceChargeService.shouldOffer(place) || !mounted) return;
+    unawaited(
+      showEntranceChargeSheet(
+        context,
+        service: EntranceChargeService(
+          api: PayApiClient(),
+          pb: PocketBase(AppConfig.pbUrl),
+        ),
+        placeId: placeId!,
+        placeName: place!.name,
+        paxQty: paxQty,
+      ),
+    );
   }
 
   /// QUEUE-01: emite o `queue_ticket` do grupo na fila física — `G-###`
@@ -318,6 +343,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   for (final v in visits) {
                                     unawaited(_enqueueQueueTicket(v));
                                   }
+                                  _offerEntranceCharge(
+                                    paxQty: selected * convoyGroups,
+                                  );
                                 }
                               : null,
                           style: ElevatedButton.styleFrom(

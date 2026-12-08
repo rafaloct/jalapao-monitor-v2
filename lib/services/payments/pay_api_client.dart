@@ -167,6 +167,13 @@ class PayApiClient {
     return PayOrder.fromJson(json);
   }
 
+  /// Consulta uma ordem pelo ref (`GET /orders/{order_ref}`) — usado no
+  /// polling de liquidacao PIX do fluxo de entrada (PAY-8).
+  Future<PayOrder> getOrder(String orderRef) async {
+    final json = await _get('/orders/$orderRef');
+    return PayOrder.fromJson(json);
+  }
+
   /// Consulta status da ordem (`GET /orders/{place_id}` lista; o webhook
   /// MP promove `awaiting`→`paid`/`refunded` de forma assincrona).
   Future<List<PayOrder>> listOrders({

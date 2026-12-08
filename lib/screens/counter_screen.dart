@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pocketbase/pocketbase.dart';
 import 'package:provider/provider.dart';
 
+import '../config/app_config.dart';
 import '../models/ephemeral_group_code.dart';
 import '../models/manual_adjustment_event.dart';
 import '../models/normative_capacity.dart';
@@ -10,10 +14,13 @@ import '../models/place.dart';
 import '../models/place_visit.dart';
 import '../providers/place_provider.dart';
 import '../services/auth_service.dart';
+import '../services/payments/entrance_charge_service.dart';
+import '../services/payments/pay_api_client.dart';
 import '../theme/jalapao_theme.dart';
 import '../theme/place_type_style.dart';
 import '../widgets/ephemeral_code_badge.dart';
 import '../widgets/field_status_widgets.dart';
+import '../widgets/entrance_charge_sheet.dart';
 import '../widgets/manual_adjustment_dialog.dart';
 import '../widgets/pax_selector.dart';
 import '../widgets/screen_header.dart';
@@ -50,6 +57,7 @@ class _CounterScreenState extends State<CounterScreen> {
   }) async {
     setState(() => _registering = true);
     HapticFeedback.mediumImpact();
+    final paxRegistered = _pendingPax;
     await pp.registerArrival(
       placeId: placeId,
       paxQty: _pendingPax,
@@ -61,6 +69,23 @@ class _CounterScreenState extends State<CounterScreen> {
       _pendingPax = 1;
       _registering = false;
     });
+    // PAY-8: cobranca de entrada opt-in — oferecida DEPOIS do registro,
+    // nunca condicao nem bloqueio (Dec. 099/2026 art. 11 §2).
+    final place = pp.getPlace(placeId);
+    if (EntranceChargeService.shouldOffer(place) && mounted) {
+      unawaited(
+        showEntranceChargeSheet(
+          context,
+          service: EntranceChargeService(
+            api: PayApiClient(),
+            pb: PocketBase(AppConfig.pbUrl),
+          ),
+          placeId: placeId,
+          placeName: place!.name,
+          paxQty: paxRegistered,
+        ),
+      );
+    }
   }
 
   void _showRegisterDialog(PlaceProvider pp, String placeId) {
