@@ -241,12 +241,15 @@ Contas de gestores/equipe. Schema padrão de auth (`email`, `name`,
 
 | Campo | Tipo | Notas |
 |---|---|---|
-| `role` | select (max 1) | `operador \| gerente \| coordenador \| pesquisador \| agencia_guia \| display_tv \| turista \| admin \| gestor \| lideranca_comunitaria` — ver `docs/security/ACCESS_MATRIX.md` e `docs/contracts/community-clpi-vault.md` |
+| `role` | select (max 1) | `operador \| gerente \| coordenador \| pesquisador \| agencia_guia \| display_tv \| turista \| admin \| gestor \| lideranca_comunitaria \| agente_arrecadador` — ver `docs/security/ACCESS_MATRIX.md` e `docs/contracts/community-clpi-vault.md` |
+| `place_id` | text | Vínculo opcional a `places.id` — usado pelo RBAC do proxy pay-api (PAY-7c): `agente_arrecadador` só vê orders do próprio place |
 
-`role` é protegido contra autoatribuição: `createRule` e `updateRule`
-rejeitam `role` no body (`@request.body.role:isset = false`); só superuser
-atribui papéis. `gestor` é nome de tela legado mantido para compat com o
-gate do app. Ver `ops/pocketbase/pb_migrations/1791518600_users_role.js`.
+`role` e `place_id` são protegidos contra autoatribuição: `createRule` e
+`updateRule` rejeitam ambos no body (`@request.body.role:isset = false &&
+@request.body.place_id:isset = false`); só superuser atribui papéis e
+vínculos. `gestor` é nome de tela legado mantido para compat com o
+gate do app. Ver `ops/pocketbase/pb_migrations/1791518600_users_role.js` e
+`1796200000_pay7a_users_rbac.js`.
 
 ---
 
