@@ -61,6 +61,8 @@ dependencies:
   # pelo próprio app (EscPosRenderer), sem depender de modelo/fabricante.
   usb_serial: ^0.6.0
   print_bluetooth_thermal: ^1.2.5
+  pinenacl: ^0.6.0
+  qr_flutter: ^4.1.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
