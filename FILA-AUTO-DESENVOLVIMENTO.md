@@ -114,6 +114,24 @@
 - [x] GH-120 Spec do workflow de fechamento temporário e recuperação de atrativo — executar issue #120 (gh issue view 120) #P2 #docs → commit 146b5ad
 - [x] GH-121 Contrato do evento media_snapshot — executar issue #121 (gh issue view 121) #P2 #docs → commit 1958c89
 
+
+## Onda PAGAMENTOS — split MP 1% + cardápio/diária/ticket (epic GH #160)
+
+> Spec: docs/payments/PLANO-PAGAMENTOS-SPLIT.md. Não-exclusivo (caminho `external` sempre equivalente); ticket `JLPAY1:` Ed25519 anti-conflito com voucher normativo; fee 1% só no caminho MP; produção split gated em CNPJ (#manual PAY-CNPJ). Decisões D1-D6 em docs/decisions/PAGAMENTOS-ARQ-001.md aguardam veredito do curador (cron `17 */4 * * *` ops/agent/curador.sh).
+
+- [ ] PAY-1 pay-api skeleton: FastAPI (padrão api/), Dockerfile, compose Dokploy `jalapao-pay` (projeto jalapao-monitor), domínio jalapao-pay.ipexdesenvolvimento.cloud, /health, PAYAPI_FERNET_KEY via env — código loopável; deploy Dokploy segue padrão MDM (build inline + dokploy-network) #P1 #backend #infra → issue #161
+- [ ] PAY-2 OAuth mp-connect: GET /connect?place_id → state one-time persistido → callback troca code→tokens → payment_accounts (Fernet) + consent_terms_version; refresh agendado (validade ~6 meses) + alerta expiração no Hub #P1 #backend → issue #162
+- [ ] PAY-3 Orders + preferences + webhook + ledger: collections payment_orders/payment_events; POST /orders cria preference (marketplace_fee=1%) retorna init_point QR; POST /webhooks/mp valida x-signature HMAC + fetch payment by id + idempotência mp_id; status paid/external_confirmed/refunded #P1 #backend → issue #163
+- [ ] PAY-4 Ticket TLP1: emissão Ed25519 por place (privada no pay-api, pubkey→places.ticket_pubkey), payload JLPAY1:place:nonce:exp:prod sig, QR no app, scanner offline rejeita outros namespaces, used_at reconciliado no sync; visual "COMPROVANTE COMERCIAL — não é voucher oficial" #P1 #app #backend → issue #164
+- [ ] PAY-5 Cardápio: menu_items/menu_orders collections + tela comanda no CounterScreen restaurante → cobrar via QR pay-api ou external_confirmed; itens com foto, preço_centavos #P1 #app #backend → issue #165
+- [ ] PAY-6 Diária: ação "Cobrar diária" em PlaceReservationScreen → payment link amount=rate×noites (editável); daily_closes concilia método mercado_pago vs pix_externo/dinheiro (RES-01) #P1 #app #backend → issue #166
+- [ ] PAY-7 Hub: painel orders/tickets por place + status webhook + ledger fee — RBAC agente_arrecadador vê só o próprio place; gestor público sem acesso a dados comerciais privados #P2 #hub #backend → issue #167
+- [ ] PAY-8 Sandbox E2E via MCP mercadopago: app Jalapao Pay + test users seller/buyer + webhook sandbox + fluxo OAuth→preference→payment→ticket + quality_evaluation + evidências docs/evidence/payments/ #P1 #backend #test → issue #168
+
+- [ ] CUR-1 Curador de decisões ativo: ops/agent/curador.sh + cron WSL `17 */4 * * *` rodando (verificar logs/curador-*.log após 1ª execução) + vereditos em docs/decisions/CURADORIA-*.md — desktop remote control disponível p/ passos de UI (MCP desktopcommander/UIA) #P2 #ops → issue #169
+
+- [ ] PAY-CNPJ Gate produção: CNPJ TrioVia emitido → conta MP formal → credenciais prod em Secret Manager → webhook prod + marketplace_fee real — BLOQUEADO até CNPJ (em abertura pelo mantenedor 2026-12-08) #manual #P1 #infra
+
 ## Bloqueadas — exigem humano
 
 - [x] CLPI-WORM-01 GCS retention policy 3.650d + Bucket Lock (ex-S3 Object Lock COMPLIANCE) vs retention sem lock + cripto-shredding — DECIDIDO provisorio 2026-12-07 pelo mantenedor (CNPJ em abertura, sem assessoria juridica): solucao natural = retencao 10a NAO-travada (`is_locked=false`) + versioning + CMEK + UBLA/PAP + lifecycle Archive 90d, aplicada no foundation (commit 729aa6e); Bucket Lock fica como opcao futura para segundo bucket exclusivo de atas sem PII; RESIDUO obrigatorio: revisao juridica antes do gate G7 / primeiro upload de ata real — doc docs/security/CLPI-WORM-DECISION.md #manual #P1 #infra → commit 729aa6e

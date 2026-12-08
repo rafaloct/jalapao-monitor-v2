@@ -1,0 +1,57 @@
+# jalapao-pay — servico de pagamentos (split MP 1% + tickets TLP1).
+# Deploy Dokploy: source Git repo rafaloct/jalapao-monitor-v2, composePath
+# ops/pay-api/docker-compose.yml. Dominio: jalapao-pay.ipexdesenvolvimento.cloud → :8000
+#
+# Env (Dokploy → Environment):
+#   PAYAPI_DATABASE_URL — postgresql+asyncpg://payapi:<SQL_PASS>@postgres:5432/payapi
+#   PAYAPI_FERNET_KEY — Fernet.generate_key()
+#   PAYAPI_MP_CLIENT_ID / PAYAPI_MP_CLIENT_SECRET — app MP (#manual Dev Dashboard)
+#   PAYAPI_MP_WEBHOOK_SECRET — secret do webhook (Dev Dashboard > Webhooks)
+#   SQL_PASS — senha do postgres interno
+#
+# NOTA: tokens OAuth dos sellers e chaves privadas de ticket ficam no banco
+# Fernet-encrypted — nunca em env nem no PocketBase.
+
+services:
+  pay-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    expose:
+      - "8000"
+    environment:
+      PAYAPI_DATABASE_URL: postgresql+asyncpg://payapi:${SQL_PASS}@postgres:5432/payapi
+      PAYAPI_FERNET_KEY: ${PAYAPI_FERNET_KEY}
+      PAYAPI_MP_CLIENT_ID: ${PAYAPI_MP_CLIENT_ID:-}
+      PAYAPI_MP_CLIENT_SECRET: ${PAYAPI_MP_CLIENT_SECRET:-}
+      PAYAPI_MP_WEBHOOK_SECRET: ${PAYAPI_MP_WEBHOOK_SECRET:-}
+      PAYAPI_PUBLIC_BASE_URL: ${PAYAPI_PUBLIC_BASE_URL:-https://jalapao-pay.ipexdesenvolvimento.cloud}
+      PAYAPI_MP_OAUTH_REDIRECT_URI: ${PAYAPI_MP_OAUTH_REDIRECT_URI:-https://jalapao-pay.ipexdesenvolvimento.cloud/oauth/callback}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request;urllib.request.urlopen('http://localhost:8000/health',timeout=5)\" || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: payapi
+      POSTGRES_PASSWORD: ${SQL_PASS}
+      POSTGRES_DB: payapi
+    volumes:
+      - payapi_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U payapi -d payapi"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  payapi_pgdata:
