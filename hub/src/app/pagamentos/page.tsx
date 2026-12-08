@@ -113,10 +113,17 @@ export default async function PagamentosPage({
   const tickets = ((ticketsRaw as { items?: unknown[] })?.items ?? []) as unknown[];
   const ledger = (ledgerRaw ?? {}) as {
     by_module?: Record<string, LedgerModule>;
-    totals?: { count?: number; gross_cents?: number; fee_cents?: number };
+    total_gross_cents?: number;
+    fee_cents_total?: number;
+    paid_count?: number;
+    external_confirmed_count?: number;
   };
   const byModule = ledger.by_module ?? {};
-  const totals = ledger.totals ?? {};
+  const totals = {
+    gross_cents: ledger.total_gross_cents ?? 0,
+    fee_cents: ledger.fee_cents_total ?? 0,
+    count: (ledger.paid_count ?? 0) + (ledger.external_confirmed_count ?? 0),
+  };
 
   const oauthStatus = oauth.status ?? 'desconhecido';
   const expiringSoon =
