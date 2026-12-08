@@ -18,10 +18,12 @@
 // Regras abertas seguem o baseline operacional vigente (aperto de ACL e
 // trabalho da matriz de acesso #13/#19, nao desta tarefa).
 
-function ensureField(col, field) {
-  const exists = col.fields.some((f) => f.name === field.name);
+// PB JSVM exige instancia `new Field(...)` — objeto literal nao converte
+// para core.Field (erro "Go type conversion error" no push).
+function ensureField(col, fieldDef) {
+  const exists = col.fields.some((f) => f.name === fieldDef.name);
   if (!exists) {
-    col.fields.push(field);
+    col.fields.add(new Field(fieldDef));
   }
 }
 
@@ -61,17 +63,17 @@ migrate(
         updateRule: "",
         deleteRule: null, // uso e evento compensatorio, nunca delete
         fields: [
-          { name: "ticket_id", type: "text", required: true, max: 32 },
-          { name: "place_id", type: "text", required: true, max: 64 },
-          { name: "order_ref", type: "text", required: false, max: 64 },
-          { name: "product", type: "text", required: true, max: 80 },
-          { name: "payload", type: "text", required: true, max: 300 },
-          { name: "signature", type: "text", required: true, max: 128 },
-          { name: "valid_until", type: "date", required: true },
-          { name: "issued_at", type: "date", required: true },
-          { name: "used_at", type: "date", required: false },
-          { name: "used_by_device", type: "text", required: false, max: 80 },
-          { name: "disclaimer", type: "text", required: false, max: 160 },
+          new Field({ name: "ticket_id", type: "text", required: true, max: 32 }),
+          new Field({ name: "place_id", type: "text", required: true, max: 64 }),
+          new Field({ name: "order_ref", type: "text", required: false, max: 64 }),
+          new Field({ name: "product", type: "text", required: true, max: 80 }),
+          new Field({ name: "payload", type: "text", required: true, max: 300 }),
+          new Field({ name: "signature", type: "text", required: true, max: 128 }),
+          new Field({ name: "valid_until", type: "date", required: true }),
+          new Field({ name: "issued_at", type: "date", required: true }),
+          new Field({ name: "used_at", type: "date", required: false }),
+          new Field({ name: "used_by_device", type: "text", required: false, max: 80 }),
+          new Field({ name: "disclaimer", type: "text", required: false, max: 160 }),
         ],
         indexes: [
           "CREATE UNIQUE INDEX idx_tickets_ticket_id ON tickets (ticket_id)",
@@ -98,10 +100,10 @@ migrate(
         updateRule: "",
         deleteRule: null, // append-only — correcao via evento futuro
         fields: [
-          { name: "use_ref", type: "text", required: true, max: 64 },
-          { name: "ticket_id", type: "text", required: true, max: 32 },
-          { name: "place_id", type: "text", required: true, max: 64 },
-          { name: "payload", type: "text", required: true, max: 300 },
+          new Field({ name: "use_ref", type: "text", required: true, max: 64 }),
+          new Field({ name: "ticket_id", type: "text", required: true, max: 32 }),
+          new Field({ name: "place_id", type: "text", required: true, max: 64 }),
+          new Field({ name: "payload", type: "text", required: true, max: 300 }),
           {
             name: "verification",
             type: "select",
@@ -116,10 +118,10 @@ migrate(
               "unknown_place",
             ],
           },
-          { name: "verified_at", type: "date", required: true },
-          { name: "device_id", type: "text", required: false, max: 80 },
-          { name: "verified_offline", type: "bool", required: false },
-          { name: "note", type: "text", required: false, max: 300 },
+          new Field({ name: "verified_at", type: "date", required: true }),
+          new Field({ name: "device_id", type: "text", required: false, max: 80 }),
+          new Field({ name: "verified_offline", type: "bool", required: false }),
+          new Field({ name: "note", type: "text", required: false, max: 300 }),
         ],
         indexes: [
           "CREATE UNIQUE INDEX idx_ticket_uses_ref ON ticket_uses (use_ref)",
