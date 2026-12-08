@@ -18,6 +18,7 @@ import '../widgets/manual_adjustment_dialog.dart';
 import '../widgets/pax_selector.dart';
 import '../widgets/screen_header.dart';
 import 'gestor_login_screen.dart';
+import 'menu_comanda_screen.dart';
 
 /// Tela de monitoramento para cachoeira, praia_fluvial, barreira_controle,
 /// atrativo_cultural, camping e loja.
@@ -294,6 +295,20 @@ class _CounterScreenState extends State<CounterScreen> {
         ),
       ),
       actions: [
+        if (place.type == 'restaurante')
+          IconButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => MenuComandaScreen(
+                  placeId: place.id,
+                  placeName: place.name,
+                ),
+              ),
+            ),
+            icon: const Icon(Icons.restaurant_menu),
+            color: JalapaoTheme.secondaryDeep,
+            tooltip: 'Comanda / Cardápio',
+          ),
         Consumer<AuthService>(
           builder: (context, authService, _) => IconButton(
             onPressed: () => Navigator.of(context).push(

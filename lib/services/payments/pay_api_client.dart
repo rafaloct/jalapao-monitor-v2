@@ -133,6 +133,54 @@ class PayApiClient {
     }
   }
 
+  /// Cria ordem de cobranca (`POST /orders`) — PAY-5 cardapio / PAY-6
+  /// diaria. `method=mp_link` gera PIX com split; `external` fica
+  /// `awaiting` ate [confirmExternalOrder].
+  Future<PayOrder> createOrder({
+    required String placeId,
+    required String module,
+    required int amountCents,
+    String method = 'mp_link',
+    String product = 'entrada',
+    String description = '',
+  }) async {
+    final json = await _post('/orders', {
+      'place_id': placeId,
+      'module': module,
+      'method': method,
+      'amount_cents': amountCents,
+      'product': product,
+      'description': description,
+    });
+    return PayOrder.fromJson(json);
+  }
+
+  /// Confirma ordem external (`POST /orders/{ref}/confirm-external`) —
+  /// o operador atesta que o pagamento fora do MP foi recebido.
+  Future<PayOrder> confirmExternalOrder({
+    required String orderRef,
+    String confirmedBy = '',
+  }) async {
+    final json = await _post('/orders/$orderRef/confirm-external', {
+      'confirmed_by': confirmedBy,
+    });
+    return PayOrder.fromJson(json);
+  }
+
+  /// Consulta status da ordem (`GET /orders/{place_id}` lista; o webhook
+  /// MP promove `awaiting`→`paid`/`refunded` de forma assincrona).
+  Future<List<PayOrder>> listOrders({
+    required String placeId,
+    String? module,
+  }) async {
+    final q = module == null ? '' : '&module=$module';
+    final json = await _get('/orders?place_id=$placeId$q');
+    final items = json['items'] as List? ?? const [];
+    return items
+        .map((e) => PayOrder.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
   // --- transporte -------------------------------------------------------
 
   Future<Map<String, dynamic>> _post(
@@ -184,6 +232,59 @@ class PayApiClient {
     }
     return jsonDecode(body) as Map<String, dynamic>;
   }
+}
+
+/// Ordem de cobranca (`POST /orders`) — cardapio, diaria, ticket, generico.
+/// `pixQrCode` e o copia-e-cola EMV; `pixQrBase64` a imagem PNG do QR.
+class PayOrder {
+  final String orderRef;
+  final String placeId;
+  final String module;
+  final String method;
+  final String product;
+  final String description;
+  final int amountCents;
+  final int feeCents;
+  final String status;
+  final String? mpPaymentId;
+  final String? pixQrCode;
+  final String? pixQrBase64;
+  final String? externalReference;
+
+  const PayOrder({
+    required this.orderRef,
+    required this.placeId,
+    required this.module,
+    required this.method,
+    required this.product,
+    required this.description,
+    required this.amountCents,
+    required this.feeCents,
+    required this.status,
+    this.mpPaymentId,
+    this.pixQrCode,
+    this.pixQrBase64,
+    this.externalReference,
+  });
+
+  bool get isPaid => status == 'paid' || status == 'external_confirmed';
+  bool get isAwaiting => status == 'awaiting';
+
+  factory PayOrder.fromJson(Map<String, dynamic> json) => PayOrder(
+    orderRef: json['order_ref'] as String? ?? '',
+    placeId: json['place_id'] as String? ?? '',
+    module: json['module'] as String? ?? '',
+    method: json['method'] as String? ?? '',
+    product: json['product'] as String? ?? '',
+    description: json['description'] as String? ?? '',
+    amountCents: (json['amount_cents'] as num?)?.toInt() ?? 0,
+    feeCents: (json['fee_cents'] as num?)?.toInt() ?? 0,
+    status: json['status'] as String? ?? '',
+    mpPaymentId: json['mp_payment_id'] as String?,
+    pixQrCode: json['pix_qr_code'] as String?,
+    pixQrBase64: json['pix_qr_base64'] as String?,
+    externalReference: json['external_reference'] as String?,
+  );
 }
 
 /// Erro HTTP do pay-api (4xx/5xx com corpo) — falha de negocio, nao de

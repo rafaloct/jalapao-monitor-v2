@@ -4,8 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pocketbase/pocketbase.dart';
 import 'package:provider/provider.dart';
 
+import '../config/app_config.dart';
 import '../models/daily_close.dart';
 import '../models/enterprise_receipt.dart';
 import '../models/place.dart';
@@ -13,6 +15,8 @@ import '../models/reservation.dart';
 import '../providers/enterprise_provider.dart';
 import '../providers/place_provider.dart';
 import '../services/auth_service.dart';
+import '../services/payments/order_charge_service.dart';
+import '../services/payments/pay_api_client.dart';
 import '../theme/jalapao_theme.dart';
 import '../widgets/ephemeral_code_badge.dart';
 import '../widgets/field_status_widgets.dart';
@@ -546,6 +550,171 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
   /// `no_local → concluida` + `receipt` não-fiscal emitido (GH-85) via
   /// `PrinterAdapter` pela fila física. Cortesia = documento sem cobrança
   /// (`channel=courtesy`); método selecionado registra `payment settled`.
+  ///
+  /// PAY-6 — cobra diária da reserva: amount = rate/noite × noites via
+  /// pay-api (`module=diaria`, mp_link c/ split ou external fee=0) e grava
+  /// payment_ref_diaria/payment_method_diaria/diaria_paid_at no registro
+  /// PB `reservations` (daily_close RES-01 concilia por método).
+  Future<void> _showChargeDailyDialog(Reservation r) async {
+    final place = _selectedPlace;
+    if (place == null) return;
+    final pb = PocketBase(AppConfig.pbUrl);
+    int rateCents = 0;
+    try {
+      final rec = await pb.collection('places').getOne(place.id);
+      rateCents = (rec.data['daily_rate_cents'] as num?)?.toInt() ?? 0;
+    } catch (_) {}
+    if (!mounted) return;
+
+    final nightsCtrl = TextEditingController(text: '1');
+    final rateCtrl = TextEditingController(
+      text: rateCents > 0
+          ? (rateCents / 100).toStringAsFixed(2).replaceAll('.', ',')
+          : '',
+    );
+    String method = 'auto'; // auto=mp_link→external | dinheiro|pix_externo|outro
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) {
+          int nights = int.tryParse(nightsCtrl.text) ?? 1;
+          final rateReais =
+              double.tryParse(rateCtrl.text.replaceAll(',', '.')) ?? 0;
+          final total = (rateReais * nights * 100).round();
+          return AlertDialog(
+            title: const Text('Cobrar diária'),
+            content: SizedBox(
+              width: 380,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('${r.guestName} · ${place.name}',
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: nightsCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'Noites'),
+                    onChanged: (_) => setD(() {}),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: rateCtrl,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(
+                        labelText: 'Valor por noite (R\$)'),
+                    onChanged: (_) => setD(() {}),
+                  ),
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<String>(
+                    initialValue: method,
+                    decoration:
+                        const InputDecoration(labelText: 'Pagamento'),
+                    items: const [
+                      DropdownMenuItem(
+                          value: 'auto',
+                          child: Text('PIX MP / externo (pay-api)')),
+                      DropdownMenuItem(
+                          value: 'dinheiro', child: Text('Dinheiro')),
+                      DropdownMenuItem(
+                          value: 'pix_externo', child: Text('PIX manual')),
+                      DropdownMenuItem(
+                          value: 'outro', child: Text('Outro')),
+                    ],
+                    onChanged: (v) => setD(() => method = v ?? 'auto'),
+                  ),
+                  const SizedBox(height: 10),
+                  Text('TOTAL: R\$ ${(total / 100).toStringAsFixed(2).replaceAll('.', ',')}',
+                      style: const TextStyle(
+                          fontSize: 20, fontWeight: FontWeight.w800)),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('CANCELAR'),
+              ),
+              ElevatedButton(
+                onPressed: total > 0 ? () => Navigator.pop(ctx, true) : null,
+                child: const Text('COBRAR'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (ok != true || !mounted) return;
+
+    final nights = int.tryParse(nightsCtrl.text) ?? 1;
+    final rateReais =
+        double.tryParse(rateCtrl.text.replaceAll(',', '.')) ?? 0;
+    final totalCents = (rateReais * nights * 100).round();
+    nightsCtrl.dispose();
+    rateCtrl.dispose();
+
+    try {
+      String payMethod;
+      String? payRef;
+      if (method == 'auto') {
+        final svc = OrderChargeService(api: PayApiClient());
+        final res = await svc.charge(
+          placeId: place.id,
+          module: 'diaria',
+          amountCents: totalCents,
+          product: 'diaria',
+          description: 'Diaria ${r.guestName} ($nights noite(s))',
+        );
+        payRef = res.order.orderRef;
+        payMethod = res.order.method;
+        if (res.needsPixDisplay) {
+          // PIX MP pendente: registra awaiting — webhook quita depois.
+          payMethod = 'mp_link';
+        }
+      } else {
+        payMethod = method;
+      }
+
+      await pb.collection('reservations').update(
+        r.id,
+        body: {
+          'daily_rate_cents': (rateReais * 100).round(),
+          'nights': nights,
+          'payment_ref_diaria': payRef,
+          'payment_method_diaria': payMethod,
+          'diaria_paid_at': DateTime.now().toUtc().toIso8601String(),
+        },
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            payRef != null
+                ? 'Diária cobrada · $payRef'
+                : 'Diária registrada como $payMethod.',
+          ),
+        ),
+      );
+    } on PayApiUnavailable {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('Pay-api offline — registre como dinheiro/PIX manual.')),
+      );
+    } on PayApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Cobrança recusada (${e.statusCode}).')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Falha ao registrar diária: $e')),
+      );
+    }
+  }
+
   void _showCheckOutDialog(PlaceProvider provider, Reservation r) {
     final ent = context.read<EnterpriseProvider>();
     String? methodRef;
@@ -1762,6 +1931,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                         HapticFeedback.mediumImpact();
                         _showCheckOutDialog(provider, onSite[i]);
                       },
+                      onChargeDaily: () => _showChargeDailyDialog(onSite[i]),
                     ),
                   ),
           ),
@@ -1990,11 +2160,13 @@ class _OnSiteCard extends StatelessWidget {
     required this.reservation,
     required this.clock,
     required this.onCheckOut,
+    this.onChargeDaily,
   });
 
   final Reservation reservation;
   final ValueListenable<DateTime> clock;
   final VoidCallback onCheckOut;
+  final VoidCallback? onChargeDaily;
 
   @override
   Widget build(BuildContext context) {
@@ -2095,6 +2267,29 @@ class _OnSiteCard extends StatelessWidget {
                   ),
                 ],
               ),
+              if (onChargeDaily != null) ...[
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  height: 44,
+                  child: OutlinedButton.icon(
+                    onPressed: onChargeDaily,
+                    icon: const Icon(Icons.bedroom_parent_outlined, size: 18),
+                    label: const Text(
+                      'COBRAR DIÁRIA',
+                      style:
+                          TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: JalapaoTheme.secondaryDeep,
+                      side: const BorderSide(color: JalapaoTheme.secondaryDeep),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               // CHECK-OUT em secondaryDeep — diferenciação imediata do CHECK-IN verde à esquerda
               SizedBox(
