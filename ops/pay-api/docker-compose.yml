@@ -8,6 +8,11 @@
 #   PAYAPI_MP_CLIENT_ID / PAYAPI_MP_CLIENT_SECRET — app MP (#manual Dev Dashboard)
 #   PAYAPI_MP_WEBHOOK_SECRET — secret do webhook (Dev Dashboard > Webhooks)
 #   SQL_PASS — senha do postgres interno
+#   PAYAPI_MP_SPLIT_ENABLED — "true" so quando a conta integradora tiver modelo
+#     Marketplace (exige CNPJ verificado). Default false = modo degradado PF:
+#     orders mp_link SEM application_fee; fee 1% reconciliado a parte.
+#     Mesmo com a flag errada ha fallback automatico no pay-api (erro 2059),
+#     mas manter false evita uma chamada MP falha por order.
 #
 # NOTA: tokens OAuth dos sellers e chaves privadas de ticket ficam no banco
 # Fernet-encrypted — nunca em env nem no PocketBase.
@@ -28,6 +33,7 @@ services:
       PAYAPI_MP_WEBHOOK_SECRET: ${PAYAPI_MP_WEBHOOK_SECRET:-}
       PAYAPI_PUBLIC_BASE_URL: ${PAYAPI_PUBLIC_BASE_URL:-https://jalapao-pay.ipexdesenvolvimento.cloud}
       PAYAPI_MP_OAUTH_REDIRECT_URI: ${PAYAPI_MP_OAUTH_REDIRECT_URI:-https://jalapao-pay.ipexdesenvolvimento.cloud/oauth/callback}
+      PAYAPI_MP_SPLIT_ENABLED: ${PAYAPI_MP_SPLIT_ENABLED:-false}
     depends_on:
       postgres:
         condition: service_healthy
