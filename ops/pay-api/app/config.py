@@ -31,6 +31,13 @@ class Settings(BaseSettings):
     public_base_url: str = "https://jalapao-pay.ipexdesenvolvimento.cloud"
 
     fee_percent: float = 0.01  # 1% taxa de gestao monetaria
+    # Split na fonte via application_fee exige app com modelo Marketplace
+    # (conta MP empresarial verificada). Enquanto a conta integradora for PF,
+    # rodar com PAYAPI_MP_SPLIT_ENABLED=false: orders mp_link sao criados sem
+    # application_fee e o fee e reconciliado a parte (modo degradado).
+    # Mesmo com a flag ligada, rejeicao especifica do MP (application_fee)
+    # dispara fallback automatico sem fee — o sistema se auto-cura.
+    mp_split_enabled: bool = True
     ticket_valid_hours_default: int = 24
 
 

@@ -197,3 +197,91 @@ async def test_mp_pix_split_webhook_transitions_auto_ticket_and_ledger(client, m
     assert led2["refunded_count"] == 1
     assert led2["fee_cents_total"] == 0
     assert led2["external_gross_cents"] == 5000
+
+async def test_mp_link_degraded_mode_split_disabled(client, monkeypatch):
+    """PAYAPI_MP_SPLIT_ENABLED=false (conta PF): nenhum application_fee e fee=0."""
+    monkeypatch.setenv("PAYAPI_MP_SPLIT_ENABLED", "false")
+    get_settings.cache_clear()
+    await _seed_connected_place("ferv_pf")
+
+    captured = {}
+
+    async def fake_create_pix(**kwargs):
+        captured.update(kwargs)
+        return {"id": 77665544, "status": "pending", "point_of_interaction": {"transaction_data": {}}}
+
+    monkeypatch.setattr(mp, "create_pix_payment", fake_create_pix)
+    r = await client.post(
+        "/orders",
+        json={
+            "place_id": "ferv_pf",
+            "module": "ticket",
+            "method": "mp_link",
+            "product": "entrada_adulto",
+            "amount_cents": 2000,
+        },
+    )
+    assert r.status_code == 201
+    o = r.json()
+    assert o["fee_cents"] == 0
+    assert captured["fee_cents"] == 0
+    get_settings.cache_clear()
+
+
+async def test_mp_link_fallback_on_application_fee_rejection(client, monkeypatch):
+    """Split ligado mas MP rejeita application_fee (erro 2059): retenta sem fee,
+    order nasce com fee_cents=0 e idempotency-key distinta no retry."""
+    await _seed_connected_place("ferv_fallback")
+
+    calls = []
+
+    async def fake_create_pix(**kwargs):
+        calls.append(kwargs)
+        if len(calls) == 1:
+            raise mp.MpError(
+                400,
+                '{"error":"bad_request","message":"You cannot use application_fee'
+                ' with this payment.","status":400,"cause":[{"code":"2059"}]}',
+            )
+        return {"id": 66554433, "status": "pending", "point_of_interaction": {"transaction_data": {}}}
+
+    monkeypatch.setattr(mp, "create_pix_payment", fake_create_pix)
+    r = await client.post(
+        "/orders",
+        json={
+            "place_id": "ferv_fallback",
+            "module": "ticket",
+            "method": "mp_link",
+            "product": "entrada_adulto",
+            "amount_cents": 2000,
+        },
+    )
+    assert r.status_code == 201
+    o = r.json()
+    assert o["fee_cents"] == 0
+    assert len(calls) == 2
+    assert calls[0]["fee_cents"] == 20  # tentativa original com split 1%
+    assert calls[1]["fee_cents"] == 0  # retry degradado
+    assert calls[1]["idempotency_key"] != calls[0].get("idempotency_key")
+
+
+async def test_mp_link_other_mp_errors_still_502(client, monkeypatch):
+    """Erros do MP que NAO sao de application_fee continuam 502 (sem fallback)."""
+    await _seed_connected_place("ferv_err")
+
+    async def fake_create_pix(**kwargs):
+        raise mp.MpError(401, '{"message":"invalid access token"}')
+
+    monkeypatch.setattr(mp, "create_pix_payment", fake_create_pix)
+    r = await client.post(
+        "/orders",
+        json={
+            "place_id": "ferv_err",
+            "module": "ticket",
+            "method": "mp_link",
+            "product": "entrada_adulto",
+            "amount_cents": 2000,
+        },
+    )
+    assert r.status_code == 502
+

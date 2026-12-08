@@ -1,5 +1,6 @@
 """Orders de pagamento (PAY-3) — PIX com application_fee + modo external + ledger."""
 import datetime as dt
+import logging
 import secrets
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -12,6 +13,7 @@ from ..config import get_settings
 from ..db import get_session
 
 router = APIRouter(prefix="/orders", tags=["orders"])
+log = logging.getLogger("payapi.orders")
 
 ALLOWED_MODULES = {"cardapio", "diaria", "ticket", "generico"}
 ALLOWED_METHODS = {"mp_link", "external"}
@@ -52,7 +54,11 @@ async def create_order(
 ):
     ref = f"ord_{secrets.token_hex(8)}"
     s = get_settings()
-    fee = round(body.amount_cents * s.fee_percent) if body.method == "mp_link" else 0
+    fee = (
+        round(body.amount_cents * s.fee_percent)
+        if body.method == "mp_link" and s.mp_split_enabled
+        else 0
+    )
 
     order = models.PaymentOrder(
         order_ref=ref,
@@ -97,7 +103,30 @@ async def create_order(
             fee_cents=fee,
         )
     except mp.MpError as e:
-        raise HTTPException(502, f"Mercado Pago: {e}") from e
+        fee_rejected = fee > 0 and "application_fee" in e.body
+        if not fee_rejected:
+            raise HTTPException(502, f"Mercado Pago: {e}") from e
+        # Modo degradado (conta sem marketplace): retenta sem split na fonte.
+        # A rejeicao 400 nao cria pagamento; idempotency-key distinta evita
+        # colisao com a tentativa original no cache de idempotencia do MP.
+        log.warning(
+            "application_fee rejeitado pelo MP (conta sem marketplace?) — "
+            "order %s criada sem split; fee reconciliado a parte",
+            ref,
+        )
+        fee = 0
+        order.fee_cents = 0
+        try:
+            payment = await mp.create_pix_payment(
+                seller_access_token=seller_token,
+                amount_cents=body.amount_cents,
+                description=body.description or body.product,
+                external_reference=ref,
+                fee_cents=0,
+                idempotency_key=f"{ref}-nf",
+            )
+        except mp.MpError as e2:
+            raise HTTPException(502, f"Mercado Pago: {e2}") from e2
 
     order.mp_payment_id = str(payment.get("id"))
     poi = (payment.get("point_of_interaction") or {}).get("transaction_data") or {}

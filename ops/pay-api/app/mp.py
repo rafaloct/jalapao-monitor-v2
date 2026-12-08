@@ -24,6 +24,7 @@ async def create_pix_payment(
     external_reference: str,
     fee_cents: int,
     payer_email: str = "turista@ipexdesenvolvimento.cloud",
+    idempotency_key: str | None = None,
 ) -> dict:
     """Cria pagamento PIX com application_fee (split 1%).
 
@@ -47,7 +48,7 @@ async def create_pix_payment(
             json=payload,
             headers={
                 "Authorization": f"Bearer {seller_access_token}",
-                "X-Idempotency-Key": external_reference,
+                "X-Idempotency-Key": idempotency_key or external_reference,
             },
         )
     if r.status_code >= 400:
