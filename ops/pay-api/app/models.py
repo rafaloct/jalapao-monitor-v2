@@ -1,6 +1,6 @@
 import datetime as dt
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -23,7 +23,7 @@ class PaymentAccount(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     place_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
-    mp_user_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    mp_user_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # test users excedem int32
     access_token_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
     refresh_token_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
     token_expires_at: Mapped[dt.datetime | None] = mapped_column(
