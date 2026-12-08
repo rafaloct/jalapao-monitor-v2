@@ -101,3 +101,47 @@ meio do Liquibase, liberar o lock:
    (spec OPS-MDM-01: canais por atrativo, APK fora da Play Store).
 4. FLEET_UPDATE_POLICY: versioning dos APKs locais + anel de rollout.
 5. Enrolar um tablet de teste (QR provisioning) e validar push MQTT.
+
+## 7. API REST do painel (automacao sem UI)
+
+Base `/rest/` (nao `/api/` — o SPA Angular responde HTML para qualquer
+rota desconhecida, o que mascara 404 de API).
+
+**Auth**: sessao por cookie `JSESSIONID`.
+
+```
+# senha no JSON e o MD5 HEX MAIUSCULO da senha (bundle Angular faz
+# md5(pw).toUpperCase() antes de enviar)
+curl -c cookies.txt -X POST   https://jalapao-mdm.ipexdesenvolvimento.cloud/rest/public/auth/login   -H 'Content-Type: application/json'   -d '{"login":"admin","password":"<MD5UPPER>"}'
+
+# listar configurations
+curl -b cookies.txt   https://jalapao-mdm.ipexdesenvolvimento.cloud/rest/private/configurations/search
+
+# criar/atualizar configuration — PUT (POST retorna 405)
+curl -b cookies.txt -X PUT   https://jalapao-mdm.ipexdesenvolvimento.cloud/rest/private/configurations   -H 'Content-Type: application/json' -d @config.json
+```
+
+**Enrollment QR** (publico, sem auth — chave `qrCodeKey` da configuration):
+
+```
+GET /rest/public/qr/{qrCodeKey}       → PNG escaneavel (payload de
+                                        provisioning Android Device Owner)
+GET /rest/public/qr/json/{qrCodeKey}  → preview JSON minimo
+```
+
+## 8. Configurations criadas (2026-12-08)
+
+| id | nome | modo | uso |
+|----|------|------|-----|
+| 6 | Jalapao Staging | permissivo + mobile enrollment | tablets de teste/desenvolvimento |
+| 7 | Jalapao Piloto | launcher gerenciado, sem kiosk | piloto de campo — operador alterna app/camera/whatsapp |
+| 8 | Jalapao Frota | kiosk | producao nos atrativos |
+
+Todas com `pushOptions=mqttAlarm`, `baseUrl` correto, `keepaliveTime=300`.
+MQTT validado externamente: TCP `jalapao-mdm.ipexdesenvolvimento.cloud:31000`
+responde CONNACK (broker vivo — rc=5 esperado sem credenciais).
+
+**Pendente**: enrolar tablet fisico de teste (QR da configuration 6),
+upload do APK `jalapao-monitor` como application e vinculo nas
+configurations (o agente `hmdm-6.40-os.apk` ja esta seedado em
+`work/files/` para o provisioning).
