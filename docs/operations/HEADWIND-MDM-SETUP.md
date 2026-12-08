@@ -1,6 +1,6 @@
 # Headwind MDM — instância jalapao-mdm (OPS-MDM-01)
 
-Status: **deployed, aguardando DNS** (2026-12-08)
+Status: **deployed + HTTPS válido** (2026-12-08 ~03:00 UTC)
 
 Painel Headwind MDM v7.05.2 (open source) rodando na VPS Dokploy
 `46.202.150.132`, gerenciado como compose service `jalapao-mdm`
@@ -18,19 +18,24 @@ no projeto Dokploy `jalapao-monitor`, ambiente `production`.
   `SELECT passwordresettoken FROM users WHERE id=1;`
   e abrir `/auth/reset-password?token=<token>`.
 
-## Pendente: registro DNS
+## DNS + TLS — resolvido 2026-12-08
 
-O painel responde 200 via Traefik mas com cert default até existir DNS.
+Registro criado: `A jalapao-mdm.ipexdesenvolvimento.cloud → 46.202.150.132`
+(proxied OFF — obrigatório: MQTT :31000 é TCP puro e Cloudflare proxy só
+passa HTTP). Cert Let's Encrypt emitido via HTTP-01 após expirar rate
+limit ACME (5 falhas/hora enquanto DNS não existia). `ssl_verify:0` e
+painel 200 confirmados externamente.
 
-Criar manualmente na zona `ipexdesenvolvimento.cloud` (Cloudflare,
-NS margot/rene.ns.cloudflare.com):
+### Armadilha MCP (recorrência)
 
-```
-A  jalapao-mdm.ipexdesenvolvimento.cloud  →  46.202.150.132  (proxied OFF)
-```
-
-Após o registro propagar, o resolver ACME emite o cert automaticamente
-(HTTP-01). Os MCPs Cloudflare estavam fora do ar no dia do deploy.
+Os MCPs remotos Junctio (`mcp.ipexdesenvolvimento.cloud/mcp/<slug>`)
+exigem protocolo MCP ≥2025-06-18 — clientes antigos "falham ao conectar"
+silenciosamente. Contorno: dirigir o JSON-RPC manualmente via HTTP POST
+(curl com o Bearer do endpoint). O connector `cloudflare` do Junctio é
+OAuth upstream para `mcp.cloudflare.com` e ficou `needs_reauth`; reauth
+via `POST /api/v1/servers/{server_id}/oauth/start` (admin token no env
+do container `junctio`) → usuário abre `authorizationUrl` → Allow →
+connector volta.
 
 ## Por que imagem custom (não headwindmdm/hmdm oficial)
 
@@ -85,10 +90,10 @@ meio do Liquibase, liberar o lock:
 - APKs seed (`hmdm-6.40-os.apk` etc.) baixados para `work/files/`;
   devices buscam em `https://<dominio>/files/`.
 
-## Próximos passos (pós-DNS)
+## Próximos passos
 
-1. Confirmar cert real emitido (não mais TRAEFIK DEFAULT CERT).
-2. Login admin via token de reset; trocar senha.
+1. ~~Confirmar cert real emitido~~ — Let's Encrypt ativo (2026-12-08).
+2. Login admin via `/auth/reset-password?token=<token>`; trocar senha.
 3. Criar configurations por canal: `staging → piloto → frota`
    (spec OPS-MDM-01: canais por atrativo, APK fora da Play Store).
 4. FLEET_UPDATE_POLICY: versioning dos APKs locais + anel de rollout.
