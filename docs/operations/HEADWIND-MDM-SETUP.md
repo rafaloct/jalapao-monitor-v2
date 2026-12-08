@@ -141,7 +141,58 @@ Todas com `pushOptions=mqttAlarm`, `baseUrl` correto, `keepaliveTime=300`.
 MQTT validado externamente: TCP `jalapao-mdm.ipexdesenvolvimento.cloud:31000`
 responde CONNACK (broker vivo — rc=5 esperado sem credenciais).
 
-**Pendente**: enrolar tablet fisico de teste (QR da configuration 6),
-upload do APK `jalapao-monitor` como application e vinculo nas
-configurations (o agente `hmdm-6.40-os.apk` ja esta seedado em
-`work/files/` para o provisioning).
+**CONCLUIDO 2026-12-08**: enrollment dos 2 tablets fisicos + distribuicao
+OTA validada end-to-end (ver secao 9).
+
+
+## 9. Enrollment + OTA validados em campo (2026-12-08)
+
+**Tablets enrolados** (configuration 6 — Jalapao Staging):
+
+| device | hardware | observacao |
+|--------|----------|------------|
+| `tab-jalapao-01` | Samsung (serial ce11182bc340760e017e) | fluxo padrao |
+| `tab-jalapao-02` | Xiaomi/MIUI (serial qcbut4ofr8nrfi7h) | exigiu `settings put secure miui_optimization 0` + aviso MIUI de device admin (checkbox + countdown) |
+
+**Fluxo que funcionou** (tudo automatizavel via adb exceto a mira da camera):
+
+1. `adb install` do agente `hmdm-6.40-os.apk` (popup de instalacao USB
+   precisa de 1 toque — clicavel via `input tap`).
+2. Wizard do agente: CONTINUAR → fontes desconhecidas
+   (`appops set com.hmdm.launcher REQUEST_INSTALL_PACKAGES allow` resolve
+   sem navegar a UI) → device admin (tela de ativacao padrao; no MIUI ha
+   aviso extra com countdown de 10s).
+3. Dialogo de enrollment aponta `app.h-mdm.com` por default — **o QR da
+   configuration e o que reconfigura o servidor**. Renderizar o PNG de
+   `/rest/public/qr/{qrCodeKey}` grande na tela do PC (600px+, fundo
+   branco) e apontar a camera do tablet; o scan e automatico.
+4. Digitar o device ID + SALVAR. O auto-registro exige
+   `settings.createnewdevices=true` + `newdeviceconfigurationid` no banco
+   (default vem desligado — erro "Creating new devices disabled").
+5. Agente registra na hora (`devices` table) e passa a sincronizar por
+   polling HTTP mesmo sem MQTT.
+
+**Distribuicao OTA validada**: APK `app-staging-release.apk` (68MB)
+subido pelo painel web → application id 102, version 10102 → vinculo na
+configuration 6 (insert direto em `configurationapplications` — o PUT
+REST falha com erro de tipo no mapper `applicationVersionId` text vs int;
+investigar depois) → tablets baixaram e instalarao sozinhos.
+
+**Gotchas de instalacao**:
+- modo permissivo (sem device owner) exige toque em "Instalar" —
+  clicavel via `input tap`; em device owner seria silencioso.
+- Play Protect pode pedir verificacao — caminho: "Mais detalhes" →
+  "Instalar sem analise" (link de texto, nao e botao clicavel no
+  uiautomator — tap na posicao visual).
+- Os flavors tem pacotes distintos: `...jalapao_monitor` (producao) e
+  `...jalapao_monitor.staging` coexistem no mesmo tablet.
+
+**Pendencias conhecidas**:
+- MQTT push: devices conectam no broker mas sao rejeitados
+  ("User name [hmdm] or password is invalid"). Sync HTTP por polling
+  cobre a funcionalidade, mas push instantaneo depende de corrigir a
+  auth do broker ActiveMQ embutido.
+- Senha admin do painel foi resetada via esquema documentado na secao 1
+  (sha1(md5upper+salt) direto no banco) — valor fora do repo.
+- Binding de apps via REST PUT retorna error.internal.server; insert
+  direto na tabela foi o workaround (id 474).
