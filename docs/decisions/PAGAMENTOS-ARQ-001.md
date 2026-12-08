@@ -1,6 +1,7 @@
 # PAGAMENTOS-ARQ-001 — Decisões arquiteturais do módulo de pagamentos
 
-STATUS: PENDENTE
+STATUS: APROVADO_COM_RESSALVA (D1-D5 aprovadas; D6 bloqueada aguardando CNPJ/Dev Dashboard)
+Curado em 2026-12-08 — ver docs/decisions/CURADORIA-2026-12-08.md
 Origem: docs/payments/PLANO-PAGAMENTOS-SPLIT.md §10 (mantenedor pediu split MP 1% + módulos cardápio/diária/ticket, não-exclusivo, sem conflito de ticket, 2026-12-08)
 Curadoria: itens D1–D5 abaixo (`#curador`)
 

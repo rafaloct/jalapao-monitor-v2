@@ -198,10 +198,11 @@ Cobrança avulsa de valor livre — artesanato, passeio, fee de guia.
 | PAY-CNPJ | Gate manual: CNPJ → produção split real | humano |
 | CUR-1 | Curador: script + cron + revisão das decisões deste plano | — |
 
-## 10. Decisões para o curador revisar
+## 10. Decisões curadas (`docs/decisions/CURADORIA-2026-12-08.md`)
 
-- D1: Checkout Pro/link (não Transparente) como contrato v1 — justificativa §1.5
-- D2: pay-api dedicado Dokploy (não extensão do ingest-api Cloud Run) — separação do caminho do dinheiro + independência do PR #159
-- D3: fee 1% só no caminho MP, external sem cobrança (v1) — simplicidade; revisar se modelo de negócio exigir fee sobre external
-- D4: ticket Ed25519 por place, verificação offline no device — vs assinatura central com verificação online (rejeitado: campo sem sinal)
-- D5: `payments_mode` por place com default `off` (opt-in) — nunca ligar cobrança por padrão
+- D1: Payments API `/v1/payments` + `application_fee`, PIX-first (QR PIX nativo na tela; Checkout Pro apenas como fallback futuro p/ cartão) — justificativa §1.5 (`APROVADO_COM_RESSALVA`)
+- D2: pay-api dedicado Dokploy (não extensão do ingest-api Cloud Run) — separação do caminho do dinheiro + independência do PR #159 (`APROVADO`)
+- D3: fee 1% só no caminho MP (`paid`), external sem cobrança (v1) — simplicidade e não-exclusividade (`APROVADO`)
+- D4: ticket `JLPAY1:` Ed25519 por place, verificação offline no device (auto-provisionado sem exigir OAuth MP) — vs assinatura central online rejeitada (`APROVADO_COM_RESSALVA`)
+- D5: `payments_mode` por place com default `off` (opt-in) — nunca ligar cobrança por padrão (`APROVADO`)
+- D6: Gate produção split real condicionado a CNPJ TrioVia (`PAY-CNPJ`) — `BLOQUEAR` (ação humana)
