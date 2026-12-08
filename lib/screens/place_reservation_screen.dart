@@ -676,16 +676,31 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
         payMethod = method;
       }
 
-      await pb.collection('reservations').update(
-        r.id,
-        body: {
-          'daily_rate_cents': (rateReais * 100).round(),
-          'nights': nights,
-          'payment_ref_diaria': payRef,
-          'payment_method_diaria': payMethod,
-          'diaria_paid_at': DateTime.now().toUtc().toIso8601String(),
-        },
-      );
+      final paidAt = DateTime.now().toUtc();
+      // Offline-first: o Hive local é a fonte da verdade do daily_close
+      // (RES-01) — a cobrança existe mesmo sem rede; o outbox sincroniza.
+      r
+        ..dailyRateCents = (rateReais * 100).round()
+        ..nights = nights
+        ..paymentRefDiaria = payRef
+        ..paymentMethodDiaria = payMethod
+        ..diariaPaidAt = paidAt
+        ..isSynced = false;
+      await r.save();
+      // Fast path online: reflete imediatamente no PB/hub; falha de rede
+      // não desfaz a cobrança — o sync reenvia pela fila.
+      try {
+        await pb.collection('reservations').update(
+          r.id,
+          body: {
+            'daily_rate_cents': r.dailyRateCents,
+            'nights': nights,
+            'payment_ref_diaria': payRef,
+            'payment_method_diaria': payMethod,
+            'diaria_paid_at': paidAt.toIso8601String(),
+          },
+        );
+      } catch (_) {}
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

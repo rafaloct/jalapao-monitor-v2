@@ -33,13 +33,18 @@ class ReservationAdapter extends TypeAdapter<Reservation> {
       originCity: fields[13] as String?,
       tableLabel: fields[14] as String?,
       channel: fields[15] as String?,
+      dailyRateCents: fields[16] as int?,
+      nights: fields[17] as int?,
+      paymentRefDiaria: fields[18] as String?,
+      paymentMethodDiaria: fields[19] as String?,
+      diariaPaidAt: fields[20] as DateTime?,
     );
   }
 
   @override
   void write(BinaryWriter writer, Reservation obj) {
     writer
-      ..writeByte(16)
+      ..writeByte(21)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -71,7 +76,17 @@ class ReservationAdapter extends TypeAdapter<Reservation> {
       ..writeByte(14)
       ..write(obj.tableLabel)
       ..writeByte(15)
-      ..write(obj.channel);
+      ..write(obj.channel)
+      ..writeByte(16)
+      ..write(obj.dailyRateCents)
+      ..writeByte(17)
+      ..write(obj.nights)
+      ..writeByte(18)
+      ..write(obj.paymentRefDiaria)
+      ..writeByte(19)
+      ..write(obj.paymentMethodDiaria)
+      ..writeByte(20)
+      ..write(obj.diariaPaidAt);
   }
 
   @override

@@ -45,6 +45,20 @@ class DailyCloseService {
 
   static const String specVersion = '0.1.0';
 
+  /// Mapeia o método de cobrança da diária (PAY-6) para o `method_ref`
+  /// opaco do catálogo de pagamentos — a conciliação separa o dinheiro
+  /// que liquidou no gateway MP (`pm_mercado_pago`, bate com o extrato
+  /// da conta MP) dos canais diretos do operador (dinheiro em caixa,
+  /// PIX em chave própria) e do confirmado fora do gateway sem canal
+  /// especificado (`pm_externo`).
+  static String pmRefForDiariaMethod(String method) => switch (method) {
+    'mp_link' => 'pm_mercado_pago',
+    'external' => 'pm_externo',
+    'dinheiro' => 'pm_dinheiro',
+    'pix_externo' => 'pm_pix',
+    _ => 'pm_outro',
+  };
+
   static const divergenceKinds = {
     'cash_total',
     'pax_total',
@@ -119,7 +133,9 @@ class DailyCloseService {
     final cancelled = res
         .where((r) => r.status == 'cancelada' && inWindow(r.scheduledTime))
         .toList();
-    final unpaid = checkouts.where((r) => _receiptFor(r.id) == null).toList();
+    final unpaid = checkouts
+        .where((r) => _receiptFor(r.id) == null && r.paymentMethodDiaria == null)
+        .toList();
 
     // ── Fonte: recibos emitidos na janela ─────────────────────────────
     final receipts = _receiptsBox.values
@@ -143,6 +159,25 @@ class DailyCloseService {
       bucket['count'] = (bucket['count'] as int) + 1;
       bucket['cents'] = (bucket['cents'] as int) + r.paymentAmountCents!;
       settledCents += r.paymentAmountCents!;
+    }
+
+    // PAY-6: diárias cobradas na janela entram na conciliação por método
+    // — vivem na reservation (não têm receipt), senão o fechamento
+    // subestima a receita do dia.
+    var diariaCount = 0;
+    for (final r in res) {
+      if (r.paymentMethodDiaria == null || !inWindow(r.diariaPaidAt)) continue;
+      final amount = (r.dailyRateCents ?? 0) * (r.nights ?? 1);
+      if (amount <= 0) continue;
+      final method = pmRefForDiariaMethod(r.paymentMethodDiaria!);
+      final bucket = payments.putIfAbsent(
+        method,
+        () => {'count': 0, 'cents': 0},
+      );
+      bucket['count'] = (bucket['count'] as int) + 1;
+      bucket['cents'] = (bucket['cents'] as int) + amount;
+      settledCents += amount;
+      diariaCount++;
     }
 
     // Numeração: primeiro/último + buracos da série (evidência — spec §3).
@@ -198,6 +233,7 @@ class DailyCloseService {
         'total_settled_cents': settledCents,
         'courtesy_count': courtesy.length,
         'unpaid_checkouts': unpaid.length,
+        'diaria_count': diariaCount,
       },
       'print': {
         'requested': printRequested,

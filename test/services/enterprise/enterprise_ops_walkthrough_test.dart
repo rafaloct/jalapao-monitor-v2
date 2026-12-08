@@ -13,6 +13,7 @@ import 'package:jalapao_monitor/models/place_visit.dart';
 import 'package:jalapao_monitor/models/reservation.dart';
 import 'package:jalapao_monitor/providers/enterprise_provider.dart';
 import 'package:jalapao_monitor/providers/place_provider.dart';
+import 'package:jalapao_monitor/services/enterprise/daily_close_service.dart';
 import 'package:jalapao_monitor/services/printer/fake_printer_adapter.dart';
 import 'package:jalapao_monitor/services/printer/print_queue_service.dart';
 import 'package:jalapao_monitor/services/printer/printer_adapter.dart';
@@ -250,6 +251,86 @@ void main() {
     expect(closeOps.single.payload['state'], 'computed');
     expect(closeOps.single.payload['close_ref'], close.closeRef);
     expect(await outbox.pendingCount(), greaterThan(0));
+  });
+
+  test('PAY-6: diária cobrada entra na conciliação por método e quita o '
+      'check-out sem recibo', () async {
+    final now = DateTime.now();
+    final inDay = DateTime(now.year, now.month, now.day, 10);
+
+    // Hóspede 1: diária em dinheiro — 2 noites × R$150 = R$300.
+    final r1 = Reservation(
+      id: 'res_diaria_din',
+      placeId: place.id,
+      paxQty: 2,
+      guestName: 'Casal Dinheiro',
+      scheduledTime: inDay,
+      arrivalTime: inDay,
+      exitTime: inDay.add(const Duration(hours: 6)),
+      status: 'concluida',
+      dailyRateCents: 15000,
+      nights: 2,
+      paymentMethodDiaria: 'dinheiro',
+      diariaPaidAt: inDay.add(const Duration(hours: 5)),
+    );
+    // Hóspede 2: diária via PIX MP — 1 noite × R$150 (fallback external
+    // grava method=external; aqui exercita mp_link → pm_mercado_pago).
+    final r2 = Reservation(
+      id: 'res_diaria_mp',
+      placeId: place.id,
+      paxQty: 1,
+      guestName: 'Hospede Pix',
+      scheduledTime: inDay,
+      arrivalTime: inDay,
+      exitTime: inDay.add(const Duration(hours: 7)),
+      status: 'concluida',
+      dailyRateCents: 15000,
+      nights: 1,
+      paymentRefDiaria: 'ord_abc123',
+      paymentMethodDiaria: 'mp_link',
+      diariaPaidAt: inDay.add(const Duration(hours: 6)),
+    );
+    // Hóspede 3: check-out SEM cobrança nenhuma — deve seguir flagged.
+    final r3 = Reservation(
+      id: 'res_sem_pagamento',
+      placeId: place.id,
+      paxQty: 4,
+      guestName: 'Grupo Calote',
+      scheduledTime: inDay,
+      arrivalTime: inDay,
+      exitTime: inDay.add(const Duration(hours: 4)),
+      status: 'concluida',
+    );
+    await reservationsBox.put(r1.id, r1);
+    await reservationsBox.put(r2.id, r2);
+    await reservationsBox.put(r3.id, r3);
+
+    final close = await ent.computeClose(place.id, now);
+    final totals = close.totals;
+    final byMethod = totals['payments']['by_method'] as Map<String, dynamic>;
+
+    // Conciliação separa gateway × dinheiro — o extrato MP bate com
+    // pm_mercado_pago e a gaveta com pm_dinheiro.
+    expect(byMethod['pm_dinheiro']['count'], 1);
+    expect(byMethod['pm_dinheiro']['cents'], 30000);
+    expect(byMethod['pm_mercado_pago']['count'], 1);
+    expect(byMethod['pm_mercado_pago']['cents'], 15000);
+    expect(totals['payments']['total_settled_cents'], 45000);
+    expect(totals['payments']['diaria_count'], 2);
+
+    // Quem pagou diária NÃO é check-out sem cobrança; quem não pagou é.
+    expect(totals['payments']['unpaid_checkouts'], 1);
+    final openPayment = close.findings.firstWhere(
+      (f) => f['kind'] == 'open_payment',
+    );
+    expect((openPayment['entity_refs'] as List).single, 'res_sem_pagamento');
+
+    // Mapeamento método → pm_ref é determinístico.
+    expect(DailyCloseService.pmRefForDiariaMethod('mp_link'), 'pm_mercado_pago');
+    expect(DailyCloseService.pmRefForDiariaMethod('external'), 'pm_externo');
+    expect(DailyCloseService.pmRefForDiariaMethod('dinheiro'), 'pm_dinheiro');
+    expect(DailyCloseService.pmRefForDiariaMethod('pix_externo'), 'pm_pix');
+    expect(DailyCloseService.pmRefForDiariaMethod('outro'), 'pm_outro');
   });
 
   test('fechamento: attest exige dia encerrado; diverge/reopen preservam a '

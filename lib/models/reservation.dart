@@ -65,6 +65,27 @@ class Reservation extends HiveObject {
   @HiveField(15)
   String? channel;
 
+  /// PAY-6 — cobrança de diária (pousada): valor por noite em centavos
+  /// no ato da cobrança. Com [nights] forma o total cobrado.
+  @HiveField(16)
+  int? dailyRateCents;
+
+  @HiveField(17)
+  int? nights;
+
+  /// `order_ref` do pay-api quando cobrada via `mp_link`/`external` —
+  /// referência opaca para conciliação com o ledger do gateway.
+  @HiveField(18)
+  String? paymentRefDiaria;
+
+  /// `mp_link` | `external` | `dinheiro` | `pix_externo` | `outro` —
+  /// o daily_close (RES-01) reconcilia `mercado_pago` × demais canais.
+  @HiveField(19)
+  String? paymentMethodDiaria;
+
+  @HiveField(20)
+  DateTime? diariaPaidAt;
+
   Reservation({
     required this.id,
     required this.placeId,
@@ -82,6 +103,11 @@ class Reservation extends HiveObject {
     this.originCity,
     this.tableLabel,
     this.channel,
+    this.dailyRateCents,
+    this.nights,
+    this.paymentRefDiaria,
+    this.paymentMethodDiaria,
+    this.diariaPaidAt,
   });
 
   int? getDurationMinutes() {
@@ -105,6 +131,12 @@ class Reservation extends HiveObject {
     'origin_city': originCity,
     if (tableLabel != null) 'table_label': tableLabel,
     if (channel != null) 'channel': channel,
+    if (dailyRateCents != null) 'daily_rate_cents': dailyRateCents,
+    if (nights != null) 'nights': nights,
+    if (paymentRefDiaria != null) 'payment_ref_diaria': paymentRefDiaria,
+    if (paymentMethodDiaria != null) 'payment_method_diaria': paymentMethodDiaria,
+    if (diariaPaidAt != null)
+      'diaria_paid_at': diariaPaidAt!.toUtc().toIso8601String(),
   };
 
   Reservation copyWith({
@@ -124,6 +156,11 @@ class Reservation extends HiveObject {
     String? originCity,
     String? tableLabel,
     String? channel,
+    int? dailyRateCents,
+    int? nights,
+    String? paymentRefDiaria,
+    String? paymentMethodDiaria,
+    DateTime? diariaPaidAt,
   }) {
     return Reservation(
       id: id ?? this.id,
@@ -142,6 +179,11 @@ class Reservation extends HiveObject {
       originCity: originCity ?? this.originCity,
       tableLabel: tableLabel ?? this.tableLabel,
       channel: channel ?? this.channel,
+      dailyRateCents: dailyRateCents ?? this.dailyRateCents,
+      nights: nights ?? this.nights,
+      paymentRefDiaria: paymentRefDiaria ?? this.paymentRefDiaria,
+      paymentMethodDiaria: paymentMethodDiaria ?? this.paymentMethodDiaria,
+      diariaPaidAt: diariaPaidAt ?? this.diariaPaidAt,
     );
   }
 }
