@@ -196,3 +196,39 @@ investigar depois) → tablets baixaram e instalarao sozinhos.
   (sha1(md5upper+salt) direto no banco) — valor fora do repo.
 - Binding de apps via REST PUT retorna error.internal.server; insert
   direto na tabela foi o workaround (id 474).
+
+## 10. Ciclo OTA de atualizacao validado (2026-12-08, v2.1.0 → v2.2.0)
+
+**Cadeia completa exercitada** com a release das correcoes de gaps
+(commit `7d0eb40`+):
+
+1. **Bump de versao obrigatorio** em `pubspec.yaml` (`version: X+code`) —
+   sem versionCode novo o MDM nao tem o que distinguir e a frota nao
+   convergiria. Erro cometido e corrigido nesta sessao (PAY-8 saiu sem bump).
+2. Build: `flutter build apk --flavor staging --dart-define-from-file=env/staging.local.json`.
+3. **Caminho servidor direto** (REST de upload nao mapeado ate o momento;
+   endpoints `/rest/private/applications/upload` retornam 405 — o painel
+   Angular usa fluxo proprio com `validatePkg`):
+   - `scp` do APK para `/var/lib/docker/volumes/jalapao-mdm-k1dvyx_hmdm-work/_data/files/<nome-distinto>.apk`
+     (volume persistente `hmdm-work`; manter nome distinto por versao —
+     nao sobrescrever o anterior, preserva rollback e downloads em curso);
+   - `INSERT INTO applicationversions (applicationid, version, url, versioncode, split)`
+     com a URL publica `https://jalapao-mdm.ipexdesenvolvimento.cloud/files/<nome>`;
+   - `UPDATE configurationapplications SET applicationversionid=<novo> WHERE id=<binding>`;
+   - `docker restart` do container hmdm (cache de configuracao).
+4. **Tablets detectam sozinhos** no ciclo de sync (~1min aqui): logcat
+   mostra `Downloading app: <pkg>` e o download inicia sem toque humano.
+5. **Modo permissivo exige toque fisico em "Instalar"** — limitacao
+   conhecida: o dialogo e de sistema seguro e o Play Protect pode
+   interpor varredura. Coordenadas remotas via `input tap` funcionam mas
+   sao frageis (varredura troca a tela no meio). Em device owner seria
+   silencioso — avaliar migracao de postura quando a frota real entrar.
+   Fallback documentado: `adb install -r` com o tablet no cabo.
+
+**Resultado**: OTA validado como cadeia de distribuicao (deteccao,
+download e prompt autonomos nos 2 tablets); confirmacao final segue
+manual/semi-manual enquanto os tablets nao forem device owner.
+
+**Reset de senha admin**: repetido nesta sessao pelo procedimento da
+secao 1 (psql no container `jalapao-mdm-k1dvyx-postgres-1`, usuario `hmdm`
+— nao `postgres`). Valor novo fora do repo, entregue ao mantenedor.
