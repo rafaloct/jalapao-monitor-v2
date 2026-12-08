@@ -22,6 +22,11 @@ provider "google" {
   project = var.project_id
   region  = var.region
 
+  # billingbudgets.googleapis.com exige quota project explicito — ADC com
+  # user-creds nao envia x-goog-user-project sozinho.
+  billing_project       = var.project_id
+  user_project_override = true
+
   default_labels = {
     project    = "jalapao-monitor"
     managed_by = "iac"
@@ -63,6 +68,7 @@ resource "google_project_service" "foundation" {
     "run.googleapis.com",
     "artifactregistry.googleapis.com",
     "billingbudgets.googleapis.com",
+    "monitoring.googleapis.com",
   ])
 
   project            = var.project_id
@@ -441,4 +447,184 @@ resource "google_billing_budget" "jalapao_monthly" {
   }
 
   depends_on = [google_project_service.foundation]
+}
+
+# ---------------------------------------------------------------------------
+# 9. Alertas operacionais (GCP-6) — canal Pub/Sub dedicado
+#    `jalapao-normative-alerts` + policies de monitoramento dos recursos
+#    da Fase Sombra. O canal Pub/Sub permite consumidores programaticos
+#    (hub, n8n, function de fan-out); budget notifica admins por e-mail
+#    enquanto all_updates_rule esta gated.
+#
+#    Pre-requisito unico fora do TF: a SA de sistema de notificacao do
+#    Cloud Monitoring so materializa quando habilitada explicitamente —
+#    `gcloud beta services identity create --service=monitoring.googleapis.com`
+#    (executado em 2026-12-07; o IAM member abaixo assume que ela existe).
+# ---------------------------------------------------------------------------
+
+resource "google_pubsub_topic_iam_member" "monitoring_alerts_publisher" {
+  topic   = google_pubsub_topic.jalapao_normative_alerts.id
+  role    = "roles/pubsub.publisher"
+  member  = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-monitoring-notification.iam.gserviceaccount.com"
+  project = var.project_id
+}
+
+resource "google_monitoring_notification_channel" "normative_pubsub" {
+  display_name = "jalapao-normative-alerts-pubsub"
+  type         = "pubsub"
+  project      = var.project_id
+
+  labels = {
+    topic = google_pubsub_topic.jalapao_normative_alerts.id
+  }
+
+  depends_on = [google_project_service.foundation]
+}
+
+locals {
+  alert_channels = [google_monitoring_notification_channel.normative_pubsub.id]
+  alert_doc      = "Fase Sombra GCP-6 — investigar antes de prosseguir (docs/operations/AGENT_COORDINATION.md)."
+}
+
+# (a) Backlog no DLQ de ingestao — qualquer mensagem retida = veneno terminal
+#     (422 fingerprint, envelope malformado apos 5 tentativas).
+resource "google_monitoring_alert_policy" "dlq_backlog" {
+  display_name = "jalapao-ingest-dlq backlog > 0"
+  combiner     = "OR"
+  project      = var.project_id
+
+  conditions {
+    display_name = "DLQ num_undelivered_messages > 0"
+    condition_threshold {
+      filter          = "resource.type=\"pubsub_subscription\" AND resource.labels.subscription_id=\"jalapao-ingest-dlq-pull\" AND metric.type=\"pubsub.googleapis.com/subscription/num_undelivered_messages\""
+      comparison      = "COMPARISON_GT"
+      threshold_value = 0
+      duration        = "60s"
+      aggregations {
+        alignment_period   = "60s"
+        per_series_aligner = "ALIGN_MAX"
+      }
+    }
+  }
+
+  notification_channels = local.alert_channels
+  documentation {
+    content = local.alert_doc
+  }
+}
+
+# (b) Erros 5xx na Function de ingestao — cada 5xx vira retry/DLQ; taxa >0
+#     em 5min ja merece investigacao (transiente isolado nao dispara: precisa
+#     sustentar por `duration`).
+resource "google_monitoring_alert_policy" "ingest_fn_5xx" {
+  display_name = "jalapao-ingest-idempotente 5xx > 0 (5min)"
+  combiner     = "OR"
+  project      = var.project_id
+
+  conditions {
+    display_name = "cloud_run request_count 5xx"
+    condition_threshold {
+      filter          = "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"jalapao-ingest-idempotente\" AND metric.type=\"run.googleapis.com/request_count\" AND metric.labels.response_code_class=\"5xx\""
+      comparison      = "COMPARISON_GT"
+      threshold_value = 0
+      duration        = "300s"
+      aggregations {
+        alignment_period   = "300s"
+        per_series_aligner = "ALIGN_SUM"
+      }
+    }
+  }
+
+  notification_channels = local.alert_channels
+  documentation {
+    content = local.alert_doc
+  }
+}
+
+# (c) 5xx > 1% das requests no Cloud Run ingest-api em 5min — policy criada
+#     antes do servico existir (GCP-3B): metrica so aparece quando o servico
+#     for deployado; ausencia de dados nao dispara alerta.
+resource "google_monitoring_alert_policy" "ingest_api_5xx_ratio" {
+  display_name = "jalapao-ingest-api 5xx > 1% (5min)"
+  combiner     = "OR"
+  project      = var.project_id
+
+  conditions {
+    display_name = "cloud_run request_count ratio 5xx"
+    condition_monitoring_query_language {
+      query    = <<-EOT
+        fetch cloud_run_revision
+        | metric 'run.googleapis.com/request_count'
+        | filter resource.service_name == 'jalapao-ingest-api'
+        | { filter metric.response_code_class == '5xx'
+            | group_by [], 5m, .sum
+          ; ident
+            | group_by [], 5m, .sum }
+        | ratio
+        | condition gt(val(), 0.01)
+      EOT
+      duration = "300s"
+    }
+  }
+
+  notification_channels = local.alert_channels
+  documentation {
+    content = local.alert_doc
+  }
+}
+
+# (d) Mensagem mais antiga nao-acked na subscription de ingestao > 300s —
+#     backpressure: function lenta, scaling preso ou veneno em retry.
+resource "google_monitoring_alert_policy" "ingest_oldest_unacked" {
+  display_name = "jalapao-ingest-push oldest_unacked > 300s"
+  combiner     = "OR"
+  project      = var.project_id
+
+  conditions {
+    display_name = "oldest_unacked_message_age"
+    condition_threshold {
+      filter          = "resource.type=\"pubsub_subscription\" AND resource.labels.subscription_id=\"jalapao-ingest-push\" AND metric.type=\"pubsub.googleapis.com/subscription/oldest_unacked_message_age\""
+      comparison      = "COMPARISON_GT"
+      threshold_value = 300
+      duration        = "120s"
+      aggregations {
+        alignment_period   = "60s"
+        per_series_aligner = "ALIGN_MAX"
+      }
+    }
+  }
+
+  notification_channels = local.alert_channels
+  documentation {
+    content = local.alert_doc
+  }
+}
+
+# (e) monitor_delta — falha de execucao do scheduler semanal via log-matched
+#     alert. NOTA (gap documentado): condition_absent aceita no maximo 23h30m,
+#     o que nao cobre a cadencia semanal — a deteccao de "sem execucao em 8d"
+#     exigiria um heartbeat-checker dedicado (tarefa futura); este alerta cobre
+#     falhas reais da execucao agendada, que e o modo de falha observavel.
+resource "google_monitoring_alert_policy" "monitor_delta_failure" {
+  display_name = "jalapao-monitor-delta execucao falhou"
+  combiner     = "OR"
+  project      = var.project_id
+
+  conditions {
+    display_name = "scheduler/function erro"
+    condition_matched_log {
+      filter = "resource.type=\"cloud_scheduler_job\" AND resource.labels.job_id=\"jalapao-normative-watch-weekly\" AND severity>=ERROR"
+    }
+  }
+
+  alert_strategy {
+    notification_rate_limit {
+      period = "21600s"
+    }
+  }
+
+  notification_channels = local.alert_channels
+  documentation {
+    content = local.alert_doc
+  }
 }
