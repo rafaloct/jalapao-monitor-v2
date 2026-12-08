@@ -13,7 +13,10 @@ no projeto Dokploy `jalapao-monitor`, ambiente `production`.
   (Traefik `dokploy-traefik`, challenge HTTP `letsencrypt`)
 - **MQTT push**: `jalapao-mdm.ipexdesenvolvimento.cloud:31000`
   (broker embarcado ActiveMQ; porta publicada no host)
-- **Admin**: `tdsdados@gmail.com` — primeiro acesso via password reset
+- **Admin**: login `admin` (campo `users.login`, NAO o email) / `tdsdados@gmail.com`
+- **Esquema de senha v7** (decompilado de `PasswordUtil`): stored = `SHA1(MD5_uppercase(senha) + PASS_SALT)`, `PASS_SALT="5YdSYHyg2U"`. O Angular envia `md5(pw).toUpperCase()` no campo password (sem RSA quando `transmitPassword=false`). Set manual:
+  `UPDATE users SET password=SHA1(UPPER(MD5('senha')) || '5YdSYHyg2U') WHERE id=1;`
+- **Brute-force**: falhas setam `users.lastloginfail` (epoch ms) e bloqueiam temporariamente — zerar com `UPDATE users SET lastloginfail=0` ao destravar.
   (sem SMTP configurado, pegar token no banco):
   `SELECT passwordresettoken FROM users WHERE id=1;`
   e abrir `/auth/reset-password?token=<token>`.
