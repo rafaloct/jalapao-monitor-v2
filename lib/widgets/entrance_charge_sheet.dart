@@ -19,7 +19,7 @@ import '../services/payments/pay_api_client.dart';
 import '../theme/jalapao_theme.dart';
 import 'ticket_qr_card.dart';
 
-enum _SheetStage { loading, select, method, pix, ticket, error }
+enum _SheetStage { loading, select, method, pix, timeout, ticket, error }
 
 /// Abre o fluxo de cobranca de entrada para [paxQty] pessoas. Retorna
 /// `true` quando uma cobranca foi concluida (liquida ou em andamento),
@@ -211,8 +211,18 @@ class _EntranceChargeSheetState extends State<EntranceChargeSheet> {
     var attempts = 0;
     _pollTimer = Timer.periodic(const Duration(seconds: 3), (t) async {
       attempts++;
-      if (attempts > 60 || !mounted) {
+      if (!mounted) {
         t.cancel();
+        return;
+      }
+      if (attempts > 60) {
+        // Timeout de ~3 min: nunca morrer em silencio — o operador precisa
+        // decidir. O webhook do servidor continua emitindo o ticket mesmo
+        // com o sheet fechado, entao todas as saidas sao seguras.
+        t.cancel();
+        if (_stage == _SheetStage.pix) {
+          setState(() => _stage = _SheetStage.timeout);
+        }
         return;
       }
       try {
@@ -232,6 +242,34 @@ class _EntranceChargeSheetState extends State<EntranceChargeSheet> {
         // polling best-effort — uma falha de rede nao cancela a espera
       }
     });
+  }
+
+  /// Verificacao manual a partir do estagio de timeout: se o PIX caiu,
+  /// emite o ticket; se ainda esta pendente, o operador escolhe entre
+  /// esperar mais um ciclo ou fechar — o servidor emite sozinho via webhook.
+  Future<void> _checkNow() async {
+    final order = _order;
+    final product = _selected;
+    if (order == null || product == null || _busy) return;
+    setState(() => _busy = true);
+    try {
+      final fresh = await _svc.api.getOrder(order.orderRef);
+      if (!mounted) return;
+      if (fresh.isPaid) {
+        setState(() => _busy = false);
+        await _fetchTicket(fresh, product);
+        return;
+      }
+      setState(() {
+        _order = fresh;
+        _busy = false;
+        _stage = _SheetStage.pix;
+      });
+      _startPolling(fresh.orderRef);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+    }
   }
 
   void _fail(String msg) {
@@ -273,6 +311,7 @@ class _EntranceChargeSheetState extends State<EntranceChargeSheet> {
                 _SheetStage.select => _buildSelect(),
                 _SheetStage.method => _buildMethod(),
                 _SheetStage.pix => _buildPix(),
+                _SheetStage.timeout => _buildTimeout(),
                 _SheetStage.ticket => _buildTicket(),
                 _SheetStage.error => _buildError(),
               },
@@ -449,14 +488,57 @@ class _EntranceChargeSheetState extends State<EntranceChargeSheet> {
         ),
         const SizedBox(height: 6),
         const Text(
-          'Aguardando pagamento… o ticket aparece automaticamente.',
+          'Aguardando pagamento… o ticket aparece automaticamente.\n'
+          'Pode fechar sem medo: mesmo fechado, quando o PIX cair o\n'
+          'servidor emite o ticket sozinho.',
           textAlign: TextAlign.center,
           style: TextStyle(color: JalapaoTheme.textMuted, fontSize: 12),
         ),
         const SizedBox(height: 8),
         TextButton(
           onPressed: () => _close(true),
-          child: const Text('FECHAR — AGUARDAR DEPOIS'),
+          child: const Text('FECHAR — TICKET SAI SOZINHO'),
+        ),
+      ],
+    );
+  }
+
+  /// Estagio de resolucao apos ~3 min sem liquidacao do PIX. Nunca e um
+  /// beco sem saida: verificar de novo reinicia o ciclo, e fechar delega
+  /// a emissao ao webhook do servidor (ticketForOrder e idempotente).
+  Widget _buildTimeout() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Icon(Icons.schedule, color: JalapaoTheme.warn, size: 40),
+        const SizedBox(height: 10),
+        const Text(
+          'PIX AINDA NAO CAIU',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'O turista pode estar com o banco lento ou sem sinal. '
+          'Total: ${_brl(_order?.amountCents ?? 0)}.',
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: JalapaoTheme.textMuted, fontSize: 13),
+        ),
+        const SizedBox(height: 16),
+        ElevatedButton.icon(
+          onPressed: _busy ? null : _checkNow,
+          icon: const Icon(Icons.refresh),
+          label: Text(_busy ? 'VERIFICANDO…' : 'VERIFICAR DE NOVO'),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: JalapaoTheme.primaryDeep,
+            foregroundColor: JalapaoTheme.onPrimary,
+            minimumSize: const Size(double.infinity, 52),
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextButton(
+          onPressed: () => _close(true),
+          child: const Text('FECHAR — TICKET SAI SOZINHO QUANDO CAIR'),
         ),
       ],
     );

@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pocketbase/pocketbase.dart';
 import 'package:provider/provider.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../config/app_config.dart';
 import '../models/ephemeral_group_code.dart';
@@ -18,6 +19,7 @@ import '../services/payments/entrance_charge_service.dart';
 import '../services/payments/pay_api_client.dart';
 import '../services/printer/escpos_renderer.dart';
 import '../services/printer/print_queue_service.dart';
+import '../services/printer/printer_manager.dart';
 import '../theme/jalapao_theme.dart';
 import '../utils/secure_id.dart';
 import '../widgets/entrance_charge_sheet.dart';
@@ -168,6 +170,71 @@ class _DashboardScreenState extends State<DashboardScreen> {
       debugPrint('[DashboardScreen] queue_ticket enqueue falhou: $e');
     }
   }
+
+  /// QUEUE-01 fallback sem impressora: mostra o QR `/fila/<token>` grande na
+  /// tela do proprio tablet para o turista fotografar com o celular. E o
+  /// unico caminho de acompanhamento quando nada vai sair impresso — sem
+  /// impressora pareada o ticket fisico simplesmente nao existe.
+  Future<void> _showQueueQrDialog(Visit visit) async {
+    final vp = context.read<VisitProvider>();
+    final token = vp.queueTokenFor(visit.id);
+    if (token == null) return;
+    final url = '${AppConfig.hubPublicUrl}/fila/$token';
+    final groupCode = EphemeralGroupCode.displayLabel(
+      visit.groupName,
+      fallbackId: visit.groupId.isNotEmpty ? visit.groupId : visit.id,
+    );
+    await showDialog<void>(
+      context: context,
+      // barrierLabel explicito — o lookup de MaterialLocalizations.of falha
+      // em invocacao pos-await nesta arvore (mesma raiz do bug PAY-8).
+      barrierLabel: 'Fechar',
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: JalapaoTheme.background,
+        title: Text('$groupCode — acompanhar a fila'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'O turista aponta a camera do celular para este QR e '
+              'acompanha a posicao na fila em tempo real.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: JalapaoTheme.textMuted),
+            ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: QrImageView(
+                data: url,
+                version: QrVersions.auto,
+                size: 220,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: JalapaoTheme.primaryDeep,
+              foregroundColor: JalapaoTheme.onPrimary,
+              minimumSize: const Size(double.infinity, 48),
+            ),
+            child: const Text('FECHAR'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Sem impressora pareada nada sai no papel — depois do check-in o QR da
+  /// fila aparece automaticamente na tela para o turista fotografar.
+  bool get _noPrinterPaired =>
+      context.read<PrinterManager>().printerRef == null;
 
   // ── Add to Queue Dialog ────────────────────────────
   void _showAddToQueueDialog() {
@@ -350,6 +417,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   for (final v in visits) {
                                     unawaited(_enqueueQueueTicket(v));
                                   }
+                                  // Sem impressora o ticket fisico nao
+                                  // existe — o QR na tela e o unico jeito
+                                  // do turista acompanhar a fila. Foto do
+                                  // QR e rapida; cobranca vem depois.
+                                  if (_noPrinterPaired && mounted) {
+                                    await _showQueueQrDialog(visits.first);
+                                  }
+                                  if (!mounted) return;
                                   _offerEntranceCharge(
                                     paxQty: selected * convoyGroups,
                                   );
@@ -983,6 +1058,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       HapticFeedback.selectionClick();
                       _confirmRemoveFromQueue(provider, queue[index]);
                     },
+                    onShowQr: () {
+                      HapticFeedback.selectionClick();
+                      _showQueueQrDialog(queue[index]);
+                    },
                   ),
                 ),
         ),
@@ -1324,6 +1403,7 @@ class _QueueCard extends StatelessWidget {
     required this.clock,
     required this.onCallToWater,
     required this.onRemove,
+    required this.onShowQr,
   });
 
   final Visit visit;
@@ -1335,6 +1415,10 @@ class _QueueCard extends StatelessWidget {
   final ValueListenable<DateTime> clock;
   final VoidCallback onCallToWater;
   final VoidCallback onRemove;
+
+  /// Long-press: QR `/fila/<token>` na tela para o turista fotografar —
+  /// essencial sem impressora, util tambem quando o papel se perde.
+  final VoidCallback onShowQr;
 
   @override
   Widget build(BuildContext context) {
@@ -1352,6 +1436,7 @@ class _QueueCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           onTap: onCallToWater,
+          onLongPress: onShowQr,
           borderRadius: BorderRadius.circular(16),
           child: Container(
             padding: const EdgeInsets.all(16),

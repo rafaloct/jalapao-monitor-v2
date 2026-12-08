@@ -217,6 +217,163 @@ class _CounterScreenState extends State<CounterScreen> {
     await pp.registerExit(visitId);
   }
 
+  /// Menu de correcao do registro (long-press no card): edicao de dados ou
+  /// remocao auditada. Erros de campo sao a norma — o custo de corrigir
+  /// tem que ser menor que o custo de deixar o dado errado na pesquisa.
+  void _showCorrectionMenu(PlaceProvider pp, PlaceVisit visit) {
+    final groupCode = EphemeralGroupCode.displayLabel(
+      visit.groupName,
+      fallbackId: visit.id,
+    );
+    showDialog<void>(
+      context: context,
+      barrierLabel: 'Fechar',
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: JalapaoTheme.background,
+        title: Text('Registro $groupCode'),
+        content: Text(
+          '${visit.paxQty} pessoa(s)'
+          '${visit.originCity != null && visit.originCity!.isNotEmpty ? ' — ${visit.originCity}' : ''}\n'
+          'O que precisa corrigir?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              _showEditVisitDialog(pp, visit);
+            },
+            child: const Text('CORRIGIR DADOS'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              _confirmCancelVisit(pp, visit, groupCode);
+            },
+            child: const Text(
+              'REMOVER REGISTRO',
+              style: TextStyle(color: JalapaoTheme.danger),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('VOLTAR'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showEditVisitDialog(PlaceProvider pp, PlaceVisit visit) {
+    final cityController = TextEditingController(text: visit.originCity ?? '');
+    final paxController = TextEditingController(text: '${visit.paxQty}');
+    showDialog<void>(
+      context: context,
+      barrierLabel: 'Fechar',
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: JalapaoTheme.background,
+        title: const Text('Corrigir dados'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: cityController,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Cidade de origem',
+                hintText: 'Ex.: Palmas, São Paulo…',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: paxController,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Quantidade de pessoas'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('CANCELAR'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              final pax = int.tryParse(paxController.text.trim());
+              if (pax == null || pax < 1) return;
+              final messenger = ScaffoldMessenger.of(context);
+              await pp.updateVisitDetails(
+                visit.id,
+                paxQty: pax,
+                originCity: cityController.text.trim(),
+              );
+              if (!dialogContext.mounted) return;
+              Navigator.pop(dialogContext);
+              messenger.showSnackBar(
+                const SnackBar(content: Text('Registro corrigido.')),
+              );
+            },
+            child: const Text('SALVAR'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _confirmCancelVisit(PlaceProvider pp, PlaceVisit visit, String groupCode) {
+    final reasonController = TextEditingController();
+    showDialog<void>(
+      context: context,
+      barrierLabel: 'Fechar',
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: JalapaoTheme.background,
+        title: Text('Remover $groupCode?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'O registro sai das contagens mas fica guardado como '
+              'cancelado — nada é apagado de verdade.',
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: reasonController,
+              decoration: const InputDecoration(
+                labelText: 'Motivo (opcional)',
+                hintText: 'Ex.: registro duplicado, grupo desistiu…',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('VOLTAR'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: JalapaoTheme.danger,
+              foregroundColor: JalapaoTheme.onPrimary,
+            ),
+            onPressed: () async {
+              final messenger = ScaffoldMessenger.of(context);
+              final reason = reasonController.text.trim().isEmpty
+                  ? 'sem motivo informado'
+                  : reasonController.text.trim();
+              await pp.cancelVisit(visit.id, reason);
+              if (!dialogContext.mounted) return;
+              Navigator.pop(dialogContext);
+              messenger.showSnackBar(
+                SnackBar(content: Text('$groupCode removido das contagens.')),
+              );
+            },
+            child: const Text('REMOVER'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final pp = context.watch<PlaceProvider>();
@@ -564,6 +721,7 @@ class _CounterScreenState extends State<CounterScreen> {
                   ? () => _registerEntry(pp, v.id)
                   : null,
               onExit: () => _registerExit(pp, v.id),
+              onCorrect: () => _showCorrectionMenu(pp, v),
             ),
           ),
           const SizedBox(height: 18),
@@ -579,8 +737,18 @@ class _CounterScreenState extends State<CounterScreen> {
                   fmt: _fmt,
                   onEntry: null,
                   onExit: null,
+                  onCorrect: () => _showCorrectionMenu(pp, v),
                 ),
               ),
+        ],
+        if (active.isNotEmpty || exited.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          const Center(
+            child: Text(
+              'Toque longo num registro para corrigir ou remover',
+              style: TextStyle(color: JalapaoTheme.textMuted, fontSize: 12),
+            ),
+          ),
         ],
       ],
     );
@@ -637,12 +805,18 @@ class _VisitTile extends StatelessWidget {
     required this.fmt,
     required this.onEntry,
     required this.onExit,
+    this.onCorrect,
   });
 
   final PlaceVisit visit;
   final String Function(DateTime?) fmt;
   final VoidCallback? onEntry;
   final VoidCallback? onExit;
+
+  /// Long-press abre o menu de correcao (editar dados / remover registro) —
+  /// gesto descoberto pela dica no rodape da lista, nao compete com os
+  /// botoes de acao porque fica no corpo do card.
+  final VoidCallback? onCorrect;
 
   @override
   Widget build(BuildContext context) {
@@ -657,7 +831,9 @@ class _VisitTile extends StatelessWidget {
         ? JalapaoTheme.textMuted
         : (hasEntry ? JalapaoTheme.ok : JalapaoTheme.info);
 
-    return Container(
+    return GestureDetector(
+      onLongPress: onCorrect,
+      child: Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
@@ -796,6 +972,7 @@ class _VisitTile extends StatelessWidget {
             ),
           ],
         ],
+      ),
       ),
     );
   }

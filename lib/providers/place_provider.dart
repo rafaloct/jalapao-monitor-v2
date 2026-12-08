@@ -649,6 +649,55 @@ class PlaceProvider extends ChangeNotifier {
     }
   }
 
+  /// Cancela um registro feito por erro (grupo errado, duplicado, desistencia
+  /// antes de entrar). Nunca apaga: vira `status: cancelled` com o motivo em
+  /// `notes` — trilha de auditoria do dado de pesquisa. Sai de todas as
+  /// contagens porque os agregados filtram por status especifico.
+  Future<void> cancelVisit(String visitId, String reason) async {
+    final visit = _placeVisitsBox.get(visitId);
+    if (visit == null) return;
+    final stamp = '[CANCELADO] $reason';
+    final priorNotes = (visit.notes ?? '').trim();
+    final updated = visit.copyWith(
+      status: 'cancelled',
+      notes: priorNotes.isEmpty ? stamp : '$priorNotes | $stamp',
+    );
+    await _placeVisitsBox.put(visitId, updated);
+    await _syncService.recordMutation(
+      SyncMutation.upsert(
+        OutboxStore.entityPlaceVisit,
+        updated.id,
+        updated.toJson(),
+      ),
+    );
+    notifyListeners();
+  }
+
+  /// Corrige atributos de um registro sem tocar na cronologia — erro de
+  /// digitacao em cidade de origem ou quantidade de pessoas nao pode virar
+  /// dado errado permanente na pesquisa.
+  Future<void> updateVisitDetails(
+    String visitId, {
+    int? paxQty,
+    String? originCity,
+  }) async {
+    final visit = _placeVisitsBox.get(visitId);
+    if (visit == null) return;
+    final updated = visit.copyWith(
+      paxQty: paxQty ?? visit.paxQty,
+      originCity: originCity ?? visit.originCity,
+    );
+    await _placeVisitsBox.put(visitId, updated);
+    await _syncService.recordMutation(
+      SyncMutation.upsert(
+        OutboxStore.entityPlaceVisit,
+        updated.id,
+        updated.toJson(),
+      ),
+    );
+    notifyListeners();
+  }
+
   List<PlaceVisit> visitsByPlace(String placeId) {
     return _placeVisitsBox.values.where((v) => v.placeId == placeId).toList()
       ..sort((a, b) => b.arrivalTime.compareTo(a.arrivalTime));
@@ -663,7 +712,10 @@ class PlaceProvider extends ChangeNotifier {
     final now = DateTime.now();
     final todayStart = DateTime(now.year, now.month, now.day);
     return _placeVisitsBox.values
-        .where((v) => v.arrivalTime.isAfter(todayStart))
+        .where(
+          (v) =>
+              v.arrivalTime.isAfter(todayStart) && v.status != 'cancelled',
+        )
         .toList()
       ..sort((a, b) => b.arrivalTime.compareTo(a.arrivalTime));
   }
@@ -691,7 +743,10 @@ class PlaceProvider extends ChangeNotifier {
     final now = DateTime.now();
     final todayStart = DateTime(now.year, now.month, now.day);
     return _placeVisitsBox.values
-        .where((v) => v.arrivalTime.isAfter(todayStart))
+        .where(
+          (v) =>
+              v.arrivalTime.isAfter(todayStart) && v.status != 'cancelled',
+        )
         .fold<int>(0, (sum, v) => sum + v.paxQty);
   }
 
