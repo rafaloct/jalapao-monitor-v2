@@ -11,7 +11,7 @@ import type { RbacUser } from './payments-rbac';
 
 export interface VerifiedSession {
   token: string;
-  user: RbacUser & { email: string };
+  user: RbacUser & { email: string; name?: string };
 }
 
 /**
@@ -43,6 +43,7 @@ export async function verifySessionWithPB(
         role: typeof rec.role === 'string' ? rec.role : undefined,
         place_id:
           typeof rec.place_id === 'string' && rec.place_id.length > 0 ? rec.place_id : undefined,
+        name: typeof rec.name === 'string' && rec.name.length > 0 ? rec.name : undefined,
       },
     };
   } catch {
