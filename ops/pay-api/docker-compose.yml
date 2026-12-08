@@ -3,7 +3,7 @@
 # ops/pay-api/docker-compose.yml. Dominio: jalapao-pay.ipexdesenvolvimento.cloud → :8000
 #
 # Env (Dokploy → Environment):
-#   PAYAPI_DATABASE_URL — postgresql+asyncpg://payapi:<SQL_PASS>@postgres:5432/payapi
+#   PAYAPI_DATABASE_URL — postgresql+asyncpg://payapi:<SQL_PASS>@payapi-db:5432/payapi
 #   PAYAPI_FERNET_KEY — Fernet.generate_key()
 #   PAYAPI_MP_CLIENT_ID / PAYAPI_MP_CLIENT_SECRET — app MP (#manual Dev Dashboard)
 #   PAYAPI_MP_WEBHOOK_SECRET — secret do webhook (Dev Dashboard > Webhooks)
@@ -21,7 +21,7 @@ services:
     expose:
       - "8000"
     environment:
-      PAYAPI_DATABASE_URL: postgresql+asyncpg://payapi:${SQL_PASS}@postgres:5432/payapi
+      PAYAPI_DATABASE_URL: postgresql+asyncpg://payapi:${SQL_PASS}@payapi-db:5432/payapi
       PAYAPI_FERNET_KEY: ${PAYAPI_FERNET_KEY}
       PAYAPI_MP_CLIENT_ID: ${PAYAPI_MP_CLIENT_ID:-}
       PAYAPI_MP_CLIENT_SECRET: ${PAYAPI_MP_CLIENT_SECRET:-}
@@ -41,6 +41,12 @@ services:
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
+    networks:
+      default:
+        aliases:
+          # payapi-db evita colisao: "postgres" resolve para outro compose
+          # na dokploy-network (overlay compartilhada). Mesmo bug do MDM.
+          - payapi-db
     environment:
       POSTGRES_USER: payapi
       POSTGRES_PASSWORD: ${SQL_PASS}
