@@ -23,7 +23,7 @@ async def create_pix_payment(
     description: str,
     external_reference: str,
     fee_cents: int,
-    payer_email: str = "turista@jalapao.local",
+    payer_email: str = "turista@ipexdesenvolvimento.cloud",
 ) -> dict:
     """Cria pagamento PIX com application_fee (split 1%).
 
