@@ -98,18 +98,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final placeId = pp.activeSessionPlaceId;
     final place = placeId == null ? null : pp.getPlace(placeId);
     if (!EntranceChargeService.shouldOffer(place) || !mounted) return;
-    unawaited(
-      showEntranceChargeSheet(
-        context,
-        service: EntranceChargeService(
-          api: PayApiClient(),
-          pb: PocketBase(AppConfig.pbUrl),
+    final chargePlace = place!;
+    final chargePlaceId = placeId!;
+    // Post-frame: mesmo motivo do counter — evita lookup de
+    // MaterialLocalizations durante a transicao de rotas.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(
+        showEntranceChargeSheet(
+          context,
+          service: EntranceChargeService(
+            api: PayApiClient(),
+            pb: PocketBase(AppConfig.pbUrl),
+          ),
+          placeId: chargePlaceId,
+          placeName: chargePlace.name,
+          paxQty: paxQty,
         ),
-        placeId: placeId!,
-        placeName: place!.name,
-        paxQty: paxQty,
-      ),
-    );
+      );
+    });
   }
 
   /// QUEUE-01: emite o `queue_ticket` do grupo na fila física — `G-###`

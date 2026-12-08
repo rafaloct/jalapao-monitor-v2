@@ -73,18 +73,25 @@ class _CounterScreenState extends State<CounterScreen> {
     // nunca condicao nem bloqueio (Dec. 099/2026 art. 11 §2).
     final place = pp.getPlace(placeId);
     if (EntranceChargeService.shouldOffer(place) && mounted) {
-      unawaited(
-        showEntranceChargeSheet(
-          context,
-          service: EntranceChargeService(
-            api: PayApiClient(),
-            pb: PocketBase(AppConfig.pbUrl),
+      // Post-frame: no frame do pop do dialogo de confirmacao o lookup de
+      // MaterialLocalizations falha (elemento em transicao) — agendar para
+      // o frame seguinte garante arvore estavel.
+      final chargePlace = place!;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        unawaited(
+          showEntranceChargeSheet(
+            context,
+            service: EntranceChargeService(
+              api: PayApiClient(),
+              pb: PocketBase(AppConfig.pbUrl),
+            ),
+            placeId: placeId,
+            placeName: chargePlace.name,
+            paxQty: paxRegistered,
           ),
-          placeId: placeId,
-          placeName: place!.name,
-          paxQty: paxRegistered,
-        ),
-      );
+        );
+      });
     }
   }
 

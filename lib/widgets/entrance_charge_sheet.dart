@@ -34,16 +34,27 @@ Future<bool?> showEntranceChargeSheet(
   String confirmedBy = '',
   List<TicketProduct>? prefetchedProducts,
 }) {
-  return showModalBottomSheet<bool>(
+  // showDialog em vez de showModalBottomSheet: o bottom sheet resolve
+  // MaterialLocalizations.of eager no contexto do chamador — indisponivel
+  // nesta arvore (travava com null-check em producao). showDialog delega
+  // a resolucao ao contexto da propria rota — padrao usado em todo o app.
+  return showDialog<bool>(
     context: context,
-    isScrollControlled: true,
-    builder: (_) => EntranceChargeSheet(
-      service: service,
-      placeId: placeId,
-      placeName: placeName,
-      paxQty: paxQty,
-      confirmedBy: confirmedBy,
-      prefetchedProducts: prefetchedProducts,
+    // barrierLabel explicito: o default resolveria MaterialLocalizations.of
+    // no contexto do chamador — lookup indisponivel em frames pos-await
+    // nesta arvore (crash null-check). O conteudo do dialogo nao depende
+    // desse lookup porque constroi em contextos proprios da rota.
+    barrierLabel: 'Cobranca de entrada',
+    builder: (_) => Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+      child: EntranceChargeSheet(
+        service: service,
+        placeId: placeId,
+        placeName: placeName,
+        paxQty: paxQty,
+        confirmedBy: confirmedBy,
+        prefetchedProducts: prefetchedProducts,
+      ),
     ),
   );
 }
@@ -248,7 +259,7 @@ class _EntranceChargeSheetState extends State<EntranceChargeSheet> {
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
         decoration: const BoxDecoration(
           color: JalapaoTheme.background,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          borderRadius: BorderRadius.all(Radius.circular(20)),
         ),
         child: SingleChildScrollView(
           child: Column(
