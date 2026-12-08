@@ -10,7 +10,7 @@
 | OTA Headwind (APK PAY-8 no catálogo + config 6) | 🔄 em andamento |
 | TAB-02 com APK final | ✅ instalado via adb (garantia); OTA validará a cadeia |
 | Estudo de gaps | ✅ concluído — ver abaixo |
-| Correções prioritárias | 🔄 implementando GAP-1 e GAP-2/3 |
+| Correções prioritárias | ✅ implementadas e commitadas (`7d0eb40`) |
 
 ---
 
@@ -38,10 +38,12 @@ servidor**; o que falta é o operador conseguir recuperar/reexibir o ticket.
 ### Proposta implementada (esta sessão)
 
 - [x] Timeout deixa de ser silencioso: ao estourar as 60 tentativas, o
-  sheet transita para um estágio de resolução com 3 opções claras:
-  **"PIX caiu — emitir ticket"** (verifica agora), **"Converter para
-  externo"** (dinheiro/PIX manual — operador atesta recebimento) e
-  **"Fechar — ticket sai sozinho quando o PIX cair"**.
+  sheet transita para estágio de resolução com 2 opções seguras:
+  **"VERIFICAR DE NOVO"** (re-checa agora e reinicia o ciclo se ainda
+  pendente) e **"FECHAR — TICKET SAI SOZINHO"** (webhook auto-emite).
+  **Conversão PIX-MP→externo deliberadamente NÃO implementada**: ordem
+  PIX do Mercado Pago pode liquidar depois — confirmar como externo
+  criaria dupla cobrança. Depende de decisão de produto/financeiro.
 - [x] No estágio PIX, aviso explícito ao operador: *"pode fechar a
   qualquer momento — quando o PIX cair, o ticket é emitido
   automaticamente no servidor"* + botão "FECHAR E AGUARDAR".
@@ -110,10 +112,12 @@ vira dado errado permanente na pesquisa.
 
 ### Proposta implementada (esta sessão)
 
-- [x] **Fallback sem impressora**: no fervedouro, ao adicionar grupo à
-  fila, se não houver impressora/QR impresso, o app oferece **"mostrar QR
-  na tela"** — diálogo com o QR `/fila/<token>` grande para o turista
-  fotografar. Também acessível depois via long-press no card da fila.
+- [x] **Fallback sem impressora implementado**: sem impressora pareada
+  (`printerRef == null`), o QR `/fila/<token>` aparece **automaticamente**
+  na tela do tablet após o check-in para o turista fotografar (antes da
+  oferta de cobrança — foto é rápida). **Long-press em qualquer card da
+  fila** reexibe o QR — cobre papel perdido e comboios (cada grupo tem
+  seu token).
 
 ### Pendente validação
 
@@ -155,11 +159,16 @@ vira dado errado permanente na pesquisa.
 
 ## Correções implementadas nesta sessão (para commit)
 
-1. **GAP-1**: resolução explícita de timeout PIX + aviso de segurança de
-   fechamento + botão "fechar e aguardar" no estágio PIX.
-2. **GAP-2/3**: menu de correção no counter — remover registro (auditado)
-   e corrigir cidade/pessoas.
-3. **GAP-4**: QR da fila na tela do tablet como fallback sem impressora.
+1. **GAP-1**: estágio de timeout explícito (verificar de novo / fechar
+   com emissão automática) + aviso de segurança no estágio PIX.
+2. **GAP-2/3**: menu de correção no counter via long-press — remover
+   registro (auditado, `status: cancelled` + motivo em `notes`) e
+   corrigir cidade/pessoas (cronologia intacta). Agregados excluem
+   cancelados. 9 testes novos.
+3. **GAP-4**: QR da fila na tela do tablet — automático sem impressora +
+   long-press em qualquer card da fila.
+4. Todos os diálogos novos com `barrierLabel` explícito (proteção PAY-8).
+5. Suite 221/221 verde, analyze limpo, commit `7d0eb40` em develop.
 
 ## Pendências declaradas (não implementar sem decisão humana)
 
