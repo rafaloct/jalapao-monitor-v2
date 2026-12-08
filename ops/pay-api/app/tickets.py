@@ -9,19 +9,38 @@ import secrets
 from . import crypto
 from .config import get_settings
 
+COMMERCIAL_DISCLAIMER = "COMPROVANTE COMERCIAL — não é voucher oficial nem comprovante TTS"
+
 
 def build_payload(place_id: str, ticket_id: str, exp: dt.datetime, product: str) -> str:
     return f"JLPAY1:{place_id}:{ticket_id}:{int(exp.timestamp())}:{product}"
+
+
+def format_qr_text(payload: str, signature: str) -> str:
+    return f"{payload}|{signature}"
+
+
+def parse_qr_text(qr_text: str) -> tuple[str, str] | None:
+    if "|" not in qr_text:
+        return None
+    payload, sig = qr_text.rsplit("|", 1)
+    if not payload or not sig:
+        return None
+    return payload, sig
 
 
 def parse_payload(payload: str) -> dict | None:
     parts = payload.split(":")
     if len(parts) != 5 or parts[0] != "JLPAY1":
         return None
+    try:
+        exp_ts = int(parts[3])
+    except ValueError:
+        return None
     return {
         "place_id": parts[1],
         "ticket_id": parts[2],
-        "exp": dt.datetime.fromtimestamp(int(parts[3]), dt.UTC),
+        "exp": dt.datetime.fromtimestamp(exp_ts, dt.UTC),
         "product": parts[4],
     }
 
@@ -33,11 +52,14 @@ def issue(
     exp = dt.datetime.now(dt.UTC) + dt.timedelta(hours=hours)
     tid = secrets.token_hex(8)  # 16 hex chars, PB-safe
     payload = build_payload(place_id, tid, exp, product)
+    sig = crypto.sign_payload(priv_b64, payload)
     return {
         "ticket_id": tid,
         "payload": payload,
-        "signature": crypto.sign_payload(priv_b64, payload),
+        "signature": sig,
+        "qr_text": format_qr_text(payload, sig),
         "valid_until": exp,
+        "disclaimer": COMMERCIAL_DISCLAIMER,
     }
 
 

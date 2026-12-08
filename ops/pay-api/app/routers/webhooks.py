@@ -2,15 +2,18 @@
 
 Nunca confia só no body: sempre busca o payment via API com o token do
 seller antes de transitar o status (spec §6).
+Deduplicação usa (topic, mp_id, event_key) para que entregas repetidas
+da mesma notificação sejam ignoradas, mas transições posteriores do mesmo
+payment (pending -> approved -> refunded) continuem sendo aplicadas.
 """
 import hashlib
 import hmac as hmac_mod
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .. import crypto, models, mp
+from .. import crypto, models, mp, tickets as tlib
 from ..config import get_settings
 from ..db import get_session
 
@@ -48,36 +51,55 @@ def _valid_signature(request: Request, data_id: str) -> bool:
 
 @router.post("/webhooks/mp")
 async def mp_webhook(request: Request, session: AsyncSession = Depends(get_session)):
-    data_id = request.query_params.get("data.id", "")
-    topic = request.query_params.get("type", request.query_params.get("topic", ""))
-    if not data_id:
+    raw_body = await request.body()
+    body_json: dict = {}
+    if raw_body:
         try:
-            body = await request.json()
-            data_id = str((body.get("data") or {}).get("id", ""))
-            topic = topic or body.get("type", "")
+            body_json = await request.json()
         except Exception:
-            pass
+            body_json = {}
+
+    data_id = request.query_params.get("data.id", "") or str(
+        (body_json.get("data") or {}).get("id", "")
+    )
+    topic = (
+        request.query_params.get("type")
+        or request.query_params.get("topic")
+        or body_json.get("type", "")
+    )
+    action = body_json.get("action", "")
+    req_id = request.headers.get("x-request-id", "")
     if not data_id:
         return {"status": "ignored", "reason": "no_data_id"}
 
     if not _valid_signature(request, data_id):
-        return {"status": "rejected", "reason": "bad_signature"}
+        raise HTTPException(401, "bad_signature")
 
-    # Idempotência do evento
+    # Chave do evento: x-request-id identifica entrega unica; sem ele usa action
+    event_key = (req_id or action or "default")[:96]
+
     exists = (
         await session.execute(
             select(models.PaymentEvent).where(
-                models.PaymentEvent.topic == topic,
+                models.PaymentEvent.topic == (topic or "unknown"),
                 models.PaymentEvent.mp_id == data_id,
+                models.PaymentEvent.event_key == event_key,
             )
         )
     ).scalar_one_or_none()
     if exists:
         return {"status": "duplicate"}
 
+    body_sha = hashlib.sha256(raw_body).hexdigest()[:64]
+
     if topic not in {"payment", "order"}:
         session.add(
-            models.PaymentEvent(topic=topic or "unknown", mp_id=data_id)
+            models.PaymentEvent(
+                topic=topic or "unknown",
+                mp_id=data_id,
+                event_key=event_key,
+                raw_hmac_sha256=body_sha,
+            )
         )
         await session.commit()
         return {"status": "recorded", "topic": topic}
@@ -90,7 +112,14 @@ async def mp_webhook(request: Request, session: AsyncSession = Depends(get_sessi
         )
     ).scalar_one_or_none()
     if not order:
-        session.add(models.PaymentEvent(topic=topic, mp_id=data_id))
+        session.add(
+            models.PaymentEvent(
+                topic=topic,
+                mp_id=data_id,
+                event_key=event_key,
+                raw_hmac_sha256=body_sha,
+            )
+        )
         await session.commit()
         return {"status": "orphan"}
 
@@ -105,7 +134,13 @@ async def mp_webhook(request: Request, session: AsyncSession = Depends(get_sessi
     ).scalar_one_or_none()
     if not acct or not acct.access_token_enc:
         session.add(
-            models.PaymentEvent(topic=topic, mp_id=data_id, order_id=order.id)
+            models.PaymentEvent(
+                topic=topic,
+                mp_id=data_id,
+                event_key=event_key,
+                order_id=order.id,
+                raw_hmac_sha256=body_sha,
+            )
         )
         await session.commit()
         return {"status": "no_seller_token"}
@@ -120,15 +155,40 @@ async def mp_webhook(request: Request, session: AsyncSession = Depends(get_sessi
     if new_status != order.status:
         order.status = new_status
 
+    issued_ticket_id: str | None = None
+    if order.status == "paid" and order.module == "ticket" and acct.ticket_priv_enc:
+        existing_ticket = (
+            await session.execute(
+                select(models.Ticket).where(models.Ticket.order_id == order.id)
+            )
+        ).scalar_one_or_none()
+        if not existing_ticket:
+            priv = crypto.decrypt(s.fernet_key, acct.ticket_priv_enc)
+            t = tlib.issue(order.place_id, order.product or "entrada", priv)
+            session.add(
+                models.Ticket(
+                    ticket_id=t["ticket_id"],
+                    place_id=order.place_id,
+                    order_id=order.id,
+                    product=order.product or "entrada",
+                    payload=t["payload"],
+                    signature=t["signature"],
+                    valid_until=t["valid_until"],
+                )
+            )
+            issued_ticket_id = t["ticket_id"]
+
     session.add(
         models.PaymentEvent(
             topic=topic,
             mp_id=data_id,
+            event_key=event_key,
             order_id=order.id,
-            raw_hmac_sha256=hashlib.sha256(
-                (await request.body()).hex().encode()
-            ).hexdigest()[:64],
+            raw_hmac_sha256=body_sha,
         )
     )
     await session.commit()
-    return {"status": "applied", "order_status": order.status}
+    res = {"status": "applied", "order_status": order.status}
+    if issued_ticket_id:
+        res["ticket_id"] = issued_ticket_id
+    return res

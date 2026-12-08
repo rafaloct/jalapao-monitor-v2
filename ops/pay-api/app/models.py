@@ -30,7 +30,7 @@ class PaymentAccount(Base):
         DateTime(timezone=True), nullable=True
     )
     consent_terms_version: Mapped[str] = mapped_column(String(32), default="v1")
-    status: Mapped[str] = mapped_column(String(24), default="active")
+    status: Mapped[str] = mapped_column(String(24), default="keys_only")  # keys_only|active|disconnected
     ticket_priv_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
     ticket_pub: Mapped[str | None] = mapped_column(String(128), nullable=True)
     created_at: Mapped[dt.datetime] = mapped_column(
@@ -46,6 +46,7 @@ class OauthState(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     state: Mapped[str] = mapped_column(String(96), unique=True, index=True)
     place_id: Mapped[str] = mapped_column(String(64), index=True)
+    consent_terms_version: Mapped[str] = mapped_column(String(32), default="v1")
     expires_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True))
     consumed: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[dt.datetime] = mapped_column(
@@ -61,6 +62,7 @@ class PaymentOrder(Base):
     place_id: Mapped[str] = mapped_column(String(64), index=True)
     module: Mapped[str] = mapped_column(String(24))  # cardapio|diaria|ticket|generico
     method: Mapped[str] = mapped_column(String(16))  # mp_link|external
+    product: Mapped[str] = mapped_column(String(80), default="entrada")
     description: Mapped[str] = mapped_column(String(160), default="")
     amount_cents: Mapped[int] = mapped_column(Integer)
     fee_cents: Mapped[int] = mapped_column(Integer, default=0)
@@ -85,7 +87,9 @@ class PaymentEvent(Base):
     """Trilha append-only de webhooks MP (auditoria)."""
 
     __tablename__ = "payment_events"
-    __table_args__ = (UniqueConstraint("topic", "mp_id", name="uq_event_mp"),)
+    __table_args__ = (
+        UniqueConstraint("topic", "mp_id", "event_key", name="uq_event_mp_key"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     order_id: Mapped[int | None] = mapped_column(
@@ -93,6 +97,7 @@ class PaymentEvent(Base):
     )
     topic: Mapped[str] = mapped_column(String(32))
     mp_id: Mapped[str] = mapped_column(String(64))
+    event_key: Mapped[str] = mapped_column(String(96), default="")
     raw_hmac_sha256: Mapped[str | None] = mapped_column(String(128), nullable=True)
     received_at: Mapped[dt.datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow
