@@ -571,6 +571,11 @@ Conformes à regra 2 de [`events/README.md`](./events/README.md) §1 e
 | `admin` | `ter` | `ter` (com `decision_ref` válido) | `ter` (sujeito à trava absoluta `AUD-5`) | `ter` | `ter` | `ter` + auditoria |
 | `agencia_guia`, `display_tv`, `turista` | — | — | — | — | — | **Nenhum acesso** ao workflow interno (**N3, N6, N7**); consomem apenas projeção `publico` de §4 |
 
+> **`workflow.initialize`:** somente `coordenador` (`ter`) ou `admin` (`ter`),
+> porque cria o baseline governado do agregado com interesse declarado e
+> visibilidade inicial explícitos. Não é uma transição operacional de rotina e
+> rejeita `WORKFLOW_ALREADY_INITIALIZED` quando o singleton do `place_id` já existe.
+
 > **Nota sobre `lideranca_comunitaria` (`AUD-5`):** a migração `AUD-5`
 > ([`community-clpi-vault.md`](./community-clpi-vault.md) §1.1) introduziu o
 > papel `lideranca_comunitaria` no PocketBase para deliberações CLPI. Enquanto a
@@ -621,7 +626,7 @@ Seguindo o mesmo expediente de adendo adotado em [`receipt.md`](./receipt.md)
 [`maintenance-events.md`](./maintenance-events.md) §9.2 e
 [`incident-decision-events.md`](./incident-decision-events.md) §8.6, este
 contrato registra a entidade derivada `place_closure_workflow` com os eventos
-`workflow.paused`, `workflow.resumed`, `workflow.closed`,
+`workflow.initialized`, `workflow.paused`, `workflow.resumed`, `workflow.closed`,
 `workflow.recovery_started`, `workflow.reopened`, `workflow.visibility_updated`,
 `workflow.interest_declared`, `workflow.corrected` (e alertas temporais
 operacionais `workflow.pause_expired` / `workflow.interest_review_due`) sob o
@@ -641,7 +646,7 @@ envelope aprovado em `command-envelope.schema.json`.
 
 1. **Critérios de aceite da issue #120:**
    - **Toda transição com papel autorizado e decisão registrada:** coberto no §1,
-     §2, §3.2 e §8.1 (`workflow.close`, `workflow.start_recovery` e
+     §2, §3.3 e §8.1 (`workflow.close`, `workflow.start_recovery` e
      `workflow.reopen` exigem `coordenador`/`admin` + `decision_ref` válido e
      verificado; `workflow.pause`/`resume` delimitados por papel e prazo;
      salvaguarda anti-automação no §1.2 e rejeição `AUTO_TRANSITION_FORBIDDEN`).

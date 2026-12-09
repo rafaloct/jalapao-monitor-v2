@@ -162,7 +162,7 @@ Recurso criado por `maintenance_plan.define`; `entity` do envelope de resposta =
 | `default_supplier_ref` | string \| null | não | `supplier_ref` preferencial quando executado por terceiro (`local_supplier` válido) |
 | `requires_verification` | boolean | sim | Quando `true`, tarefas geradas passam por `awaiting_verification` antes de `completed` |
 | `anchor_date` | string `YYYY-MM-DD` | sim | Data civil BRT inicial de referência do cronograma |
-| `next_due_date` | string `YYYY-MM-DD` \| null | sim (servidor) | Próximo vencimento BRT computado (`anchor_date` na criação; recalculado a partir da data civil BRT do último `maintenance.completed` vinculado ao plano; `null` quando `retired`) |
+| `next_due_date` | string `YYYY-MM-DD` \| null | sim (servidor) | Próximo vencimento BRT computado (`anchor_date` na criação; recalculado somente quando a tarefa preventiva vinculada entra no estado terminal `completed` — após `maintenance.complete` sem verificação ou após `maintenance.verify` aprovado; `null` quando `retired`) |
 | `state` | enum | sim (servidor) | `active` \| `paused` \| `retired` — §4.2 |
 | `spec_version` | string SemVer | sim (servidor) | Versão desta spec vigente no `maintenance_plan.defined` |
 
@@ -376,7 +376,7 @@ Observe a regra sintática do schema: `command` obedece exatamente ao padrão
 |---|---|
 | Pré-condição | `task_ref` em `in_progress` (ou `scheduled` quando execução rápida em turno único se `kind="corrective"` e não `critical`); `outcome` obrigatório |
 | Validação LGPD/anti-ERP | `declared_cost_cents >= 0` opcional (`currency="BRL"` obrigatório se informado); proibido anexar PII ou dados fiscais em `completion_notes` |
-| Transição | Se `requires_verification = true` → `awaiting_verification`; caso contrário → `completed` (`completed_at = server_timestamp`); emite `maintenance.completed` |
+| Transição | Se `requires_verification = true` → `awaiting_verification`; caso contrário → `completed` (`completed_at = server_timestamp`); emite `maintenance.completed` como relato de conclusão da execução — o evento não implica avanço de plano enquanto o estado não for terminal |
 | Conflitos | `TASK_NOT_FOUND` (404); `TASK_INVALID_STATE` (409); `CURRENCY_MISMATCH` (422) |
 
 #### `maintenance.verify` — verificação técnica/gerencial pós-serviço
@@ -384,7 +384,7 @@ Observe a regra sintática do schema: `command` obedece exatamente ao padrão
 | Aspecto | Regra |
 |---|---|
 | Pré-condição | `task_ref` em `awaiting_verification`; ator autorizado (`gerente` do `emp`, `coordenador` ou `admin`); se `priority="critical"`, `actor_id` deve diferir do autor de `maintenance.completed` salvo quando houver único responsável cadastrado (sinalizado com `self_verified_critical=true` na auditoria) |
-| Transição | `verify_result="approved"` → `completed` (`verified_by = actor_id`, `verified_at = server_timestamp`); `verify_result="rework"` → `in_progress`; emite `maintenance.verified` |
+| Transição | `verify_result="approved"` → `completed` (`verified_by = actor_id`, `verified_at = server_timestamp`) e, se houver `plan_ref`, avança `next_due_date` na mesma aplicação; `verify_result="rework"` → `in_progress` sem avançar o plano; emite `maintenance.verified` |
 | Conflitos | `TASK_NOT_FOUND` (404); `TASK_INVALID_STATE` (409); `FORBIDDEN_ROLE` (403) |
 
 #### `maintenance.cancel` e `maintenance.correct`
