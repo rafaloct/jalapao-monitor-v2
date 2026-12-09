@@ -8,7 +8,7 @@ import type { Place, RoadSurface } from './types';
  * Usada pela trava ecológica anti-concentração (`ecological-redirect.ts` — AUD-4)
  * para evitar redirecionamentos inviáveis em estradas de areia 4x4.
  */
-export const ROAD_MATRIX_VERSION = '2026.11.22';
+export const ROAD_MATRIX_VERSION = '2026.12.09';
 
 export const JALAPAO_ROAD_TORTUOSITY = 1.4;
 export const JALAPAO_4X4_SPEED_KMH = 30;
@@ -35,7 +35,7 @@ export interface RoadTravelEstimate {
 }
 
 export const JALAPAO_PLACE_ALIASES: Record<string, string[]> = {
-  'fervedouro-da-ceica': ['fervedouro-da-ceica', 'fervedouro-ceica'],
+  'fervedouro-da-ceica': ['fervedouro-da-ceica', 'fervedouro-ceica', 'fervedouro-do-ceica'],
   'fervedouro-buritis': ['fervedouro-buritis', 'fervedouro-do-buritis', 'fervedouro-dos-buritis'],
   'fervedouro-beija-flor': ['fervedouro-beija-flor', 'fervedouro-do-beija-flor'],
   'fervedouro-macaubas': ['fervedouro-macaubas', 'fervedouro-das-macaubas', 'fervedouro-macauba'],
@@ -50,6 +50,14 @@ export const JALAPAO_PLACE_ALIASES: Record<string, string[]> = {
   'prainha-do-rio-novo': ['prainha-do-rio-novo', 'prainha-rio-novo'],
   'dunas-do-jalapao': ['dunas-do-jalapao', 'dunas'],
   'serra-do-espirito-santo': ['serra-do-espirito-santo', 'morro-do-espirito-santo'],
+  'canion-sussuapara': ['canion-sussuapara', 'canion-do-sussuapara', 'sussuapara'],
+  'pedra-furada': ['pedra-furada', 'pedra-furada-ponte-alta'],
+  'lagoa-do-japones': ['lagoa-do-japones', 'lagoa-do-japones-pindorama'],
+  'serra-da-catedral': ['serra-da-catedral'],
+  'ponte-rio-sono': ['ponte-rio-sono'],
+  'poco-encantado': ['poco-encantado'],
+  'roncadeira': ['roncadeira', 'cachoeira-roncadeira'],
+  'cachoeira-do-evilson': ['cachoeira-do-evilson'],
 };
 
 export const JALAPAO_ROAD_SEGMENTS: RoadSegment[] = [
@@ -278,6 +286,96 @@ export const JALAPAO_ROAD_SEGMENTS: RoadSegment[] = [
     surface: 'areia_4x4',
     corridor: 'pej_dunas',
     notes: 'Corredor interno do Parque Estadual do Jalapao (areia fofa 4x4, TO-255).',
+  },
+  {
+    from_slug: 'canion-sussuapara',
+    to_slug: 'ponte-alta',
+    road_distance_km: 16.0,
+    travel_time_min: 35,
+    surface: 'terra_batida',
+    corridor: 'ponte_alta',
+    notes: 'Acesso urbano de Ponte Alta ao Canion Sussuapara (estimativa curada, seed PROX-01).',
+  },
+  {
+    from_slug: 'canion-sussuapara',
+    to_slug: 'pedra-furada',
+    road_distance_km: 30.0,
+    travel_time_min: 50,
+    surface: 'terra_batida',
+    corridor: 'ponte_alta',
+    notes: 'Trecho de terra batida entre os dois cartoes-postais de Ponte Alta (seed PROX-01).',
+  },
+  {
+    from_slug: 'pedra-furada',
+    to_slug: 'lagoa-do-japones',
+    road_distance_km: 82.0,
+    travel_time_min: 120,
+    surface: 'asfalto_misto',
+    corridor: 'ponte_alta',
+    notes: 'Retorno por Pindorama (asfalto TO + terra); longo, so combina em dia dedicado (seed PROX-01).',
+  },
+  {
+    from_slug: 'sao-felix',
+    to_slug: 'serra-da-catedral',
+    road_distance_km: 29.6,
+    travel_time_min: 55,
+    surface: 'terra_batida',
+    corridor: 'novo_acordo_retorno',
+    notes: 'Saida de Sao Felix sentido Novo Acordo (trilha Wikiloc, seed PROX-01).',
+  },
+  {
+    from_slug: 'serra-da-catedral',
+    to_slug: 'ponte-rio-sono',
+    road_distance_km: 21.0,
+    travel_time_min: 40,
+    surface: 'terra_batida',
+    corridor: 'novo_acordo_retorno',
+    notes: 'Continuacao do corredor de retorno do Rio Sono.',
+  },
+  {
+    from_slug: 'ponte-rio-sono',
+    to_slug: 'poco-encantado',
+    road_distance_km: 23.0,
+    travel_time_min: 45,
+    surface: 'terra_batida',
+    corridor: 'novo_acordo_retorno',
+    notes: 'Trecho final do retorno ate o Poco Encantado.',
+  },
+  {
+    from_slug: 'sao-felix',
+    to_slug: 'poco-encantado',
+    road_distance_km: 73.4,
+    travel_time_min: 130,
+    surface: 'terra_batida',
+    corridor: 'novo_acordo_retorno',
+    notes: 'Trilha Wikiloc completa Sao Felix-Poco Encantado (seed PROX-01 §8).',
+  },
+  {
+    from_slug: 'palmas',
+    to_slug: 'roncadeira',
+    road_distance_km: 38.0,
+    travel_time_min: 35,
+    surface: 'asfalto_misto',
+    corridor: 'taquarucu_pre',
+    notes: 'TO-030 asfaltada Palmas-Taquarucu.',
+  },
+  {
+    from_slug: 'roncadeira',
+    to_slug: 'cachoeira-do-evilson',
+    road_distance_km: 11.0,
+    travel_time_min: 25,
+    surface: 'terra_batida',
+    corridor: 'taquarucu_pre',
+    notes: 'Ramal de terra na Serra de Taquarucu.',
+  },
+  {
+    from_slug: 'sao-felix',
+    to_slug: 'cachoeira-da-velha',
+    road_distance_km: 120.0,
+    travel_time_min: 200,
+    surface: 'terra_batida',
+    corridor: 'apa_rio_novo',
+    notes: 'Alternativa norte via Lizarda ao corredor Mateiros (seed PROX-01 §2.6); longa, nao combina no mesmo dia.',
   },
 ];
 

@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "matrix_version": "2026.11.22",
+  "matrix_version": "2026.12.09",
   "normative_baseline": "docs/research/NORMAS-VERIFICADAS-JALAPAO.md",
   "audit_reference": "docs/audit/AUDITORIA-AWS-FAPT-2026-11-21.md",
   "defaults": {
@@ -13,21 +13,66 @@
     "min_boarding_buffer_min": 5
   },
   "place_aliases": {
-    "fervedouro-da-ceica": ["fervedouro-da-ceica", "fervedouro-ceica"],
-    "fervedouro-buritis": ["fervedouro-buritis", "fervedouro-do-buritis", "fervedouro-dos-buritis"],
-    "fervedouro-beija-flor": ["fervedouro-beija-flor", "fervedouro-do-beija-flor"],
-    "fervedouro-macaubas": ["fervedouro-macaubas", "fervedouro-das-macaubas", "fervedouro-macauba"],
-    "fervedouro-encontro-das-aguas": ["fervedouro-encontro-das-aguas", "encontro-das-aguas"],
-    "fervedouro-rio-sono": ["fervedouro-rio-sono", "fervedouro-do-rio-sono"],
-    "fervedouro-do-encanto": ["fervedouro-do-encanto", "fervedouro-encanto"],
-    "fervedouro-bela-vista": ["fervedouro-bela-vista", "fervedouro-da-bela-vista"],
-    "fervedouro-do-alecrim": ["fervedouro-do-alecrim", "fervedouro-alecrim"],
-    "fervedouro-por-enquanto": ["fervedouro-por-enquanto"],
-    "cachoeira-da-formiga": ["cachoeira-da-formiga", "cachoeira-do-formiga"],
-    "cachoeira-da-velha": ["cachoeira-da-velha"],
-    "prainha-do-rio-novo": ["prainha-do-rio-novo", "prainha-rio-novo"],
-    "dunas-do-jalapao": ["dunas-do-jalapao", "dunas"],
-    "serra-do-espirito-santo": ["serra-do-espirito-santo", "morro-do-espirito-santo"]
+    "fervedouro-da-ceica": [
+      "fervedouro-da-ceica",
+      "fervedouro-ceica"
+    ],
+    "fervedouro-buritis": [
+      "fervedouro-buritis",
+      "fervedouro-do-buritis",
+      "fervedouro-dos-buritis"
+    ],
+    "fervedouro-beija-flor": [
+      "fervedouro-beija-flor",
+      "fervedouro-do-beija-flor"
+    ],
+    "fervedouro-macaubas": [
+      "fervedouro-macaubas",
+      "fervedouro-das-macaubas",
+      "fervedouro-macauba"
+    ],
+    "fervedouro-encontro-das-aguas": [
+      "fervedouro-encontro-das-aguas",
+      "encontro-das-aguas"
+    ],
+    "fervedouro-rio-sono": [
+      "fervedouro-rio-sono",
+      "fervedouro-do-rio-sono"
+    ],
+    "fervedouro-do-encanto": [
+      "fervedouro-do-encanto",
+      "fervedouro-encanto"
+    ],
+    "fervedouro-bela-vista": [
+      "fervedouro-bela-vista",
+      "fervedouro-da-bela-vista"
+    ],
+    "fervedouro-do-alecrim": [
+      "fervedouro-do-alecrim",
+      "fervedouro-alecrim"
+    ],
+    "fervedouro-por-enquanto": [
+      "fervedouro-por-enquanto"
+    ],
+    "cachoeira-da-formiga": [
+      "cachoeira-da-formiga",
+      "cachoeira-do-formiga"
+    ],
+    "cachoeira-da-velha": [
+      "cachoeira-da-velha"
+    ],
+    "prainha-do-rio-novo": [
+      "prainha-do-rio-novo",
+      "prainha-rio-novo"
+    ],
+    "dunas-do-jalapao": [
+      "dunas-do-jalapao",
+      "dunas"
+    ],
+    "serra-do-espirito-santo": [
+      "serra-do-espirito-santo",
+      "morro-do-espirito-santo"
+    ]
   },
   "segments": [
     {
@@ -254,6 +299,96 @@
       "surface": "areia_4x4",
       "corridor": "pej_dunas",
       "notes": "Corredor interno do Parque Estadual do Jalapao (areia fofa 4x4, TO-255)."
+    },
+    {
+      "from_slug": "canion-sussuapara",
+      "to_slug": "ponte-alta",
+      "road_distance_km": 16.0,
+      "travel_time_min": 35,
+      "surface": "terra_batida",
+      "corridor": "ponte_alta",
+      "notes": "Acesso urbano de Ponte Alta ao Canion Sussuapara (estimativa curada, seed PROX-01)."
+    },
+    {
+      "from_slug": "canion-sussuapara",
+      "to_slug": "pedra-furada",
+      "road_distance_km": 30.0,
+      "travel_time_min": 50,
+      "surface": "terra_batida",
+      "corridor": "ponte_alta",
+      "notes": "Trecho de terra batida entre os dois cartoes-postais de Ponte Alta (seed PROX-01)."
+    },
+    {
+      "from_slug": "pedra-furada",
+      "to_slug": "lagoa-do-japones",
+      "road_distance_km": 82.0,
+      "travel_time_min": 120,
+      "surface": "asfalto_misto",
+      "corridor": "ponte_alta",
+      "notes": "Retorno por Pindorama (asfalto TO + terra); longo, so combina em dia dedicado (seed PROX-01)."
+    },
+    {
+      "from_slug": "sao-felix",
+      "to_slug": "serra-da-catedral",
+      "road_distance_km": 29.6,
+      "travel_time_min": 55,
+      "surface": "terra_batida",
+      "corridor": "novo_acordo_retorno",
+      "notes": "Saida de Sao Felix sentido Novo Acordo (trilha Wikiloc, seed PROX-01)."
+    },
+    {
+      "from_slug": "serra-da-catedral",
+      "to_slug": "ponte-rio-sono",
+      "road_distance_km": 21.0,
+      "travel_time_min": 40,
+      "surface": "terra_batida",
+      "corridor": "novo_acordo_retorno",
+      "notes": "Continuacao do corredor de retorno do Rio Sono."
+    },
+    {
+      "from_slug": "ponte-rio-sono",
+      "to_slug": "poco-encantado",
+      "road_distance_km": 23.0,
+      "travel_time_min": 45,
+      "surface": "terra_batida",
+      "corridor": "novo_acordo_retorno",
+      "notes": "Trecho final do retorno ate o Poco Encantado."
+    },
+    {
+      "from_slug": "sao-felix",
+      "to_slug": "poco-encantado",
+      "road_distance_km": 73.4,
+      "travel_time_min": 130,
+      "surface": "terra_batida",
+      "corridor": "novo_acordo_retorno",
+      "notes": "Trilha Wikiloc completa Sao Felix-Poco Encantado (seed PROX-01 §8)."
+    },
+    {
+      "from_slug": "palmas",
+      "to_slug": "roncadeira",
+      "road_distance_km": 38.0,
+      "travel_time_min": 35,
+      "surface": "asfalto_misto",
+      "corridor": "taquarucu_pre",
+      "notes": "TO-030 asfaltada Palmas-Taquarucu."
+    },
+    {
+      "from_slug": "roncadeira",
+      "to_slug": "cachoeira-do-evilson",
+      "road_distance_km": 11.0,
+      "travel_time_min": 25,
+      "surface": "terra_batida",
+      "corridor": "taquarucu_pre",
+      "notes": "Ramal de terra na Serra de Taquarucu."
+    },
+    {
+      "from_slug": "sao-felix",
+      "to_slug": "cachoeira-da-velha",
+      "road_distance_km": 120.0,
+      "travel_time_min": 200,
+      "surface": "terra_batida",
+      "corridor": "apa_rio_novo",
+      "notes": "Alternativa norte via Lizarda ao corredor Mateiros (seed PROX-01 §2.6); longa, nao combina no mesmo dia."
     }
   ]
 }

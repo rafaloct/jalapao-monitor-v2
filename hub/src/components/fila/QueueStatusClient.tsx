@@ -13,6 +13,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { QueuePositionView } from '@/lib/queue-position';
+import NearbyRegionBlock from './NearbyRegionBlock';
 
 const POLL_MS = 20_000;
 const SW_PATH = '/sw-queue.js';
@@ -234,6 +235,11 @@ export default function QueueStatusClient({ lookup }: Props) {
         <p className="mt-6 text-sm text-jalapao-textMuted">
           Aviso ativado — pode sair da página, avisamos você.
         </p>
+      )}
+
+      {/* PROX-01 — região do atrativo (descoberta na espera, sugestão ao sair) */}
+      {view.placeLabel && (
+        <NearbyRegionBlock anchorPlace={view.placeLabel} ticketStatus={view.status} />
       )}
 
       <footer className="mt-auto pt-8 text-center text-xs text-jalapao-textMuted">

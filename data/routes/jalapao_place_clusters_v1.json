@@ -1,0 +1,67 @@
+{
+  "schema_version": "1.0.0",
+  "clusters_version": "2026.12.09",
+  "notes": "Tabela declarativa de clusters/corredores do Territorio do Jalapao (PROX-01, spec docs/contracts/nearby-attractions.md). 'Perto' no Jalapao = mesmo corredor rodoviario, nunca raio geodesico. Slugs canonicos da matriz viaria (jalapao_road_segments_v1.json). visit_window_hint e so filtro temporal; a janela exibida deriva de capacity_shifts/operating_hours.",
+  "clusters": [
+    {
+      "cluster_id": "mateiros_fervedouros",
+      "label": "Corredor de fervedouros de Mateiros",
+      "corridor_refs": ["mateiros_norte_to110"]
+    },
+    {
+      "cluster_id": "mateiros_dunas_pej",
+      "label": "Dunas e Parque Estadual do Jalapao",
+      "corridor_refs": ["pej_dunas"]
+    },
+    {
+      "cluster_id": "sao_felix",
+      "label": "Sao Felix e fervedouros do sul",
+      "corridor_refs": ["intermunicipal_mateiros_sao_felix"]
+    },
+    {
+      "cluster_id": "lizarda_norte",
+      "label": "APA Rio Novo e norte de Lizarda",
+      "corridor_refs": ["apa_rio_novo"]
+    },
+    {
+      "cluster_id": "ponte_alta",
+      "label": "Ponte Alta e canions",
+      "corridor_refs": ["ponte_alta"]
+    },
+    {
+      "cluster_id": "novo_acordo_retorno",
+      "label": "Novo Acordo e retorno do Rio Sono",
+      "corridor_refs": ["novo_acordo_retorno"]
+    },
+    {
+      "cluster_id": "taquarucu_pre",
+      "label": "Taquarucu e P.E. da Serra de Taquarucu",
+      "corridor_refs": ["taquarucu_pre"]
+    }
+  ],
+  "places": [
+    { "place_slug": "fervedouro-da-ceica", "cluster_id": "mateiros_fervedouros", "visit_window_hint": "all_day", "road_ref_km": null, "notes": "Corredor norte TO-110" },
+    { "place_slug": "fervedouro-buritis", "cluster_id": "mateiros_fervedouros", "visit_window_hint": "all_day", "road_ref_km": null, "notes": null },
+    { "place_slug": "fervedouro-beija-flor", "cluster_id": "mateiros_fervedouros", "visit_window_hint": "all_day", "road_ref_km": null, "notes": null },
+    { "place_slug": "fervedouro-macaubas", "cluster_id": "mateiros_fervedouros", "visit_window_hint": "all_day", "road_ref_km": null, "notes": null },
+    { "place_slug": "fervedouro-encontro-das-aguas", "cluster_id": "mateiros_fervedouros", "visit_window_hint": "all_day", "road_ref_km": null, "notes": null },
+    { "place_slug": "fervedouro-rio-sono", "cluster_id": "mateiros_fervedouros", "visit_window_hint": "all_day", "road_ref_km": null, "notes": null },
+    { "place_slug": "fervedouro-do-alecrim", "cluster_id": "mateiros_fervedouros", "visit_window_hint": "all_day", "road_ref_km": null, "notes": null },
+    { "place_slug": "cachoeira-da-formiga", "cluster_id": "mateiros_fervedouros", "visit_window_hint": "all_day", "road_ref_km": null, "notes": "Rio Formiga, mesmo corredor operacional dos fervedouros de Mateiros" },
+    { "place_slug": "dunas-do-jalapao", "cluster_id": "mateiros_dunas_pej", "visit_window_hint": "sunset", "road_ref_km": null, "notes": "Janelas normativas IN 02/2024: 06h-10h e 14h-17h30" },
+    { "place_slug": "serra-do-espirito-santo", "cluster_id": "mateiros_dunas_pej", "visit_window_hint": "early_morning", "road_ref_km": null, "notes": "Janelas normativas IN 02/2024: 05h-09h e 14h-16h" },
+    { "place_slug": "fervedouro-bela-vista", "cluster_id": "sao_felix", "visit_window_hint": "night_exclusive", "road_ref_km": null, "notes": "Banho noturno 18h-8h restrito a hospedes (seed PROX-01)" },
+    { "place_slug": "fervedouro-por-enquanto", "cluster_id": "sao_felix", "visit_window_hint": "night_exclusive", "road_ref_km": null, "notes": "Banho noturno 18h-22h + 6h-8h restrito a hospedes" },
+    { "place_slug": "fervedouro-do-encanto", "cluster_id": "sao_felix", "visit_window_hint": "all_day", "road_ref_km": null, "notes": null },
+    { "place_slug": "cachoeira-da-velha", "cluster_id": "lizarda_norte", "visit_window_hint": "all_day", "road_ref_km": null, "notes": "APA Rio Novo" },
+    { "place_slug": "prainha-do-rio-novo", "cluster_id": "lizarda_norte", "visit_window_hint": "all_day", "road_ref_km": null, "notes": "14 km da Cachoeira da Velha (matriz apa_rio_novo)" },
+    { "place_slug": "canion-sussuapara", "cluster_id": "ponte_alta", "visit_window_hint": "morning", "road_ref_km": null, "notes": "Aguas frias, cedo e melhor" },
+    { "place_slug": "pedra-furada", "cluster_id": "ponte_alta", "visit_window_hint": "afternoon", "road_ref_km": null, "notes": "Ventaneira ao por do sol" },
+    { "place_slug": "lagoa-do-japones", "cluster_id": "ponte_alta", "visit_window_hint": "all_day", "road_ref_km": null, "notes": "Pindorama, corredor de retorno Ponte Alta" },
+    { "place_slug": "serra-da-catedral", "cluster_id": "novo_acordo_retorno", "visit_window_hint": "early_morning", "road_ref_km": null, "notes": null },
+    { "place_slug": "ponte-rio-sono", "cluster_id": "novo_acordo_retorno", "visit_window_hint": "all_day", "road_ref_km": null, "notes": null },
+    { "place_slug": "poco-encantado", "cluster_id": "novo_acordo_retorno", "visit_window_hint": "all_day", "road_ref_km": null, "notes": null },
+    { "place_slug": "roncadeira", "cluster_id": "taquarucu_pre", "visit_window_hint": "all_day", "road_ref_km": null, "notes": "Taquarucu, acesso asfaltado TO-030" },
+    { "place_slug": "cachoeira-do-evilson", "cluster_id": "taquarucu_pre", "visit_window_hint": "all_day", "road_ref_km": null, "notes": null }
+  ]
+}
