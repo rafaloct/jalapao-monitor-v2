@@ -11,14 +11,17 @@
   },
   "dependencies": {
     "@tailwindcss/typography": "^0.5.19",
+    "leaflet": "^1.9.4",
     "lucide-react": "^0.563.0",
     "next": "14.2.3",
     "pocketbase": "^0.26.8",
     "react": "^18",
     "react-dom": "^18",
+    "react-leaflet": "^4.2.1",
     "recharts": "^3.7.0"
   },
   "devDependencies": {
+    "@types/leaflet": "^1.9.12",
     "@types/node": "^20",
     "@types/react": "^18",
     "@types/react-dom": "^18",

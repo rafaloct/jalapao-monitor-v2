@@ -192,8 +192,11 @@ export function deriveFlowBand(place: PlaceWithStats): NearbyFlowBand {
 
 const PUBLIC_VIS_BLOCKLIST = new Set(['restricted_community', 'blocked_private_residence']);
 
-export function passesHardFilter(candidate: PlaceWithStats, anchorId: string): boolean {
-  if (candidate.id === anchorId) return false;
+/**
+ * Filtro de governança pública sem noção de âncora — compartilhado pelo
+ * motor PROX-01 e pela projeção do mapa MAP-01 (mesma fonte, zero divergência).
+ */
+export function passesPublicGovernanceFilter(candidate: PlaceWithStats): boolean {
   if (candidate.status !== 'active') return false;
   if (candidate.type === 'barreira_controle') return false;
   const vis = candidate.public_layer_visibility;
@@ -201,6 +204,11 @@ export function passesHardFilter(candidate: PlaceWithStats, anchorId: string): b
   const approval = resolveCommunityApprovalStatus(candidate, candidate.managingAuthority);
   if (approval === 'rejected' || approval === 'pending') return false;
   return true;
+}
+
+export function passesHardFilter(candidate: PlaceWithStats, anchorId: string): boolean {
+  if (candidate.id === anchorId) return false;
+  return passesPublicGovernanceFilter(candidate);
 }
 
 // ── Motor principal ────────────────────────────────────────────────────────

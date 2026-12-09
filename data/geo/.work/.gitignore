@@ -1,0 +1,4 @@
+# Downloads brutos de curadoria (OSM/Overpass) — regeneraveis, nao versionar.
+# O script curate_geo.py permanece versionado como proveniencia da curadoria.
+*.json
+!/.gitignore

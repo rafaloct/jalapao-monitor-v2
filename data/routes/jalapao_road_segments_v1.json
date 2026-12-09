@@ -15,7 +15,8 @@
   "place_aliases": {
     "fervedouro-da-ceica": [
       "fervedouro-da-ceica",
-      "fervedouro-ceica"
+      "fervedouro-ceica",
+      "fervedouro-do-ceica"
     ],
     "fervedouro-buritis": [
       "fervedouro-buritis",
@@ -72,6 +73,35 @@
     "serra-do-espirito-santo": [
       "serra-do-espirito-santo",
       "morro-do-espirito-santo"
+    ],
+    "canion-sussuapara": [
+      "canion-sussuapara",
+      "canion-do-sussuapara",
+      "sussuapara"
+    ],
+    "pedra-furada": [
+      "pedra-furada",
+      "pedra-furada-ponte-alta"
+    ],
+    "lagoa-do-japones": [
+      "lagoa-do-japones",
+      "lagoa-do-japones-pindorama"
+    ],
+    "serra-da-catedral": [
+      "serra-da-catedral"
+    ],
+    "ponte-rio-sono": [
+      "ponte-rio-sono"
+    ],
+    "poco-encantado": [
+      "poco-encantado"
+    ],
+    "roncadeira": [
+      "roncadeira",
+      "cachoeira-roncadeira"
+    ],
+    "cachoeira-do-evilson": [
+      "cachoeira-do-evilson"
     ]
   },
   "segments": [
