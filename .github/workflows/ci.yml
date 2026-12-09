@@ -128,8 +128,6 @@ jobs:
       - uses: google-github-actions/setup-gcloud@v2
       - name: flutter pub get
         run: flutter pub get
-      - name: app APK staging (PB_URL + gestor e2e embutidos)
-        run: flutter build apk --debug --flavor staging --target integration_test/baseline_operational_walkthrough_test.dart --dart-define=PB_URL=https://pb-jalapao-staging.ipexdesenvolvimento.cloud --dart-define=TEST_GESTOR_EMAIL=gestor-e2e@example.invalid --dart-define=TEST_GESTOR_PASSWORD=e2e-gestor-sintetico
       # gradlew/gradle-wrapper.jar nao sao versionados (REPOSITORY_BASELINE §50):
       # baixa a dist Gradle 8.14 pinada em gradle-wrapper.properties e chama
       # o binario direto.
@@ -138,10 +136,13 @@ jobs:
           curl -sLO https://services.gradle.org/distributions/gradle-8.14-bin.zip
           unzip -oq gradle-8.14-bin.zip -d /tmp/gradle-dist
           echo "/tmp/gradle-dist/gradle-8.14/bin" >> "$GITHUB_PATH"
-      - name: androidTest APK (walkthrough + defines)
-        run: |
-          DEFINES=$(printf 'TEST_GESTOR_EMAIL=gestor-e2e@example.invalid,TEST_GESTOR_PASSWORD=e2e-gestor-sintetico' | base64 -w0)
-          cd android && gradle app:assembleStagingDebugAndroidTest -Ptarget=integration_test/baseline_operational_walkthrough_test.dart -Pdart-defines="$DEFINES" --no-daemon
+      - name: androidTest APK (runner JUnit)
+        run: cd android && gradle app:assembleStagingDebugAndroidTest --no-daemon
+      # Ordem comprovada no J-6/Device Farm: androidTest primeiro, depois app.
+      # O APK do app precisa levar o entrypoint integration_test; caso contrario
+      # o FlutterTestRunner abre lib/main.dart e aguarda allTestsFinished ate timeout.
+      - name: app APK staging (walkthrough + PB_URL + gestor e2e)
+        run: flutter build apk --debug --flavor staging --target integration_test/baseline_operational_walkthrough_test.dart --dart-define=PB_URL=https://pb-jalapao-staging.ipexdesenvolvimento.cloud --dart-define=TEST_GESTOR_EMAIL=gestor-e2e@example.invalid --dart-define=TEST_GESTOR_PASSWORD=e2e-gestor-sintetico
       - name: Firebase Test Lab — Pixel Tablet real
         run: |
           TEST_APK=$(ls build/app/outputs/apk/androidTest/staging/debug/*androidTest*.apk | head -1)
