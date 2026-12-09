@@ -116,111 +116,139 @@ class OccupancyGaugePill extends StatelessWidget {
     final pct = capacity > 0 ? ((occupancy / capacity) * 100).round() : 0;
     final countText = capacity > 0 ? '$occupancy / $capacity' : '$occupancy';
 
-    final content = Container(
-      constraints: const BoxConstraints(minHeight: JalapaoTheme.minTouch),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-      decoration: BoxDecoration(
-        color: JalapaoTheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color, width: 2),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: color, size: 22),
-          const SizedBox(width: 8),
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final content = LayoutBuilder(
+      builder: (context, constraints) {
+        final compact =
+            constraints.maxWidth.isFinite && constraints.maxWidth < 280;
+        final horizontalPadding = compact ? 8.0 : 14.0;
+        final progressWidth = compact ? 56.0 : 110.0;
+        final statusText = compact ? statusLabel : '$statusLabel · $pct%';
+
+        final countRow = Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              countText,
+              style: TextStyle(
+                fontFamily: JalapaoTheme.fontFamily,
+                color: color,
+                fontSize: compact ? 16 : 18,
+                fontWeight: FontWeight.w700,
+                fontFeatures: JalapaoTheme.tabularFigures,
+              ),
+            ),
+            if (unitLabel != null && unitLabel!.isNotEmpty) ...[
+              const SizedBox(width: 4),
+              Text(
+                unitLabel!,
+                style: const TextStyle(
+                  fontFamily: JalapaoTheme.fontFamily,
+                  color: JalapaoTheme.textMuted,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+            if (!compact && capacity > 0) ...[
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  statusText,
+                  style: const TextStyle(
+                    fontFamily: JalapaoTheme.fontFamily,
+                    color: JalapaoTheme.onPrimary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.4,
+                    fontFeatures: JalapaoTheme.tabularFigures,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        );
+
+        return Container(
+          constraints: const BoxConstraints(minHeight: JalapaoTheme.minTouch),
+          padding: EdgeInsets.symmetric(
+            horizontal: horizontalPadding,
+            vertical: 6,
+          ),
+          decoration: BoxDecoration(
+            color: JalapaoTheme.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: color, width: 2),
+          ),
+          child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Row(
+              Icon(icon, color: color, size: compact ? 18 : 22),
+              SizedBox(width: compact ? 6 : 8),
+              Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    countText,
-                    style: TextStyle(
-                      fontFamily: JalapaoTheme.fontFamily,
-                      color: color,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      fontFeatures: JalapaoTheme.tabularFigures,
-                    ),
-                  ),
-                  if (unitLabel != null && unitLabel!.isNotEmpty) ...[
-                    const SizedBox(width: 4),
-                    Text(
-                      unitLabel!,
-                      style: const TextStyle(
-                        fontFamily: JalapaoTheme.fontFamily,
-                        color: JalapaoTheme.textMuted,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
+                  countRow,
                   if (capacity > 0) ...[
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: color,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        '$statusLabel · $pct%',
-                        style: const TextStyle(
-                          fontFamily: JalapaoTheme.fontFamily,
-                          color: JalapaoTheme.onPrimary,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.4,
-                          fontFeatures: JalapaoTheme.tabularFigures,
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(
+                          width: progressWidth,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(3),
+                            child: LinearProgressIndicator(
+                              value: ratio,
+                              minHeight: 5,
+                              backgroundColor: JalapaoTheme.surfaceMuted,
+                              valueColor: AlwaysStoppedAnimation<Color>(color),
+                            ),
+                          ),
                         ),
-                      ),
+                        if (compact) ...[
+                          const SizedBox(width: 6),
+                          SizedBox(
+                            width: 70,
+                            child: Text(
+                              statusText,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: JalapaoTheme.fontFamily,
+                                color: color,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.2,
+                              ),
+                            ),
+                          ),
+                        ] else if (hint != null) ...[
+                          const SizedBox(width: 8),
+                          Text(
+                            hint!,
+                            style: const TextStyle(
+                              fontFamily: JalapaoTheme.fontFamily,
+                              color: JalapaoTheme.textMuted,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ],
                 ],
               ),
-              if (capacity > 0) ...[
-                const SizedBox(height: 4),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      width: 110,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(3),
-                        child: LinearProgressIndicator(
-                          value: ratio,
-                          minHeight: 5,
-                          backgroundColor: JalapaoTheme.surfaceMuted,
-                          valueColor: AlwaysStoppedAnimation<Color>(color),
-                        ),
-                      ),
-                    ),
-                    if (hint != null) ...[
-                      const SizedBox(width: 8),
-                      Text(
-                        hint!,
-                        style: const TextStyle(
-                          fontFamily: JalapaoTheme.fontFamily,
-                          color: JalapaoTheme.textMuted,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ],
             ],
           ),
-        ],
-      ),
+        );
+      },
     );
 
     if (onLongPress == null) return content;
