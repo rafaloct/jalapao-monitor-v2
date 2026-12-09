@@ -110,3 +110,4 @@ logs/
 tfplan
 *.tfstate.*
 terraform.tfvars
+api/*.egg-info/
