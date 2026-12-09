@@ -50,7 +50,7 @@ export const JALAPAO_PLACE_ALIASES: Record<string, string[]> = {
   'prainha-do-rio-novo': ['prainha-do-rio-novo', 'prainha-rio-novo'],
   'dunas-do-jalapao': ['dunas-do-jalapao', 'dunas'],
   'serra-do-espirito-santo': ['serra-do-espirito-santo', 'morro-do-espirito-santo'],
-  'canion-sussuapara': ['canion-sussuapara', 'canion-do-sussuapara', 'sussuapara'],
+  'canion-sussuapara': ['canion-sussuapara', 'canion-do-sussuapara', 'sussuapara', 'canion-sucuapara'],
   'pedra-furada': ['pedra-furada', 'pedra-furada-ponte-alta'],
   'lagoa-do-japones': ['lagoa-do-japones', 'lagoa-do-japones-pindorama'],
   'serra-da-catedral': ['serra-da-catedral'],
