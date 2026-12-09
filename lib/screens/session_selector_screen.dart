@@ -12,6 +12,7 @@ import '../theme/place_type_style.dart';
 import '../widgets/field_status_widgets.dart';
 import '../widgets/screen_header.dart';
 import 'gestor_login_screen.dart';
+import 'printer_settings_screen.dart';
 
 /// Exibida após o onboarding. O agente seleciona o local ativo
 /// onde está posicionado. A sessão persiste até troca manual.
@@ -77,6 +78,13 @@ class _SessionSelectorScreenState extends State<SessionSelectorScreen> {
         'Tablet: ${tabletId.isEmpty ? "não configurado" : tabletId} · Escolha o posto de campo deste turno',
       ),
       actions: [
+        IconButton(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const PrinterSettingsScreen()),
+          ),
+          icon: const Icon(Icons.print, color: JalapaoTheme.textMuted),
+          tooltip: 'Impressora',
+        ),
         Consumer<AuthService>(
           builder: (context, authService, _) => IconButton(
             onPressed: () => Navigator.of(context).push(

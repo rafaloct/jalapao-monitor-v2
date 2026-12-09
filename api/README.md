@@ -8,8 +8,10 @@ intocados e operacionais.
 
 ## O que o scaffold contém
 
-- `app/main.py` — aplicação FastAPI com lifespan que cria o schema
-  (`create_all`; Alembic/migrations são tarefa posterior).
+- `app/main.py` — aplicação FastAPI com lifespan que cria o schema em bancos
+  novos (`create_all`) e aplica upgrades leves versionados em bancos já
+  existentes (`app/schema_migrations.py`; Alembic completo segue como tarefa
+  posterior).
 - `GET /health` — endpoint de saúde; responde `200` com `db: "up"` ou
   `503` com `db: "down"`.
 - `POST /v1/commands` — recebe o envelope de comando de
@@ -64,7 +66,8 @@ Testes: `.venv/bin/pytest` (não exige Postgres — usa SQLite em memória).
   auth apenas em desenvolvimento local.
 - **Realtime (SSE), projeções por audiência, projeção pública e exportação
   de pesquisa** — ADR §6/§8, tarefas próprias.
-- **Migrations versionadas (Alembic), CI do serviço Python e deploy
-  (Dokploy/staging)** — provisionamento é decisão D-E da ADR; `docker-compose.yml`
-  aqui é só dev local.
+- **Alembic completo, CI do serviço Python e deploy (Dokploy/staging)** —
+  as migrations leves atuais cobrem apenas upgrades críticos autocontidos;
+  provisionamento é decisão D-E da ADR e `docker-compose.yml` aqui é só dev
+  local.
 - Nenhum acesso a dados reais, hardware de campo ou ambiente operacional.

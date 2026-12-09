@@ -1,0 +1,274 @@
+import 'package:hive/hive.dart';
+import 'package:intl/intl.dart';
+
+import '../../db/outbox_store.dart';
+import '../../models/enterprise_receipt.dart';
+import '../../models/place.dart';
+import '../../models/reservation.dart';
+import '../../utils/secure_id.dart';
+import '../printer/escpos_renderer.dart';
+import '../printer/print_queue_service.dart';
+
+/// `ReceiptIssuer` — emissão local do recibo operacional **não-fiscal**
+/// do empreendimento (RES-01, contrato `docs/contracts/receipt.md` GH-85).
+///
+/// Enquanto a API v1 não existe (gap #116), o tablet faz o papel do
+/// servidor para os campos `sim (servidor)`: `receipt_number` sai de uma
+/// **série local** por `place_id`+`document_kind` (config Hive — nunca
+/// reutilizada; o "buraco" de void é evidência), `verify_code` é opaco de
+/// alta entropia e `issued_at` é o relógio de cliente (modo legado —
+/// `daily-close.md` §11). O servidor reconcilia por `id`/`linked_ref`
+/// quando a API assumir.
+///
+/// A emissão é independente da impressão física (spec §4.1): o documento
+/// existe a partir do `issue` mesmo sem impressora pareada — o job físico
+/// fica `pending` na `print_queue` e o operador reimprime depois.
+class ReceiptIssuer {
+  final Box<EnterpriseReceipt> _receiptsBox;
+  final Box _configBox;
+  final OutboxStore? _outbox;
+  final PrintQueueService? _printQueue;
+
+  ReceiptIssuer({
+    required Box<EnterpriseReceipt> receiptsBox,
+    required Box configBox,
+    OutboxStore? outbox,
+    PrintQueueService? printQueue,
+  }) : _receiptsBox = receiptsBox,
+       _configBox = configBox,
+       _outbox = outbox,
+       _printQueue = printQueue;
+
+  /// Recibo **ativo** (`issued`) vinculado à transação — chave natural
+  /// `linked_ref` do contrato (§4.1): no máximo um por transação de origem.
+  EnterpriseReceipt? receiptForLinkedRef(String linkedRef) {
+    for (final r in _receiptsBox.values) {
+      if (r.linkedRef == linkedRef && r.state == 'issued') return r;
+    }
+    return null;
+  }
+
+  List<EnterpriseReceipt> byPlaceAndDate(String placeId, DateTime date) {
+    final dayStart = DateTime(date.year, date.month, date.day);
+    final dayEnd = dayStart.add(const Duration(days: 1));
+    return _receiptsBox.values
+        .where(
+          (r) =>
+              r.placeId == placeId &&
+              !r.issuedAt.isBefore(dayStart) &&
+              r.issuedAt.isBefore(dayEnd),
+        )
+        .toList()
+      ..sort((a, b) => a.issuedAt.compareTo(b.issuedAt));
+  }
+
+  EnterpriseReceipt? byId(String receiptId) => _receiptsBox.get(receiptId);
+
+  /// Emite o `receipt` de uma transação confirmada (check-out da reserva).
+  ///
+  /// Idempotente por `linked_ref`: segunda emissão para a mesma transação
+  /// devolve o documento vigente (equivalente local do
+  /// `RECEIPT_ALREADY_ISSUED` — reconciliação pós-restart F4).
+  ///
+  /// [payment]: quando `methodRef`+`amountCents` presentes, grava o
+  /// pagamento local `pay_*` já `settled` (cobrança registrada no balcão —
+  /// sem gateway, `payment-print-events.md` D5). `courtesy` → sem payment.
+  Future<EnterpriseReceipt> issue({
+    required Place place,
+    required Reservation reservation,
+    String? paymentMethodRef,
+    String? paymentMethodLabel,
+    int? paymentAmountCents,
+    String? sessionId,
+    String? deviceId,
+  }) async {
+    final existing = receiptForLinkedRef(reservation.id);
+    if (existing != null) return existing;
+
+    final now = DateTime.now();
+    final courtesy = reservation.channel == 'courtesy';
+    final hasPayment =
+        !courtesy && paymentMethodRef != null && paymentAmountCents != null;
+    final receipt = EnterpriseReceipt(
+      id: SecureIds.short(),
+      receiptRef: 'rcp_${SecureIds.short()}',
+      placeId: place.id,
+      linkedRef: reservation.id,
+      documentKind: 'receipt',
+      receiptNumber: _nextNumber(place),
+      ticketLabel: reservation.tableLabel ?? _safeTicketLabel(reservation),
+      tableLabel: reservation.tableLabel,
+      paxQty: reservation.paxQty,
+      channel: reservation.channel ?? 'walk_in',
+      paymentRef: hasPayment ? 'pay_${SecureIds.short()}' : null,
+      paymentMethodRef: paymentMethodRef,
+      paymentAmountCents: paymentAmountCents,
+      paymentState: hasPayment ? 'settled' : null,
+      verifyCode: SecureIds.short(length: 16),
+      issuedAt: now,
+      issuedAtBrt: DateFormat('yyyy-MM-dd HH:mm').format(now),
+      sessionId: sessionId,
+      deviceId: deviceId,
+    );
+    await _receiptsBox.put(receipt.id, receipt);
+    await _recordUpsert(receipt);
+    await _enqueuePrint(receipt, place, methodLabel: paymentMethodLabel);
+    return receipt;
+  }
+
+  /// Reimpressão auditada (`receipt.reprint`, spec §4.2): mesmo
+  /// `receipt_number`/`verify_code`, marca `REIMPRESSÃO #n` no papel e
+  /// incremento de `reprint_count` no documento.
+  Future<EnterpriseReceipt> reprint(
+    String receiptId, {
+    required Place place,
+    String? paymentMethodLabel,
+  }) async {
+    final r = _receiptsBox.get(receiptId);
+    if (r == null) {
+      throw StateError('RECEIPT_NOT_FOUND');
+    }
+    if (r.state != 'issued') {
+      throw StateError('RECEIPT_VOIDED');
+    }
+    final updated = r.copyWith(reprintCount: r.reprintCount + 1);
+    await _receiptsBox.put(updated.id, updated);
+    await _recordUpsert(updated);
+    await _enqueuePrint(updated, place, methodLabel: paymentMethodLabel);
+    return updated;
+  }
+
+  /// Anulação compensatória (`receipt.void`, spec §4.3): `issued → voided`
+  /// terminal, número preservado na série. Com pagamento `settled` exige
+  /// [refund] — a ordem local dinheiro→papel evita recibo válido sem
+  /// lastro (`PAYMENT_STILL_SETTLED`).
+  Future<EnterpriseReceipt> voidReceipt(
+    String receiptId, {
+    required String reason,
+    bool refund = false,
+  }) async {
+    final r = _receiptsBox.get(receiptId);
+    if (r == null) {
+      throw StateError('RECEIPT_NOT_FOUND');
+    }
+    if (r.state == 'voided') {
+      throw StateError('RECEIPT_ALREADY_VOIDED');
+    }
+    if (r.paymentState == 'settled' && !refund) {
+      throw StateError('PAYMENT_STILL_SETTLED');
+    }
+    final updated = r.copyWith(
+      state: 'voided',
+      paymentState: r.paymentState == 'settled' ? 'refunded' : r.paymentState,
+      voidedAt: DateTime.now(),
+      voidReason: reason.trim(),
+    );
+    await _receiptsBox.put(updated.id, updated);
+    await _recordUpsert(updated);
+    return updated;
+  }
+
+  /// `ticket_label` do papel — somente designação de grupo (`G-###`
+  /// efêmero) ou mesa/comanda; **nunca** nome de turista (matriz §2 `pii`).
+  static String _safeTicketLabel(Reservation r) {
+    final name = r.guestName;
+    if (RegExp(r'^[A-Za-z]-\d+$').hasMatch(name)) return name;
+    return r.id;
+  }
+
+  /// Próximo `receipt_number` da série local `{label}-R-{seq:06d}` —
+  /// contador por `place_id`+`receipt` na config box (monotônico no tablet,
+  /// nunca reutilizado — spec §3).
+  String _nextNumber(Place place) {
+    final labelKey = 'receipt_series_label_${place.id}_receipt';
+    var label = _configBox.get(labelKey) as String?;
+    if (label == null) {
+      label = _seriesLabel(place.name);
+      _configBox.put(labelKey, label);
+    }
+    final seqKey = 'receipt_series_seq_${place.id}_receipt';
+    final seq = (_configBox.get(seqKey) as int? ?? 0) + 1;
+    _configBox.put(seqKey, seq);
+    return '$label-R-${seq.toString().padLeft(6, '0')}';
+  }
+
+  /// Rótulo da série a partir do nome público: iniciais de nome composto
+  /// (`Fervedouro do Ceiça` → `FDC`) ou prefixo alfanumérico (`Fervedouro` →
+  /// `FERV`). Os rótulos são configuração do atrativo — não contrato (§3).
+  static String _seriesLabel(String placeName) {
+    final words = placeName
+        .toUpperCase()
+        .replaceAll(RegExp('[^A-Z0-9 ]'), '')
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
+    if (words.isEmpty) return 'ENT';
+    if (words.length > 1) {
+      return words.map((w) => w[0]).take(4).join();
+    }
+    return words.first.substring(
+      0,
+      words.first.length < 4 ? words.first.length : 4,
+    );
+  }
+
+  /// Render + enqueue da via física — nunca bloqueia a emissão do
+  /// documento (PRN-01 §4): falha de fila fica `pending`/log.
+  Future<void> _enqueuePrint(
+    EnterpriseReceipt r,
+    Place place, {
+    String? methodLabel,
+  }) async {
+    final queue = _printQueue;
+    if (queue == null) return;
+    final jobRef = 'prj_${SecureIds.short()}';
+    final doc = EscPosRenderer.render(
+      ReceiptPrintData(
+        kind: PrintDocumentKind.receipt,
+        placeName: place.name,
+        receiptNumber: r.receiptNumber,
+        ticketLabel: r.ticketLabel,
+        tableLabel: r.tableLabel,
+        paxQty: r.paxQty,
+        channel: r.channel,
+        verifyCode: r.verifyCode,
+        issuedAtUtc: r.issuedAt.toUtc().toIso8601String().substring(0, 19),
+        issuedAtBrt: r.issuedAtBrt,
+        paymentMethodRef: r.paymentMethodRef,
+        paymentMethodLabel: methodLabel,
+        paymentAmountCents: r.paymentAmountCents,
+        reprintCount: r.reprintCount,
+      ),
+      jobRef: jobRef,
+    );
+    try {
+      await queue.enqueue(
+        EnqueuePrintRequest(
+          documentKind: 'receipt',
+          linkedRef: r.receiptRef,
+          payload: doc.payload,
+          qrPayload: doc.qrPayload,
+          cut: doc.cut,
+          jobRef: jobRef,
+          sessionId: r.sessionId,
+          placeId: r.placeId,
+          deviceId: r.deviceId,
+          reprintCount: r.reprintCount,
+        ),
+      );
+    } catch (_) {
+      // Documento já emitido — fila física permanece reimprimível (§4.1).
+    }
+  }
+
+  Future<void> _recordUpsert(EnterpriseReceipt r) async {
+    try {
+      await _outbox?.recordMutation(
+        SyncMutation.upsert(OutboxStore.entityReceipt, r.id, r.toJson()),
+      );
+    } catch (_) {
+      // A box Hive é a fonte local; a reconciliação registra na próxima
+      // reconciliação — nunca bloqueia a emissão (SYNC-01 fallback).
+    }
+  }
+}

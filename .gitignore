@@ -106,5 +106,8 @@ logs/
 # Terraform local: providers baixados e state nunca vao pro git
 .terraform/
 *.tfstate
+*.tfplan
+tfplan
 *.tfstate.*
 terraform.tfvars
+api/*.egg-info/

@@ -5,6 +5,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..fingerprint import payload_fingerprint
 from ..models import Event
 from ..schemas import CommandError, CommandRequest, CommandResponse
 from ..targets import resolve_target
@@ -16,6 +17,15 @@ SUPPORTED_SCHEMA_MAJORS = frozenset({"1"})
 # UUID nulo usado em respostas `rejected` — nenhum evento e persistido
 # (monitoring-session.md §2).
 NULL_EVENT_ID = uuid.UUID("00000000-0000-4000-8000-000000000000")
+
+
+class PayloadFingerprintMismatch(Exception):
+    """Mesma idempotency_key reutilizada com payload diferente → HTTP 422.
+
+    IETF Idempotency-Key draft-09: reuso da chave exige payload identico;
+    divergencia e erro de cliente, nao `duplicate`. O router mapeia para
+    422 com code PAYLOAD_FINGERPRINT_MISMATCH.
+    """
 
 
 def _duplicate(event: Event) -> CommandResponse:
@@ -73,10 +83,14 @@ async def apply_command(db: AsyncSession, req: CommandRequest) -> CommandRespons
             ),
         )
 
+    fingerprint = payload_fingerprint(req.payload)
+
     existing = await find_by_dedup(
         db, req.actor_id, req.device_id, req.idempotency_key
     )
     if existing is not None:
+        if existing.payload_fingerprint != fingerprint:
+            raise PayloadFingerprintMismatch(req.idempotency_key)
         return _duplicate(existing)
 
     if entity_id is None:
@@ -102,6 +116,7 @@ async def apply_command(db: AsyncSession, req: CommandRequest) -> CommandRespons
         version=version,
         status="applied",
         payload=req.payload,
+        payload_fingerprint=fingerprint,
     )
     db.add(event)
     try:
@@ -113,6 +128,8 @@ async def apply_command(db: AsyncSession, req: CommandRequest) -> CommandRespons
             db, req.actor_id, req.device_id, req.idempotency_key
         )
         if winner is not None:
+            if winner.payload_fingerprint != fingerprint:
+                raise PayloadFingerprintMismatch(req.idempotency_key)
             return _duplicate(winner)
         raise
     return CommandResponse(

@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:math';
 
 import 'package:csv/csv.dart';
 import 'package:flutter/foundation.dart';
@@ -8,10 +7,15 @@ import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../db/outbox_store.dart';
 import '../models/ephemeral_group_code.dart';
 import '../models/manual_adjustment_event.dart';
+import '../models/place.dart';
+import '../models/place_visit.dart';
+import '../models/reservation.dart';
 import '../models/visit.dart';
 import '../services/sync_service.dart';
+import '../utils/secure_id.dart';
 
 class VisitProvider extends ChangeNotifier {
   final Box<Visit> _visitsBox;
@@ -21,10 +25,26 @@ class VisitProvider extends ChangeNotifier {
   String? _lastSyncError;
   String? get lastSyncError => _lastSyncError;
 
-  VisitProvider(this._visitsBox, this._configBox) {
+  VisitProvider(
+    this._visitsBox,
+    this._configBox, {
+    OutboxStore? outbox,
+    Box<Place>? placesBox,
+    Box<PlaceVisit>? placeVisitsBox,
+    Box<Reservation>? reservationsBox,
+    ConnectivityProbe? connectivityProbe,
+  }) {
+    // O mutex de dreno é compartilhado entre as instâncias — a instância que
+    // vencer a corrida precisa de todas as boxes para varrer e marcar
+    // `isSynced` de qualquer entidade (SYNC-01).
     _syncService = SyncService(
       visitsBox: _visitsBox,
+      placesBox: placesBox,
+      placeVisitsBox: placeVisitsBox,
+      reservationsBox: reservationsBox,
       configBox: _configBox,
+      outbox: outbox,
+      probe: connectivityProbe,
       onError: _handleSyncError,
     );
     _syncService.startPeriodicSync();
@@ -42,14 +62,8 @@ class VisitProvider extends ChangeNotifier {
 
   // ── ID Generator ─────────────────────────────────────
   /// PocketBase IDs must be exactly 15 alphanumeric characters.
-  String _generateId() {
-    const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
-    final rand = Random();
-    return List.generate(
-      15,
-      (index) => chars[rand.nextInt(chars.length)],
-    ).join();
-  }
+  /// SYNC-01: `Random.secure()` em vez de `Random()` não criptográfico.
+  String _generateId() => SecureIds.short();
 
   // ── Config Getters ───────────────────────────────────
   String get atrativo => _configBox.get('atrativo', defaultValue: '');
@@ -57,6 +71,24 @@ class VisitProvider extends ChangeNotifier {
   int get poolCapacity => _configBox.get('poolCapacity', defaultValue: 6);
   int get bathTimeMinutes =>
       _configBox.get('bathTimeMinutes', defaultValue: 20);
+
+  /// Buffer de "fotos na entrada" antes do cronômetro de banho (síntese
+  /// #4 de `docs/research/RELATOS-DINAMICAS-JALAPAO.md`: o ritual de fotos
+  /// no poço é latência real e come o tempo de banho em grupos lentos).
+  int get photoBufferMinutes =>
+      _configBox.get('photoBufferMinutes', defaultValue: 5);
+
+  /// Ciclo total de um grupo na água: buffer de fotos + banho cronometrado.
+  int get effectiveCycleMinutes => bathTimeMinutes + photoBufferMinutes;
+
+  /// Regime "noite exclusiva de hóspedes" do fervedouro-pousada (síntese
+  /// #11 + §1.5: 18h–8h só hóspedes, livre, sem fila nem cronômetro).
+  /// É um toggle operacional do monitor ("o fiscal decide no local"), não
+  /// uma regra fiscal embutida (síntese #10). Reset ao trocar de local/dia
+  /// em `PlaceProvider.setActiveSession`/`_clearStaleSession`.
+  bool get isGuestExclusiveMode =>
+      _configBox.get('guestExclusiveMode', defaultValue: false);
+
   bool get isConfigured => _configBox.get('isConfigured', defaultValue: false);
 
   // ── Config Setters ───────────────────────────────────
@@ -71,6 +103,24 @@ class VisitProvider extends ChangeNotifier {
     await _configBox.put('poolCapacity', poolCapacity);
     await _configBox.put('bathTimeMinutes', bathTimeMinutes);
     await _configBox.put('isConfigured', true);
+    notifyListeners();
+  }
+
+  /// Liga/desliga o regime exclusivo de hóspedes (síntese #11).
+  Future<void> setGuestExclusiveMode(bool enabled) async {
+    await _configBox.put('guestExclusiveMode', enabled);
+    notifyListeners();
+  }
+
+  /// Ajuste rápido do ritmo local — capacidade E tempo mudam no dia e o
+  /// monitor ajusta em ≤2 toques, sem gestor (síntese #3). Não gera evento
+  /// auditável: é parâmetro operacional, não cota legal (Dec. 099/2026).
+  Future<void> saveBathCycle({
+    required int bathTimeMinutes,
+    required int photoBufferMinutes,
+  }) async {
+    await _configBox.put('bathTimeMinutes', bathTimeMinutes.clamp(1, 120));
+    await _configBox.put('photoBufferMinutes', photoBufferMinutes.clamp(0, 30));
     notifyListeners();
   }
 
@@ -108,6 +158,12 @@ class VisitProvider extends ChangeNotifier {
       _visitsBox.values.where((v) => !v.isSynced).length +
       pendingManualAdjustmentsCount;
 
+  /// Operações pendentes na outbox transacional SQLite (SYNC-01).
+  int get pendingOutboxCount => _syncService.stats.pendingCount;
+
+  /// Falhas consecutivas de sincronização — contador visível (SYNC-01).
+  int get syncFailureCount => _syncService.stats.consecutiveFailures;
+
   /// Pré-visualização do próximo código efêmero diário (`G-###`, LGPD art. 6º, III).
   String get nextGroupCode => EphemeralGroupCode.peekNext(_configBox);
 
@@ -119,28 +175,88 @@ class VisitProvider extends ChangeNotifier {
   int get pendingManualAdjustmentsCount =>
       ManualAdjustmentStore.readPending(_configBox).length;
 
+  /// Token opaco da rota pública `/fila/<token>` emitido no check-in do grupo
+  /// (QUEUE-01). Persistido no `configBox` (`qtok_<visitId>`) — não é campo
+  /// Hive do `Visit`, então sobrevive a restart sem regerar adapter.
+  String? queueTokenFor(String visitId) {
+    final t = _configBox.get('qtok_$visitId');
+    return t is String && t.isNotEmpty ? t : null;
+  }
+
+  /// Mediana móvel do ciclo local `entry→exit` dos últimos ≤10 grupos
+  /// concluídos hoje (síntese #12 + contrato `queue-notification.md` §4:
+  /// `mediana_movel(ciclo_local)`; fallback = `bathTimeMinutes` configurado,
+  /// piloto mediu ~21 min). Espelha o cálculo do Hub em `queue-position.ts`.
+  int get localCycleMinutes {
+    final concluded =
+        historyVisits
+            .where((v) => v.entryTime != null && v.exitTime != null)
+            .toList()
+          ..sort((a, b) => b.exitTime!.compareTo(a.exitTime!));
+    final durations = concluded
+        .take(10)
+        .map((v) => v.exitTime!.difference(v.entryTime!).inMinutes)
+        .where((d) => d > 0)
+        .toList();
+    if (durations.isEmpty) return bathTimeMinutes;
+    durations.sort();
+    final mid = durations.length ~/ 2;
+    return durations.length.isOdd
+        ? durations[mid]
+        : ((durations[mid - 1] + durations[mid]) / 2).round();
+  }
+
+  /// Estimativa determinística de espera para o grupo na posição
+  /// [queuePosition] (1-based) da fila: `grupos_a_frente × ciclo_local`
+  /// (contrato §4 + síntese #12). O 1º da fila entra na próxima vaga → 0.
+  int waitEstimateMinutes(int queuePosition) {
+    if (queuePosition <= 1) return 0;
+    return (queuePosition - 1) * localCycleMinutes;
+  }
+
+  /// Payload do `Visit` para a outbox com `queue_token` injetado quando
+  /// existir — campo vive fora do modelo Hive (ver [queueTokenFor]).
+  Map<String, dynamic> _visitPayload(Visit visit) {
+    final payload = visit.toJson();
+    final token = queueTokenFor(visit.id);
+    if (token != null) payload['queue_token'] = token;
+    return payload;
+  }
+
   // ── Actions ──────────────────────────────────────────
 
-  Future<void> addToQueue(
+  /// Constrói e persiste um registro de fila (`fila`) com código efêmero
+  /// `G-###` e `queue_token` opaco — núcleo comum de [addToQueue],
+  /// [addConvoyToQueue] e [returnToQueue]. A mutação de outbox fica a cargo
+  /// do chamador, que pode agrupá-la com outras na mesma transação (SYNC-01).
+  Future<Visit> _buildQueueVisit(
     int paxQty, {
     String? groupName,
     String? originCity,
+    DateTime? arrivalTime,
+    String? groupId,
+    String? queueToken,
   }) async {
     final String uid = _generateId();
     // AUD-3 (LGPD art. 6º, III / Dec. 099/2026 art. 16): nunca armazenar
     // rótulos nominais livres; sempre atribuir código efêmero `G-###`.
+    // Na reentrada o candidato é o próprio `G-###` do grupo — preservado.
     final String ephemeralCode = await EphemeralGroupCode.resolveOrGenerate(
       _configBox,
       candidate: groupName,
     );
+    // QUEUE-01: token opaco (~124 bits, `Random.secure()`) vinculado ao grupo
+    // — ancora o QR do ticket e o lookup público `/fila/<token>` no Hub.
+    final token = queueToken ?? SecureIds.short(length: 24);
+    await _configBox.put('qtok_$uid', token);
     final visit = Visit(
       id: uid,
       paxQty: paxQty,
       status: 'fila',
-      arrivalTime: DateTime.now(),
+      arrivalTime: arrivalTime ?? DateTime.now(),
       atrativo: atrativo,
       tabletId: tabletId,
-      groupId: uid,
+      groupId: groupId ?? uid,
       capacityLimit: poolCapacity,
       groupName: ephemeralCode,
       originCity: originCity?.trim().isEmpty ?? true
@@ -148,19 +264,110 @@ class VisitProvider extends ChangeNotifier {
           : originCity!.trim(),
     );
     await _visitsBox.put(visit.id, visit);
+    return visit;
+  }
+
+  Future<Visit> addToQueue(
+    int paxQty, {
+    String? groupName,
+    String? originCity,
+  }) async {
+    final visit = await _buildQueueVisit(
+      paxQty,
+      groupName: groupName,
+      originCity: originCity,
+    );
+    await _syncService.recordMutation(
+      SyncMutation.upsert(
+        OutboxStore.entityVisit,
+        visit.id,
+        _visitPayload(visit),
+      ),
+    );
     notifyListeners();
+    return visit;
+  }
+
+  /// Enfileira um **comboio** — [groups] grupos chegando juntos (agências
+  /// com 2–6 veículos × ~6 pax; síntese #5 + §1.3 "efeito comboio"). Todos
+  /// os registros nascem numa única transação de outbox, com `G-###`
+  /// sequenciais e `arrival_time` ordenado (contrato §6: tokens/grupos
+  /// sequenciais — a posição pública já reflete o comboio inteiro).
+  Future<List<Visit>> addConvoyToQueue({
+    required int groups,
+    required int paxPerGroup,
+    String? originCity,
+  }) async {
+    if (groups < 1) return const [];
+    if (groups == 1) {
+      return [await addToQueue(paxPerGroup, originCity: originCity)];
+    }
+    final base = DateTime.now();
+    final visits = <Visit>[];
+    for (var i = 0; i < groups; i++) {
+      visits.add(
+        await _buildQueueVisit(
+          paxPerGroup,
+          originCity: originCity,
+          arrivalTime: base.add(Duration(milliseconds: i)),
+        ),
+      );
+    }
+    await _syncService.recordMutations([
+      for (final v in visits)
+        SyncMutation.upsert(OutboxStore.entityVisit, v.id, _visitPayload(v)),
+    ]);
+    notifyListeners();
+    return visits;
+  }
+
+  /// Reentrada real de campo — **"sair e voltar para o fim da fila"**
+  /// (síntese #2 + §1.1; contrato §6: token preservado, posição recalcula).
+  /// Baixa [paxCount] pessoas da água e cria novo registro de fila no fim
+  /// preservando `group_id`, `G-###`, `origin_city` e `queue_token` — o QR
+  /// do ticket original continua válido e a página `/fila/<token>` reflete
+  /// a nova posição automaticamente (ordenação por `arrival_time` do
+  /// registro de fila mais antigo do grupo).
+  Future<Visit> returnToQueue(Visit visit, {int? paxCount}) async {
+    final count = (paxCount ?? visit.paxQty).clamp(1, visit.paxQty);
+    final mutations = await _applyRelease(visit, count);
+    final reentry = await _buildQueueVisit(
+      count,
+      groupName: visit.groupName,
+      originCity: visit.originCity,
+      groupId: visit.groupId.isNotEmpty ? visit.groupId : visit.id,
+      queueToken: queueTokenFor(visit.id),
+    );
+    mutations.add(
+      SyncMutation.upsert(
+        OutboxStore.entityVisit,
+        reentry.id,
+        _visitPayload(reentry),
+      ),
+    );
+    await _syncService.recordMutations(mutations);
+    notifyListeners();
+    return reentry;
   }
 
   /// Move [enterCount] people from a queue visit into the water.
   Future<void> moveToWater(Visit visit, int enterCount) async {
     final int remaining = visit.paxQty - enterCount;
     final now = DateTime.now();
+    final mutations = <SyncMutation>[];
 
     if (remaining > 0) {
       // Shrink original visit in queue
       visit.paxQty = remaining;
       visit.isSynced = false;
       await visit.save();
+      mutations.add(
+        SyncMutation.upsert(
+          OutboxStore.entityVisit,
+          visit.id,
+          _visitPayload(visit),
+        ),
+      );
 
       // New visit for those entering water (preserva código efêmero `G-###`)
       final waterVisit = Visit(
@@ -176,7 +383,20 @@ class VisitProvider extends ChangeNotifier {
         groupName: visit.groupName,
         originCity: visit.originCity,
       );
+      // QUEUE-01 §6: o token é do GRUPO, não do registro — propaga para
+      // que `returnToQueue` a partir da água preserve o QR do ticket.
+      final groupToken = queueTokenFor(visit.id);
+      if (groupToken != null) {
+        await _configBox.put('qtok_${waterVisit.id}', groupToken);
+      }
       await _visitsBox.put(waterVisit.id, waterVisit);
+      mutations.add(
+        SyncMutation.upsert(
+          OutboxStore.entityVisit,
+          waterVisit.id,
+          _visitPayload(waterVisit),
+        ),
+      );
     } else {
       // Whole group enters the water
       visit.status = 'agua';
@@ -186,14 +406,25 @@ class VisitProvider extends ChangeNotifier {
         visit.groupId = visit.id; // Ensure legacy data has groupId
       }
       await visit.save();
+      mutations.add(
+        SyncMutation.upsert(
+          OutboxStore.entityVisit,
+          visit.id,
+          _visitPayload(visit),
+        ),
+      );
     }
 
+    await _syncService.recordMutations(mutations);
     notifyListeners();
   }
 
-  /// Release a group or partial group from the water (mark as concluded).
-  Future<void> releasePartially(Visit visit, int exitCount) async {
+  /// Aplica a baixa (parcial ou total) na box Hive e devolve as mutações de
+  /// domínio resultantes — a entrada de outbox fica a cargo do chamador,
+  /// que pode agrupá-la com outras mutações na mesma transação (SYNC-01).
+  Future<List<SyncMutation>> _applyRelease(Visit visit, int exitCount) async {
     final now = DateTime.now();
+    final mutations = <SyncMutation>[];
 
     if (exitCount >= visit.paxQty) {
       // Full release
@@ -201,12 +432,26 @@ class VisitProvider extends ChangeNotifier {
       visit.exitTime = now;
       visit.isSynced = false;
       await visit.save();
+      mutations.add(
+        SyncMutation.upsert(
+          OutboxStore.entityVisit,
+          visit.id,
+          _visitPayload(visit),
+        ),
+      );
     } else {
       // Partial release
       // 1. Update remaining people in water
       visit.paxQty -= exitCount;
       visit.isSynced = false;
       await visit.save();
+      mutations.add(
+        SyncMutation.upsert(
+          OutboxStore.entityVisit,
+          visit.id,
+          _visitPayload(visit),
+        ),
+      );
 
       // 2. Create new concluded visit for those leaving (preserva código efêmero `G-###`)
       final concludedVisit = Visit(
@@ -223,8 +468,28 @@ class VisitProvider extends ChangeNotifier {
         groupName: visit.groupName,
         originCity: visit.originCity,
       );
+      // QUEUE-01 §6: token é do grupo — registros derivados carregam o
+      // mesmo `queue_token` (lookup público acha todos os registros).
+      final groupToken = queueTokenFor(visit.id);
+      if (groupToken != null) {
+        await _configBox.put('qtok_${concludedVisit.id}', groupToken);
+      }
       await _visitsBox.put(concludedVisit.id, concludedVisit);
+      mutations.add(
+        SyncMutation.upsert(
+          OutboxStore.entityVisit,
+          concludedVisit.id,
+          _visitPayload(concludedVisit),
+        ),
+      );
     }
+    return mutations;
+  }
+
+  /// Release a group or partial group from the water (mark as concluded).
+  Future<void> releasePartially(Visit visit, int exitCount) async {
+    final mutations = await _applyRelease(visit, exitCount);
+    await _syncService.recordMutations(mutations);
     notifyListeners();
   }
 
@@ -236,6 +501,7 @@ class VisitProvider extends ChangeNotifier {
   /// Remove a group from the queue entirely (mantido p/ compat; UI usa [removeFromQueueAudited]).
   Future<void> removeFromQueue(Visit visit) async {
     await _visitsBox.delete(visit.id);
+    await _syncService.discardPending(OutboxStore.entityVisit, visit.id);
     notifyListeners();
   }
 
@@ -268,6 +534,14 @@ class VisitProvider extends ChangeNotifier {
     );
     await ManualAdjustmentStore.append(_configBox, event);
     await _visitsBox.delete(visit.id);
+    await _syncService.recordMutation(
+      SyncMutation.create(
+        OutboxStore.entityManualAdjustment,
+        event.id,
+        event.toJson(),
+      ),
+    );
+    await _syncService.discardPending(OutboxStore.entityVisit, visit.id);
     notifyListeners();
     _syncService.syncAll();
     return event;
@@ -304,6 +578,13 @@ class VisitProvider extends ChangeNotifier {
     );
     await ManualAdjustmentStore.append(_configBox, event);
     await _configBox.put('poolCapacity', newCapacity);
+    await _syncService.recordMutation(
+      SyncMutation.create(
+        OutboxStore.entityManualAdjustment,
+        event.id,
+        event.toJson(),
+      ),
+    );
     notifyListeners();
     _syncService.syncAll();
     return event;
@@ -333,6 +614,13 @@ class VisitProvider extends ChangeNotifier {
       deviceId: tabletId.isNotEmpty ? tabletId : 'tablet-sem-id',
     );
     await ManualAdjustmentStore.append(_configBox, event);
+    final mutations = <SyncMutation>[
+      SyncMutation.create(
+        OutboxStore.entityManualAdjustment,
+        event.id,
+        event.toJson(),
+      ),
+    ];
 
     final delta = newOccupancy - prevOccupancy;
     final now = DateTime.now();
@@ -352,16 +640,25 @@ class VisitProvider extends ChangeNotifier {
         groupName: code,
       );
       await _visitsBox.put(reconciledVisit.id, reconciledVisit);
+      mutations.add(
+        SyncMutation.upsert(
+          OutboxStore.entityVisit,
+          reconciledVisit.id,
+          _visitPayload(reconciledVisit),
+        ),
+      );
     } else if (delta < 0) {
       int toRemove = -delta;
       for (final visit in waterVisits) {
         if (toRemove <= 0) break;
         final take = visit.paxQty <= toRemove ? visit.paxQty : toRemove;
-        await releasePartially(visit, take);
+        mutations.addAll(await _applyRelease(visit, take));
         toRemove -= take;
       }
     }
 
+    // Evento auditável + mutações de domínio na mesma transação (SYNC-01).
+    await _syncService.recordMutations(mutations);
     notifyListeners();
     _syncService.syncAll();
     return event;
@@ -377,10 +674,11 @@ class VisitProvider extends ChangeNotifier {
   Future<void> exportCsv() async {
     final List<List<dynamic>> rows = [];
 
-    // Header (BigQuery Compatible)
+    // Header (BigQuery Compatible). PRIV-01: ids internos nunca saem —
+    // a projeção usa `P-...` (HMAC-SHA256 + salt diário).
     rows.add([
-      'id',
-      'group_id',
+      'public_id',
+      'public_group_id',
       'arrival_date',
       'atrativo',
       'tablet_id',
@@ -395,6 +693,11 @@ class VisitProvider extends ChangeNotifier {
 
     final dateFormat = DateFormat('yyyy-MM-dd');
     final timeFormat = DateFormat('HH:mm:ss');
+    final salt = await EphemeralGroupCode.dailyPublicSalt(_configBox);
+
+    String publicTime(DateTime dt, bool lowCapacity) => lowCapacity
+        ? EphemeralGroupCode.publicTimeBucket(dt)
+        : timeFormat.format(dt);
 
     for (final visit in historyVisits) {
       int? durationMin;
@@ -402,16 +705,28 @@ class VisitProvider extends ChangeNotifier {
         durationMin = visit.exitTime!.difference(visit.entryTime!).inMinutes;
       }
 
+      // PRIV-01 (k-anonymity): baixa capacidade (~10 vagas) agrega horários
+      // em janelas de 30 min — sem timestamps individuais exatos na camada
+      // pública/pesquisa.
+      final lowCapacity = EphemeralGroupCode.isLowCapacityAttraction(
+        visit.capacityLimit,
+      );
+
       rows.add([
-        visit.id,
-        visit.groupId,
+        EphemeralGroupCode.publicGroupId(visit.id, salt: salt),
+        EphemeralGroupCode.publicGroupId(
+          visit.groupId.isNotEmpty ? visit.groupId : visit.id,
+          salt: salt,
+        ),
         dateFormat.format(visit.arrivalTime),
         visit.atrativo,
         visit.tabletId,
         visit.paxQty,
-        timeFormat.format(visit.arrivalTime),
-        visit.entryTime != null ? timeFormat.format(visit.entryTime!) : '',
-        visit.exitTime != null ? timeFormat.format(visit.exitTime!) : '',
+        publicTime(visit.arrivalTime, lowCapacity),
+        visit.entryTime != null
+            ? publicTime(visit.entryTime!, lowCapacity)
+            : '',
+        visit.exitTime != null ? publicTime(visit.exitTime!, lowCapacity) : '',
         durationMin ?? '',
         visit.status,
         visit.capacityLimit,

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 // GlobalMaterialLocalizations vem do material_ui — já inclui Cupertino+Widgets
@@ -5,10 +7,15 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'db/outbox_store.dart';
+import 'db/print_job_store.dart';
+import 'models/daily_close.dart';
+import 'models/enterprise_receipt.dart';
 import 'models/place.dart';
 import 'models/place_visit.dart';
 import 'models/reservation.dart';
 import 'models/visit.dart';
+import 'providers/enterprise_provider.dart';
 import 'providers/place_provider.dart';
 import 'providers/visit_provider.dart';
 import 'screens/counter_screen.dart';
@@ -17,6 +24,8 @@ import 'screens/onboarding_screen.dart';
 import 'screens/place_reservation_screen.dart';
 import 'screens/session_selector_screen.dart';
 import 'services/auth_service.dart';
+import 'services/printer/print_queue_service.dart';
+import 'services/printer/printer_manager.dart';
 import 'theme/jalapao_theme.dart';
 
 void main() async {
@@ -36,18 +45,53 @@ void main() async {
   if (!Hive.isAdapterRegistered(1)) Hive.registerAdapter(PlaceAdapter());
   if (!Hive.isAdapterRegistered(2)) Hive.registerAdapter(PlaceVisitAdapter());
   if (!Hive.isAdapterRegistered(3)) Hive.registerAdapter(ReservationAdapter());
+  if (!Hive.isAdapterRegistered(4)) {
+    Hive.registerAdapter(EnterpriseReceiptAdapter());
+  }
+  if (!Hive.isAdapterRegistered(5)) Hive.registerAdapter(DailyCloseAdapter());
 
   final visitsBox = await Hive.openBox<Visit>('visits');
   final placesBox = await Hive.openBox<Place>('places');
   final placeVisitsBox = await Hive.openBox<PlaceVisit>('place_visits');
   final reservationsBox = await Hive.openBox<Reservation>('reservations');
+  final receiptsBox = await Hive.openBox<EnterpriseReceipt>('receipts');
+  final dailyClosesBox = await Hive.openBox<DailyClose>('daily_closes');
   final configBox = await Hive.openBox('config');
+
+  // SYNC-01: outbox transacional SQLite (Drift, isolate, WAL). Sem ela o
+  // SyncService degrada para a varredura legada por `isSynced` — o tablet
+  // nunca fica sem caminho de sync.
+  OutboxStore? outbox;
+  try {
+    outbox = await OutboxStore.open();
+  } catch (e) {
+    debugPrint('Outbox SQLite indisponível — fallback para varredura Hive: $e');
+  }
+
+  // PRN-01: adapter de impressora do empreendimento + fila física durável
+  // (mesmo SQLite da outbox). Sem vínculo o manager cai em `unpaired` — o
+  // fluxo de campo nunca bloqueia no periférico.
+  final printerManager = PrinterManager(configBox: configBox);
+  PrintQueueService? printQueue;
+  PrintJobStore? printJobs;
+  if (outbox != null) {
+    printJobs = PrintJobStore(outbox.database);
+    printQueue = PrintQueueService(printJobs, printerManager, outbox);
+    unawaited(printQueue.recoverAndDrain());
+  }
 
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider(
-          create: (_) => VisitProvider(visitsBox, configBox),
+          create: (_) => VisitProvider(
+            visitsBox,
+            configBox,
+            outbox: outbox,
+            placesBox: placesBox,
+            placeVisitsBox: placeVisitsBox,
+            reservationsBox: reservationsBox,
+          ),
         ),
         ChangeNotifierProvider(
           create: (_) => PlaceProvider(
@@ -55,9 +99,26 @@ void main() async {
             placeVisitsBox,
             reservationsBox,
             configBox,
+            outbox: outbox,
+            visitsBox: visitsBox,
           ),
         ),
         ChangeNotifierProvider(create: (_) => AuthService(configBox)),
+        // RES-01: recibos + fechamento do empreendimento — compõe com
+        // PlaceProvider na tela; ausente nos testes de widget (Provider<T?>).
+        ChangeNotifierProvider(
+          create: (_) => EnterpriseProvider(
+            reservationsBox: reservationsBox,
+            receiptsBox: receiptsBox,
+            closesBox: dailyClosesBox,
+            configBox: configBox,
+            outbox: outbox,
+            printQueue: printQueue,
+            printJobs: printJobs,
+          ),
+        ),
+        ChangeNotifierProvider.value(value: printerManager),
+        Provider<PrintQueueService?>.value(value: printQueue),
       ],
       child: const JalapaoApp(),
     ),

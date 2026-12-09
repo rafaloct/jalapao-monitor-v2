@@ -1,0 +1,118 @@
+{
+  "schema_version": "geo.map_public_places.v1",
+  "curated_at": "2026-12-09",
+  "curation_rule": "seed_tier=tier1_georreferenciado (coordenada de conhecimento publico consolidado — OSM/Wikidata/supertur). Slugs na forma canonica da matriz viaria (place_aliases). Elegibilidade estatica; os filtros dinamicos de runtime (status active, nao-barreira, visibilidade nao restrita/bloqueada, CLPI nao pendente/rejeitado) continuam obrigatorios e prevalecem. Atrativo com public_layer_visibility=public_approved tambem e elegivel mesmo fora desta lista (governanca forward-compatible).",
+  "review_notes": "memorial-quilombo-mumbuca-capim-dourado permanece na lista mas so aparece se a governanca CLPI aprovar (hoje pending — nao aparece). recepcao-e-controle-as-dunas e barreira_controle — nunca aparece independente desta lista.",
+  "places": [
+    {
+      "place_slug": "cachoeira-da-fumaca",
+      "name_reference": "Cachoeira da Fumaça",
+      "evidence": "Wikimedia Commons geotag + OSM"
+    },
+    {
+      "place_slug": "cachoeira-da-velha",
+      "name_reference": "Cachoeira da Velha",
+      "evidence": "Wikidata Q124393182/OSM"
+    },
+    {
+      "place_slug": "cachoeira-da-formiga",
+      "name_reference": "Cachoeira do Formiga",
+      "evidence": "OSM convergente"
+    },
+    {
+      "place_slug": "cachoeira-do-lajeado",
+      "name_reference": "Cachoeira do Lajeado",
+      "evidence": "OSM node 3552773070"
+    },
+    {
+      "place_slug": "canion-sussuapara",
+      "name_reference": "Cânion Suçuapara",
+      "evidence": "outdooractive/exa"
+    },
+    {
+      "place_slug": "dunas-do-jalapao",
+      "name_reference": "Dunas do Jalapão",
+      "evidence": "OSM node 2463111591"
+    },
+    {
+      "place_slug": "fervedouro-bela-vista",
+      "name_reference": "Fervedouro Bela Vista",
+      "evidence": "OSM convergente"
+    },
+    {
+      "place_slug": "fervedouro-encontro-das-aguas",
+      "name_reference": "Fervedouro Encontro das Águas",
+      "evidence": "OSM/supertur"
+    },
+    {
+      "place_slug": "fervedouro-rio-sono",
+      "name_reference": "Fervedouro Rio Sono",
+      "evidence": "outdooractive"
+    },
+    {
+      "place_slug": "fervedouro-macaubas",
+      "name_reference": "Fervedouro das Macaúbas",
+      "evidence": "OSM/supertur"
+    },
+    {
+      "place_slug": "fervedouro-do-alecrim",
+      "name_reference": "Fervedouro do Alecrim",
+      "evidence": "OSM way 955166219"
+    },
+    {
+      "place_slug": "fervedouro-do-buritizinho",
+      "name_reference": "Fervedouro do Buritizinho",
+      "evidence": "OSM"
+    },
+    {
+      "place_slug": "fervedouro-da-ceica",
+      "name_reference": "Fervedouro do Ceiça",
+      "evidence": "OSM/supertur"
+    },
+    {
+      "place_slug": "fervedouro-do-soninho",
+      "name_reference": "Fervedouro do Soninho",
+      "evidence": "OSM/supertur"
+    },
+    {
+      "place_slug": "fervedouro-buritis",
+      "name_reference": "Fervedouro dos Buritis",
+      "evidence": "OSM/supertur"
+    },
+    {
+      "place_slug": "memorial-quilombo-mumbuca-capim-dourado",
+      "name_reference": "Memorial Quilombo Mumbuca — Capim Dourado",
+      "evidence": "MuseusBr/Ibram oficial"
+    },
+    {
+      "place_slug": "pedra-furada",
+      "name_reference": "Pedra Furada",
+      "evidence": "OSM node 2978426209"
+    },
+    {
+      "place_slug": "poco-azul",
+      "name_reference": "Poço Azul",
+      "evidence": "exa.ai"
+    },
+    {
+      "place_slug": "poco-encantado",
+      "name_reference": "Poço Encantado",
+      "evidence": "exa.ai/PEJ"
+    },
+    {
+      "place_slug": "praia-do-alecrim",
+      "name_reference": "Praia do Alecrim",
+      "evidence": "OSM way 354606075"
+    },
+    {
+      "place_slug": "recepcao-e-controle-as-dunas-naturatins",
+      "name_reference": "Recepção e Controle às Dunas — Naturatins",
+      "evidence": "exa.ai/Naturatins"
+    },
+    {
+      "place_slug": "serra-do-espirito-santo",
+      "name_reference": "Serra do Espírito Santo",
+      "evidence": "outdooractive trailhead"
+    }
+  ]
+}

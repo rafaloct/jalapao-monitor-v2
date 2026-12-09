@@ -21,6 +21,10 @@
     "src/lib/ecological-redirect.ts",
     "src/lib/places-service.ts",
     "src/lib/tv-metrics.ts",
+    "src/lib/queue-position.ts",
+    "src/lib/auth.ts",
+    "src/lib/pay-api.ts",
+    "src/lib/payments-rbac.ts",
     "tests/**/*.ts"
   ],
   "exclude": ["node_modules", ".next"]

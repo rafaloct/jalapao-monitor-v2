@@ -24,4 +24,12 @@ class AppConfig {
     'PB_URL',
     defaultValue: 'http://localhost:8090',
   );
+
+  /// Base pública do Hub — monta o QR `/fila/<queue_token>` do ticket
+  /// impresso (QUEUE-01). É o domínio visto pelo celular do turista, não o
+  /// endpoint interno de deploy.
+  static const String hubPublicUrl = String.fromEnvironment(
+    'HUB_PUBLIC_URL',
+    defaultValue: 'https://jalapao.ipexdesenvolvimento.cloud',
+  );
 }

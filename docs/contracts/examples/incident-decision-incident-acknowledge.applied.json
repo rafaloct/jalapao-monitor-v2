@@ -1,0 +1,9 @@
+{
+  "event_id": "2b3c4d5e-2002-4eee-9fff-eeeeeeeeeeee",
+  "status": "applied",
+  "server_timestamp": "2026-11-26T10:28:03Z",
+  "entity": "incident",
+  "entity_id": "inc_synth01",
+  "version": 2,
+  "error": null
+}

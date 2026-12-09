@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PRN-01: bridges USB→serial usados por impressoras térmicas genéricas.
+     Apenas o auto-attach do SO é filtrado aqui — a enumeração/abertura do
+     canal (UsbSerial.listDevices) cobre qualquer VID/PID não listado. -->
+<resources>
+    <!-- 0x0403 FTDI (FT232R/FT231X) — vendor inteiro cobre os PIDs comuns -->
+    <usb-device vendor-id="1027" />
+    <!-- 0x10C4 Silicon Labs CP210x -->
+    <usb-device vendor-id="4292" />
+    <!-- 0x067B Prolific PL2303 -->
+    <usb-device vendor-id="1659" />
+    <!-- 0x1A86 QinHeng CH340/CH341 — bridge mais comum em térmicas genéricas -->
+    <usb-device vendor-id="6790" />
+</resources>

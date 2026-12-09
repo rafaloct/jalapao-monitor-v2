@@ -1,0 +1,9 @@
+PASS  health — HTTP 200
+PASS  superuser auth — pay7a-ops@example.invalid
+PASS  users.place_id text opcional — {"autogeneratePattern": "", "help": "", "hidden": false, "id": "text229024281", "max": 64, "min": 0, "name": "place_id", "pattern": "", "presentable": false, "primaryKey": false, "required": false, "system": false, "type": "text"}
+PASS  role enum contem agente_arrecadador — operador,gerente,coordenador,pesquisador,agencia_guia,display_tv,turista,admin,gestor,agente_arrecadador
+PASS  createRule guarda place_id — @request.body.role:isset = false && @request.body.place_id:isset = false
+PASS  updateRule self + guarda place_id — id = @request.auth.id && @request.body.role:isset = false && @request.body.place_id:isset = false
+PASS  seed ausente (esperado) — HTTP 400
+
+7 PASS, 0 FAIL, 0 SKIP

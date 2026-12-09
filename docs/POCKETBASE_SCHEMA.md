@@ -13,7 +13,17 @@ O schema é versionado em `ops/pocketbase/pb_migrations/`:
 `1795400000_aud5_clpi_and_community_segregation.js` (endurecimento CLPI
 `pending -> active` em `places`, papel `lideranca_comunitaria` em `users` e
 collections `community_associations`, `community_approvals` e
-`community_vault_manifest` — AUD-5).
+`community_vault_manifest` — AUD-5) e
+`1795600000_queue01_visits_queue_token.js` (`visits.queue_token` opaco +
+índice — QUEUE-01; o token vai na collection `visits` porque a fila do
+fervedouro vive nela via `VisitProvider.addToQueue`, não em `place_visits`),
+`1795500000_prn1_print_jobs.js` (collection append-only `print_jobs` para a
+trilha imutável do ciclo de vida dos jobs de impressão térmica — PRN-01) e
+`1795600000_res1_enterprise_ops.js` (loop operacional do empreendimento —
+RES-01: `reservations.table_label`/`channel` + collections `receipts`,
+`daily_closes` e `close_divergences`) e
+`1796500000_sync02_server_autodate_fields.js` (campos autodate de servidor
+`created`/`updated` nas collections de campo usadas pela outbox — SYNC-02).
 Última auditoria de drift: `docs/operations/POCKETBASE_MIGRATION_AUDIT.md`
 (2026-11-17) — este documento reflete o schema **observado** nas migrations.
 
@@ -24,6 +34,8 @@ Cadastro de atrativos. Escrito pelo app (GestorScreen) e lido por todos.
 | Campo | Tipo | Obrig. | Notas |
 |---|---|---|---|
 | `id` | string | sim | Auto PocketBase (15 chars) |
+| `created` | autodate | não | Timestamp de criação no servidor (SYNC-02; registros antigos podem estar vazios) |
+| `updated` | autodate | não | Timestamp da última escrita no servidor (SYNC-02) |
 | `name` | string | sim | Nome do local |
 | `type` | select | sim | `fervedouro \| cachoeira \| praia_fluvial \| barreira_controle \| restaurante \| pousada \| fazenda \| chacaras \| loja \| atrativo_cultural` |
 | `latitude` | number | sim | Validação: -30 ≤ lat ≤ 10 (hemisfério sul) |
@@ -36,7 +48,7 @@ Cadastro de atrativos. Escrito pelo app (GestorScreen) e lido por todos.
 | `operating_hours` | string | não | Ex: "08:00-18:00" |
 | `photo_ids` | json | não | IDs de fotos no PocketBase |
 | `created_by_tablet_id` | string | não | Existe no schema; app não envia |
-| `created_at_v2` | datetime | sim | Timestamp de criação (o app preenche; não há autodate) |
+| `created_at_v2` | datetime | sim | Timestamp de criação preenchido pelo app; distinto dos autodates de escrita do servidor |
 | `approved_by_user_id` | string | não | ID do gestor que aprovou |
 | `approved_at` | datetime | não | Preenchido pelo gestor ao aprovar |
 | `requires_community_approval` | boolean | não | Flag CLPI (AUD-5): exige deliberação de associação comunitária |
@@ -72,6 +84,8 @@ Registros do DashboardScreen. Status segue fluxo próprio de fervedouro.
 | Campo | Tipo | Obrig. | Notas |
 |---|---|---|---|
 | `id` | string | sim | |
+| `created` | autodate | não | Timestamp de criação no servidor (SYNC-02; registros antigos podem estar vazios) |
+| `updated` | autodate | não | Timestamp da última escrita no servidor (SYNC-02) |
 | `group_id` | string | não | ID único do grupo (gerado no tablet) |
 | `atrativo` | string | não | Nome do fervedouro (ex: "Fervedouro da Ceiça") |
 | `tablet_id` | string | não | ID do tablet (ex: "TAB-01") |
@@ -83,6 +97,7 @@ Registros do DashboardScreen. Status segue fluxo próprio de fervedouro.
 | `capacity_limit` | number | não | Capacidade configurada no momento |
 | `group_name` | string \| null | não | Código efêmero de grupo (`G-###`, LGPD art. 6º, III — AUD-3; rótulos legados mascarados na projeção) |
 | `origin_city` | string \| null | não | Cidade de origem |
+| `queue_token` | string \| null | não | Token opaco `/fila/<token>` emitido no check-in (QUEUE-01; regex `^[a-z0-9]{20,40}$`, `Random.secure()`; índice `idx_visits_queue_token`) |
 
 **Mapeamento de status para Hub:**
 - `fila` → `queued`
@@ -98,6 +113,8 @@ Registros do CounterScreen e PlaceReservationScreen (sistema v2).
 | Campo | Tipo | Obrig. | Notas |
 |---|---|---|---|
 | `id` | string | sim | |
+| `created` | autodate | não | Timestamp de criação no servidor (SYNC-02; registros antigos podem estar vazios) |
+| `updated` | autodate | não | Timestamp da última escrita no servidor (SYNC-02) |
 | `place_id` | string | sim | Referência lógica a `places.id` — campo `text`, **não** é relation (sem integridade referencial) |
 | `pax_qty` | number | sim | |
 | `arrival_time` | datetime | não | Chegada — **UTC** |
@@ -119,6 +136,8 @@ Reservas e check-ins de pousadas/restaurantes.
 | Campo | Tipo | Obrig. | Notas |
 |---|---|---|---|
 | `id` | string | sim | |
+| `created` | autodate | não | Timestamp de criação no servidor (SYNC-02; registros antigos podem estar vazios) |
+| `updated` | autodate | não | Timestamp da última escrita no servidor (SYNC-02) |
 | `place_id` | string | sim | Referência lógica a `places.id` — campo `text`, **não** é relation |
 | `pax_qty` | number | sim | |
 | `guest_name` | string | não | Nome do responsável |
@@ -131,6 +150,97 @@ Reservas e check-ins de pousadas/restaurantes.
 | `tablet_id` | string \| null | não | |
 | `is_estimated` | boolean | não | true = horário aproximado |
 | `origin_city` | string \| null | não | |
+| `table_label` | string \| null | não | Mesa/comanda de restaurante (RES-01) — ex.: `Mesa 4` |
+| `channel` | select \| null | não | `walk_in \| agency \| online \| courtesy` — canal da transação para o recibo (RES-01) |
+
+---
+
+## Collection: `receipts` (RES-01)
+
+Recibo operacional **não-fiscal** emitido no empreendimento — espelho
+server-side da entidade `receipt` de `docs/contracts/receipt.md` (GH-85).
+O papel carrega "DOCUMENTO OPERACIONAL — SEM VALOR FISCAL"; a numeração é
+série local por `place_id`+`document_kind` enquanto a API v1 não existe.
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `id` | string | sim | Auto/cliente PocketBase (15 chars) |
+| `receipt_id` | string | sim | `rcp_*` — referência opaca canônica do documento (única) |
+| `place_id` | string | sim | Empreendimento emissor |
+| `linked_ref` | string | sim | Transação de origem (`res_*` da reserva) — chave natural: 1 recibo ativo por transação |
+| `document_kind` | select | sim | `receipt \| queue_ticket` |
+| `receipt_number` | string | sim | `{label}-R-{seq:06d}` — nunca reutilizado (buraco de void = evidência) |
+| `ticket_label` | string | não | Designação do grupo (`G-###`) — nunca nome de turista |
+| `table_label` | string \| null | não | Mesa/comanda |
+| `pax_qty` | number | sim | ≥1 |
+| `channel` | select | sim | `walk_in \| agency \| online \| courtesy` |
+| `state` | select | sim | `issued \| voided` (terminal) |
+| `payment_ref` | string \| null | não | `pay_*` local — presente só com pagamento confirmado |
+| `method_ref` | string \| null | não | `pm_*` do catálogo do empreendimento |
+| `amount_cents` | number \| null | não | Valor em centavos |
+| `payment_state` | select \| null | não | `settled \| refunded` — estorno precede void |
+| `verify_code` | string | sim | Opaco alta entropia — QR `JMV2-RCP1:<code>` |
+| `reprint_count` | number | não* | ≥0 — vias de reimpressão auditadas. *Mesmo relaxamento de `required` do FIX-PRINT-01 (0 é valor legítimo) |
+| `issued_at` | datetime | sim | Emissão — **UTC** (relógio de cliente, modo legado) |
+| `issued_at_brt` | string | não | Mesmo instante `YYYY-MM-DD HH:mm` America/Sao_Paulo |
+| `voided_at` | datetime \| null | não | |
+| `void_reason` | string \| null | não | Motivo da anulação |
+| `session_id` | string \| null | não | Sessão/local ativo do tablet |
+| `device_id` | string \| null | não | ID do tablet emissor |
+
+---
+
+## Collection: `daily_closes` (RES-01 · GH-88)
+
+Fechamento derivado por `place_id` × dia civil BRT — artefato computado
+das collections locais, nunca fonte digitada (`docs/contracts/daily-close.md`).
+A cadeia de revisões (`computed → attested → superseded`) permanece
+consultável — reabertura nunca apaga o snapshot.
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `id` | string | sim | Auto/cliente PocketBase (15 chars) |
+| `close_ref` | string | sim | `cls_*` — referência opaca do fechamento/revisão |
+| `place_id` | string | sim | Empreendimento fechado |
+| `close_date` | string | sim | Dia civil BRT `YYYY-MM-DD` — chave natural com `place_id` |
+| `state` | select | sim | `computed \| attested \| superseded` |
+| `revision` | number | sim | ≥1 — incrementa a cada compute pós-reopen |
+| `reopen_count` | number | não* | ≥0 — nº de `close.reopened` aplicados. *Mesmo relaxamento de `required` do FIX-PRINT-01 (0 é valor legítimo) |
+| `input_mode` | select | sim | `canonical \| legacy \| mixed` — sempre `legacy` nesta fase (§11) |
+| `totals` | json | não | Totais derivados por bloco (visits/receipts/payments/print; sessions/queue/corrections `not_computable`) |
+| `findings` | json | não | Findings computados `[{kind, severity, message, entity_refs[]}]` |
+| `divergences` | json | não | `close_divergence`s declaradas na revisão |
+| `event_cursor` | json | não | Corte da série local (janela + contagens por fonte) |
+| `computed_at` | datetime | sim | Último compute — **UTC** |
+| `attested_at` | datetime \| null | não | |
+| `attested_by` | string \| null | não | Gerente/coordenador attestante |
+| `superseded_at` | datetime \| null | não | |
+| `superseded_by` | string \| null | não | |
+| `supersede_reason` | string \| null | não | Motivo do reopen |
+| `spec_version` | string | não | SemVer da spec que produziu o relatório |
+
+---
+
+## Collection: `close_divergences` (RES-01 · GH-88)
+
+Declaração humana de diferença registro×realidade (`docs/contracts/daily-close.md`
+§3): caixa contado, contagem física, venda/entrada fora do sistema. Não
+altera `totals` — registra o gap para a conciliação.
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `id` | string | sim | Auto PocketBase (15 chars) |
+| `dvg_ref` | string | sim | `dvg_*` — ID opaco da divergência |
+| `close_ref` | string | sim | Fechamento ao qual se vincula |
+| `place_id` | string | sim | Herdado do fechamento |
+| `close_date` | string | sim | Herdado do fechamento |
+| `kind` | select | sim | `cash_total \| pax_total \| unrecorded_sale \| unrecorded_entry \| offline_gap \| late_arrival_ack \| other` |
+| `expected_qty` / `expected_cents` | number \| null | cond. | Valor **derivado** confrontado (do `totals` vigente) |
+| `observed_qty` / `observed_cents` | number \| null | cond. | Valor **declarado** — obrigatório em `cash_total`/`pax_total`/`unrecorded_*` |
+| `linked_ref` | string \| null | não | Objeto relacionado (`payment_ref`, `res_*`) |
+| `note` | string | sim | Explicação operacional curta — sem nome de turista |
+| `recorded_at` | datetime | sim | **UTC** |
+| `recorded_by` | string \| null | não | Ator declarante |
 
 ---
 
@@ -141,12 +251,15 @@ Contas de gestores/equipe. Schema padrão de auth (`email`, `name`,
 
 | Campo | Tipo | Notas |
 |---|---|---|
-| `role` | select (max 1) | `operador \| gerente \| coordenador \| pesquisador \| agencia_guia \| display_tv \| turista \| admin \| gestor \| lideranca_comunitaria` — ver `docs/security/ACCESS_MATRIX.md` e `docs/contracts/community-clpi-vault.md` |
+| `role` | select (max 1) | `operador \| gerente \| coordenador \| pesquisador \| agencia_guia \| display_tv \| turista \| admin \| gestor \| lideranca_comunitaria \| agente_arrecadador` — ver `docs/security/ACCESS_MATRIX.md` e `docs/contracts/community-clpi-vault.md` |
+| `place_id` | text | Vínculo opcional a `places.id` — usado pelo RBAC do proxy pay-api (PAY-7c): `agente_arrecadador` só vê orders do próprio place |
 
-`role` é protegido contra autoatribuição: `createRule` e `updateRule`
-rejeitam `role` no body (`@request.body.role:isset = false`); só superuser
-atribui papéis. `gestor` é nome de tela legado mantido para compat com o
-gate do app. Ver `ops/pocketbase/pb_migrations/1791518600_users_role.js`.
+`role` e `place_id` são protegidos contra autoatribuição: `createRule` e
+`updateRule` rejeitam ambos no body (`@request.body.role:isset = false &&
+@request.body.place_id:isset = false`); só superuser atribui papéis e
+vínculos. `gestor` é nome de tela legado mantido para compat com o
+gate do app. Ver `ops/pocketbase/pb_migrations/1791518600_users_role.js` e
+`1796200000_pay7a_users_rbac.js`.
 
 ---
 
@@ -213,6 +326,38 @@ baseline para modelos preditivos futuros (Edital FAPT/SEPLAN nº 02/2024).
 | `device_id` | string | sim | ID do tablet emissor (ex.: `TAB-01`) |
 | `source` | select | sim | `app_tablet \| hub \| api` |
 | `occurred_at` | datetime | sim | Timestamp do ajuste — **UTC** |
+
+---
+
+## Collection: `print_jobs` (PRN-01 — append-only)
+
+Trilha imutável do ciclo de vida dos jobs de impressão térmica do tablet
+(contrato `docs/contracts/payment-print-events.md`, spec
+`docs/contracts/printer-adapter.md`). Cada linha é um **evento** do job —
+a reconciliação deriva o estado corrente por `job_ref`; o shadow ingest
+mapeia a entidade `print` → `print_job`/`job_ref`.
+
+> **Imutabilidade estrita:** `updateRule = null` e `deleteRule = null`. A
+> trilha não se edita nem se apaga; correções são evento `corrected` novo.
+> Campos de endereço do periférico (host/MAC/devicePath) **nunca** existem
+> nesta collection — são configuração local do tablet.
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `id` | string | sim | Auto/cliente PocketBase (15 chars) |
+| `idempotency_key` | string | sim | Único (`idx_print_jobs_idempotency`); `pev_*` por evento — deduplica replay da outbox |
+| `event` | select | sim | `requested \| completed \| failed \| corrected` |
+| `job_ref` | string | sim | `prj_*` — identidade lógica do job |
+| `document_kind` | select | sim | `receipt \| queue_ticket` |
+| `linked_ref` | string | sim | Referência opaca ao documento de origem |
+| `printer_ref` | string | não | `prn_*` do vínculo lógico — nunca endereço físico |
+| `reprint_count` | number | não* | Inteiro ≥ 0 — vias de reimpressão do documento de origem. *Derivado pelo servidor na API v1 (contrato §3); no modo interim o tablet envia o valor observado e a omissão resolve para 0 — `required` foi relaxado porque o validador rejeita 0 (FIX-PRINT-01) |
+| `session_id` | string | não | Sessão de monitoramento de origem |
+| `place_id` | string | não | Empreendimento emissor |
+| `device_id` | string | não | ID do tablet emissor |
+| `error_kind` | select | não | `paper_jam \| paper_out \| printer_offline \| timeout \| adapter_error` — só o observável |
+| `detail` | string | não | Detalhe técnico curto (máx. 240), sem PII |
+| `occurred_at` | datetime | sim | Timestamp do evento — **UTC** |
 
 ---
 
@@ -306,12 +451,16 @@ entrevistados, áudios ou arquivos TCLE brutos.
 | `places` | `pending` aberto; `active` exige auth + CLPI | oculta `blocked_private_residence` e `restricted_community` do público | `pending -> active` exige auth + registro CLPI + sem veto/residência privada | `@request.auth.id != ""` |
 | `normative_capacities` | gestor/coord/admin | `""` | gestor/coord/admin | `null` (só superuser) |
 | `manual_adjustment_events` | `""` (append-only) | `""` | `null` (imutável) | `null` (imutável) |
+| `print_jobs` | `""` (append-only) | `""` | `null` (imutável) | `null` (imutável) |
 | `community_associations` | lideranca/coord/admin | `""` | lideranca/coord/admin | `null` (só superuser) |
 | `community_approvals` | lideranca/coord/gestor/admin | `""` (sem PII/TCLE) | `null` (imutável) | `null` (imutável) |
 | `community_vault_manifest` | lideranca/coord/admin (`public_export_allowed = false`) | lideranca/coord/admin (**ZERO acesso público**) | `null` (WORM) | `null` (WORM) |
 | `visits` | `""` | `""` | `""` | `""` |
 | `place_visits` | `""` | `""` | `""` | `null` (só superuser) |
 | `reservations` | `""` | `""` | `""` | `""` |
+| `receipts` | `""` | `""` | `""` (void/reprint são update de estado) | `null` (nada se apaga) |
+| `daily_closes` | `""` | `""` | `""` (transições de estado) | `null` (revisões preservadas) |
+| `close_divergences` | `""` | `""` | `""` | `null` (nada se apaga) |
 | `users` | role guard | `id = @request.auth.id` | self + role guard | `id = @request.auth.id` |
 
 Leitura/escrita anônimas seguem abertas nas 4 collections de dados para
@@ -326,7 +475,9 @@ acesso por tablet_id e revisar a assimetria dos deleteRules.
 | `Visitsas` | provável typo na admin UI | Sem consumidor; regras `null`. Migration `1794933300_reconcile_drop_visitsas.js` remove **somente se vazia** |
 
 As collections de dados (`places`, `visits`, `place_visits`, `reservations`)
-não têm `created`/`updated` autodate; o app usa `created_at_v2` em `places`.
+receberam `created`/`updated` autodate de servidor na migration SYNC-02.
+Esses timestamps medem escrita/recebimento no PocketBase; `created_at_v2` em
+`places` continua sendo o timestamp de cadastro preenchido pelo app.
 
 ## Notas de timezone
 

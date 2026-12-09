@@ -12,7 +12,10 @@ import {
 } from 'lucide-react';
 import type { PlaceWithStats } from '@/lib/types';
 import { getOperationalDirective } from '@/lib/places-service';
+import { useMemo } from 'react';
 import { fmtTimeBRT } from '@/lib/tz';
+import { projectMapMarkers } from '@/lib/map-projection';
+import TerritoryMap from '@/components/mapa/TerritoryMap';
 
 interface TerritoryOverviewProps {
   places: PlaceWithStats[];
@@ -68,6 +71,12 @@ export function TerritoryOverview({
       : nearCapacity.length > 0
         ? `${nearCapacity.length} em capacidade alta`
         : 'Capacidade territorial estável';
+
+  // MAP-01 §4.4 — marcadores derivados do mesmo snapshot; zero fetch extra.
+  const mapMarkers = useMemo(
+    () => projectMapMarkers(places, { now: lastUpdate }),
+    [places, lastUpdate],
+  );
 
   return (
     <section aria-labelledby="titulo-territorio" className="space-y-5">
@@ -243,6 +252,27 @@ export function TerritoryOverview({
           </p>
         </article>
       </div>
+
+      {/* MAP-01 §4.4 — mapa territorial no painel interno do coordenador */}
+      {mapMarkers.length > 0 && (
+        <section aria-labelledby="titulo-mapa-territorio" className="space-y-3">
+          <div className="space-y-1">
+            <h2
+              id="titulo-mapa-territorio"
+              className="font-display text-lg sm:text-xl font-bold text-jalapao-text"
+            >
+              Mapa do território
+            </h2>
+            <p className="text-xs sm:text-sm text-jalapao-textMuted">
+              Divisa do Parque Estadual do Jalapão e estradas reais (OpenStreetMap) ·
+              marcadores públicos com faixa de fluxo ao vivo — verde tranquilo, vermelho no limite.
+            </p>
+          </div>
+          <div className="panel overflow-hidden p-0">
+            <TerritoryMap markers={mapMarkers} height={420} />
+          </div>
+        </section>
+      )}
 
       {/* Faixa de ações prioritárias por regra (Putjorn SAFER + Neubig) — sem piscar */}
       {(overcrowded.length > 0 || nearCapacity.length > 0) && (

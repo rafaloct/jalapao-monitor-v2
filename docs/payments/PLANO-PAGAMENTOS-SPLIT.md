@@ -1,0 +1,208 @@
+# PLANO-PAGAMENTOS-SPLIT.md — Módulo de Pagamentos Território Jalapão
+
+> Status: **PROPOSTA v1 para curadoria** (2026-12-08)
+> Escopo: cardápio, diária e ticket comercial para contratantes do território
+> (restaurantes, pousadas, atrativos privados), com split Mercado Pago
+> `marketplace_fee` = 1% taxa de gestão monetária + registro de pagamentos
+> externos. **Não-exclusivo por desenho.**
+> Revisão: agente curador (`ops/agent/curador.sh`, cron tmux) + gate humano
+> nos pontos marcados `#curador` / `#manual`.
+
+---
+
+## 1. Princípios invioláveis
+
+1. **Não-exclusividade real**: todo fluxo de pagamento tem caminho `external`
+   (registro contábil + confirmação manual) funcionalmente equivalente ao
+   caminho Mercado Pago. Contratante nunca é obrigado a conectar MP; pode
+   desligar `payments_mode` a qualquer momento sem perda de dados.
+2. **Zero conflito com ticket/voucher normativo**: nosso ticket comercial
+   (`TLP1`) é namespace, assinatura e identidade visual **distintos** do
+   Voucher Único (Lei 154/2017 Mateiros), do ticket TTS (LC 003/2026 +
+   Dec 099/2026) e do Voucher Digital estadual (IN Sectur 002/2022).
+   Scanner só aceita payload `JLPAY1:` com assinatura Ed25519 própria —
+   qualquer outro QR é rejeitado silenciosamente como "não é ticket nosso".
+   O ticket **nunca** afirma satisfazer exigência normativa (TTS/voucher)
+   e **nunca** bloqueia acesso — Dec. 099/2026 art. 11, §2º proíbe impedir
+   livre trânsito por inadimplemento; registramos, não barramos.
+3. **LGPD**: nenhum dado pessoal do turista no ticket (só nonce, lugar,
+   produto, janela de validade). Nome/CPF ficam só no MP, nosso sistema
+   guarda `payment_id` opaco.
+4. **Dinheiro separado**: credenciais MP, tokens OAuth e chaves privadas de
+   assinatura moram no `pay-api` (env + Fernet), **nunca** no PocketBase
+   em claro nem no repo.
+5. **Contrato MP fixo (REVISADO após pesquisa MCP+docs 2026-12-08)**:
+   **Payments API `/v1/payments` + `application_fee`, PIX-first** —
+   pay-api cria payment com `payment_method_id: pix` → resposta traz
+   `point_of_interaction.transaction_data.qr_code` + `qr_code_base64` →
+   tablet exibe o QR PIX na tela → turista paga de **qualquer banco**
+   (não precisa de conta MP!) → confirmação via webhook.
+   Justificativa sobre as alternativas:
+   - Orders API (app existente `App-Checkout-Transparente-*`): **split
+     ainda não documentado** — `integration_data.sponsor.id` não substitui
+     retenção de comissão (doc oficial de migração). NÃO usar p/ split.
+   - Checkout Pro (`marketplace_fee` em preference ou Orders type=online):
+     exige app novo no Dev Dashboard (MCP `create_application` recusado:
+     connector sem OAuth owner) + redirect hosted — pior UX em campo que
+     PIX QR direto. Fallback futuro se quisermos cartão sem tokenização.
+   - Payments API cobre cartão também (token via MercadoPago.js/Brick —
+     fase 2). PIX v1 resolve 90% do campo: rural TO paga por PIX.
+   App usado: `App-Checkout-Transparente-20261107-c63786dc72` (appid
+   7302012936068082, Checkout API/orders, homologated, eligible p/ test
+   automation) — OAuth mp-connect funciona por client_id independente
+   do produto declarado; payments criados com access_token DO SELLER.
+
+## 2. Arquitetura
+
+```
+Tablet Flutter (offline-first)                Turista (celular próprio)
+  │ pedido/reserva/ticket                          │ escaneia QR / abre link
+  │                                                ▼
+  ▼ cria order (PB)                          Checkout Pro (MP hosted)
+PocketBase :8090 ◄──── pay-api ──── OAuth/Preference ────► Mercado Pago
+  ▲                    ▲ webhook payment                      │
+  │                    │ atualiza status + emite TLP1 ◄───────┘
+  └──── sync 30s ◄─────┘
+```
+
+- **`pay-api`** — FastAPI (mesmo padrão `api/` + GCP-3B), container Dokploy
+  `jalapao-pay` no projeto `jalapao-monitor`, domínio
+  `jalapao-pay.ipexdesenvolvimento.cloud` (Traefik TLS automático).
+  Responsabilidades: OAuth mp-connect, criação de preferences, recepção de
+  webhooks (validação de assinatura MP), emissão de ticket TLP1 (Ed25519),
+  ledger de taxa 1%, refresh de tokens seller (validade ~6 meses).
+- **PocketBase** — source of truth consumido pelo app: collections
+  `payment_accounts`, `payment_orders`, `payment_events`, `tickets`,
+  `menu_items`, `menu_orders`, `ticket_products`. Regras: contratante lê só
+  o próprio `place_id`; escrita só via pay-api (admin token server-side).
+- **Espelho auditoria**: eventos de pagamento vão também ao pipeline sombra
+  (Pub/Sub `jalapao-ingest` → Firestore append-only) — mesma trilha CLPI,
+  sem PII.
+
+## 3. Modelo de dados (novas collections)
+
+| Collection | Campos-chave | Notas |
+|---|---|---|
+| `payment_accounts` | place_id, mp_user_id, access_token_enc, refresh_token_enc, token_expires_at, consent_terms_version, status | tokens Fernet-encrypted; opt-in por contratante |
+| `payment_orders` | place_id, module (`cardapio`/`diaria`/`ticket`), amount_cents, fee_cents, mp_preference_id, mp_payment_id, external_reference, status (`draft→awaiting→paid|external_confirmed|cancelled|refunded`), method (`mp_link`/`external`) | `external_confirmed` = caminho sem MP |
+| `payment_events` | order_id, topic, mp_id, raw_hmac_sha256, received_at | append-only, trilha webhook |
+| `tickets` | ticket_id, place_id, order_id, payload (JLPAY1:...), signature_ed25519, issued_at, valid_until, used_at, used_by_device | assinatura pela chave do place (pay-api) |
+| `menu_items` | place_id, name, description, price_cents, category, photo, active | cardápio |
+| `menu_orders` | place_id, order_id (→payment_orders), items_json, table_ref, status (`open→sent→paid→served`) | comanda |
+| `ticket_products` | place_id, name, price_cents, valid_hours, active | ex.: "Entrada adulto", "Diária fervedouro" |
+
+`places` ganha: `payments_mode` (`off|external|mp_link`), `ticket_pubkey`
+(chave pública Ed25519 do place para verificação offline).
+
+## 4. Fluxos por módulo
+
+### 4.1 Cardápio (`module=cardapio`, place tipo `restaurante`)
+1. Contratante cadastra `menu_items` (app ou Hub).
+2. Atendente abre `menu_order` (mesa/comanda), adiciona itens.
+3. Cobrança: app chama pay-api → cria `payment_orders` + preference MP →
+   exibe QR do `init_point` na tela.
+4. Turista escaneia, paga (PIX/cartão) no celular dele.
+5. Webhook `payment` → order `paid` → comanda `paid` → cozinha/atendente
+   vê no próximo sync.
+6. **Modo external**: cliente paga em dinheiro/PIX próprio do restaurante →
+   atendente toca "Confirmar pagamento externo" → `external_confirmed`.
+
+### 4.2 Diária (`module=diaria`, place tipo `pousada`)
+1. Na `reservation` existente (PlaceReservationScreen), ação "Cobrar
+   diária/pacote" → payment link com valor = diária × noites (editável).
+2. Mesmo pipeline 3–6. No checkout da hospedagem, `daily_closes`
+   (RES-01) já concilia: pagamentos MP entram como método `mercado_pago`,
+   externos como `dinheiro`/`pix_externo`.
+
+### 4.3 Ticket (`module=ticket`, atrativo privado)
+1. `ticket_products` do atrativo (ex.: "Entrada Fervedouro X — R$ 20").
+2. Venda → order → pagamento (link QR ou external) → pay-api emite
+   ticket `TLP1` assinado → QR renderizado no tablet + opcional envio.
+3. Verificação: app (qualquer tablet credenciado do place) lê QR → checa
+   `JLPAY1:` + Ed25519 com `ticket_pubkey` do place (já no device via
+   sync) → `used_at` marcado offline, reconcilia no sync.
+   **Proteções anti-conflito**:
+   - Payload prefixado `JLPAY1:` (nunca `VOUCHER`, `TTS`, `JALAPAO` oficial)
+   - Impresso/tela com selo "COMPROVANTE COMERCIAL — não é voucher
+     oficial nem comprovante TTS"
+   - Scanner rejeita silenciosamente QR de outros namespaces
+   - Ticket NÃO requerido para entrada se o lugar usa voucher normativo —
+     os dois podem coexistir (nosso ticket = ingresso do atrativo privado;
+     voucher = exigência municipal/estadual separada)
+
+### 4.4 Genérico (`module=generico`)
+Cobrança avulsa de valor livre — artesanato, passeio, fee de guia.
+
+## 5. Taxa de gestão monetária (1%)
+
+- `marketplace_fee` na preference = `round(amount × 0.01)` — cobrado do
+  repasse ao vendedor **após** a taxa MP (ordem oficial: MP desconta sua
+  comissão, depois marketplace_fee sobre o restante).
+- Conta receptora: conta MP **dona do application** (integrador). Em
+  produção o modo marketplace/split exige conta formalizada — **GATE
+  `PAY-CNPJ` (#manual)**: CNPJ TrioVia em abertura; até lá, sandbox
+  completo + produção em modo `external` (sem split real) ou link
+  direto para conta MP do próprio contratante.
+- Ledger `payment_orders.fee_cents` somado por período = extrato da taxa;
+  em modo external, fee = 0 (não cobramos sobre o que não processamos —
+  decisão #curador: cobrar 1% faturado à parte sobre external? default:
+  NÃO, simplicidade de campo).
+- Tokens seller OAuth: ~6 meses de validade → pay-api renova via
+  `refresh_token` agendado + alerta ao Hub se expirar.
+
+## 6. Segurança e fraude
+
+- Webhook: validar `x-signature` MP (HMAC manifest) + fetch do payment
+  pela API (nunca confiar só no body) + idempotência por `mp_id`.
+- `payment_accounts` tokens: Fernet com `PAYAPI_FERNET_KEY` no env do
+  compose (Secret Manager → Dokploy env, mesmo padrão do MDM).
+- QR do ticket: Ed25519, nonce 96-bit, `exp` curto (default 24h ou
+  janela do produto), `place_id` bound — impede replay cruzado.
+- Estorno/cancelamento: estado `refunded` via webhook; ticket `used_at`
+  não pode ser setado após refund (checagem na emissão E na validação).
+- RBAC: só `agente_arrecadador` do place vê orders do place; gestor
+  público NÃO vê dados comerciais privados (separação Dec. 099/2026).
+
+## 7. Não-conflito normativo (análise dedicada)
+
+| Normativo | O que exige | Por que não conflitamos |
+|---|---|---|
+| Voucher Único Lei 154/2017 (Mateiros) | talonário 3 vias + dados turista via SEDEMATUR | Nosso ticket não é voucher; não coletamos PII do turista; atrativo que usa voucher continua usando |
+| TTS LC 003/2026 + Dec 099/2026 | ticket oficial c/ QR próprio, isenções, canais SEDEMATUR; eficácia ≥ 01/01/2027 (liminar TJTO) | `tts_enforcement_enabled=false` por tenant; nosso QR é comercial e rotulado; scanner não aceita formato TTS e vice-versa |
+| Voucher Digital IN Sectur 002/2022 | agendamento portal estadual p/ 4 atrativos | Integração futura opcional; nosso ticket não substitui agendamento |
+| Dianópolis Lei 1558/2023 | Voucher Único local + ISSQN 3% + FUMTUR 1% via DAM | Multi-tenant por município; tenant `dianopolis` pode ter módulo fiscal próprio — fora do escopo v1 |
+| Dec. 099/2026 art. 11 §2º | proíbe barrar trânsito/sancionar por inadimplemento | Ticket comercial é venda do atrativo privado; app nunca bloqueia acesso — só registra/valida |
+
+## 8. Sandbox → produção
+
+1. **Sandbox agora** (MCP `mercadopago`): application `Jalapao Pay`
+   (checkout_pro, self_developed), test users seller+buyer, webhook
+   sandbox → pay-api staging. Fluxo E2E: OAuth seller → preference →
+   pagamento teste → webhook → ticket emitido → verificação offline.
+2. **Produção** (`#manual`): CNPJ TrioVia → upgrade conta MP →
+   `PAY-CNPJ` libera marketplace_fee real; credenciais prod em
+   Secret Manager; webhook prod.
+
+## 9. Plano de execução (fila)
+
+| Item | Escopo | Depende |
+|---|---|---|
+| PAY-1 | pay-api skeleton: compose Dokploy + domínio + health + Fernet | — |
+| PAY-2 | OAuth mp-connect: /connect → callback → payment_accounts criptografado | PAY-1 |
+| PAY-3 | Orders + preferences + webhook + ledger fee 1% | PAY-2 |
+| PAY-4 | Ticket TLP1: emissão Ed25519 + payload + imagem QR + verificação offline no app | PAY-3 |
+| PAY-5 | Cardápio: menu_items/menu_orders + fluxo cobrança | PAY-3 |
+| PAY-6 | Diária: ação cobrar na reserva + conciliação daily_closes | PAY-3 |
+| PAY-7 | Hub: painel orders/tickets do place + status webhook | PAY-3 |
+| PAY-8 | Sandbox E2E via MCP + quality_evaluation + evidências | PAY-4..7 |
+| PAY-CNPJ | Gate manual: CNPJ → produção split real | humano |
+| CUR-1 | Curador: script + cron + revisão das decisões deste plano | — |
+
+## 10. Decisões curadas (`docs/decisions/CURADORIA-2026-12-08.md`)
+
+- D1: Payments API `/v1/payments` + `application_fee`, PIX-first (QR PIX nativo na tela; Checkout Pro apenas como fallback futuro p/ cartão) — justificativa §1.5 (`APROVADO_COM_RESSALVA`)
+- D2: pay-api dedicado Dokploy (não extensão do ingest-api Cloud Run) — separação do caminho do dinheiro + independência do PR #159 (`APROVADO`)
+- D3: fee 1% só no caminho MP (`paid`), external sem cobrança (v1) — simplicidade e não-exclusividade (`APROVADO`)
+- D4: ticket `JLPAY1:` Ed25519 por place, verificação offline no device (auto-provisionado sem exigir OAuth MP) — vs assinatura central online rejeitada (`APROVADO_COM_RESSALVA`)
+- D5: `payments_mode` por place com default `off` (opt-in) — nunca ligar cobrança por padrão (`APROVADO`)
+- D6: Gate produção split real condicionado a CNPJ TrioVia (`PAY-CNPJ`) — `BLOQUEAR` (ação humana)

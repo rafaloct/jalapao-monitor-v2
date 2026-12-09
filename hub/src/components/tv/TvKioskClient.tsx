@@ -4,6 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { MapPin, RefreshCw, Tv } from 'lucide-react';
 import pb from '@/lib/pb';
+import { resolveNearbyPlaces } from '@/lib/nearby-places';
+import { projectMapMarkers } from '@/lib/map-projection';
+import { resolveCanonicalRoadSlug } from '@/lib/jalapao-roads';
 import {
   buildHourlyFlowData,
   convertLegacyVisits,
@@ -214,6 +217,15 @@ export function TvKioskClient() {
     [hasPlaceParam, snapshot.places, placeParam],
   );
 
+  // PROX-01 §5.3 — faixa "Na região agora" do corredor da âncora (modo discovery).
+  // Mesmo motor do endpoint público, computado localmente sobre o snapshot já sincronizado.
+  const nearbyRegion = useMemo(() => {
+    if (!focusedSummary) return [];
+    const anchorStats = places.find((p) => p.id === focusedSummary.place.id);
+    if (!anchorStats) return [];
+    return resolveNearbyPlaces(anchorStats, places, { mode: 'discovery', now: clockNow });
+  }, [focusedSummary, places, clockNow]);
+
   const focusedHourlyFlow = useMemo(() => {
     if (!focusedSummary) return [];
     return buildHourlyFlowData(
@@ -224,6 +236,23 @@ export function TvKioskClient() {
       todayReservations,
     );
   }, [focusedSummary, todayVisits, rawPlaces, todayReservations]);
+
+  // MAP-01 §4.2 — marcadores públicos derivados localmente do mesmo snapshot
+  // (motor puro, zero fetch extra); faixas de fluxo ao vivo por construção.
+  const mapMarkers = useMemo(
+    () => projectMapMarkers(places, { now: clockNow }),
+    [places, clockNow],
+  );
+
+  const anchorSlug = useMemo(
+    () => (focusedSummary ? resolveCanonicalRoadSlug(focusedSummary.place.name) : undefined),
+    [focusedSummary],
+  );
+
+  const anchorClusterId = useMemo(() => {
+    if (!anchorSlug) return undefined;
+    return mapMarkers.find((m) => m.slug === anchorSlug)?.clusterId ?? undefined;
+  }, [anchorSlug, mapMarkers]);
 
   if (loading) {
     return <TvKioskSkeleton />;
@@ -294,9 +323,16 @@ export function TvKioskClient() {
           </section>
         </main>
       ) : hasPlaceParam && focusedSummary ? (
-        <TvPlaceView summary={focusedSummary} hourlyFlow={focusedHourlyFlow} />
+        <TvPlaceView
+          summary={focusedSummary}
+          hourlyFlow={focusedHourlyFlow}
+          nearby={nearbyRegion}
+          mapMarkers={mapMarkers}
+          anchorSlug={anchorSlug}
+          anchorClusterId={anchorClusterId}
+        />
       ) : (
-        <TvTerritoryView snapshot={snapshot} />
+        <TvTerritoryView snapshot={snapshot} mapMarkers={mapMarkers} />
       )}
     </div>
   );

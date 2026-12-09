@@ -66,6 +66,12 @@ class Place extends HiveObject {
   @HiveField(15)
   String? operatingHours; // Ex: "08:00-18:00"
 
+  @HiveField(16)
+  String? paymentsMode; // off|external|mp_link — PAY-8. Nullable p/ evolucao Hive: dados antigos sem o campo leem null = off (cobranca inexistente)
+
+  @HiveField(17)
+  String? ticketPubkey; // chave publica Ed25519 do place p/ verificacao offline (PAY-4)
+
   Place({
     required this.id,
     required this.name,
@@ -83,6 +89,8 @@ class Place extends HiveObject {
     this.approvedAt,
     this.approvedBy,
     this.operatingHours,
+    this.paymentsMode,
+    this.ticketPubkey,
   }) : createdAt = createdAt ?? DateTime.now();
 
   /// Converte para JSON para enviar ao PocketBase
@@ -103,6 +111,7 @@ class Place extends HiveObject {
       'approved_at': approvedAt?.toIso8601String(),
       'approved_by_user_id': approvedBy,
       'operating_hours': operatingHours,
+      'payments_mode': paymentsMode ?? 'off',
     };
   }
 
@@ -137,6 +146,10 @@ class Place extends HiveObject {
           : null,
       approvedBy: json['approved_by_user_id'],
       operatingHours: json['operating_hours'],
+      paymentsMode: (json['payments_mode'] as String?)?.isNotEmpty == true
+          ? json['payments_mode'] as String
+          : null,
+      ticketPubkey: json['ticket_pubkey'] as String?,
     );
   }
 
@@ -158,6 +171,8 @@ class Place extends HiveObject {
     DateTime? approvedAt,
     String? approvedBy,
     String? operatingHours,
+    String? paymentsMode,
+    String? ticketPubkey,
   }) {
     return Place(
       id: id ?? this.id,
@@ -176,6 +191,8 @@ class Place extends HiveObject {
       approvedAt: approvedAt ?? this.approvedAt,
       approvedBy: approvedBy ?? this.approvedBy,
       operatingHours: operatingHours ?? this.operatingHours,
+      paymentsMode: paymentsMode ?? this.paymentsMode,
+      ticketPubkey: ticketPubkey ?? this.ticketPubkey,
     );
   }
 }

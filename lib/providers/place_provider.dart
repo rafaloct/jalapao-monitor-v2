@@ -1,20 +1,22 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 import 'package:pocketbase/pocketbase.dart';
 
 import '../config/app_config.dart';
+import '../db/outbox_store.dart';
 import '../models/ephemeral_group_code.dart';
 import '../models/manual_adjustment_event.dart';
 import '../models/normative_capacity.dart';
 import '../models/place.dart';
 import '../models/place_visit.dart';
 import '../models/reservation.dart';
+import '../models/visit.dart';
 import '../services/auth_service.dart';
 import '../services/sync_service.dart';
+import '../utils/secure_id.dart';
 
 class PlaceProvider extends ChangeNotifier {
   static const String _normativeCacheKey = 'normativeCapacitiesCache';
@@ -38,14 +40,22 @@ class PlaceProvider extends ChangeNotifier {
     this._placesBox,
     this._placeVisitsBox,
     this._reservationsBox,
-    this._configBox,
-  ) {
+    this._configBox, {
+    OutboxStore? outbox,
+    Box<Visit>? visitsBox,
+    ConnectivityProbe? connectivityProbe,
+  }) {
     _loadNormativeCapacitiesFromCache();
+    // Recebe todas as boxes: o mutex de dreno é compartilhado e a instância
+    // que vencer precisa varrer/marcar `isSynced` de qualquer entidade (SYNC-01).
     _syncService = SyncService(
+      visitsBox: visitsBox,
       placesBox: _placesBox,
       placeVisitsBox: _placeVisitsBox,
       reservationsBox: _reservationsBox,
       configBox: _configBox,
+      outbox: outbox,
+      probe: connectivityProbe,
       onError: _handleSyncError,
     );
     _syncService.startPeriodicSync();
@@ -113,6 +123,9 @@ class PlaceProvider extends ChangeNotifier {
     if (!isToday) {
       _configBox.delete('activeSessionPlaceId');
       _configBox.delete('sessionDate');
+      // Regime "noite exclusiva de hóspedes" é por turno/local (síntese #11)
+      // — não vaza para o turno seguinte nem outro atrativo.
+      _configBox.delete('guestExclusiveMode');
     }
   }
 
@@ -120,6 +133,12 @@ class PlaceProvider extends ChangeNotifier {
     _lastSyncError = message;
     notifyListeners();
   }
+
+  /// Operações pendentes na outbox transacional SQLite (SYNC-01).
+  int get pendingOutboxCount => _syncService.stats.pendingCount;
+
+  /// Falhas consecutivas de sincronização — contador visível (SYNC-01).
+  int get syncFailureCount => _syncService.stats.consecutiveFailures;
 
   void clearSyncError() {
     _lastSyncError = null;
@@ -145,6 +164,9 @@ class PlaceProvider extends ChangeNotifier {
   Future<void> setActiveSession(String placeId) async {
     await _configBox.put('activeSessionPlaceId', placeId);
     await _configBox.put('sessionDate', DateTime.now().toIso8601String());
+    // Modo hóspedes-exclusivo é regime do local/turno: novo local começa
+    // sempre no regime público normal (o monitor religa se aplicável).
+    await _configBox.delete('guestExclusiveMode');
     notifyListeners();
   }
 
@@ -156,14 +178,8 @@ class PlaceProvider extends ChangeNotifier {
   Place? getPlace(String placeId) => _placesBox.get(placeId);
 
   // ── ID Generator ─────────────────────────────────────
-  String _generateId() {
-    const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
-    final rand = Random();
-    return List.generate(
-      15,
-      (index) => chars[rand.nextInt(chars.length)],
-    ).join();
-  }
+  /// SYNC-01: `Random.secure()` em vez de `Random()` não criptográfico.
+  String _generateId() => SecureIds.short();
 
   // ── Sync-Down: Baixa places ativos do PocketBase ──────
 
@@ -245,11 +261,21 @@ class PlaceProvider extends ChangeNotifier {
   Future<void> addPlace(Place place) async {
     final placeWithId = place.copyWith(id: _generateId(), isSynced: false);
     await _placesBox.put(placeWithId.id, placeWithId);
+    await _syncService.recordMutation(
+      SyncMutation.upsert(
+        OutboxStore.entityPlace,
+        placeWithId.id,
+        placeWithId.toJson(),
+      ),
+    );
     notifyListeners();
   }
 
   Future<void> updatePlace(Place place) async {
     await _placesBox.put(place.id, place);
+    await _syncService.recordMutation(
+      SyncMutation.upsert(OutboxStore.entityPlace, place.id, place.toJson()),
+    );
     notifyListeners();
   }
 
@@ -278,6 +304,7 @@ class PlaceProvider extends ChangeNotifier {
     final place = _placesBox.get(placeId);
     if (place != null && !place.isSynced) {
       await _placesBox.delete(placeId);
+      await _syncService.discardPending(OutboxStore.entityPlace, placeId);
       notifyListeners();
     }
   }
@@ -306,6 +333,13 @@ class PlaceProvider extends ChangeNotifier {
       await _placesBox.put(
         placeId,
         confirmed ? updated : place, // falha: devolve pendente ao sync
+      );
+      await _syncService.recordMutation(
+        SyncMutation.upsert(
+          OutboxStore.entityPlace,
+          (confirmed ? updated : place).id,
+          (confirmed ? updated : place).toJson(),
+        ),
       );
       notifyListeners();
       return confirmed;
@@ -336,6 +370,13 @@ class PlaceProvider extends ChangeNotifier {
       final updated = place.copyWith(status: 'rejected', isSynced: true);
       final confirmed = await authService.upsertPlace(updated.toJson());
       await _placesBox.put(placeId, confirmed ? updated : place);
+      await _syncService.recordMutation(
+        SyncMutation.upsert(
+          OutboxStore.entityPlace,
+          (confirmed ? updated : place).id,
+          (confirmed ? updated : place).toJson(),
+        ),
+      );
       notifyListeners();
       return confirmed;
     }
@@ -408,8 +449,28 @@ class PlaceProvider extends ChangeNotifier {
     String? originCity,
   }) async {
     final visitId = id ?? _generateId();
-    // Idempotent: skip if PlaceVisit with this ID already exists
-    if (_placeVisitsBox.containsKey(visitId)) return visitId;
+    final existing = _placeVisitsBox.get(visitId);
+    if (existing != null) {
+      // Idempotente: registro ativo já existe para este grupo.
+      if (existing.status != 'exited') return visitId;
+      // Reentrada ("voltar ao fim da fila" → novo turno de água do mesmo
+      // grupo — síntese #2): reabre o registro em vez de criar duplicata.
+      existing.status = 'visiting';
+      existing.exitTime = null;
+      existing.entryTime = entryTime ?? DateTime.now();
+      existing.paxQty = paxQty;
+      existing.isSynced = false;
+      await existing.save();
+      await _syncService.recordMutation(
+        SyncMutation.upsert(
+          OutboxStore.entityPlaceVisit,
+          existing.id,
+          existing.toJson(),
+        ),
+      );
+      notifyListeners();
+      return visitId;
+    }
     // AUD-3 (LGPD art. 6º, III): somente código efêmero `G-###` é gravado.
     final ephemeralCode = await EphemeralGroupCode.resolveOrGenerate(
       _configBox,
@@ -429,6 +490,13 @@ class PlaceProvider extends ChangeNotifier {
           : originCity!.trim(),
     );
     await _placeVisitsBox.put(visitId, visit);
+    await _syncService.recordMutation(
+      SyncMutation.upsert(
+        OutboxStore.entityPlaceVisit,
+        visit.id,
+        visit.toJson(),
+      ),
+    );
     notifyListeners();
     return visitId;
   }
@@ -458,6 +526,13 @@ class PlaceProvider extends ChangeNotifier {
       deviceId: deviceId.isNotEmpty ? deviceId : 'tablet-sem-id',
     );
     await ManualAdjustmentStore.append(_configBox, event);
+    final mutations = <SyncMutation>[
+      SyncMutation.create(
+        OutboxStore.entityManualAdjustment,
+        event.id,
+        event.toJson(),
+      ),
+    ];
 
     final delta = newOccupancy - prevOccupancy;
     final now = DateTime.now();
@@ -476,6 +551,13 @@ class PlaceProvider extends ChangeNotifier {
         notes: '[AUD-3] Recontagem manual: ${event.reason}',
       );
       await _placeVisitsBox.put(visitId, reconciled);
+      mutations.add(
+        SyncMutation.upsert(
+          OutboxStore.entityPlaceVisit,
+          reconciled.id,
+          reconciled.toJson(),
+        ),
+      );
     } else if (delta < 0) {
       int toRemove = -delta;
       final activeForPlace = activeVisits
@@ -491,6 +573,13 @@ class PlaceProvider extends ChangeNotifier {
             notes: '[AUD-3] Baixa por recontagem manual: ${event.reason}',
           );
           await _placeVisitsBox.put(visit.id, updated);
+          mutations.add(
+            SyncMutation.upsert(
+              OutboxStore.entityPlaceVisit,
+              updated.id,
+              updated.toJson(),
+            ),
+          );
           toRemove -= visit.paxQty;
         } else {
           final remaining = visit.paxQty - toRemove;
@@ -500,11 +589,20 @@ class PlaceProvider extends ChangeNotifier {
             notes: '[AUD-3] Recontagem manual (-$toRemove): ${event.reason}',
           );
           await _placeVisitsBox.put(visit.id, updated);
+          mutations.add(
+            SyncMutation.upsert(
+              OutboxStore.entityPlaceVisit,
+              updated.id,
+              updated.toJson(),
+            ),
+          );
           toRemove = 0;
         }
       }
     }
 
+    // Evento auditável + mutações de domínio na mesma transação (SYNC-01).
+    await _syncService.recordMutations(mutations);
     notifyListeners();
     _syncService.syncAll();
     return event;
@@ -515,8 +613,18 @@ class PlaceProvider extends ChangeNotifier {
   Future<void> registerEntry(String visitId) async {
     final visit = _placeVisitsBox.get(visitId);
     if (visit != null && visit.entryTime == null) {
-      final updated = visit.copyWith(entryTime: DateTime.now());
+      final updated = visit.copyWith(
+        entryTime: DateTime.now(),
+        isSynced: false,
+      );
       await _placeVisitsBox.put(visitId, updated);
+      await _syncService.recordMutation(
+        SyncMutation.upsert(
+          OutboxStore.entityPlaceVisit,
+          updated.id,
+          updated.toJson(),
+        ),
+      );
       notifyListeners();
     }
   }
@@ -527,10 +635,67 @@ class PlaceProvider extends ChangeNotifier {
       final updated = visit.copyWith(
         exitTime: DateTime.now(),
         status: 'exited',
+        isSynced: false,
       );
       await _placeVisitsBox.put(visitId, updated);
+      await _syncService.recordMutation(
+        SyncMutation.upsert(
+          OutboxStore.entityPlaceVisit,
+          updated.id,
+          updated.toJson(),
+        ),
+      );
       notifyListeners();
     }
+  }
+
+  /// Cancela um registro feito por erro (grupo errado, duplicado, desistencia
+  /// antes de entrar). Nunca apaga: vira `status: cancelled` com o motivo em
+  /// `notes` — trilha de auditoria do dado de pesquisa. Sai de todas as
+  /// contagens porque os agregados filtram por status especifico.
+  Future<void> cancelVisit(String visitId, String reason) async {
+    final visit = _placeVisitsBox.get(visitId);
+    if (visit == null) return;
+    final stamp = '[CANCELADO] $reason';
+    final priorNotes = (visit.notes ?? '').trim();
+    final updated = visit.copyWith(
+      status: 'cancelled',
+      notes: priorNotes.isEmpty ? stamp : '$priorNotes | $stamp',
+    );
+    await _placeVisitsBox.put(visitId, updated);
+    await _syncService.recordMutation(
+      SyncMutation.upsert(
+        OutboxStore.entityPlaceVisit,
+        updated.id,
+        updated.toJson(),
+      ),
+    );
+    notifyListeners();
+  }
+
+  /// Corrige atributos de um registro sem tocar na cronologia — erro de
+  /// digitacao em cidade de origem ou quantidade de pessoas nao pode virar
+  /// dado errado permanente na pesquisa.
+  Future<void> updateVisitDetails(
+    String visitId, {
+    int? paxQty,
+    String? originCity,
+  }) async {
+    final visit = _placeVisitsBox.get(visitId);
+    if (visit == null) return;
+    final updated = visit.copyWith(
+      paxQty: paxQty ?? visit.paxQty,
+      originCity: originCity ?? visit.originCity,
+    );
+    await _placeVisitsBox.put(visitId, updated);
+    await _syncService.recordMutation(
+      SyncMutation.upsert(
+        OutboxStore.entityPlaceVisit,
+        updated.id,
+        updated.toJson(),
+      ),
+    );
+    notifyListeners();
   }
 
   List<PlaceVisit> visitsByPlace(String placeId) {
@@ -547,7 +712,9 @@ class PlaceProvider extends ChangeNotifier {
     final now = DateTime.now();
     final todayStart = DateTime(now.year, now.month, now.day);
     return _placeVisitsBox.values
-        .where((v) => v.arrivalTime.isAfter(todayStart))
+        .where(
+          (v) => v.arrivalTime.isAfter(todayStart) && v.status != 'cancelled',
+        )
         .toList()
       ..sort((a, b) => b.arrivalTime.compareTo(a.arrivalTime));
   }
@@ -575,7 +742,9 @@ class PlaceProvider extends ChangeNotifier {
     final now = DateTime.now();
     final todayStart = DateTime(now.year, now.month, now.day);
     return _placeVisitsBox.values
-        .where((v) => v.arrivalTime.isAfter(todayStart))
+        .where(
+          (v) => v.arrivalTime.isAfter(todayStart) && v.status != 'cancelled',
+        )
         .fold<int>(0, (sum, v) => sum + v.paxQty);
   }
 
@@ -590,6 +759,8 @@ class PlaceProvider extends ChangeNotifier {
   // ── Reservation Management ────────────────────────────
 
   /// Cria uma nova reserva com horário agendado.
+  /// `channel='online'` — reserva prévia/remota (receipt.md §2); `tableLabel`
+  /// registra mesa/comanda em restaurantes.
   Future<void> addReservation({
     required String placeId,
     required int paxQty,
@@ -599,6 +770,8 @@ class PlaceProvider extends ChangeNotifier {
     String? notes,
     String? tabletId,
     String? originCity,
+    String? tableLabel,
+    String channel = 'online',
   }) async {
     final id = _generateId();
     final reservation = Reservation(
@@ -614,8 +787,19 @@ class PlaceProvider extends ChangeNotifier {
       originCity: originCity?.trim().isEmpty ?? true
           ? null
           : originCity!.trim(),
+      tableLabel: tableLabel?.trim().isEmpty ?? true
+          ? null
+          : tableLabel!.trim(),
+      channel: channel,
     );
     await _reservationsBox.put(id, reservation);
+    await _syncService.recordMutation(
+      SyncMutation.upsert(
+        OutboxStore.entityReservation,
+        reservation.id,
+        reservation.toJson(),
+      ),
+    );
     notifyListeners();
   }
 
@@ -623,12 +807,17 @@ class PlaceProvider extends ChangeNotifier {
   Future<void> checkIn(String reservationId) async {
     final r = _reservationsBox.get(reservationId);
     if (r == null) return;
-    await _reservationsBox.put(
-      reservationId,
-      r.copyWith(
-        status: 'no_local',
-        arrivalTime: DateTime.now(),
-        isSynced: false,
+    final updated = r.copyWith(
+      status: 'no_local',
+      arrivalTime: DateTime.now(),
+      isSynced: false,
+    );
+    await _reservationsBox.put(reservationId, updated);
+    await _syncService.recordMutation(
+      SyncMutation.upsert(
+        OutboxStore.entityReservation,
+        updated.id,
+        updated.toJson(),
       ),
     );
     notifyListeners();
@@ -642,13 +831,18 @@ class PlaceProvider extends ChangeNotifier {
   }) async {
     final r = _reservationsBox.get(reservationId);
     if (r == null || r.status != 'no_local') return;
-    await _reservationsBox.put(
-      reservationId,
-      r.copyWith(
-        status: 'concluida',
-        exitTime: DateTime.now(),
-        isSynced: false,
-        isEstimated: isEstimated,
+    final updated = r.copyWith(
+      status: 'concluida',
+      exitTime: DateTime.now(),
+      isSynced: false,
+      isEstimated: isEstimated,
+    );
+    await _reservationsBox.put(reservationId, updated);
+    await _syncService.recordMutation(
+      SyncMutation.upsert(
+        OutboxStore.entityReservation,
+        updated.id,
+        updated.toJson(),
       ),
     );
     notifyListeners();
@@ -662,6 +856,7 @@ class PlaceProvider extends ChangeNotifier {
     String? tabletId,
     String? groupName,
     String? originCity,
+    String? tableLabel,
   }) async {
     final id = _generateId();
     final now = DateTime.now();
@@ -682,8 +877,19 @@ class PlaceProvider extends ChangeNotifier {
       originCity: originCity?.trim().isEmpty ?? true
           ? null
           : originCity!.trim(),
+      tableLabel: tableLabel?.trim().isEmpty ?? true
+          ? null
+          : tableLabel!.trim(),
+      channel: 'walk_in',
     );
     await _reservationsBox.put(id, reservation);
+    await _syncService.recordMutation(
+      SyncMutation.upsert(
+        OutboxStore.entityReservation,
+        reservation.id,
+        reservation.toJson(),
+      ),
+    );
     notifyListeners();
   }
 
@@ -721,6 +927,13 @@ class PlaceProvider extends ChangeNotifier {
       isEstimated: false,
     );
     await _reservationsBox.put(reservationId, restored);
+    await _syncService.recordMutation(
+      SyncMutation.upsert(
+        OutboxStore.entityReservation,
+        restored.id,
+        restored.toJson(),
+      ),
+    );
     notifyListeners();
   }
 
@@ -728,12 +941,21 @@ class PlaceProvider extends ChangeNotifier {
   Future<void> cancelReservation(String reservationId) async {
     final r = _reservationsBox.get(reservationId);
     if (r == null) return;
-    await _reservationsBox.put(
-      reservationId,
-      r.copyWith(status: 'cancelada', isSynced: false),
+    final updated = r.copyWith(status: 'cancelada', isSynced: false);
+    await _reservationsBox.put(reservationId, updated);
+    await _syncService.recordMutation(
+      SyncMutation.upsert(
+        OutboxStore.entityReservation,
+        updated.id,
+        updated.toJson(),
+      ),
     );
     notifyListeners();
   }
+
+  /// Reserva por ID — estado fresco da box (pós-check-in/out).
+  Reservation? reservationById(String reservationId) =>
+      _reservationsBox.get(reservationId);
 
   /// Reservas pendentes para um place em uma data específica, ordenadas por horário
   List<Reservation> reservationsByPlace(String placeId, DateTime date) {

@@ -1,0 +1,309 @@
+/// Cliente HTTP do pay-api (PAY-3/PAY-4) — emissao de tickets TLP1, ordens
+/// e verificacao server-side quando ha rede.
+///
+/// Transporte `dart:io` puro (sem dependencia nova): o app ja sincroniza com
+/// HTTPS valido; TLS ruim falha como indisponivel, nunca degrada para texto
+/// claro. Base URL via `--dart-define=PAY_API_URL` (default producao).
+library;
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+/// Base do pay-api — dart-define `PAY_API_URL`, default producao Dokploy.
+const String kPayApiUrl = String.fromEnvironment(
+  'PAY_API_URL',
+  defaultValue: 'https://jalapao-pay.ipexdesenvolvimento.cloud',
+);
+
+/// Erro de transporte/indisponibilidade do pay-api — o chamador degrada
+/// para o fluxo offline (verificacao local por chave publica).
+class PayApiUnavailable implements Exception {
+  final Object cause;
+
+  const PayApiUnavailable(this.cause);
+
+  @override
+  String toString() => 'PayApiUnavailable: $cause';
+}
+
+/// Resposta de emissao de ticket (`POST /tickets/issue`).
+class IssuedTicket {
+  final String ticketId;
+  final String payload;
+  final String signature;
+  final String qrText;
+  final DateTime validUntil;
+  final String disclaimer;
+
+  const IssuedTicket({
+    required this.ticketId,
+    required this.payload,
+    required this.signature,
+    required this.qrText,
+    required this.validUntil,
+    required this.disclaimer,
+  });
+
+  factory IssuedTicket.fromJson(Map<String, dynamic> json) => IssuedTicket(
+    ticketId: json['ticket_id'] as String,
+    payload: json['payload'] as String,
+    signature: json['signature'] as String,
+    qrText: json['qr_text'] as String,
+    validUntil: DateTime.parse(json['valid_until'] as String),
+    disclaimer: json['disclaimer'] as String? ?? '',
+  );
+}
+
+/// Verificacao server-side (`POST /tickets/verify`) — autoritativa para
+/// `already_used` cross-device quando ha rede. Contrato real do pay-api:
+/// `valid` bool + `reason` (`already_used`/`expired`/`bad_signature`/
+/// `not_jlpay1`/`unknown_place`/`order_refunded`) presente nas falhas.
+class ServerVerification {
+  final bool valid;
+  final String reason;
+  final String? ticketId;
+
+  const ServerVerification({
+    required this.valid,
+    required this.reason,
+    this.ticketId,
+  });
+
+  factory ServerVerification.fromJson(Map<String, dynamic> json) =>
+      ServerVerification(
+        valid: json['valid'] as bool? ?? false,
+        reason:
+            json['reason'] as String? ??
+            (json['valid'] == true ? 'valid' : 'unknown'),
+        ticketId: json['ticket_id'] as String?,
+      );
+}
+
+class PayApiClient {
+  final String baseUrl;
+  final HttpClient Function() _clientFactory;
+  final Duration timeout;
+
+  PayApiClient({
+    String? baseUrl,
+    HttpClient Function()? clientFactory,
+    this.timeout = const Duration(seconds: 10),
+  }) : baseUrl = baseUrl ?? kPayApiUrl,
+       _clientFactory = clientFactory ?? HttpClient.new;
+
+  /// Emite ticket TLP1 para o place (auto-provisiona chave Ed25519 quando
+  /// necessario — nao-exclusivo, nao exige OAuth MP).
+  Future<IssuedTicket> issueTicket({
+    required String placeId,
+    required String product,
+    String? orderRef,
+  }) async {
+    final json = await _post('/tickets/issue', {
+      'place_id': placeId,
+      'product': product,
+      if (orderRef != null) 'order_ref': orderRef,
+    });
+    return IssuedTicket.fromJson(json);
+  }
+
+  /// Verificacao server-side — `markUsed` registra o consumo atomico no
+  /// servidor (cross-device). Offline, o tablet usa o verificador local.
+  Future<ServerVerification> verifyTicket({
+    required String payload,
+    required String signature,
+    bool markUsed = false,
+    String? deviceId,
+  }) async {
+    final json = await _post('/tickets/verify', {
+      'payload': payload,
+      'signature': signature,
+      'mark_used': markUsed,
+      if (deviceId != null) 'device_id': deviceId,
+    });
+    return ServerVerification.fromJson(json);
+  }
+
+  /// Chave publica Ed25519 do place — cachear no [TicketLocalStore].
+  Future<String?> fetchPlacePubkey(String placeId) async {
+    try {
+      final json = await _get('/tickets/places/$placeId/pubkey');
+      return json['ticket_pub'] as String?;
+    } on PayApiException catch (e) {
+      if (e.statusCode == 404) return null;
+      rethrow;
+    }
+  }
+
+  /// Cria ordem de cobranca (`POST /orders`) — PAY-5 cardapio / PAY-6
+  /// diaria. `method=mp_link` gera PIX com split; `external` fica
+  /// `awaiting` ate [confirmExternalOrder].
+  Future<PayOrder> createOrder({
+    required String placeId,
+    required String module,
+    required int amountCents,
+    String method = 'mp_link',
+    String product = 'entrada',
+    String description = '',
+  }) async {
+    final json = await _post('/orders', {
+      'place_id': placeId,
+      'module': module,
+      'method': method,
+      'amount_cents': amountCents,
+      'product': product,
+      'description': description,
+    });
+    return PayOrder.fromJson(json);
+  }
+
+  /// Confirma ordem external (`POST /orders/{ref}/confirm-external`) —
+  /// o operador atesta que o pagamento fora do MP foi recebido.
+  Future<PayOrder> confirmExternalOrder({
+    required String orderRef,
+    String confirmedBy = '',
+  }) async {
+    final json = await _post('/orders/$orderRef/confirm-external', {
+      'confirmed_by': confirmedBy,
+    });
+    return PayOrder.fromJson(json);
+  }
+
+  /// Consulta uma ordem pelo ref (`GET /orders/{order_ref}`) — usado no
+  /// polling de liquidacao PIX do fluxo de entrada (PAY-8).
+  Future<PayOrder> getOrder(String orderRef) async {
+    final json = await _get('/orders/$orderRef');
+    return PayOrder.fromJson(json);
+  }
+
+  /// Consulta status da ordem (`GET /orders/{place_id}` lista; o webhook
+  /// MP promove `awaiting`→`paid`/`refunded` de forma assincrona).
+  Future<List<PayOrder>> listOrders({
+    required String placeId,
+    String? module,
+  }) async {
+    final q = module == null ? '' : '&module=$module';
+    final json = await _get('/orders?place_id=$placeId$q');
+    final items = json['items'] as List? ?? const [];
+    return items
+        .map((e) => PayOrder.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  // --- transporte -------------------------------------------------------
+
+  Future<Map<String, dynamic>> _post(
+    String path,
+    Map<String, dynamic> body,
+  ) async {
+    final client = _clientFactory();
+    try {
+      final req = await client
+          .postUrl(Uri.parse('$baseUrl$path'))
+          .timeout(timeout);
+      req.headers.contentType = ContentType.json;
+      req.write(jsonEncode(body));
+      return await _read(req);
+    } on TimeoutException catch (e) {
+      throw PayApiUnavailable(e);
+    } on SocketException catch (e) {
+      throw PayApiUnavailable(e);
+    } on HttpException catch (e) {
+      throw PayApiUnavailable(e);
+    } finally {
+      client.close();
+    }
+  }
+
+  Future<Map<String, dynamic>> _get(String path) async {
+    final client = _clientFactory();
+    try {
+      final req = await client
+          .getUrl(Uri.parse('$baseUrl$path'))
+          .timeout(timeout);
+      return await _read(req);
+    } on TimeoutException catch (e) {
+      throw PayApiUnavailable(e);
+    } on SocketException catch (e) {
+      throw PayApiUnavailable(e);
+    } on HttpException catch (e) {
+      throw PayApiUnavailable(e);
+    } finally {
+      client.close();
+    }
+  }
+
+  Future<Map<String, dynamic>> _read(HttpClientRequest req) async {
+    final res = await req.close().timeout(timeout);
+    final body = await utf8.decoder.bind(res).join();
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw PayApiException(res.statusCode, body);
+    }
+    return jsonDecode(body) as Map<String, dynamic>;
+  }
+}
+
+/// Ordem de cobranca (`POST /orders`) — cardapio, diaria, ticket, generico.
+/// `pixQrCode` e o copia-e-cola EMV; `pixQrBase64` a imagem PNG do QR.
+class PayOrder {
+  final String orderRef;
+  final String placeId;
+  final String module;
+  final String method;
+  final String product;
+  final String description;
+  final int amountCents;
+  final int feeCents;
+  final String status;
+  final String? mpPaymentId;
+  final String? pixQrCode;
+  final String? pixQrBase64;
+  final String? externalReference;
+
+  const PayOrder({
+    required this.orderRef,
+    required this.placeId,
+    required this.module,
+    required this.method,
+    required this.product,
+    required this.description,
+    required this.amountCents,
+    required this.feeCents,
+    required this.status,
+    this.mpPaymentId,
+    this.pixQrCode,
+    this.pixQrBase64,
+    this.externalReference,
+  });
+
+  bool get isPaid => status == 'paid' || status == 'external_confirmed';
+  bool get isAwaiting => status == 'awaiting';
+
+  factory PayOrder.fromJson(Map<String, dynamic> json) => PayOrder(
+    orderRef: json['order_ref'] as String? ?? '',
+    placeId: json['place_id'] as String? ?? '',
+    module: json['module'] as String? ?? '',
+    method: json['method'] as String? ?? '',
+    product: json['product'] as String? ?? '',
+    description: json['description'] as String? ?? '',
+    amountCents: (json['amount_cents'] as num?)?.toInt() ?? 0,
+    feeCents: (json['fee_cents'] as num?)?.toInt() ?? 0,
+    status: json['status'] as String? ?? '',
+    mpPaymentId: json['mp_payment_id'] as String?,
+    pixQrCode: json['pix_qr_code'] as String?,
+    pixQrBase64: json['pix_qr_base64'] as String?,
+    externalReference: json['external_reference'] as String?,
+  );
+}
+
+/// Erro HTTP do pay-api (4xx/5xx com corpo) — falha de negocio, nao de
+/// transporte.
+class PayApiException implements Exception {
+  final int statusCode;
+  final String body;
+
+  const PayApiException(this.statusCode, this.body);
+
+  @override
+  String toString() => 'PayApiException($statusCode): $body';
+}

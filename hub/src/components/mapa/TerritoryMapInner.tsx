@@ -1,0 +1,204 @@
+'use client';
+
+/**
+ * Mapa geográfico real do território (MAP-01) — implementação leaflet.
+ * Carregado somente no cliente via `next/dynamic` (ssr:false) pelo wrapper
+ * `TerritoryMap.tsx` — leaflet referencia `window` na importação.
+ *
+ * Camadas (spec §3): tiles OSM online → divisa PEJ → estradas por superfície
+ * → marcadores públicos com faixa de fluxo ao vivo. Fallback honesto (M3):
+ * sem tiles, os vetores territoriais continuam renderizando sobre fundo
+ * neutro com aviso — nunca spinner eterno.
+ */
+
+import { useEffect, useMemo, useState } from 'react';
+import { MapContainer, TileLayer, GeoJSON, CircleMarker, Tooltip, useMap } from 'react-leaflet';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import type { MapMarkerProjection } from '@/lib/map-projection';
+
+export interface TerritoryMapProps {
+  markers: MapMarkerProjection[];
+  /** Slug canônico da âncora ("você está aqui") — destaque, nunca GPS do turista. */
+  anchorSlug?: string;
+  /** Se presente, enquadra somente os marcadores do cluster + âncora. */
+  focusClusterId?: string;
+  height?: number;
+  /** Toque no marcador — destaca linha da lista, NUNCA navega (listar ≠ recomendar). */
+  onMarkerClick?: (slug: string) => void;
+}
+
+const FLOW_COLOR: Record<string, string> = {
+  calm: '#059669',
+  moderate: '#d97706',
+  busy: '#ea580c',
+  at_limit: '#dc2626',
+};
+
+const FLOW_LABEL: Record<string, string> = {
+  calm: 'tranquilo',
+  moderate: 'moderado',
+  busy: 'movimentado',
+  at_limit: 'no limite',
+};
+
+const STATE_LABEL: Record<string, string> = {
+  open: 'Aberto',
+  full: 'Lotado',
+  closed: 'Entrada encerrada',
+  paused: 'Pausado',
+  unknown: 'Sem dados',
+};
+
+interface GeoJsonData {
+  type: string;
+  features: unknown[];
+  [k: string]: unknown;
+}
+
+function roadStyle(feature?: GeoJSON.Feature): L.PathOptions {
+  const sc = (feature?.properties as { surface_class?: string } | undefined)?.surface_class;
+  switch (sc) {
+    case 'asfalto':
+      return { color: '#3f3f46', weight: 4, opacity: 0.85 };
+    case 'terra':
+      return { color: '#a06b32', weight: 3, opacity: 0.8, dashArray: '6 4' };
+    case 'areia':
+      return { color: '#d99a2b', weight: 3, opacity: 0.85, dashArray: '2 5' };
+    default:
+      return { color: '#8a8a8a', weight: 2, opacity: 0.55, dashArray: '2 4' };
+  }
+}
+
+const PEJ_STYLE: L.PathOptions = {
+  color: '#166534',
+  weight: 2.5,
+  opacity: 0.9,
+  dashArray: '8 5',
+  fillColor: '#16a34a',
+  fillOpacity: 0.07,
+};
+
+/** Enquadra o mapa nos marcadores relevantes quando eles chegam/mudam. */
+function FitBounds({
+  markers,
+  anchorSlug,
+  focusClusterId,
+}: {
+  markers: MapMarkerProjection[];
+  anchorSlug?: string;
+  focusClusterId?: string;
+}) {
+  const map = useMap();
+  useEffect(() => {
+    const scoped = focusClusterId
+      ? markers.filter((m) => m.clusterId === focusClusterId || m.slug === anchorSlug)
+      : markers;
+    if (scoped.length === 0) return;
+    const bounds = L.latLngBounds(scoped.map((m) => [m.lat, m.lon] as [number, number]));
+    // Âncora fora do cluster continua visível no enquadramento.
+    map.fitBounds(bounds.pad(0.2), { maxZoom: 14 });
+  }, [map, markers, anchorSlug, focusClusterId]);
+  return null;
+}
+
+export default function TerritoryMapInner({
+  markers,
+  anchorSlug,
+  focusClusterId,
+  height = 320,
+  onMarkerClick,
+}: TerritoryMapProps) {
+  const [pej, setPej] = useState<GeoJsonData | null>(null);
+  const [roads, setRoads] = useState<GeoJsonData | null>(null);
+  const [tilesFailed, setTilesFailed] = useState(false);
+
+  // Geometrias estáticas públicas — assets cacheáveis, fetch único por montagem.
+  useEffect(() => {
+    let alive = true;
+    fetch('/geo/pej_boundary_v1.geojson')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => alive && d && setPej(d))
+      .catch(() => {});
+    fetch('/geo/jalapao_roads_v1.geojson')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => alive && d && setRoads(d))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const center = useMemo<[number, number]>(() => {
+    const anchor = markers.find((m) => m.slug === anchorSlug);
+    if (anchor) return [anchor.lat, anchor.lon];
+    return [-10.45, -46.65]; // coração do território
+  }, [markers, anchorSlug]);
+
+  const anchor = markers.find((m) => m.slug === anchorSlug);
+
+  return (
+    <div className="relative w-full overflow-hidden rounded-2xl shadow-sm" style={{ height }}>
+      <MapContainer
+        center={center}
+        zoom={10}
+        style={{ height: '100%', width: '100%', background: '#e8e4d8' }}
+        scrollWheelZoom={false}
+        dragging={false}
+        touchZoom={false}
+        doubleClickZoom={false}
+        boxZoom={false}
+        keyboard={false}
+        zoomControl={false}
+        attributionControl
+      >
+        <TileLayer
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          maxZoom={18}
+          eventHandlers={{
+            tileerror: () => setTilesFailed(true),
+          }}
+        />
+        {pej && <GeoJSON data={pej as never} style={PEJ_STYLE} />}
+        {roads && <GeoJSON data={roads as never} style={roadStyle} />}
+        {markers.map((m) => {
+          const isAnchor = m.slug === anchorSlug;
+          const dimmed = m.operatingState === 'closed' || m.operatingState === 'full';
+          return (
+            <CircleMarker
+              key={m.placeId}
+              center={[m.lat, m.lon]}
+              radius={isAnchor ? 11 : 7}
+              pathOptions={{
+                color: isAnchor ? '#1d4ed8' : '#ffffff',
+                weight: isAnchor ? 3 : 2,
+                fillColor: FLOW_COLOR[m.flowBand] ?? '#6b7280',
+                fillOpacity: dimmed ? 0.45 : 0.95,
+                opacity: dimmed ? 0.5 : 1,
+              }}
+              eventHandlers={{
+                click: () => onMarkerClick?.(m.slug),
+              }}
+            >
+              <Tooltip direction="top" offset={[0, -6]} permanent={isAnchor}>
+                <span className="text-xs font-semibold">
+                  {isAnchor ? 'Você está aqui — ' : ''}
+                  {m.name} · {STATE_LABEL[m.operatingState] ?? m.operatingState} ·{' '}
+                  {FLOW_LABEL[m.flowBand] ?? m.flowBand}
+                </span>
+              </Tooltip>
+            </CircleMarker>
+          );
+        })}
+        <FitBounds markers={markers} anchorSlug={anchorSlug} focusClusterId={focusClusterId} />
+      </MapContainer>
+      {tilesFailed && (
+        <div className="absolute inset-x-0 bottom-0 z-[1000] bg-amber-50/95 px-3 py-1.5 text-center text-xs text-amber-900">
+          Mapa base indisponível no momento — limites do parque e estradas do território
+          continuam visíveis.
+        </div>
+      )}
+    </div>
+  );
+}

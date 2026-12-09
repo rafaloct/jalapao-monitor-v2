@@ -1,0 +1,16 @@
+PASS  health — HTTP 200
+PASS  superuser auth — pay7a-ops@example.invalid
+PASS  users.place_id text opcional — {"autogeneratePattern": "", "help": "", "hidden": false, "id": "text229024281", "max": 64, "min": 0, "name": "place_id", "pattern": "", "presentable": false, "primaryKey": false, "required": false, "system": false, "type": "text"}
+PASS  role enum contem agente_arrecadador — operador,gerente,coordenador,pesquisador,agencia_guia,display_tv,turista,admin,gestor,lideranca_comunitaria,agente_arrecadador
+PASS  createRule guarda place_id — @request.body.role:isset = false && @request.body.place_id:isset = false
+PASS  updateRule self + guarda place_id — id = @request.auth.id && @request.body.role:isset = false && @request.body.place_id:isset = false
+PASS  seed auth — agente-e2e@example.invalid
+PASS  seed role=agente_arrecadador — 'agente_arrecadador'
+PASS  seed place_id — 'hg806minn0x4irp'
+PASS  updateRule rejeita place_id self — HTTP 404
+PASS  updateRule rejeita role self — HTTP 404
+PASS  updateRule permite update comum — HTTP 200
+PASS  createRule rejeita role no body — HTTP 400
+PASS  createRule rejeita place_id no body — HTTP 400
+
+14 PASS, 0 FAIL, 0 SKIP

@@ -1,0 +1,183 @@
+'use client';
+
+/**
+ * Bloco "Na região agora" / "Para onde agora" (PROX-01) — spec
+ * `docs/contracts/nearby-attractions.md` §5.2.
+ *
+ * Lista os atrativos do corredor da âncora com distância/tempo de estrada,
+ * faixa de fluxo e janela de entrada — linha de dados, nunca botão de rota
+ * (listar ≠ recomendar: anti-concentração por design, §1-3 da spec).
+ * Âncora = atrativo do ticket, jamais geolocalização do browser (P8).
+ */
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { NearbyRegionEnvelope, NearbyPlaceView } from '@/lib/nearby-places';
+import type { MapMarkerProjection, MapProjectionEnvelope } from '@/lib/map-projection';
+import { resolveCanonicalRoadSlug } from '@/lib/jalapao-roads';
+import TerritoryMap from '@/components/mapa/TerritoryMap';
+
+const REFRESH_MS = 60_000;
+
+interface Props {
+  /** Nome do atrativo âncora (placeLabel da posição na fila). */
+  anchorPlace: string;
+  /** Estado do ticket: exited vira "Para onde agora" (modo suggest). */
+  ticketStatus: 'queued' | 'visiting' | 'exited' | string;
+}
+
+const SURFACE_LABEL: Record<string, string> = {
+  areia_4x4: 'estrada de areia',
+  terra_batida: 'terra batida',
+  asfalto_misto: 'asfalto misto',
+};
+
+const FLOW_LABEL: Record<string, string> = {
+  calm: 'tranquilo',
+  moderate: 'moderado',
+  busy: 'movimentado',
+  at_limit: 'no limite',
+};
+
+const FLOW_COLOR: Record<string, string> = {
+  calm: 'bg-emerald-100 text-emerald-900',
+  moderate: 'bg-amber-100 text-amber-900',
+  busy: 'bg-orange-100 text-orange-900',
+  at_limit: 'bg-red-100 text-red-900',
+};
+
+const STATE_LABEL: Record<string, string> = {
+  open: 'Aberto',
+  full: 'Lotado',
+  closed: 'Entrada encerrada',
+  paused: 'Pausado',
+  unknown: 'Sem dados',
+};
+
+function NearbyRow({ place, highlighted }: { place: NearbyPlaceView; highlighted: boolean }) {
+  return (
+    <li
+      className={`flex flex-col gap-1 rounded-2xl bg-white px-5 py-4 shadow-sm transition-shadow ${
+        highlighted ? 'ring-2 ring-blue-500' : ''
+      }`}
+    >
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="font-display text-lg font-semibold text-jalapao-text">{place.name}</p>
+        <span
+          className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${FLOW_COLOR[place.flowBand] ?? 'bg-gray-100 text-gray-800'}`}
+        >
+          {FLOW_LABEL[place.flowBand] ?? place.flowBand}
+        </span>
+      </div>
+      <p className="text-base text-jalapao-textMuted">
+        {place.roadDistanceKm.toFixed(1).replace('.', ',')} km · ~{place.travelTimeMin} min ·{' '}
+        {SURFACE_LABEL[place.surface] ?? place.surface}
+        {place.routeSource === 'estimated_4x4_coords' && ' (estimativa)'}
+      </p>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        <span
+          className={
+            place.operatingState === 'open'
+              ? 'font-medium text-emerald-800'
+              : place.operatingState === 'full' || place.operatingState === 'closed'
+                ? 'font-medium text-red-800'
+                : 'text-jalapao-textMuted'
+          }
+        >
+          {STATE_LABEL[place.operatingState] ?? place.operatingState}
+        </span>
+        {place.window && <span className="text-jalapao-textMuted">{place.window}</span>}
+        {place.nightExclusive && (
+          <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-900">
+            exclusivo hóspedes
+          </span>
+        )}
+      </div>
+    </li>
+  );
+}
+
+export default function NearbyRegionBlock({ anchorPlace, ticketStatus }: Props) {
+  const [envelope, setEnvelope] = useState<NearbyRegionEnvelope | null>(null);
+  const [markers, setMarkers] = useState<MapMarkerProjection[]>([]);
+  const [failed, setFailed] = useState(false);
+  const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
+
+  const mode = ticketStatus === 'exited' ? 'suggest' : 'discovery';
+  const title = ticketStatus === 'exited' ? 'Para onde agora' : 'Na região agora';
+  const anchorSlug = useMemo(() => resolveCanonicalRoadSlug(anchorPlace), [anchorPlace]);
+
+  const load = useCallback(async () => {
+    try {
+      const [res, resMap] = await Promise.all([
+        fetch(`/api/fila/regiao?place=${encodeURIComponent(anchorPlace)}&mode=${mode}`, {
+          cache: 'no-store',
+        }),
+        fetch('/api/mapa/atrativos', { cache: 'no-store' }),
+      ]);
+      if (!res.ok) {
+        setFailed(true);
+        return;
+      }
+      setEnvelope((await res.json()) as NearbyRegionEnvelope);
+      if (resMap.ok) {
+        const proj = (await resMap.json()) as MapProjectionEnvelope;
+        setMarkers(proj.markers ?? []);
+      }
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
+  }, [anchorPlace, mode]);
+
+  useEffect(() => {
+    void load();
+    const id = setInterval(() => void load(), REFRESH_MS);
+    return () => clearInterval(id);
+  }, [load]);
+
+  // Omissão honesta: sem cluster/dados o bloco simplesmente não existe (spec §2.1).
+  if (failed || !envelope || envelope.places.length === 0) return null;
+
+  // Enquadramento coerente com a lista (M5): entram no mapa do corredor os
+  // marcadores que a LISTA já elegeu (mesmos gates de estrada) + a âncora —
+  // evita que outliers geográficos do cluster estiquem o zoom para o vazio.
+  const listSlugs = new Set(envelope.places.map((p) => resolveCanonicalRoadSlug(p.name)));
+  const clusterMarkers = markers.filter((m) => listSlugs.has(m.slug) || m.slug === anchorSlug);
+
+  return (
+    <section className="mt-8 w-full max-w-md">
+      <h2 className="mb-1 text-center font-display text-xl font-bold text-jalapao-text">
+        {title}
+      </h2>
+      {envelope.region && (
+        <p className="mb-4 text-center text-sm text-jalapao-textMuted">{envelope.region.label}</p>
+      )}
+      {clusterMarkers.length > 0 && (
+        <div className="mb-4">
+          <TerritoryMap
+            markers={clusterMarkers}
+            anchorSlug={anchorSlug}
+            height={300}
+            onMarkerClick={(slug) => setSelectedSlug(slug)}
+          />
+          <p className="mt-1 text-center text-xs text-jalapao-textMuted">
+            O ponto azul é onde você está. Toque num marcador para achar na lista.
+          </p>
+        </div>
+      )}
+      <ul className="flex flex-col gap-3">
+        {envelope.places.map((p) => (
+          <NearbyRow
+            key={p.placeId}
+            place={p}
+            highlighted={resolveCanonicalRoadSlug(p.name) === selectedSlug}
+          />
+        ))}
+      </ul>
+      <p className="mt-3 text-center text-xs text-jalapao-textMuted">
+        Tempos em estrada 4x4 a partir daqui. Painel informativo — a entrada em cada
+        atrativo depende da lotação na chegada.
+      </p>
+    </section>
+  );
+}

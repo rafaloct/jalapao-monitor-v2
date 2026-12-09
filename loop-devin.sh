@@ -29,7 +29,14 @@ PROMPT_FILE="$LOG_DIR/.prompt-ciclo.txt"
 
 export PATH="$HOME/.local/bin:$PATH:/c/Users/Usuario/.local/bin"
 
-DEVIN_BIN="$(command -v devin || command -v devin.cmd || command -v devin.exe || true)"
+DEVIN_BIN="$(command -v devin || command -v devin.exe || true)"
+# WSL: .cmd e batch (bash nao executa) — preferir o .exe empacotado
+if [ -z "$DEVIN_BIN" ] && grep -qi microsoft /proc/version 2>/dev/null; then
+  for p in "/mnt/c/Users/Usuario/AppData/Local/Programs/Devin/resources/app/extensions/windsurf/devin/bin/devin.exe"; do
+    [ -x "$p" ] && DEVIN_BIN="$p" && break
+  done
+fi
+[ -z "$DEVIN_BIN" ] && DEVIN_BIN="$(command -v devin.cmd || true)"
 if [ -z "$DEVIN_BIN" ]; then
   echo "ERRO: devin CLI nao encontrado no PATH" | tee -a "$LOG"
   exit 1
@@ -106,6 +113,7 @@ export DEVIN_PERMISSION_MODE=dangerous
 
 "$DEVIN_BIN" -p "$(cat "$PROMPT_FILE")" \
     --model "$MODEL" \
+    --permission-mode dangerous \
     --respect-workspace-trust false \
     >> "$LOG" 2>&1
   RC=$?

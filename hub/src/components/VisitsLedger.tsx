@@ -15,6 +15,11 @@ import {
   PLACE_TYPE_CONFIG,
 } from '@/lib/types';
 import { parsePbDate, toPublicGroupCode } from '@/lib/places-service';
+import {
+  isLowCapacityAttraction,
+  publicRecordId,
+  publicTimeBucketBRT,
+} from '@/lib/ephemeral-code';
 import { fmtTimeBRT } from '@/lib/tz';
 import { PlaceIcon } from './PlaceIcon';
 
@@ -39,6 +44,16 @@ interface VisitsLedgerProps {
 
 function fmtTime(s: string | null | undefined): string {
   return fmtTimeBRT(parsePbDate(s));
+}
+
+function fmtActiveTime(date: Date, capacityLimit: number | null | undefined): string {
+  return isLowCapacityAttraction(capacityLimit) ? publicTimeBucketBRT(date) : fmtTimeBRT(date);
+}
+
+/** PRIV-01: em atrativos de baixa capacidade, a camada pública mostra a janela de 30 min, nunca o timestamp exato. */
+function fmtPublicTime(s: string | null | undefined, lowCapacity: boolean): string {
+  const d = parsePbDate(s);
+  return lowCapacity ? publicTimeBucketBRT(d) : fmtTimeBRT(d);
 }
 
 function visitStatusMeta(status: PlaceVisit['status']) {
@@ -89,15 +104,17 @@ export function VisitsLedger({
         ? Math.floor((parsePbDate(v.exit_time).getTime() - parsePbDate(v.arrival_time).getTime()) / 60000)
         : '';
       const groupCode = toPublicGroupCode(v.group_name, v.id) ?? '';
+      const lowCap = isLowCapacityAttraction(p?.capacity_total);
       return [
-        fmtTime(v.arrival_time),
+        fmtPublicTime(v.arrival_time, lowCap),
         `"${(p?.name ?? v.place_id).replace(/"/g, '""')}"`,
         p?.type ?? '',
         `"${groupCode.replace(/"/g, '""')}"`,
         v.pax_qty,
-        v.exit_time ? fmtTime(v.exit_time) : '',
+        v.exit_time ? fmtPublicTime(v.exit_time, lowCap) : '',
         dur,
         v.status,
+        publicRecordId(v.id),
       ].join(',');
     });
     const resRows = historyReservations.map((r) => {
@@ -108,19 +125,21 @@ export function VisitsLedger({
           ? Math.floor((parsePbDate(r.exit_time).getTime() - parsePbDate(r.arrival_time).getTime()) / 60000)
           : '';
       const groupCode = toPublicGroupCode(r.guest_name, r.id) ?? '';
+      const lowCap = isLowCapacityAttraction(p?.capacity_total);
       return [
-        fmtTime(arrival),
+        fmtPublicTime(arrival, lowCap),
         `"${(p?.name ?? r.place_id).replace(/"/g, '""')}"`,
         p?.type ?? '',
         `"${groupCode.replace(/"/g, '""')}"`,
         r.pax_qty,
-        r.exit_time ? fmtTime(r.exit_time) : '',
+        r.exit_time ? fmtPublicTime(r.exit_time, lowCap) : '',
         dur,
         r.status,
+        publicRecordId(r.id),
       ].join(',');
     });
     const csv = [
-      'Entrada_BRT,Local,Tipo,Codigo_Grupo,Visitantes,Saida_BRT,Duracao_min,Status',
+      'Entrada_BRT,Local,Tipo,Codigo_Grupo,Visitantes,Saida_BRT,Duracao_min,Status,Public_Id',
       ...visitRows,
       ...resRows,
     ].join('\n');
@@ -257,7 +276,7 @@ export function VisitsLedger({
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-xs text-jalapao-textMuted pt-1.5 border-t border-jalapao-border/70 tabular-nums">
-                      <span>Entrada {fmtTimeBRT(row.arrivalTime)}</span>
+                      <span>Entrada {fmtActiveTime(row.arrivalTime, row.place.capacity_total)}</span>
                       <span className={elapsedMin > 60 ? 'font-bold text-jalapao-danger' : 'font-semibold text-jalapao-text'}>
                         {elapsedMin} min ativo
                       </span>
@@ -321,7 +340,7 @@ export function VisitsLedger({
                           {row.paxQty}
                         </td>
                         <td className="py-2.5 pr-4 text-right text-jalapao-textMuted">
-                          {fmtTimeBRT(row.arrivalTime)}
+                          {fmtActiveTime(row.arrivalTime, row.place.capacity_total)}
                         </td>
                         <td className="py-2.5 pr-4 text-right">
                           <span
@@ -388,6 +407,7 @@ export function VisitsLedger({
                 {historyVisits.map((v) => {
                   const p = places.find((pl) => pl.id === v.place_id);
                   const badge = visitStatusMeta(v.status);
+                  const lowCap = isLowCapacityAttraction(p?.capacity_total);
                   const dur = v.exit_time
                     ? Math.floor((parsePbDate(v.exit_time).getTime() - parsePbDate(v.arrival_time).getTime()) / 60000)
                     : null;
@@ -406,7 +426,7 @@ export function VisitsLedger({
                       </div>
                       <div className="flex items-center justify-between text-xs text-jalapao-textMuted tabular-nums">
                         <span>
-                          {fmtTime(v.arrival_time)} → {fmtTime(v.exit_time)}
+                          {fmtPublicTime(v.arrival_time, lowCap)} → {fmtPublicTime(v.exit_time, lowCap)}
                           {dur !== null ? ` (${dur} min)` : ''}
                         </span>
                         <span className="font-bold text-jalapao-text">{v.pax_qty} pax</span>
@@ -417,6 +437,7 @@ export function VisitsLedger({
                 {historyReservations.map((r) => {
                   const p = places.find((pl) => pl.id === r.place_id);
                   const badge = reservationStatusMeta(r.status);
+                  const lowCap = isLowCapacityAttraction(p?.capacity_total);
                   const arrival = r.arrival_time ?? r.scheduled_time;
                   return (
                     <li
@@ -432,7 +453,7 @@ export function VisitsLedger({
                         </span>
                       </div>
                       <div className="flex items-center justify-between text-xs text-jalapao-textMuted tabular-nums">
-                        <span>{fmtTime(arrival)} → {fmtTime(r.exit_time)}</span>
+                        <span>{fmtPublicTime(arrival, lowCap)} → {fmtPublicTime(r.exit_time, lowCap)}</span>
                         <span className="font-bold text-jalapao-text">{r.pax_qty} pax</span>
                       </div>
                     </li>
@@ -460,6 +481,7 @@ export function VisitsLedger({
                       const p = places.find((pl) => pl.id === v.place_id);
                       const meta = p ? PLACE_TYPE_CONFIG[p.type as PlaceType] : null;
                       const badge = visitStatusMeta(v.status);
+                      const lowCap = isLowCapacityAttraction(p?.capacity_total);
                       const dur = v.exit_time
                         ? Math.floor((parsePbDate(v.exit_time).getTime() - parsePbDate(v.arrival_time).getTime()) / 60000)
                         : null;
@@ -468,7 +490,7 @@ export function VisitsLedger({
                           key={`pv-${v.id}`}
                           className="border-b border-jalapao-border/60 last:border-b-0 hover:bg-jalapao-ground/80"
                         >
-                          <td className="py-2 pr-3 text-jalapao-textMuted">{fmtTime(v.arrival_time)}</td>
+                          <td className="py-2 pr-3 text-jalapao-textMuted">{fmtPublicTime(v.arrival_time, lowCap)}</td>
                           <td className="py-2 pr-3 font-medium text-jalapao-text">{p?.name ?? v.place_id}</td>
                           <td className="py-2 pr-3 text-jalapao-textMuted">
                             {meta ? meta.singular : '—'}
@@ -478,7 +500,7 @@ export function VisitsLedger({
                             {v.origin_city ? ` · ${v.origin_city}` : ''}
                           </td>
                           <td className="py-2 pr-3 text-right font-bold text-jalapao-text">{v.pax_qty}</td>
-                          <td className="py-2 pr-3 text-right text-jalapao-textMuted">{fmtTime(v.exit_time)}</td>
+                          <td className="py-2 pr-3 text-right text-jalapao-textMuted">{fmtPublicTime(v.exit_time, lowCap)}</td>
                           <td className="py-2 pr-3 text-right text-jalapao-textMuted">
                             {dur !== null ? `${dur} min` : '—'}
                           </td>
@@ -494,6 +516,7 @@ export function VisitsLedger({
                       const p = places.find((pl) => pl.id === r.place_id);
                       const meta = p ? PLACE_TYPE_CONFIG[p.type as PlaceType] : null;
                       const badge = reservationStatusMeta(r.status);
+                      const lowCap = isLowCapacityAttraction(p?.capacity_total);
                       const arrival = r.arrival_time ?? r.scheduled_time;
                       const dur =
                         r.arrival_time && r.exit_time
@@ -504,7 +527,7 @@ export function VisitsLedger({
                           key={`res-${r.id}`}
                           className="border-b border-jalapao-border/60 last:border-b-0 hover:bg-jalapao-ground/80 bg-jalapao-terra/25"
                         >
-                          <td className="py-2 pr-3 text-jalapao-textMuted">{fmtTime(arrival)}</td>
+                          <td className="py-2 pr-3 text-jalapao-textMuted">{fmtPublicTime(arrival, lowCap)}</td>
                           <td className="py-2 pr-3 font-medium text-jalapao-text">{p?.name ?? r.place_id}</td>
                           <td className="py-2 pr-3 text-jalapao-textMuted">
                             {meta ? meta.singular : '—'}
@@ -516,7 +539,7 @@ export function VisitsLedger({
                             ) : null}
                           </td>
                           <td className="py-2 pr-3 text-right font-bold text-jalapao-text">{r.pax_qty}</td>
-                          <td className="py-2 pr-3 text-right text-jalapao-textMuted">{fmtTime(r.exit_time)}</td>
+                          <td className="py-2 pr-3 text-right text-jalapao-textMuted">{fmtPublicTime(r.exit_time, lowCap)}</td>
                           <td className="py-2 pr-3 text-right text-jalapao-textMuted">
                             {dur !== null ? `${dur} min` : '—'}
                           </td>

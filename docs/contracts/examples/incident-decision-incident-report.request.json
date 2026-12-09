@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0.0",
+  "command": "incident.report",
+  "idempotency_key": "1b2c3d4e-1001-4aaa-8bbb-dddddddddddd",
+  "actor_id": "act_synth_op01",
+  "device_id": "dev_synth_tab01",
+  "occurred_at": "2026-11-26T10:15:00Z",
+  "payload": {
+    "incident_ref": "inc_synth01",
+    "place_id": "plc_synth01",
+    "session_id": "ses_synth01",
+    "category": "safety",
+    "occurrence_type": "boardwalk_deck_wear",
+    "severity": "high",
+    "description": "Duas pranchas da passarela principal cederam proximo ao deck de entrada; trecho isolado preventivamente.",
+    "informer_role": "operador",
+    "informed_by": null,
+    "evidence_refs": [],
+    "requires_decision": true,
+    "visibility": ["operacional", "coordenacao"],
+    "source": "app_tablet"
+  }
+}
