@@ -29,12 +29,12 @@ migrate(
         updateRule: "",
         deleteRule: null, // desativar com active=false — nunca delete
         fields: [
-          new Field({ name: "place_id", type: "text", required: true, max: 64 }),
-          new Field({ name: "name", type: "text", required: true, max: 120 }),
-          new Field({ name: "price_cents", type: "number", required: true, min: 0 }),
-          new Field({ name: "valid_hours", type: "number", required: false, min: 1, max: 720 }),
-          new Field({ name: "active", type: "bool", required: false }),
-          new Field({ name: "sort_order", type: "number", required: false }),
+          { name: "place_id", type: "text", required: true, max: 64 },
+          { name: "name", type: "text", required: true, max: 120 },
+          { name: "price_cents", type: "number", required: true, min: 0 },
+          { name: "valid_hours", type: "number", required: false, min: 1, max: 720 },
+          { name: "active", type: "bool", required: false },
+          { name: "sort_order", type: "number", required: false },
         ],
         indexes: [
           "CREATE INDEX idx_ticket_products_place ON ticket_products (place_id, active)",
