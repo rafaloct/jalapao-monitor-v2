@@ -69,6 +69,7 @@ export const JALAPAO_CLUSTERS: PlaceCluster[] = [
 export const JALAPAO_PLACE_CLUSTER_ENTRIES: PlaceClusterEntry[] = [
   { place_slug: 'fervedouro-da-ceica', cluster_id: 'mateiros_fervedouros', visit_window_hint: 'all_day' },
   { place_slug: 'fervedouro-buritis', cluster_id: 'mateiros_fervedouros', visit_window_hint: 'all_day' },
+  { place_slug: 'fervedouro-do-soninho', cluster_id: 'mateiros_fervedouros', visit_window_hint: 'all_day' },
   { place_slug: 'fervedouro-beija-flor', cluster_id: 'mateiros_fervedouros', visit_window_hint: 'all_day' },
   { place_slug: 'fervedouro-macaubas', cluster_id: 'mateiros_fervedouros', visit_window_hint: 'all_day' },
   { place_slug: 'fervedouro-encontro-das-aguas', cluster_id: 'mateiros_fervedouros', visit_window_hint: 'all_day' },
