@@ -149,7 +149,7 @@ jobs:
             --type instrumentation \
             --app build/app/outputs/flutter-apk/app-staging-debug.apk \
             --test "$TEST_APK" \
-            --device model=tangorpro,version=33,locale=pt_BR,orientation=portrait \
+            --device model=tangorpro,version=36,locale=pt_BR,orientation=portrait \
             --timeout 25m \
             --project jalapao-monitor-v2 \
             --results-bucket gs://jalapao-monitor-v2-ftl-results
