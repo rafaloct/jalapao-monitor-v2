@@ -46,6 +46,10 @@ function fmtTime(s: string | null | undefined): string {
   return fmtTimeBRT(parsePbDate(s));
 }
 
+function fmtActiveTime(date: Date, capacityLimit: number | null | undefined): string {
+  return isLowCapacityAttraction(capacityLimit) ? publicTimeBucketBRT(date) : fmtTimeBRT(date);
+}
+
 /** PRIV-01: em atrativos de baixa capacidade, a camada pública mostra a janela de 30 min, nunca o timestamp exato. */
 function fmtPublicTime(s: string | null | undefined, lowCapacity: boolean): string {
   const d = parsePbDate(s);
@@ -272,7 +276,7 @@ export function VisitsLedger({
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-xs text-jalapao-textMuted pt-1.5 border-t border-jalapao-border/70 tabular-nums">
-                      <span>Entrada {fmtTimeBRT(row.arrivalTime)}</span>
+                      <span>Entrada {fmtActiveTime(row.arrivalTime, row.place.capacity_total)}</span>
                       <span className={elapsedMin > 60 ? 'font-bold text-jalapao-danger' : 'font-semibold text-jalapao-text'}>
                         {elapsedMin} min ativo
                       </span>
@@ -336,7 +340,7 @@ export function VisitsLedger({
                           {row.paxQty}
                         </td>
                         <td className="py-2.5 pr-4 text-right text-jalapao-textMuted">
-                          {fmtTimeBRT(row.arrivalTime)}
+                          {fmtActiveTime(row.arrivalTime, row.place.capacity_total)}
                         </td>
                         <td className="py-2.5 pr-4 text-right">
                           <span

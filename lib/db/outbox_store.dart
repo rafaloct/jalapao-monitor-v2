@@ -279,7 +279,7 @@ class OutboxStore {
           'SELECT seq, op_id, entity_type, entity_id, operation, payload, '
           'priority, attempts, last_error, created_at, trace_id, '
           'freshness_ms FROM outbox '
-          'WHERE synced_at IS NULL ORDER BY priority ASC, seq ASC LIMIT ?',
+          'WHERE synced_at IS NULL ORDER BY priority ASC, attempts ASC, seq ASC LIMIT ?',
           variables: [Variable(limit)],
         )
         .get();
@@ -297,12 +297,26 @@ class OutboxStore {
 
   /// [freshnessMs] é o `server_received_at - occurred_at` medido no ACK
   /// (SEC-01 — sync freshness); `null` em replay `duplicate` sem record novo.
-  Future<void> markSynced(int seq, {int? freshnessMs}) async {
-    await _db.customStatement(
+  Future<bool> markSynced(
+    int seq, {
+    int? freshnessMs,
+    String? expectedPayloadJson,
+  }) async {
+    final where = expectedPayloadJson == null
+        ? 'seq = ?'
+        : 'seq = ? AND payload = ?';
+    final vars = <Object?>[
+      DateTime.now().toUtc().millisecondsSinceEpoch,
+      freshnessMs,
+      seq,
+      if (expectedPayloadJson != null) expectedPayloadJson,
+    ];
+    final rows = await _db.customUpdate(
       'UPDATE outbox SET synced_at = ?, freshness_ms = ?, '
-      'last_error = NULL WHERE seq = ?',
-      [DateTime.now().toUtc().millisecondsSinceEpoch, freshnessMs, seq],
+      'last_error = NULL WHERE $where',
+      variables: vars.map((v) => Variable(v)).toList(),
     );
+    return rows > 0;
   }
 
   Future<void> markFailed(int seq, String error) async {

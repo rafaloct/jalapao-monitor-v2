@@ -139,7 +139,7 @@ async function fetchBackupData(startDate: string, endDate: string): Promise<Back
       hora_saida: lowCap ? publicTimeBucketBRT(ex) : fmtTimeBRT(ex),
       duracao_min: dur,
       status: v.status,
-      public_id: publicRecordId(v.group_id || v.id),
+      public_id: publicRecordId(v.id),
     });
   }
 

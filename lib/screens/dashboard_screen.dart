@@ -984,7 +984,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
         const SizedBox(width: 4),
         SyncBadge(
-          pending: provider.unsyncedCount,
+          pending: provider.pendingOutboxCount,
           hasError: hasSyncError,
           onTap: () {
             HapticFeedback.selectionClick();

@@ -309,9 +309,9 @@ Todos os comandos obedecem ao envelope único de
 | Aspecto | Regra |
 |---|---|
 | Payload mínimo | `incident_ref`, `resolution_kind`, `resolution_notes` (opcional), `linked_task_ref` (opcional), `linked_decision_ref` (opcional), `source` |
-| Pré-condição | `incident_ref` em `acknowledged` (ou `reported` apenas no atalho restrito do §4.1); ator autorizado (`gerente` no `emp`, `coordenador`/`admin` no `ter`); se `severity ∈ {high, critical}`, `verification_status == "verified"` (ou ator verificador inclui `verify_on_close=true` quando não houver conflito de auto-verificação `critical`); se `linked_task_ref` informado, `maintenance_task` existe no mesmo `place_id`; se `linked_decision_ref` informado, `decision_log` existe em escopo compatível |
+| Pré-condição | `incident_ref` em `acknowledged` (ou `reported` apenas no atalho restrito do §4.1); ator autorizado (`gerente` no `emp`, `coordenador`/`admin` no `ter`); se `severity ∈ {high, critical}`, `verification_status == "verified"` (ou ator verificador inclui `verify_on_close=true` quando não houver conflito de auto-verificação `critical`); se `linked_task_ref` informado, `maintenance_task` existe no mesmo `place_id`; se `resolution_kind="maintenance_completed"`, `linked_task_ref` é obrigatório e a tarefa vinculada está `completed` (verificada quando `requires_verification=true`); se `linked_decision_ref` informado, `decision_log` existe em escopo compatível |
 | Transição | `→ closed`, `closed_by=actor_id`, `closed_at=server_timestamp`; emite `incident.closed` |
-| Conflitos | `INCIDENT_NOT_FOUND` (404); `INCIDENT_ALREADY_CLOSED` (409); `INCIDENT_ACK_REQUIRED` (409); `INCIDENT_VERIFICATION_REQUIRED` (409); `LINKED_TASK_NOT_FOUND` (404); `LINKED_DECISION_NOT_FOUND` (404); `FORBIDDEN_ROLE` (403) |
+| Conflitos | `INCIDENT_NOT_FOUND` (404); `INCIDENT_ALREADY_CLOSED` (409); `INCIDENT_ACK_REQUIRED` (409); `INCIDENT_VERIFICATION_REQUIRED` (409); `LINKED_TASK_NOT_FOUND` (404); `LINKED_TASK_NOT_COMPLETED` (409); `LINKED_DECISION_NOT_FOUND` (404); `FORBIDDEN_ROLE` (403) |
 
 ### 5.5 `incident.correct` — correção auditável e verificação posterior
 
@@ -320,20 +320,21 @@ Segue o padrão `session.correct` (`monitoring-session.md` §6) e
 
 | Aspecto | Regra |
 |---|---|
-| Payload mínimo | `supersedes_event_id`, `field`, `value`, `reason` (obrigatório) |
+| Payload mínimo | `supersedes_event_id`, `field`, `value`, `reason` (obrigatório), `verify` (boolean opcional, default `false`) |
 | Corrigíveis | `category`, `occurrence_type`, `severity`, `description`, `informed_by`, `informer_role`, `linked_task_ref`, `linked_decision_ref`, `evidence_refs`, `requires_decision`, `visibility`, `resolution_notes`, `verification_status` (para `"verified"` — anexa `verified_by=actor_id`, `verified_at=server_timestamp`) |
 | Não corrigíveis | `incident_ref`, `place_id`, `session_id`, `reported_by`, `reported_at`, `closed_by`, `closed_at` — erro de local exige encerrar como `false_alarm`/`duplicate_report` e abrir novo `incident.report` |
 | Papel | `coordenador`, `admin` ou `gerente` no próprio `emp` (apenas `coordenador`/`admin` podem alterar `visibility` para incluir `publico` ou corrigir após `closed`) |
+| Verificação em correção | Qualquer correção que resulte em `verification_status="verified"` exige `verify=true` e ator verificador autorizado. Em particular, correção de `severity` para `high`/`critical` em incidente já `closed` rejeita `INCIDENT_VERIFICATION_REQUIRED` (409) quando não cumpre essa verificação atômica; o evento compensatório válido grava `verification_status="verified"`, `verified_by` e `verified_at` na mesma aplicação. O atalho não dispensa a regra de conflito de auto-verificação de `critical` (§4.1) |
 
 ### 5.6 `decision.record` — registrar decisão humana
 
 | Aspecto | Regra |
 |---|---|
-| Pré-condição | Ator com papel decisor compatível com `scope` e `kind` (§7.1); `source ≠ "sensor"` e `source ≠ "public_token"`; `decision_ref` inédito; `rationale` não vazio (`≥ 10` chars); `informed_by` não vazio; se `kind ∈ {temporary_closure, reopening, limit_change}` ou incidente vinculado `high\|critical`, `verified_by` preenchido; se `supersedes_decision_ref != null`, alvo está `active` em escopo compatível; se `"publico" ∈ visibility` em `temporary_closure`/`reopening`/`policy`, `public_summary` preenchido |
+| Pré-condição | Ator com papel decisor compatível com `scope` e `kind` (§7.1); `source ≠ "sensor"` e `source ≠ "public_token"`; `decision_ref` inédito; `rationale` não vazio (`≥ 10` chars); `informed_by` não vazio; se `kind ∈ {temporary_closure, reopening, limit_change}` ou incidente vinculado `high\|critical`, `verified_by` preenchido; se `supersedes_decision_ref != null`, alvo está `active` em escopo compatível **e o novo `effective_from` já está vigente (`<= server_timestamp`)** — substituição atômica futura rejeita `SUPERSEDE_FUTURE_EFFECTIVE_FORBIDDEN` (422); para vigência futura, o substituto nasce sem `supersedes_decision_ref` e a substituição é executada por `decision.supersede` quando a data chegar; se `"publico" ∈ visibility` em `temporary_closure`/`reopening`/`policy`, `public_summary` preenchido |
 | Chave natural | `decision_ref` (`dec_*`) — colisão com `idempotency_key` distinta rejeita `DECISION_REF_ALREADY_EXISTS` (409) |
 | Transição | Cria `decision_log(state="active", decided_by=actor_id, decided_by_role=<role>, recorded_at=server_timestamp)`; emite `decision.recorded` (e `decision.superseded` no alvo quando `supersedes_decision_ref != null`). **Não** altera automaticamente `places.status` nem `operational_limit`: os domínios consumidores (`limit.define`, futuro `#120`) referenciam `decision_ref` explicitamente |
 | Idempotência | Mesma `idempotency_key` por `actor_id + device_id` → `duplicate` com a confirmação original |
-| Conflitos | `DECISION_REF_ALREADY_EXISTS` (409); `AUTO_DECISION_FORBIDDEN` (422); `FORBIDDEN_ROLE` (403); `FORBIDDEN_PLACE` (403); `DECISION_SCOPE_MISMATCH` (422); `DECISION_MISSING_RATIONALE` (422); `DECISION_MISSING_INFORMER` (422); `DECISION_MISSING_VERIFICATION` (422); `DECISION_INVALID_VALIDITY` (422 quando `effective_until <= effective_from`); `SUPERSEDE_TARGET_NOT_ACTIVE` (409) |
+| Conflitos | `DECISION_REF_ALREADY_EXISTS` (409); `AUTO_DECISION_FORBIDDEN` (422); `FORBIDDEN_ROLE` (403); `FORBIDDEN_PLACE` (403); `DECISION_SCOPE_MISMATCH` (422); `DECISION_MISSING_RATIONALE` (422); `DECISION_MISSING_INFORMER` (422); `DECISION_MISSING_VERIFICATION` (422); `DECISION_INVALID_VALIDITY` (422 quando `effective_until <= effective_from`); `SUPERSEDE_TARGET_NOT_ACTIVE` (409); `SUPERSEDE_FUTURE_EFFECTIVE_FORBIDDEN` (422) |
 
 ### 5.7 `decision.supersede` e `decision.correct`
 
@@ -352,6 +353,11 @@ Segue o padrão `session.correct` (`monitoring-session.md` §6) e
     qualquer alteração de mérito, motivação ou autoridade exige **nova decisão**
     (`decision.record` com `supersedes_decision_ref`), preservando a decisão
     original intacta na trilha.
+  - **Invariante pública reaplicada:** ao corrigir `public_summary` ou
+    `visibility`, o resultado final continua obrigatoriamente com
+    `public_summary` não vazio quando `kind ∈ {temporary_closure, reopening, policy}`
+    e `"publico" ∈ visibility`; resultado vazio rejeita
+    `DECISION_MISSING_PUBLIC_SUMMARY` (422).
 
 ---
 

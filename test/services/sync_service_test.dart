@@ -159,6 +159,60 @@ void main() {
       },
     );
 
+    test(
+      'edição durante envio não é confirmada pelo ACK do payload antigo',
+      () async {
+        final svc = buildService();
+        await svc.recordMutation(
+          SyncMutation.upsert(OutboxStore.entityVisit, 'v1', {
+            'id': 'v1',
+            'version': 1,
+          }),
+        );
+        sink.gate = Completer<void>();
+
+        final syncFuture = svc.syncAll();
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await svc.recordMutation(
+          SyncMutation.upsert(OutboxStore.entityVisit, 'v1', {
+            'id': 'v1',
+            'version': 2,
+          }),
+        );
+        sink.gate!.complete();
+        await syncFuture;
+
+        expect(sink.applied, hasLength(2));
+        expect(sink.applied[0].payload['version'], 1);
+        expect(sink.applied[1].payload['version'], 2);
+        expect(await outbox.pendingCount(), 0);
+      },
+    );
+
+    test(
+      'freshness usa o timestamp do evento, não o enqueue da outbox',
+      () async {
+        final svc = buildService();
+        sink.serverTime = DateTime.utc(2026, 3, 25, 15);
+        await svc.recordMutation(
+          SyncMutation.upsert(OutboxStore.entityVisit, 'v1', {
+            'id': 'v1',
+            'arrival_time': '2026-03-25T14:00:00.000Z',
+          }),
+        );
+
+        await svc.syncAll();
+
+        final row = await outbox.database
+            .customSelect(
+              'SELECT freshness_ms FROM outbox WHERE entity_id = ?',
+              variables: [Variable('v1')],
+            )
+            .getSingle();
+        expect(row.read<int>('freshness_ms'), 3600000);
+      },
+    );
+
     test('ordenação causal: ops chegam ao sink em ordem de seq', () async {
       final svc = buildService();
       await svc.recordMutations([

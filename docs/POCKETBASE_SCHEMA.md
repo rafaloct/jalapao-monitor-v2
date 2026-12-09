@@ -21,7 +21,9 @@ fervedouro vive nela via `VisitProvider.addToQueue`, não em `place_visits`),
 trilha imutável do ciclo de vida dos jobs de impressão térmica — PRN-01) e
 `1795600000_res1_enterprise_ops.js` (loop operacional do empreendimento —
 RES-01: `reservations.table_label`/`channel` + collections `receipts`,
-`daily_closes` e `close_divergences`).
+`daily_closes` e `close_divergences`) e
+`1796500000_sync02_server_autodate_fields.js` (campos autodate de servidor
+`created`/`updated` nas collections de campo usadas pela outbox — SYNC-02).
 Última auditoria de drift: `docs/operations/POCKETBASE_MIGRATION_AUDIT.md`
 (2026-11-17) — este documento reflete o schema **observado** nas migrations.
 
@@ -32,6 +34,8 @@ Cadastro de atrativos. Escrito pelo app (GestorScreen) e lido por todos.
 | Campo | Tipo | Obrig. | Notas |
 |---|---|---|---|
 | `id` | string | sim | Auto PocketBase (15 chars) |
+| `created` | autodate | não | Timestamp de criação no servidor (SYNC-02; registros antigos podem estar vazios) |
+| `updated` | autodate | não | Timestamp da última escrita no servidor (SYNC-02) |
 | `name` | string | sim | Nome do local |
 | `type` | select | sim | `fervedouro \| cachoeira \| praia_fluvial \| barreira_controle \| restaurante \| pousada \| fazenda \| chacaras \| loja \| atrativo_cultural` |
 | `latitude` | number | sim | Validação: -30 ≤ lat ≤ 10 (hemisfério sul) |
@@ -44,7 +48,7 @@ Cadastro de atrativos. Escrito pelo app (GestorScreen) e lido por todos.
 | `operating_hours` | string | não | Ex: "08:00-18:00" |
 | `photo_ids` | json | não | IDs de fotos no PocketBase |
 | `created_by_tablet_id` | string | não | Existe no schema; app não envia |
-| `created_at_v2` | datetime | sim | Timestamp de criação (o app preenche; não há autodate) |
+| `created_at_v2` | datetime | sim | Timestamp de criação preenchido pelo app; distinto dos autodates de escrita do servidor |
 | `approved_by_user_id` | string | não | ID do gestor que aprovou |
 | `approved_at` | datetime | não | Preenchido pelo gestor ao aprovar |
 | `requires_community_approval` | boolean | não | Flag CLPI (AUD-5): exige deliberação de associação comunitária |
@@ -80,6 +84,8 @@ Registros do DashboardScreen. Status segue fluxo próprio de fervedouro.
 | Campo | Tipo | Obrig. | Notas |
 |---|---|---|---|
 | `id` | string | sim | |
+| `created` | autodate | não | Timestamp de criação no servidor (SYNC-02; registros antigos podem estar vazios) |
+| `updated` | autodate | não | Timestamp da última escrita no servidor (SYNC-02) |
 | `group_id` | string | não | ID único do grupo (gerado no tablet) |
 | `atrativo` | string | não | Nome do fervedouro (ex: "Fervedouro da Ceiça") |
 | `tablet_id` | string | não | ID do tablet (ex: "TAB-01") |
@@ -107,6 +113,8 @@ Registros do CounterScreen e PlaceReservationScreen (sistema v2).
 | Campo | Tipo | Obrig. | Notas |
 |---|---|---|---|
 | `id` | string | sim | |
+| `created` | autodate | não | Timestamp de criação no servidor (SYNC-02; registros antigos podem estar vazios) |
+| `updated` | autodate | não | Timestamp da última escrita no servidor (SYNC-02) |
 | `place_id` | string | sim | Referência lógica a `places.id` — campo `text`, **não** é relation (sem integridade referencial) |
 | `pax_qty` | number | sim | |
 | `arrival_time` | datetime | não | Chegada — **UTC** |
@@ -128,6 +136,8 @@ Reservas e check-ins de pousadas/restaurantes.
 | Campo | Tipo | Obrig. | Notas |
 |---|---|---|---|
 | `id` | string | sim | |
+| `created` | autodate | não | Timestamp de criação no servidor (SYNC-02; registros antigos podem estar vazios) |
+| `updated` | autodate | não | Timestamp da última escrita no servidor (SYNC-02) |
 | `place_id` | string | sim | Referência lógica a `places.id` — campo `text`, **não** é relation |
 | `pax_qty` | number | sim | |
 | `guest_name` | string | não | Nome do responsável |
@@ -465,7 +475,9 @@ acesso por tablet_id e revisar a assimetria dos deleteRules.
 | `Visitsas` | provável typo na admin UI | Sem consumidor; regras `null`. Migration `1794933300_reconcile_drop_visitsas.js` remove **somente se vazia** |
 
 As collections de dados (`places`, `visits`, `place_visits`, `reservations`)
-não têm `created`/`updated` autodate; o app usa `created_at_v2` em `places`.
+receberam `created`/`updated` autodate de servidor na migration SYNC-02.
+Esses timestamps medem escrita/recebimento no PocketBase; `created_at_v2` em
+`places` continua sendo o timestamp de cadastro preenchido pelo app.
 
 ## Notas de timezone
 

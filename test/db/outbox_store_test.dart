@@ -63,6 +63,23 @@ void main() {
       expect(batch[1].seq < batch[2].seq, isTrue);
     });
 
+    test('ops nunca tentadas passam à frente de op já falha', () async {
+      final store = memoryStore();
+      addTearDown(store.close);
+
+      await store.recordMutations([
+        for (var i = 0; i < 55; i++)
+          SyncMutation.upsert(OutboxStore.entityVisit, 'v$i', {'id': 'v$i'}),
+      ]);
+      final first = (await store.pendingBatch()).first;
+      await store.markFailed(first.seq, '400 persistente');
+
+      final batch = await store.pendingBatch();
+      expect(batch, hasLength(50));
+      expect(batch.map((o) => o.entityId), isNot(contains(first.entityId)));
+      expect(batch.every((o) => o.attempts == 0), isTrue);
+    });
+
     test(
       'P0 (metadados) drena antes de P1 (mídia) mesmo gravado depois',
       () async {

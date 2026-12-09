@@ -288,7 +288,11 @@ Regras de transição:
    falha de *privacy mask* (`mask_defect`), desvio de enquadramento
    (`framing_drift`), presença identificável imprevista (`unexpected_pii`),
    solicitação de titular via procedimento D4 (`titular_request_d4`) ou
-   revogação comunitária CLPI (`community_revocation`).
+   revogação comunitária CLPI (`community_revocation`). Para
+   `mask_defect`, `framing_drift` ou `protocol_breach`, a mesma aplicação
+   transacional também suspende a captura da `camera_ref` conforme
+   `device-lifecycle.md`; novas capturas só voltam após correção/revalidação do
+   enquadramento/máscara e reativação explícita auditada do dispositivo.
 4. **`captured | quarantined → retention_expired` (`snapshot.expire_retention`):**
    executado quando `now_utc >= retain_until` (definido por D2) ou quando uma
    ocorrência em `quarantined` exige descarte antecipado definitivo. O servidor
@@ -342,17 +346,24 @@ Todos os comandos seguem estritamente o envelope de
   5. `privacy_profile` conforme §3.1 (`audio_present=false`,
      `biometric_processing=false`, `exif_stripped=true`, `mask_applied=true`).
   6. Slot `(place_id, camera_ref, hourly_slot_utc)` ainda livre.
+  7. A `camera_ref` não está suspensa por quarentena de privacidade pendente de
+     revalidação (`mask_defect`, `framing_drift` ou `protocol_breach`); violação
+     rejeita **`CAMERA_PRIVACY_REVALIDATION_REQUIRED` (409)**.
 - **Conflitos/rejeições:** `MEDIA_PROTOCOL_NOT_APPROVED`,
   `SNAPSHOT_STORE_ISOLATION_VIOLATION`, `INLINE_MEDIA_FORBIDDEN`,
   `BIOMETRICS_OR_AUDIO_FORBIDDEN`, `PRIVACY_PROFILE_NONCOMPLIANT`,
   `HOURLY_SLOT_ALREADY_CAPTURED` (409), `COMMUNITY_APPROVAL_REQUIRED` (409),
-  `CAMERA_INACTIVE_OR_UNPAIRED` (409).
+  `CAMERA_INACTIVE_OR_UNPAIRED` (409),
+  `CAMERA_PRIVACY_REVALIDATION_REQUIRED` (409).
 
 #### `snapshot.quarantine`
 - **Pré-condições:** `snapshot_ref` em `state = "captured"`; `base_version`
   correspondente; `reason_kind` válido (§3); ator `coordenador` ou `admin`.
 - **Efeito:** move para `quarantined`; revoga imediatamente emissão de URLs
-  mediadas/acessos ao `snapshot_store` para `pesquisador`.
+  mediadas/acessos ao `snapshot_store` para `pesquisador`. Quando
+  `reason_kind ∈ {mask_defect, framing_drift, protocol_breach}`, a mesma
+  aplicação transacional suspende novas capturas da `camera_ref` até correção e
+  revalidação explícita do dispositivo.
 
 #### `snapshot.expire_retention`
 - **Pré-condições:** `snapshot_ref` em `state ∈ {"captured", "quarantined"}`;
@@ -369,6 +380,11 @@ Todos os comandos seguem estritamente o envelope de
   PII); `field` ∈ lista corrigível (`retention_class`, `consent_notice_ref`,
   `quarantine_reason_kind`); nunca altera `storage_ref`, `content_sha256`,
   `captured_at`, `camera_ref`, `place_id` ou bytes da imagem.
+- **Efeito em `retention_class`:** o servidor recalcula `retain_until` na mesma
+  aplicação atômica da correção, usando a classe corrigida e a regra D2 vigente;
+  se a nova data já estiver vencida, o snapshot entra na fila obrigatória de
+  `snapshot.expire_retention`. Não é permitido corrigir a classe preservando o
+  prazo calculado pela classe anterior.
 
 ### 5.3 Exemplos inline válidos no `command-envelope.schema.json`
 

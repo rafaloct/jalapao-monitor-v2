@@ -169,21 +169,57 @@ eventos `workflow.*` no envelope de `POST /v1/commands` (`entity` =
 > (sinalizador de fila pendente) e mantém o bloqueio preventivo de novas admissões
 > até que um papel autorizado execute `workflow.resume` ou `workflow.close`.
 
-### 3.2 Tabela de transições, papéis e decisões exigidas
+### 3.2 Inicialização explícita do agregado
+
+Não existe workflow implícito nem seeding dependente de implementação. O primeiro
+registro de `place_closure_workflow` é criado pelo comando **`workflow.initialize`**
+quando um atrativo `active` ainda não possui agregado — inclusive na retroativa
+migração de atrativos legados. A inicialização é criação de baseline, não uma
+transição operacional de fechamento/reabertura:
+
+- **Pré-condições:** `place_id` existe, está `active` e **não** possui workflow;
+  ator `coordenador` (`ter`) ou `admin` (`ter`); `initial_interest` e
+  `public_visibility` explícitos; `source ∈ {"hub", "api", "import"}`.
+- **Payload `initial_interest`:** usa os mesmos campos e validações de
+  `workflow.declare_interest` (`status`, `conditions`, `observation_ref`,
+  `community_minutes_ref`, `valid_until`, `notes`), acrescidos de
+  `verified: boolean`. O servidor grava `declared_by=actor_id`,
+  `declared_at=server_timestamp`; quando `verified=true`, grava
+  `verification_status="verified"` e `verified_by=actor_id`. Quando
+  `verified=false`, a declaração nasce `unverified`, `interest_gate=false` e
+  `public_visibility.allow_hub_redirect` deve ser `false` até verificação
+  posterior (`VERIFIED_INTEREST_REQUIRED` 422 se divergir).
+- **Transição inicial:** cria `state="open"`, `version=1`,
+  `closure_reason_kind=null`, `active_decision_ref=null`,
+  `effective_from=server_timestamp` e emite `workflow.initialized`. Não exige
+  `base_version` porque ainda não há versão anterior; a chave natural é o
+  singleton `place_id`.
+- **Idempotência e conflito:** mesma `idempotency_key` por `actor_id + device_id`
+  retorna `duplicate`; se qualquer workflow já existir para o `place_id`, rejeita
+  **`WORKFLOW_ALREADY_INITIALIZED` (409)**. A transição seguinte passa a usar
+  `base_version=1` normalmente.
+- **Retroativo legado:** se o estado operacional real não for `open`, a
+  inicialização não corrige a realidade por fiat — o responsável executa em
+  sequência a transição humana adequada (`workflow.pause`/`workflow.close`) com
+  suas decisões e evidências. Enquanto isso não ocorrer, o estado publicado é o
+  baseline explicitamente inicializado.
+
+### 3.3 Tabela de transições, papéis e decisões exigidas
 
 | De → Para | Comando | Evento aplicado | Papel autorizado | Decisão / Pré-condição obrigatória | Rejeições típicas |
 |---|---|---|---|---|---|
+| `(inexistente) → open` | `workflow.initialize` | `workflow.initialized` | **`coordenador` (`ter`) ou `admin` (`ter`)** | `place_id` ativo sem workflow; `initial_interest` explícito e `public_visibility` válida; declaração não verificada não pode habilitar redirecionamento | `WORKFLOW_ALREADY_INITIALIZED` (409); `VERIFIED_INTEREST_REQUIRED` (422); `CLPI_MINUTES_REQUIRED` (422); `COMMUNITY_VISIBILITY_LOCKED` (409) |
 | `open → paused` | `workflow.pause` | `workflow.paused` | `gerente` (`emp`), `coordenador` (`ter`), `admin` (`ter`) | `reason` (`>= 10` chars), `informed_by` não vazio, `pause_expires_at` (`<= +72h`), `public_visibility` válida. Se houver `decision_ref`, valida escopo | `FORBIDDEN_ROLE` (403); `PAUSE_WINDOW_EXCEEDED` (422); `WORKFLOW_INVALID_TRANSITION` (409) |
-| `paused → open` | `workflow.resume` | `workflow.resumed` | `gerente` (`emp` — apenas se não houver `decision_log(temporary_closure)` vigente nem incidente `critical` pendente), `coordenador` (`ter`), `admin` (`ter`) | `reason` obrigatório, `visitation_interest ≠ "unwilling"`, CLPI ativo se aplicável (`AUD-5`) | `FORBIDDEN_ROLE` (403); `COMMUNITY_INTEREST_UNWILLING` (409); `CLPI_APPROVAL_REQUIRED` (409); `INCIDENT_BLOCKING_RESUME` (409) |
+| `paused → open` | `workflow.resume` | `workflow.resumed` | `gerente` (`emp` — apenas se não houver `decision_log(temporary_closure)` vigente nem incidente `critical` pendente), `coordenador` (`ter`), `admin` (`ter`) | `reason` obrigatório, `visitation_interest ≠ "unwilling"` **e `valid_until > now_utc`**, CLPI ativo se aplicável (`AUD-5`) | `FORBIDDEN_ROLE` (403); `COMMUNITY_INTEREST_UNWILLING` (409); `COMMUNITY_INTEREST_EXPIRED` (409); `CLPI_APPROVAL_REQUIRED` (409); `INCIDENT_BLOCKING_RESUME` (409) |
 | `open \| paused \| recovering → closed` | `workflow.close` | `workflow.closed` | **`coordenador` (`ter`) ou `admin` (`ter`)** | `decision_ref` apontando `decision_log(kind="temporary_closure", state="active")` no `place_id` (ou `territory`) com `verified_by` preenchido; `public_visibility` configurada | `FORBIDDEN_ROLE` (403 — inclusive para `gerente`); `WORKFLOW_MISSING_DECISION` (409); `DECISION_KIND_MISMATCH` (422); `DECISION_MISSING_VERIFICATION` (409) |
-| `closed → recovering` | `workflow.start_recovery` | `workflow.recovery_started` | **`coordenador` (`ter`) ou `admin` (`ter`)** | `decision_ref` apontando `decision_log(kind ∈ {"reopening", "policy"}, state="active")` com `verified_by`; `recovery_plan` válido; se `allowed_visitors ≠ "none"`, exige `visitation_interest ≠ "unwilling"` e CLPI ativo; `public_visibility` configurada | `WORKFLOW_MISSING_DECISION` (409); `INVALID_RECOVERY_PLAN` (422); `COMMUNITY_INTEREST_UNWILLING` (409); `COMMUNITY_VISIBILITY_LOCKED` (409) |
-| `closed \| recovering → open` | `workflow.reopen` | `workflow.reopened` | **`coordenador` (`ter`) ou `admin` (`ter`)** | `decision_ref` apontando `decision_log(kind="reopening", state="active")` com `verified_by`; `visitation_interest ∈ {"willing", "conditional"}`; CLPI ativo se `requires_community_approval = true`; `public_visibility` compatível com `open` | `WORKFLOW_MISSING_DECISION` (409); `COMMUNITY_INTEREST_UNWILLING` (409); `CLPI_APPROVAL_REQUIRED` (409); `RECOVERY_CRITERIA_UNACKNOWLEDGED` (422) |
+| `closed → recovering` | `workflow.start_recovery` | `workflow.recovery_started` | **`coordenador` (`ter`) ou `admin` (`ter`)** | `decision_ref` apontando `decision_log(kind ∈ {"reopening", "policy"}, state="active")` com `verified_by`; `recovery_plan` válido; se `allowed_visitors ≠ "none"`, exige `visitation_interest ≠ "unwilling"` **vigente (`valid_until > now_utc`)** e CLPI ativo; `public_visibility` configurada | `WORKFLOW_MISSING_DECISION` (409); `INVALID_RECOVERY_PLAN` (422); `COMMUNITY_INTEREST_UNWILLING` (409); `COMMUNITY_INTEREST_EXPIRED` (409); `COMMUNITY_VISIBILITY_LOCKED` (409) |
+| `closed \| recovering → open` | `workflow.reopen` | `workflow.reopened` | **`coordenador` (`ter`) ou `admin` (`ter`)** | `decision_ref` apontando `decision_log(kind="reopening", state="active")` com `verified_by`; `visitation_interest ∈ {"willing", "conditional"}` **com `valid_until > now_utc`**; CLPI ativo se `requires_community_approval = true`; `public_visibility` compatível com `open` | `WORKFLOW_MISSING_DECISION` (409); `COMMUNITY_INTEREST_UNWILLING` (409); `COMMUNITY_INTEREST_EXPIRED` (409); `CLPI_APPROVAL_REQUIRED` (409); `RECOVERY_CRITERIA_UNACKNOWLEDGED` (422) |
 | `recovering → paused` / `paused → recovering` | `workflow.pause` / `workflow.resume` | `workflow.paused` / `workflow.resumed` | `gerente` (`emp` quando `allowed_visitors ≠ "none"`), `coordenador` (`ter`), `admin` (`ter`) | Pausa operacional curta durante recuperação parcial controlada (sem alterar `active_decision_ref` de recuperação) | `WORKFLOW_INVALID_TRANSITION` (409 — quando `allowed_visitors = "none"`) |
 | _(mesmo estado)_ | `workflow.set_visibility` | `workflow.visibility_updated` | `coordenador` (`ter`), `admin` (`ter`); `gerente` (`emp` somente em `paused` próprio e sem reduzir proteção comunitária) | `public_visibility` válida e respeitando trava `AUD-5` | `COMMUNITY_VISIBILITY_LOCKED` (409); `VISIBILITY_MODE_FORBIDDEN_FOR_STATE` (422) |
 | _(mesmo estado)_ | `workflow.declare_interest` | `workflow.interest_declared` | `gerente` (`emp`), `coordenador` (`ter`), `admin` (`ter`) — ver §5 | Atualiza `visitation_interest` (ancorado em `obs_*` e/ou ata CLPI); se `unwilling`, bloqueia reabertura e sinaliza revisão de fechamento | `FORBIDDEN_ROLE` (403); `INTEREST_CONDITIONS_REQUIRED` (422); `CLPI_MINUTES_REQUIRED` (422) |
 | _(qualquer estado)_ | `workflow.correct` | `workflow.corrected` | `coordenador` (`ter`), `admin` (`ter`) | Evento compensatório (`supersedes_event_id` + `reason`); não reescreve `state` nem `active_decision_ref` (mudança de estado usa o comando de transição) | `FORBIDDEN_ROLE` (403); `CORRECTION_FIELD_FORBIDDEN` (422) |
 
-### 3.3 Efeito operacional nas sessões e no fluxo (`monitoring-session.md`, `queue-visit.md`)
+### 3.4 Efeito operacional nas sessões e no fluxo (`monitoring-session.md`, `queue-visit.md`)
 
 - Enquanto `state = "closed"` ou `state = "paused"`, ou `state = "recovering"` com
   `allowed_visitors = "none"`:
@@ -231,7 +267,7 @@ podem exibir** ([`public-place-content.md`](./public-place-content.md) §4, §11
 
 | `workflow.state` | Modos permitidos | `public_place_profile.status.operating_state` (#90 §4) | `reason_kind` (#90 §4) | Regra de proteção e default |
 |---|---|---|---|---|
-| `open` | `visible_full` (padrão), `hidden_from_directory` | `open` \| `full` \| `closed` (fora do horário) | `operating_hours` \| `at_limit` \| `no_session` | `suppressed_community_protection` e `visible_status_only` são inválidos em `open` (`VISIBILITY_MODE_FORBIDDEN_FOR_STATE` 422) — atrativo aberto ao público precisa de informações mínimas de visitação ou estar oculto de diretório por acordo local |
+| `open` | `visible_full` (padrão), `hidden_from_directory`, `suppressed_community_protection` (somente quando exigido pela trava CLPI) | `open` \| `full` \| `closed` (fora do horário) — ou `404` opaco no modo suprimido | `operating_hours` \| `at_limit` \| `no_session` | `visible_status_only` é inválido em `open` (`VISIBILITY_MODE_FORBIDDEN_FOR_STATE` 422); atrativo aberto usa informações mínimas de visitação, ocultação de diretório por acordo local ou supressão quando `AUD-5` bloquear exposição pública |
 | `paused` | `visible_full`, `visible_status_only` (padrão), `hidden_from_directory` | `paused` | `pause` | Se `AUD-5` tiver `restricted_community`/`blocked_private_residence`, força `suppressed_community_protection` |
 | `closed` | `visible_full`, `visible_status_only` (padrão), `hidden_from_directory`, `suppressed_community_protection` | `closed` (ou `404` opaco se `suppressed_community_protection`) | `temporary_closure` (ou `place_inactive` quando arquivado) | `visible_full` / `visible_status_only` exigem `decision_log.public_summary` verificado |
 | `recovering` (`allowed_visitors = "none"`) | `visible_status_only` (padrão), `visible_full`, `hidden_from_directory`, `suppressed_community_protection` | `closed` (ou `404` opaco se `suppressed_community_protection`) | `temporary_closure` (com aviso verificado de recuperação) | Mantém compatibilidade estrita com o enum `operating_state` de #90 §4 sem expor fluxo falso |
@@ -309,6 +345,7 @@ Todos os comandos seguem estritamente
 
 | Comando | Campos mínimos do `payload` | Códigos de rejeição (`error.code`) |
 |---|---|---|
+| `workflow.initialize` | `place_id`, `initial_interest` (`status`, `conditions` cond., `observation_ref` opc., `community_minutes_ref` cond., `valid_until` opc., `notes` opc., `verified`), `public_visibility`, `source` | `FORBIDDEN_ROLE` (403), `WORKFLOW_ALREADY_INITIALIZED` (409), `INTEREST_CONDITIONS_REQUIRED` (422), `CLPI_MINUTES_REQUIRED` (422), `VERIFIED_INTEREST_REQUIRED` (422), `VISIBILITY_MODE_FORBIDDEN_FOR_STATE` (422), `COMMUNITY_VISIBILITY_LOCKED` (409) |
 | `workflow.pause` | `place_id`, `base_version`, `closure_reason_kind`, `reason`, `informed_by`, `pause_expires_at`, `public_visibility`, `supporting_refs` (opc.), `source` | `FORBIDDEN_ROLE` (403), `FORBIDDEN_PLACE` (403), `WORKFLOW_VERSION_CONFLICT` (409), `WORKFLOW_INVALID_TRANSITION` (409), `PAUSE_WINDOW_EXCEEDED` (422), `AUTO_TRANSITION_FORBIDDEN` (422), `COMMUNITY_VISIBILITY_LOCKED` (409) |
 | `workflow.resume` | `place_id`, `base_version`, `reason`, `informed_by`, `public_visibility`, `source` | `FORBIDDEN_ROLE` (403), `WORKFLOW_VERSION_CONFLICT` (409), `WORKFLOW_INVALID_TRANSITION` (409), `INCIDENT_BLOCKING_RESUME` (409), `COMMUNITY_INTEREST_UNWILLING` (409), `CLPI_APPROVAL_REQUIRED` (409) |
 | `workflow.close` | `place_id`, `base_version`, `closure_reason_kind`, `decision_ref`, `supporting_refs` (opc.), `expected_review_at` (opc.), `expected_reopen_at` (opc.), `public_visibility`, `source` | `FORBIDDEN_ROLE` (403), `WORKFLOW_MISSING_DECISION` (409), `DECISION_KIND_MISMATCH` (422), `DECISION_MISSING_VERIFICATION` (409), `COMMUNITY_VISIBILITY_LOCKED` (409), `AUTO_TRANSITION_FORBIDDEN` (422) |

@@ -375,18 +375,15 @@ class IdempotencyLedger:
             ConsistentRead=True,
         ).get("Item")
 
-        if item is not None:
-            # Validacao explicita de expiration na leitura: item vencido
-            # (TTL ainda nao varreu) nao vale como dedup — tratar como novo.
-            if int(item["expiration"]["N"]) <= now:
-                return None
+        live_item = item is not None and int(item["expiration"]["N"]) > now
+        if live_item:
             if item["payload_fingerprint"]["S"] != fingerprint:
                 raise PayloadFingerprintMismatch(
                     f"idempotency_key {key} reutilizada com payload "
                     f"divergente (actor={envelope['actor_id']}, "
                     f"device={envelope['device_id']})"
                 )
-            stored = json.loads(item["response"]["S"])
+            stored = json.loads(item["response"]["S"])  # type: ignore[index]
             return {**stored, "status": "duplicate"}
 
         # Sem item no ledger: o cancelamento veio de outra condicao.
@@ -471,7 +468,9 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
     """
     ledger = _ledger_from_env()
     failures: list[dict[str, str]] = []
-    for record in event.get("Records", []):
+    records = event.get("Records", [])
+    stop_index: int | None = None
+    for index, record in enumerate(records):
         parsed = _record_envelope(record)
         if parsed is None:
             logger.error(
@@ -495,4 +494,16 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
                 "falha transitoria no record %s", record.get("messageId")
             )
             failures.append({"itemIdentifier": record["messageId"]})
+            # FIFO: não commitar records posteriores antes do retry deste.
+            # Em partial batch response, records não listados são deletados
+            # como sucesso — por isso todos os não processados precisam entrar
+            # explicitamente em batchItemFailures.
+            stop_index = index
+            break
+    if stop_index is not None:
+        seen = {item["itemIdentifier"] for item in failures}
+        for pending in records[stop_index + 1 :]:
+            message_id = pending.get("messageId")
+            if message_id and message_id not in seen:
+                failures.append({"itemIdentifier": message_id})
     return {"batchItemFailures": failures}

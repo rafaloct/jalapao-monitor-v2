@@ -134,6 +134,9 @@ class _VisitProviderStub extends ChangeNotifier implements VisitProvider {
   int get unsyncedCount => visits.where((v) => !v.isSynced).length;
 
   @override
+  int get pendingOutboxCount => unsyncedCount;
+
+  @override
   String get nextGroupCode => 'G-006';
 
   @override

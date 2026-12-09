@@ -216,6 +216,80 @@ def test_shard_deterministico_por_chave(aws):
     assert pk1.startswith("DAGG#mateiros#plc#2026-10-08#S")
 
 
+def test_ledger_expirado_com_evento_presente_reconcilia_como_duplicate(aws):
+    """TTL ainda nao varreu o ledger, mas a trilha append-only e permanente.
+
+    O Put condicional do ledger passa porque o item esta expirado; o Put do
+    evento falha porque ele ja existe. A resolucao precisa consultar a trilha
+    em vez de tratar como corrida de versao e esgotar retry.
+    """
+    ledger = _ledger(aws)
+    first = ledger.ingest(ENVELOPE, tenant_id=TENANT)
+    pk = IdempotencyLedger.ledger_pk(
+        TENANT, "act_synth01", "dev_synth01", ENVELOPE["idempotency_key"]
+    )
+    aws.ddb.update_item(
+        TableName=LEDGER,
+        Key={"pk": {"S": pk}},
+        UpdateExpression="SET expiration = :past",
+        ExpressionAttributeValues={":past": {"N": str(int(time.time()) - 1)}},
+    )
+
+    replay = ledger.ingest(ENVELOPE, tenant_id=TENANT)
+
+    assert replay["status"] == "duplicate"
+    assert replay["event_id"] == first["event_id"]
+    assert _scan_count(aws.ddb, EVENTS) == 1
+    assert _daily_total(aws.ddb, TENANT, "plc_synth01", "2026-10-08") == 1
+
+
+def test_handler_fifo_para_no_primeiro_erro_transitorio_e_marca_restante(aws, monkeypatch):
+    ledger = _ledger(aws)
+    monkeypatch.setattr(mod, "_ledger_from_env", lambda: ledger)
+
+    first_env = dict(
+        ENVELOPE,
+        idempotency_key="3f8b2c1a-1111-4bbb-8ccc-111111111111",
+    )
+    second_env = dict(
+        ENVELOPE,
+        command="session.close",
+        idempotency_key="3f8b2c1a-2222-4bbb-8ccc-111111111111",
+        payload={"place_id": "plc_synth01", "session_id": "ses_synth01"},
+    )
+    original_ingest = ledger.ingest
+
+    def flaky_ingest(envelope, *, tenant_id):
+        if envelope["idempotency_key"] == first_env["idempotency_key"]:
+            raise RuntimeError("throttle simulado")
+        return original_ingest(envelope, tenant_id=tenant_id)
+
+    monkeypatch.setattr(ledger, "ingest", flaky_ingest)
+    records = []
+    for message_id, envelope in [("m1", first_env), ("m2", second_env)]:
+        records.append(
+            {
+                "messageId": message_id,
+                "body": json.dumps(envelope),
+                "messageAttributes": {
+                    "tenant_id": {"stringValue": TENANT},
+                    "place_id": {"stringValue": "plc_synth01"},
+                },
+            }
+        )
+
+    result = mod.handler({"Records": records}, None)
+
+    assert result == {
+        "batchItemFailures": [
+            {"itemIdentifier": "m1"},
+            {"itemIdentifier": "m2"},
+        ]
+    }
+    # O segundo record nao commitou antes do retry causalmente anterior.
+    assert _scan_count(aws.ddb, EVENTS) == 0
+
+
 def test_producer_message_group_id_tenant_place_device(aws):
     assert (
         message_group_id("mateiros", "plc_synth01", "dev_synth01")

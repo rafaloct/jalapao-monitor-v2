@@ -263,8 +263,12 @@ Regras da transição preventiva × corretiva:
    - Não pode pular direto para `in_progress` na criação (`initial_state="in_progress"`
      rejeita `PREVENTIVE_CANNOT_START_IMMEDIATELY` (422), preservando
      rastreabilidade de agendamento).
-   - Ao atingir `completed`, o servidor atualiza logicamente `next_due_date` do
-     `maintenance_plan` vinculado (`civil_date_brt(completed_at) + cadence_days`).
+   - O servidor só avança `next_due_date` do `maintenance_plan` vinculado quando
+     a execução entra no estado terminal `completed`: imediatamente em
+     `maintenance.complete` quando `requires_verification=false`, ou somente em
+     `maintenance.verify` com `verify_result="approved"` quando houver verificação.
+     O cálculo usa `civil_date_brt(completed_at) + cadence_days`; `rework` não
+     avança o plano e uma nova conclusão recalcula a partir do novo `completed_at`.
 2. **Ciclo corretivo (`kind="corrective"`):**
    - Pode nascer em `planned` (triagem de ocorrência não imediata), `scheduled`
      (com data marcada) ou diretamente em `in_progress` (emergência em campo —
@@ -344,7 +348,7 @@ Observe a regra sintática do schema: `command` obedece exatamente ao padrão
 
 | Aspecto | Regra |
 |---|---|
-| Pré-condição | `place_id` existe e está ativo ou em manutenção; se `session_id != null`, sessão `open` no mesmo `place_id` e `device_id`; se `origin="incident"`, `linked_incident_ref` existe no mesmo `place_id`; se `origin="preventive_schedule"`, `plan_ref` existe e está `active` no mesmo `place_id`; se `supplier_ref != null`, `local_supplier` está `active` e compatível com `place_id` (`scope="territory"` ou `supplier.place_id == place_id`) |
+| Pré-condição | `place_id` existe e está ativo ou em manutenção; se `session_id != null`, sessão `open` no mesmo `place_id` e `device_id`; se `origin="incident"`, `linked_incident_ref` existe no mesmo `place_id`; se `origin="preventive_schedule"`, `plan_ref` existe e está `active` no mesmo `place_id` **e `plan.asset_area == task.asset_area`**; se `supplier_ref != null`, `local_supplier` está `active` e compatível com `place_id` (`scope="territory"` ou `supplier.place_id == place_id`) |
 | Chave natural | `task_ref` (proposto pelo cliente) — colisão rejeita `TASK_REF_ALREADY_EXISTS` (409) com `entity_id` |
 | Transição | Cria `maintenance_task` em `planned` (padrão), `scheduled` (se `scheduled_for` informado) ou `in_progress` (somente `kind="corrective"` com `initial_state="in_progress"`); emite `maintenance.created` |
 | Idempotência | Mesma `idempotency_key` por `actor_id + device_id` → `duplicate` com a confirmação original |
@@ -354,9 +358,9 @@ Observe a regra sintática do schema: `command` obedece exatamente ao padrão
 
 | Aspecto | Regra |
 |---|---|
-| Pré-condição | `task_ref` em `planned` ou `scheduled`; `scheduled_for` válido (`YYYY-MM-DD`); se atribuir `supplier_ref`, fornecedor `active` |
+| Pré-condição | `task_ref` em `planned` ou `scheduled`; `scheduled_for` válido (`YYYY-MM-DD`); se atribuir `supplier_ref`, fornecedor `active` e compatível com `task.place_id` (`scope="territory"` ou `supplier.place_id == task.place_id`) |
 | Transição | `planned → scheduled` (ou atualiza `scheduled_for`/`supplier_ref` em `scheduled`); emite `maintenance.scheduled` |
-| Conflitos | `TASK_NOT_FOUND` (404); `TASK_INVALID_STATE` (409); `SUPPLIER_NOT_ACTIVE` (409) |
+| Conflitos | `TASK_NOT_FOUND` (404); `TASK_INVALID_STATE` (409); `SUPPLIER_NOT_ACTIVE` (409); `SUPPLIER_PLACE_MISMATCH` (422) |
 
 #### `maintenance.start` — iniciar execução em campo
 
@@ -547,7 +551,9 @@ Conformes à regra 2 de [`events/README.md`](./events/README.md) §1 e
 | `GET /v1/maintenance_tasks?task_ref={ref}` | Reconciliação pós-restart (F4) pela chave natural proposta pelo cliente | `operador` (`atr`), `gerente` (`emp`), `coordenador`/`admin` (`ter`) |
 | `GET /v1/maintenance_tasks?place_id={p}&state={s}&kind={k}` | Fila operacional de manutenções pendentes/vencidas do atrativo | Idem |
 | `GET /v1/maintenance_plans?place_id={p}&state=active` | Cronograma preventivo vigente e `next_due_date` | Idem |
+| `GET /v1/maintenance_plans?plan_ref={ref}` | Reconciliação F4 pela chave natural proposta pelo cliente, **sem filtro de `state`** (inclui `paused`/`retired`) | `gerente` (`emp`), `coordenador`/`admin` (`ter`) |
 | `GET /v1/local_suppliers?place_id={p}&state=active` | Seletor de fornecedores locais válidos para `place_id` (inclui `scope="territory"`) | `operador` (`atr`, somente `display_label`/`supplier_ref`/`service_areas`), `gerente` (`emp`), `coordenador`/`admin` (`ter`) |
+| `GET /v1/local_suppliers?supplier_ref={ref}` | Reconciliação F4 pela chave natural proposta pelo cliente, **sem filtro de `state`** (inclui `inactive`/`retired`) | `gerente` (`emp`), `coordenador`/`admin` (`ter`) |
 
 ---
 
@@ -591,6 +597,15 @@ BRT (`server_timestamp`), respeitando `min_n` e `not_computable` no legado
 | `pesquisador` | — | — | — | — | Apenas visão `pesquisa` minimizada (§8.2) |
 | `admin` | `ter` | `ter` | `ter` | `ter` | `ter` + auditoria |
 | `agencia_guia`, `display_tv`, `turista` | — | — | — | — | **Nenhum acesso** a ocorrências/manutenção/fornecedores (**N3, N6, N7**) |
+
+> **Dependência de governança — não é autorização vigente:** as células de
+> escrita territorial do `coordenador` acima são uma **proposta de extensão**
+> da matriz para o novo domínio de manutenção, registrada para decisão na
+> [#170](https://github.com/rafaloct/jalapao-monitor-v2/issues/170). Enquanto a
+> matriz aprovada não for emendada — ou esta tabela não for restringida — a
+> autoridade efetiva permanece a de `ACCESS_MATRIX.md` §3 (`coordenador` com
+> `R(ter)` na API de comandos). Nenhuma implementação pode tratar esta linha
+> PROPOSED como concessão operacional antes dessa decisão versionada.
 
 Nota sobre projeção pública (`display_tv`, `turista`):
 - O turista e a TV pública **nunca** recebem ordens de manutenção, custos ou

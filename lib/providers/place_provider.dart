@@ -334,15 +334,13 @@ class PlaceProvider extends ChangeNotifier {
         placeId,
         confirmed ? updated : place, // falha: devolve pendente ao sync
       );
-      if (!confirmed) {
-        await _syncService.recordMutation(
-          SyncMutation.upsert(
-            OutboxStore.entityPlace,
-            place.id,
-            place.toJson(),
-          ),
-        );
-      }
+      await _syncService.recordMutation(
+        SyncMutation.upsert(
+          OutboxStore.entityPlace,
+          (confirmed ? updated : place).id,
+          (confirmed ? updated : place).toJson(),
+        ),
+      );
       notifyListeners();
       return confirmed;
     }
@@ -372,15 +370,13 @@ class PlaceProvider extends ChangeNotifier {
       final updated = place.copyWith(status: 'rejected', isSynced: true);
       final confirmed = await authService.upsertPlace(updated.toJson());
       await _placesBox.put(placeId, confirmed ? updated : place);
-      if (!confirmed) {
-        await _syncService.recordMutation(
-          SyncMutation.upsert(
-            OutboxStore.entityPlace,
-            place.id,
-            place.toJson(),
-          ),
-        );
-      }
+      await _syncService.recordMutation(
+        SyncMutation.upsert(
+          OutboxStore.entityPlace,
+          (confirmed ? updated : place).id,
+          (confirmed ? updated : place).toJson(),
+        ),
+      );
       notifyListeners();
       return confirmed;
     }
@@ -617,7 +613,10 @@ class PlaceProvider extends ChangeNotifier {
   Future<void> registerEntry(String visitId) async {
     final visit = _placeVisitsBox.get(visitId);
     if (visit != null && visit.entryTime == null) {
-      final updated = visit.copyWith(entryTime: DateTime.now());
+      final updated = visit.copyWith(
+        entryTime: DateTime.now(),
+        isSynced: false,
+      );
       await _placeVisitsBox.put(visitId, updated);
       await _syncService.recordMutation(
         SyncMutation.upsert(
@@ -636,6 +635,7 @@ class PlaceProvider extends ChangeNotifier {
       final updated = visit.copyWith(
         exitTime: DateTime.now(),
         status: 'exited',
+        isSynced: false,
       );
       await _placeVisitsBox.put(visitId, updated);
       await _syncService.recordMutation(
@@ -713,8 +713,7 @@ class PlaceProvider extends ChangeNotifier {
     final todayStart = DateTime(now.year, now.month, now.day);
     return _placeVisitsBox.values
         .where(
-          (v) =>
-              v.arrivalTime.isAfter(todayStart) && v.status != 'cancelled',
+          (v) => v.arrivalTime.isAfter(todayStart) && v.status != 'cancelled',
         )
         .toList()
       ..sort((a, b) => b.arrivalTime.compareTo(a.arrivalTime));
@@ -744,8 +743,7 @@ class PlaceProvider extends ChangeNotifier {
     final todayStart = DateTime(now.year, now.month, now.day);
     return _placeVisitsBox.values
         .where(
-          (v) =>
-              v.arrivalTime.isAfter(todayStart) && v.status != 'cancelled',
+          (v) => v.arrivalTime.isAfter(todayStart) && v.status != 'cancelled',
         )
         .fold<int>(0, (sum, v) => sum + v.paxQty);
   }

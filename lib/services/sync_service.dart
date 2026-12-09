@@ -323,11 +323,17 @@ class SyncService {
           final receivedAt = await _sink.apply(op);
           // SEC-01 — sync freshness = server_received_at - occurred_at;
           // null em replay duplicate (sem record novo para medir).
-          final freshness = receivedAt?.difference(op.createdAt);
-          await outbox.markSynced(
+          final freshness = receivedAt?.difference(_occurredAtFor(op));
+          final acknowledged = await outbox.markSynced(
             op.seq,
             freshnessMs: freshness?.inMilliseconds,
+            expectedPayloadJson: op.payloadJson,
           );
+          if (!acknowledged) {
+            // A linha foi atualizada enquanto o envio estava em voo: o ACK
+            // cobre apenas o payload antigo. Mantém a versão nova pendente.
+            continue;
+          }
           _lastFreshness = freshness ?? _lastFreshness;
           await _markLocalSynced(op);
           _totalSent++;
@@ -352,6 +358,27 @@ class SyncService {
     return _pendingCount > 0 ? _Outcome.backlog : _Outcome.clean;
   }
 
+  /// Momento real do evento de campo representado pelo payload. Cair para
+  /// `op.createdAt` preserva compatibilidade com payloads antigos/sem data.
+  DateTime _occurredAtFor(OutboxOp op) {
+    DateTime? parse(String key) {
+      final raw = op.payload[key];
+      return raw is String ? DateTime.tryParse(raw)?.toUtc() : null;
+    }
+
+    for (final key in const [
+      'occurred_at',
+      'exit_time',
+      'entry_time',
+      'arrival_time',
+      'created_at_v2',
+    ]) {
+      final value = parse(key);
+      if (value != null) return value;
+    }
+    return op.createdAt;
+  }
+
   /// Varredura de reconciliação: todo registro Hive ainda `!isSynced` —
   /// inclusive os anteriores à migração — entra na outbox. É assim que a
   /// **migração do outbox legado acontece** no primeiro dreno; a escrita é
@@ -361,7 +388,7 @@ class SyncService {
 
     final visits = _visitsBox;
     if (visits != null) {
-      for (final v in visits.values.where((v) => !v.isSynced)) {
+      for (final v in visits.values.where((v) => !v.isSynced).toList()) {
         // Sanitização legada de IDs UUID (>15 chars) antes da outbox.
         await _sanitizeLegacyVisitId(v);
         mutations.add(
