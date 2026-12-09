@@ -134,7 +134,9 @@ class DailyCloseService {
         .where((r) => r.status == 'cancelada' && inWindow(r.scheduledTime))
         .toList();
     final unpaid = checkouts
-        .where((r) => _receiptFor(r.id) == null && r.paymentMethodDiaria == null)
+        .where(
+          (r) => _receiptFor(r.id) == null && r.paymentMethodDiaria == null,
+        )
         .toList();
 
     // ── Fonte: recibos emitidos na janela ─────────────────────────────

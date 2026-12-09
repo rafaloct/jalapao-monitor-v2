@@ -108,9 +108,12 @@ class _MenuComandaScreenState extends State<MenuComandaScreen> {
         });
         return;
       }
-      _done(res.charge.order, external
-          ? 'Recebido fora do MP — sem taxa.'
-          : 'Pago via Mercado Pago (PIX).');
+      _done(
+        res.charge.order,
+        external
+            ? 'Recebido fora do MP — sem taxa.'
+            : 'Pago via Mercado Pago (PIX).',
+      );
     } on PayApiUnavailable {
       _fail('Pay-api offline — lance a comanda manualmente (dinheiro/PIX).');
     } on PayApiException catch (e) {
@@ -121,9 +124,8 @@ class _MenuComandaScreenState extends State<MenuComandaScreen> {
   }
 
   void _done(PayOrder order, String msg) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$msg · ${order.orderRef}')),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('$msg · ${order.orderRef}')));
     setState(() {
       _cart.clear();
       _pixOrder = null;
@@ -200,14 +202,21 @@ class _MenuComandaScreenState extends State<MenuComandaScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(item.name,
-                            style: const TextStyle(
-                                fontWeight: FontWeight.w600, fontSize: 14)),
+                        Text(
+                          item.name,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                          ),
+                        ),
                         const SizedBox(height: 4),
-                        Text(item.priceLabel,
-                            style: const TextStyle(
-                                color: JalapaoTheme.secondaryDeep,
-                                fontWeight: FontWeight.w700)),
+                        Text(
+                          item.priceLabel,
+                          style: const TextStyle(
+                            color: JalapaoTheme.secondaryDeep,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -225,29 +234,39 @@ class _MenuComandaScreenState extends State<MenuComandaScreen> {
       padding: const EdgeInsets.all(16),
       child: Column(
         children: [
-          const Text('PEDIDO',
-              style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.1,
-                  color: JalapaoTheme.textPrimary)),
+          const Text(
+            'PEDIDO',
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.1,
+              color: JalapaoTheme.textPrimary,
+            ),
+          ),
           const SizedBox(height: 12),
           Expanded(
             child: _cart.isEmpty
                 ? const Center(
-                    child: Text('Toque nos itens para montar a comanda.',
-                        style: TextStyle(color: JalapaoTheme.textMuted)))
+                    child: Text(
+                      'Toque nos itens para montar a comanda.',
+                      style: TextStyle(color: JalapaoTheme.textMuted),
+                    ),
+                  )
                 : ListView(
                     children: [
                       for (final l in _cart)
                         Row(
                           children: [
                             Expanded(
-                              child: Text('${l.qty}x ${l.item.name}',
-                                  overflow: TextOverflow.ellipsis),
+                              child: Text(
+                                '${l.qty}x ${l.item.name}',
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.remove_circle_outline,
-                                  size: 20),
+                              icon: const Icon(
+                                Icons.remove_circle_outline,
+                                size: 20,
+                              ),
                               onPressed: () => _dec(l),
                             ),
                             Text(_brl(l.totalCents)),
@@ -257,17 +276,22 @@ class _MenuComandaScreenState extends State<MenuComandaScreen> {
                   ),
           ),
           const Divider(),
-          Text('TOTAL  ${_brl(_totalCents)}',
-              style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                  color: JalapaoTheme.primaryDeep)),
+          Text(
+            'TOTAL  ${_brl(_totalCents)}',
+            style: const TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              color: JalapaoTheme.primaryDeep,
+            ),
+          ),
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
             height: 52,
             child: ElevatedButton.icon(
-              onPressed: _cart.isEmpty || _charging ? null : () => _charge(external: false),
+              onPressed: _cart.isEmpty || _charging
+                  ? null
+                  : () => _charge(external: false),
               icon: const Icon(Icons.pix),
               label: const Text('COBRAR PIX (MP)'),
               style: ElevatedButton.styleFrom(
@@ -281,7 +305,9 @@ class _MenuComandaScreenState extends State<MenuComandaScreen> {
             width: double.infinity,
             height: 44,
             child: OutlinedButton.icon(
-              onPressed: _cart.isEmpty || _charging ? null : () => _charge(external: true),
+              onPressed: _cart.isEmpty || _charging
+                  ? null
+                  : () => _charge(external: true),
               icon: const Icon(Icons.payments_outlined),
               label: const Text('DINHEIRO / PIX MANUAL'),
             ),
@@ -297,20 +323,28 @@ class _MenuComandaScreenState extends State<MenuComandaScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text('PAGUE COM PIX NO MERCADO PAGO',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+          const Text(
+            'PAGUE COM PIX NO MERCADO PAGO',
+            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+          ),
           const SizedBox(height: 16),
           if (png != null)
             Image.memory(base64Decode(png), width: 280, height: 280)
           else
-            SelectableText(_pixOrder?.pixQrCode ?? '',
-                style: const TextStyle(fontSize: 12)),
+            SelectableText(
+              _pixOrder?.pixQrCode ?? '',
+              style: const TextStyle(fontSize: 12),
+            ),
           const SizedBox(height: 12),
-          Text('Total: ${_brl(_pixOrder?.amountCents ?? 0)}',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+          Text(
+            'Total: ${_brl(_pixOrder?.amountCents ?? 0)}',
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: 8),
-          const Text('Aguardando confirmação do webhook…',
-              style: TextStyle(color: JalapaoTheme.textMuted)),
+          const Text(
+            'Aguardando confirmação do webhook…',
+            style: TextStyle(color: JalapaoTheme.textMuted),
+          ),
           TextButton(
             onPressed: () => setState(() => _pixOrder = null),
             child: const Text('VOLTAR'),

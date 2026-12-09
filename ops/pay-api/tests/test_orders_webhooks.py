@@ -284,4 +284,3 @@ async def test_mp_link_other_mp_errors_still_502(client, monkeypatch):
         },
     )
     assert r.status_code == 502
-

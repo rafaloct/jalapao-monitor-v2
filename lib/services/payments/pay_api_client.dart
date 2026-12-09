@@ -73,7 +73,9 @@ class ServerVerification {
   factory ServerVerification.fromJson(Map<String, dynamic> json) =>
       ServerVerification(
         valid: json['valid'] as bool? ?? false,
-        reason: json['reason'] as String? ?? (json['valid'] == true ? 'valid' : 'unknown'),
+        reason:
+            json['reason'] as String? ??
+            (json['valid'] == true ? 'valid' : 'unknown'),
         ticketId: json['ticket_id'] as String?,
       );
 }

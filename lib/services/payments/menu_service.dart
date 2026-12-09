@@ -30,9 +30,7 @@ class MenuService {
           filter: 'place_id = "$placeId" && is_available = true',
           sort: 'category,sort_order,name',
         );
-    return result.items
-        .map((r) => MenuItem.fromJson(r.data))
-        .toList();
+    return result.items.map((r) => MenuItem.fromJson(r.data)).toList();
   }
 
   /// Cria o pedido no PB, cobra e atualiza status/payment_ref.
@@ -64,17 +62,19 @@ class MenuService {
           .toList(),
     );
 
-    final created = await pb.collection('menu_orders').create(
-      body: {
-        'order_id': orderId,
-        'place_id': placeId,
-        'table_label': tableLabel,
-        'items_json': itemsJson,
-        'total_cents': total,
-        'status': 'open',
-        'created_at': DateTime.now().toUtc().toIso8601String(),
-      },
-    );
+    final created = await pb
+        .collection('menu_orders')
+        .create(
+          body: {
+            'order_id': orderId,
+            'place_id': placeId,
+            'table_label': tableLabel,
+            'items_json': itemsJson,
+            'total_cents': total,
+            'status': 'open',
+            'created_at': DateTime.now().toUtc().toIso8601String(),
+          },
+        );
 
     final descFull = lines.map((l) => '${l.qty}x ${l.item.name}').join(', ');
     final desc = descFull.length > 160 ? descFull.substring(0, 160) : descFull;
@@ -91,15 +91,17 @@ class MenuService {
 
     final paid = result.isSettled;
     final method = result.order.method == 'mp_link' ? 'mp_link' : 'external';
-    await pb.collection('menu_orders').update(
-      created.id,
-      body: {
-        'status': paid ? 'paid' : 'open',
-        'payment_ref': result.order.orderRef,
-        'payment_method': method,
-        if (paid) 'paid_at': DateTime.now().toUtc().toIso8601String(),
-      },
-    );
+    await pb
+        .collection('menu_orders')
+        .update(
+          created.id,
+          body: {
+            'status': paid ? 'paid' : 'open',
+            'payment_ref': result.order.orderRef,
+            'payment_method': method,
+            if (paid) 'paid_at': DateTime.now().toUtc().toIso8601String(),
+          },
+        );
 
     return (orderId: orderId, charge: result);
   }

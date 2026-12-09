@@ -131,8 +131,14 @@ void main() {
     });
 
     test('external/mp_link = oferece', () {
-      expect(EntranceChargeService.shouldOffer(_place(mode: 'external')), isTrue);
-      expect(EntranceChargeService.shouldOffer(_place(mode: 'mp_link')), isTrue);
+      expect(
+        EntranceChargeService.shouldOffer(_place(mode: 'external')),
+        isTrue,
+      );
+      expect(
+        EntranceChargeService.shouldOffer(_place(mode: 'mp_link')),
+        isTrue,
+      );
     });
   });
 
@@ -179,16 +185,19 @@ void main() {
   });
 
   group('ticketForOrder', () {
-    test('emite/recupera ticket vinculado a ordem — idempotente no servidor', () async {
-      final api = _FakeApi();
-      final svc = EntranceChargeService(api: api, pb: null);
-      final ticket = await svc.ticketForOrder(
-        placeId: 'p1',
-        orderRef: 'ord_e1',
-        product: 'Entrada adulto',
-      );
-      expect(ticket.qrText, contains('JLPAY1:'));
-      expect(api.lastIssueOrderRef, 'ord_e1');
-    });
+    test(
+      'emite/recupera ticket vinculado a ordem — idempotente no servidor',
+      () async {
+        final api = _FakeApi();
+        final svc = EntranceChargeService(api: api, pb: null);
+        final ticket = await svc.ticketForOrder(
+          placeId: 'p1',
+          orderRef: 'ord_e1',
+          product: 'Entrada adulto',
+        );
+        expect(ticket.qrText, contains('JLPAY1:'));
+        expect(api.lastIssueOrderRef, 'ord_e1');
+      },
+    );
   });
 }

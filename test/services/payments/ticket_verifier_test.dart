@@ -80,7 +80,8 @@ void main() {
     });
 
     test('expirado e detectado antes da assinatura', () {
-      const expirado = 'JLPAY1:ferv_teste:a5a79d83c4e6bfdf:1000000000:entrada_adulto';
+      const expirado =
+          'JLPAY1:ferv_teste:a5a79d83c4e6bfdf:1000000000:entrada_adulto';
       final r = verifier().verifyQr('$expirado|$_sig');
       expect(r.verification, TicketVerification.expired);
     });

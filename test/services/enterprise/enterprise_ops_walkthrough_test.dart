@@ -326,7 +326,10 @@ void main() {
     expect((openPayment['entity_refs'] as List).single, 'res_sem_pagamento');
 
     // Mapeamento método → pm_ref é determinístico.
-    expect(DailyCloseService.pmRefForDiariaMethod('mp_link'), 'pm_mercado_pago');
+    expect(
+      DailyCloseService.pmRefForDiariaMethod('mp_link'),
+      'pm_mercado_pago',
+    );
     expect(DailyCloseService.pmRefForDiariaMethod('external'), 'pm_externo');
     expect(DailyCloseService.pmRefForDiariaMethod('dinheiro'), 'pm_dinheiro');
     expect(DailyCloseService.pmRefForDiariaMethod('pix_externo'), 'pm_pix');

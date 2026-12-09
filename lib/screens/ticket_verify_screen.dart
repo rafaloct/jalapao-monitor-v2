@@ -138,7 +138,9 @@ class _TicketVerifyScreenState extends State<TicketVerifyScreen> {
               children: [
                 Expanded(
                   child: FilledButton.icon(
-                    onPressed: _checking ? null : () => _verify(_controller.text),
+                    onPressed: _checking
+                        ? null
+                        : () => _verify(_controller.text),
                     icon: const Icon(Icons.verified_outlined),
                     label: Text(_checking ? 'Verificando…' : 'Verificar'),
                     style: FilledButton.styleFrom(

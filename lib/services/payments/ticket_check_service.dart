@@ -144,8 +144,7 @@ class TicketCheckService {
     final payload = local.payload;
     final TicketVerification outcomeVerification =
         override?.verification ?? local.verification;
-    final bool outcomeOffline =
-        override != null ? !override.serverSide : true;
+    final bool outcomeOffline = override != null ? !override.serverSide : true;
     final verificationName = _verificationNames[outcomeVerification]!;
     final useRef = const Uuid().v4();
     try {

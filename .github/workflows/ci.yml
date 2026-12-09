@@ -100,6 +100,9 @@ jobs:
   # de staging (device real nao
   # alcanca localhost); o androidTest APK leva -Ptarget/-Pdart-defines.
   # PRE-REQUISITO manual: conta gestor e2e existir em pb-jalapao-staging.
+  # Infra manual CI: sa-ci-github precisa roles/cloudtestservice.testAdmin +
+  # roles/firebase.analyticsViewer; bucket proprio gs://jalapao-monitor-v2-ftl-results
+  # com roles/storage.objectAdmin evita o bucket default Google-managed.
   e2e-testlab:
     name: ci/e2e-testlab
     runs-on: ubuntu-latest
@@ -148,4 +151,5 @@ jobs:
             --test "$TEST_APK" \
             --device model=tangorpro,version=33,locale=pt_BR,orientation=portrait \
             --timeout 25m \
-            --project jalapao-monitor-v2
+            --project jalapao-monitor-v2 \
+            --results-bucket gs://jalapao-monitor-v2-ftl-results

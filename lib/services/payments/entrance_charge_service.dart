@@ -46,8 +46,7 @@ class EntranceChargeService {
   /// pagamento. `off` (default) ou vazio = feature inexistente no fluxo.
   static bool shouldOffer(Place? place) {
     if (place == null) return false;
-    return place.paymentsMode == 'external' ||
-        place.paymentsMode == 'mp_link';
+    return place.paymentsMode == 'external' || place.paymentsMode == 'mp_link';
   }
 
   /// Produtos ativos do place, ordenados pelo `sort_order` do catalogo.
@@ -65,9 +64,7 @@ class EntranceChargeService {
           filter: 'place_id = "$placeId" && active = true',
           sort: 'sort_order,name',
         );
-    return result.items
-        .map((r) => TicketProduct.fromJson(r.toJson()))
-        .toList();
+    return result.items.map((r) => TicketProduct.fromJson(r.toJson())).toList();
   }
 
   /// Cria a ordem de cobranca no modulo `ticket`. `preferExternal` forca

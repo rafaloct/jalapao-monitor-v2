@@ -6,19 +6,18 @@ PayOrder _order({
   String method = 'mp_link',
   String status = 'awaiting',
   String ref = 'ord_x',
-}) =>
-    PayOrder(
-      orderRef: ref,
-      placeId: 'p1',
-      module: 'cardapio',
-      method: method,
-      product: 'comanda',
-      description: '',
-      amountCents: 1000,
-      feeCents: 10,
-      status: status,
-      pixQrCode: method == 'mp_link' ? '00020126...' : null,
-    );
+}) => PayOrder(
+  orderRef: ref,
+  placeId: 'p1',
+  module: 'cardapio',
+  method: method,
+  product: 'comanda',
+  description: '',
+  amountCents: 1000,
+  feeCents: 10,
+  status: status,
+  pixQrCode: method == 'mp_link' ? '00020126...' : null,
+);
 
 class _FakeApi extends PayApiClient {
   _FakeApi() : super(baseUrl: 'http://test');
@@ -55,7 +54,11 @@ class _FakeApi extends PayApiClient {
   }) async {
     confirmCalls++;
     if (confirmError != null) throw confirmError!;
-    return _order(method: 'external', status: 'external_confirmed', ref: orderRef);
+    return _order(
+      method: 'external',
+      status: 'external_confirmed',
+      ref: orderRef,
+    );
   }
 }
 

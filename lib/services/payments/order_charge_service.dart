@@ -41,7 +41,14 @@ class OrderChargeService {
     String confirmedBy = '',
   }) async {
     if (preferExternal) {
-      return _external(placeId, module, amountCents, product, description, confirmedBy);
+      return _external(
+        placeId,
+        module,
+        amountCents,
+        product,
+        description,
+        confirmedBy,
+      );
     }
     try {
       final order = await api.createOrder(
@@ -58,7 +65,14 @@ class OrderChargeService {
       // documentado, nao uma falha.
       if (e.statusCode != 409) rethrow;
     }
-    return _external(placeId, module, amountCents, product, description, confirmedBy);
+    return _external(
+      placeId,
+      module,
+      amountCents,
+      product,
+      description,
+      confirmedBy,
+    );
   }
 
   Future<ChargeResult> _external(
