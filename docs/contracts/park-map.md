@@ -93,3 +93,23 @@ o atrativo fica fora até revisão (mesma lógica de omissão honesta do PROX-01
   em celular médio (medir e registrar).
 - M5 — marcadores refletem faixa de fluxo ao vivo coerente com a lista
   "Na região agora" (mesma fonte `PlaceWithStats`).
+
+
+---
+
+## Addendum de execução (2026-12-09) — IMPLEMENTADO no hub staging
+
+- **Status:** `EXECUTADO` — commits `477f1c8` (núcleo) e `47860c0` (componente/integrações), branch `develop`.
+- **Curadoria:** `data/geo/pej_boundary_v1.geojson` (OSM way 1500950960 via Nominatim, Douglas-Peucker 995→613 pts, 13.4KB) e `data/geo/jalapao_roads_v1.geojson` (Overpass: refs TO-030/110/255 + vicinais track/unclassified do núcleo, 393 features/3336 pts, 138KB→24KB gzip). Espelho estático em `hub/public/geo/`. Script de curadoria versionado em `data/geo/.work/curate_geo.py` (downloads brutos não versionados).
+- **Elegibilidade:** `data/geo/map_public_places_v1.json` — 22 atrativos tier-1 (conhecimento público consolidado), slugs canônicos da matriz viária. Filtro dinâmico `passesPublicGovernanceFilter` compartilhado com PROX-01 prevalece sempre. Forward-compatible: `public_layer_visibility=public_approved` também habilita.
+- **Endpoint:** `GET /api/mapa/atrativos` — projeção mínima (id opaco/nome/tipo/slug/lat-lon/cluster/faixa/estado), `no-store`. Validado em staging local: 19 marcadores, memorial Mumbuca (CLPI pendente) e barreira Naturatins fora.
+- **Renderização (decisão §3):** react-leaflet + tiles OSM com fallback honesto. Vetores totais 28KB gzip + chunk leaflet 41KB gzip — M4 com folga. Gestos de arrasto/zoom desabilitados no mapa inline (não captura o scroll da página do turista); toque no marcador destaca a linha da lista.
+- **Superfícies entregues:** `/fila/[token]` (mapa do corredor, âncora "você está aqui", enquadramento coerente com a lista) e `/tv` (territorial) + `/tv?place=` (corredor da âncora). Hub interno `TerritoryOverview` e app tablet ficam para iteração seguinte.
+- **Aceite medido:**
+  - M1 ✅ — 19 marcadores públicos no staging (≥15); regressão CLPI testada (pendente/rejeitado/restrito/bloqueado/barreira nunca aparecem) — `hub/tests/map-projection.test.ts`.
+  - M2 ✅ — shape do payload testado campo a campo; geometrias como assets estáticos.
+  - M3 ✅ — vetores independem de tiles; aviso honesto em falha de tile (validação visual manual pendente em campo).
+  - M4 ✅ — caminho crítico ~110KB gzip (chunk leaflet 41KB + vetores 28KB + tiles ~50-90KB/view); vetores renderizam antes dos tiles.
+  - M5 ✅ — marcadores derivam de `PlaceWithStats` compartilhado com a lista (mesmo motor, mesmas faixas).
+- **Fix incidental:** `place_aliases` do JSON da matriz viária sincronizado ao espelho TS (divergência pré-existente — 8 aliases faltavam no JSON, ex. `fervedouro-do-ceica`).
+- **Pendências conscientes:** duplicatas de staging (`Fervedouro Beija Flor` ×2 com coords conflitantes — qualidade de seed, não de código); validação visual M3 offline em campo; VAPID push segue pendente de sessões anteriores.
