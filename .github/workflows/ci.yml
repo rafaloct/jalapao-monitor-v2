@@ -129,7 +129,7 @@ jobs:
       - name: flutter pub get
         run: flutter pub get
       - name: app APK staging (PB_URL + gestor e2e embutidos)
-        run: flutter build apk --debug --flavor staging --dart-define=PB_URL=https://pb-jalapao-staging.ipexdesenvolvimento.cloud --dart-define=TEST_GESTOR_EMAIL=gestor-e2e@example.invalid --dart-define=TEST_GESTOR_PASSWORD=e2e-gestor-sintetico
+        run: flutter build apk --debug --flavor staging --target integration_test/baseline_operational_walkthrough_test.dart --dart-define=PB_URL=https://pb-jalapao-staging.ipexdesenvolvimento.cloud --dart-define=TEST_GESTOR_EMAIL=gestor-e2e@example.invalid --dart-define=TEST_GESTOR_PASSWORD=e2e-gestor-sintetico
       # gradlew/gradle-wrapper.jar nao sao versionados (REPOSITORY_BASELINE §50):
       # baixa a dist Gradle 8.14 pinada em gradle-wrapper.properties e chama
       # o binario direto.
