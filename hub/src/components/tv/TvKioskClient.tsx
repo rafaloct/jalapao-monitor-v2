@@ -5,6 +5,8 @@ import { useSearchParams } from 'next/navigation';
 import { MapPin, RefreshCw, Tv } from 'lucide-react';
 import pb from '@/lib/pb';
 import { resolveNearbyPlaces } from '@/lib/nearby-places';
+import { projectMapMarkers } from '@/lib/map-projection';
+import { resolveCanonicalRoadSlug } from '@/lib/jalapao-roads';
 import {
   buildHourlyFlowData,
   convertLegacyVisits,
@@ -235,6 +237,23 @@ export function TvKioskClient() {
     );
   }, [focusedSummary, todayVisits, rawPlaces, todayReservations]);
 
+  // MAP-01 §4.2 — marcadores públicos derivados localmente do mesmo snapshot
+  // (motor puro, zero fetch extra); faixas de fluxo ao vivo por construção.
+  const mapMarkers = useMemo(
+    () => projectMapMarkers(places, { now: clockNow }),
+    [places, clockNow],
+  );
+
+  const anchorSlug = useMemo(
+    () => (focusedSummary ? resolveCanonicalRoadSlug(focusedSummary.place.name) : undefined),
+    [focusedSummary],
+  );
+
+  const anchorClusterId = useMemo(() => {
+    if (!anchorSlug) return undefined;
+    return mapMarkers.find((m) => m.slug === anchorSlug)?.clusterId ?? undefined;
+  }, [anchorSlug, mapMarkers]);
+
   if (loading) {
     return <TvKioskSkeleton />;
   }
@@ -304,9 +323,16 @@ export function TvKioskClient() {
           </section>
         </main>
       ) : hasPlaceParam && focusedSummary ? (
-        <TvPlaceView summary={focusedSummary} hourlyFlow={focusedHourlyFlow} nearby={nearbyRegion} />
+        <TvPlaceView
+          summary={focusedSummary}
+          hourlyFlow={focusedHourlyFlow}
+          nearby={nearbyRegion}
+          mapMarkers={mapMarkers}
+          anchorSlug={anchorSlug}
+          anchorClusterId={anchorClusterId}
+        />
       ) : (
-        <TvTerritoryView snapshot={snapshot} />
+        <TvTerritoryView snapshot={snapshot} mapMarkers={mapMarkers} />
       )}
     </div>
   );

@@ -10,8 +10,11 @@
  * Âncora = atrativo do ticket, jamais geolocalização do browser (P8).
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { NearbyRegionEnvelope, NearbyPlaceView } from '@/lib/nearby-places';
+import type { MapMarkerProjection, MapProjectionEnvelope } from '@/lib/map-projection';
+import { resolveCanonicalRoadSlug } from '@/lib/jalapao-roads';
+import TerritoryMap from '@/components/mapa/TerritoryMap';
 
 const REFRESH_MS = 60_000;
 
@@ -50,9 +53,13 @@ const STATE_LABEL: Record<string, string> = {
   unknown: 'Sem dados',
 };
 
-function NearbyRow({ place }: { place: NearbyPlaceView }) {
+function NearbyRow({ place, highlighted }: { place: NearbyPlaceView; highlighted: boolean }) {
   return (
-    <li className="flex flex-col gap-1 rounded-2xl bg-white px-5 py-4 shadow-sm">
+    <li
+      className={`flex flex-col gap-1 rounded-2xl bg-white px-5 py-4 shadow-sm transition-shadow ${
+        highlighted ? 'ring-2 ring-blue-500' : ''
+      }`}
+    >
       <div className="flex items-baseline justify-between gap-3">
         <p className="font-display text-lg font-semibold text-jalapao-text">{place.name}</p>
         <span
@@ -91,22 +98,31 @@ function NearbyRow({ place }: { place: NearbyPlaceView }) {
 
 export default function NearbyRegionBlock({ anchorPlace, ticketStatus }: Props) {
   const [envelope, setEnvelope] = useState<NearbyRegionEnvelope | null>(null);
+  const [markers, setMarkers] = useState<MapMarkerProjection[]>([]);
   const [failed, setFailed] = useState(false);
+  const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
 
   const mode = ticketStatus === 'exited' ? 'suggest' : 'discovery';
   const title = ticketStatus === 'exited' ? 'Para onde agora' : 'Na região agora';
+  const anchorSlug = useMemo(() => resolveCanonicalRoadSlug(anchorPlace), [anchorPlace]);
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch(
-        `/api/fila/regiao?place=${encodeURIComponent(anchorPlace)}&mode=${mode}`,
-        { cache: 'no-store' },
-      );
+      const [res, resMap] = await Promise.all([
+        fetch(`/api/fila/regiao?place=${encodeURIComponent(anchorPlace)}&mode=${mode}`, {
+          cache: 'no-store',
+        }),
+        fetch('/api/mapa/atrativos', { cache: 'no-store' }),
+      ]);
       if (!res.ok) {
         setFailed(true);
         return;
       }
       setEnvelope((await res.json()) as NearbyRegionEnvelope);
+      if (resMap.ok) {
+        const proj = (await resMap.json()) as MapProjectionEnvelope;
+        setMarkers(proj.markers ?? []);
+      }
       setFailed(false);
     } catch {
       setFailed(true);
@@ -122,6 +138,12 @@ export default function NearbyRegionBlock({ anchorPlace, ticketStatus }: Props) 
   // Omissão honesta: sem cluster/dados o bloco simplesmente não existe (spec §2.1).
   if (failed || !envelope || envelope.places.length === 0) return null;
 
+  // Enquadramento coerente com a lista (M5): entram no mapa do corredor os
+  // marcadores que a LISTA já elegeu (mesmos gates de estrada) + a âncora —
+  // evita que outliers geográficos do cluster estiquem o zoom para o vazio.
+  const listSlugs = new Set(envelope.places.map((p) => resolveCanonicalRoadSlug(p.name)));
+  const clusterMarkers = markers.filter((m) => listSlugs.has(m.slug) || m.slug === anchorSlug);
+
   return (
     <section className="mt-8 w-full max-w-md">
       <h2 className="mb-1 text-center font-display text-xl font-bold text-jalapao-text">
@@ -130,9 +152,26 @@ export default function NearbyRegionBlock({ anchorPlace, ticketStatus }: Props) 
       {envelope.region && (
         <p className="mb-4 text-center text-sm text-jalapao-textMuted">{envelope.region.label}</p>
       )}
+      {clusterMarkers.length > 0 && (
+        <div className="mb-4">
+          <TerritoryMap
+            markers={clusterMarkers}
+            anchorSlug={anchorSlug}
+            height={300}
+            onMarkerClick={(slug) => setSelectedSlug(slug)}
+          />
+          <p className="mt-1 text-center text-xs text-jalapao-textMuted">
+            O ponto azul é onde você está. Toque num marcador para achar na lista.
+          </p>
+        </div>
+      )}
       <ul className="flex flex-col gap-3">
         {envelope.places.map((p) => (
-          <NearbyRow key={p.placeId} place={p} />
+          <NearbyRow
+            key={p.placeId}
+            place={p}
+            highlighted={resolveCanonicalRoadSlug(p.name) === selectedSlug}
+          />
         ))}
       </ul>
       <p className="mt-3 text-center text-xs text-jalapao-textMuted">

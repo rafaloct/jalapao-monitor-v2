@@ -17,9 +17,13 @@ import {
   type TvTerritorySnapshot,
 } from '@/lib/tv-metrics';
 import { PlaceIcon } from '@/components/PlaceIcon';
+import type { MapMarkerProjection } from '@/lib/map-projection';
+import TerritoryMap from '@/components/mapa/TerritoryMap';
 
 interface TvTerritoryViewProps {
   snapshot: TvTerritorySnapshot;
+  /** MAP-01 §4.2 — marcadores públicos com fluxo ao vivo (derivados do mesmo snapshot). */
+  mapMarkers?: MapMarkerProjection[];
 }
 
 function toneForLevel(level: CapacityLevel) {
@@ -201,7 +205,7 @@ function PlaceTvCard({ item }: { item: TvPlaceSummary }) {
   );
 }
 
-export function TvTerritoryView({ snapshot }: TvTerritoryViewProps) {
+export function TvTerritoryView({ snapshot, mapMarkers = [] }: TvTerritoryViewProps) {
   const territoryTone =
     snapshot.criticalCount > 0
       ? 'text-[#FCA5A5]'
@@ -325,6 +329,23 @@ export function TvTerritoryView({ snapshot }: TvTerritoryViewProps) {
           </div>
         </div>
       </section>
+
+      {/* MAP-01 §4.2 — mapa territorial com lotação viva por marcador */}
+      {mapMarkers.length > 0 && (
+        <section aria-labelledby="titulo-tv-mapa" className="space-y-4">
+          <h2
+            id="titulo-tv-mapa"
+            className="font-display text-xl sm:text-2xl font-bold text-[#FAF6F3]"
+          >
+            Mapa do território
+          </h2>
+          <TerritoryMap markers={mapMarkers} height={480} />
+          <p className="text-xs sm:text-sm text-[#A89990]">
+            Divisa do Parque Estadual do Jalapão e estradas reais (OpenStreetMap) ·
+            marcadores públicos com faixa de fluxo ao vivo — verde tranquilo, vermelho no limite.
+          </p>
+        </section>
+      )}
 
       {/* Grade de atrativos */}
       <section aria-labelledby="titulo-tv-grade" className="space-y-4">

@@ -29,12 +29,20 @@ import {
 } from '@/lib/tv-metrics';
 import { PlaceIcon } from '@/components/PlaceIcon';
 import type { NearbyPlaceView } from '@/lib/nearby-places';
+import type { MapMarkerProjection } from '@/lib/map-projection';
+import TerritoryMap from '@/components/mapa/TerritoryMap';
 
 interface TvPlaceViewProps {
   summary: TvPlaceSummary;
   hourlyFlow: HourlyFlowPoint[];
   /** PROX-01 §5.3 — atrativos do corredor da âncora ( NearbyPlaceView sanitizado ). */
   nearby?: NearbyPlaceView[];
+  /** MAP-01 §4.2 — marcadores públicos do território com fluxo ao vivo. */
+  mapMarkers?: MapMarkerProjection[];
+  /** Slug canônico da âncora focada neste telão. */
+  anchorSlug?: string;
+  /** Cluster da âncora — modo ?place= centra no corredor (spec §4.2). */
+  anchorClusterId?: string;
 }
 
 function heroTone(level: CapacityLevel) {
@@ -110,7 +118,7 @@ function formatNormCaption(statusLabel: string, sourceNorm: string): string {
   return `${statusLabel} · ${sourceNorm}`;
 }
 
-export function TvPlaceView({ summary, hourlyFlow, nearby = [] }: TvPlaceViewProps) {
+export function TvPlaceView({ summary, hourlyFlow, nearby = [], mapMarkers = [], anchorSlug, anchorClusterId }: TvPlaceViewProps) {
   const {
     place,
     directive,
@@ -553,6 +561,25 @@ export function TvPlaceView({ summary, hourlyFlow, nearby = [] }: TvPlaceViewPro
           </div>
         </section>
       </div>
+
+      {/* MAP-01 §4.2 — mapa do corredor centrado na âncora do telão. */}
+      {mapMarkers.length > 0 && anchorSlug && (
+        <section aria-label="Mapa do corredor" className="pt-4 border-t border-[#2E2723]">
+          <h2 className="font-display text-xl sm:text-2xl font-bold text-[#FAF6F3] mb-3">
+            Mapa da região
+          </h2>
+          <TerritoryMap
+            markers={mapMarkers}
+            anchorSlug={anchorSlug}
+            focusClusterId={anchorClusterId}
+            height={420}
+          />
+          <p className="mt-2 text-xs sm:text-sm text-[#A89990]">
+            Divisa do parque e estradas reais (OpenStreetMap) · marcadores públicos com
+            fluxo ao vivo — o ponto azul é este atrativo.
+          </p>
+        </section>
+      )}
 
       {/* PROX-01 §5.3 — faixa territorial "Na região agora": estática, sem carrossel,
           linhas de dados (nunca direcionamento), tipografia de telão escuro. */}
