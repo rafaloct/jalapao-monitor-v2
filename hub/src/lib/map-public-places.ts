@@ -22,7 +22,7 @@ export const MAP_PUBLIC_PLACES: MapPublicPlaceEntry[] = [
   { place_slug: 'cachoeira-da-velha', evidence: 'Wikidata Q124393182/OSM' },
   { place_slug: 'cachoeira-da-formiga', evidence: 'OSM convergente' },
   { place_slug: 'cachoeira-do-lajeado', evidence: 'OSM node 3552773070' },
-  { place_slug: 'canion-sucuapara', evidence: 'outdooractive/exa' },
+  { place_slug: 'canion-sussuapara', evidence: 'outdooractive/exa' },
   { place_slug: 'dunas-do-jalapao', evidence: 'OSM node 2463111591' },
   { place_slug: 'fervedouro-bela-vista', evidence: 'OSM convergente' },
   { place_slug: 'fervedouro-encontro-das-aguas', evidence: 'OSM/supertur' },
