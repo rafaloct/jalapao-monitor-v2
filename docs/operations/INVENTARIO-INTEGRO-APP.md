@@ -4,7 +4,7 @@
 > sistema. Foi escrito porque as compactações de contexto das sessões de agente
 > **suprimem** partes grandes do trabalho acumulado — o agente "lembra" só do que
 > fez recentemente e o mantenedor nunca viu várias peças demonstradas.
-> Atualizar a cada entrega relevante. Última atualização: 2026-12-08.
+> Atualizar a cada entrega relevante. Última atualização: 2026-12-09.
 
 ---
 
@@ -131,8 +131,10 @@ Agrupadas por tema. **Negrito = quase certamente invisível para o mantenedor at
   /fila + /tv, opt-in WhatsApp LGPD) — spec travada, código não existe
 - **FOL-01 Conta unificada pousada+restaurante** (guest_folio, subfolios, settlement,
   página /conta/\<token\>) — spec pronta, código não existe
-- **PROX-01 Atrativos próximos na tela do turista** ("Na região agora" / "Para onde
-  agora", matriz viária já existe internamente) — spec pronta, código não existe
+- ~~PROX-01 Atrativos próximos~~ **IMPLEMENTADO no hub 09/12** (endpoint
+  `/api/fila/regiao` + bloco "Na região agora"/"Para onde agora" em `/fila/[token]`,
+  14 testes P1–P10 verdes, matriz expandida 35 segmentos + tabela de clusters).
+  **Falta:** metade app tablet (§5.4 `nearbyPlaces` offline no Hive) e faixa no `/tv` (§5.3)
 - Menu/comanda: tela existe e está wireada, mas **só 6 itens genéricos seedados**;
   bares/lojinhas sem dados públicos — cadastro manual é o caminho
 - `/conta/<token>` e `/api/fila/regiao` — páginas/rotas ainda inexistentes (parte de FOL/PROX)
