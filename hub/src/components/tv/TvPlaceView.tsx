@@ -28,10 +28,13 @@ import {
   type TvPlaceSummary,
 } from '@/lib/tv-metrics';
 import { PlaceIcon } from '@/components/PlaceIcon';
+import type { NearbyPlaceView } from '@/lib/nearby-places';
 
 interface TvPlaceViewProps {
   summary: TvPlaceSummary;
   hourlyFlow: HourlyFlowPoint[];
+  /** PROX-01 §5.3 — atrativos do corredor da âncora ( NearbyPlaceView sanitizado ). */
+  nearby?: NearbyPlaceView[];
 }
 
 function heroTone(level: CapacityLevel) {
@@ -107,7 +110,7 @@ function formatNormCaption(statusLabel: string, sourceNorm: string): string {
   return `${statusLabel} · ${sourceNorm}`;
 }
 
-export function TvPlaceView({ summary, hourlyFlow }: TvPlaceViewProps) {
+export function TvPlaceView({ summary, hourlyFlow, nearby = [] }: TvPlaceViewProps) {
   const {
     place,
     directive,
@@ -550,6 +553,40 @@ export function TvPlaceView({ summary, hourlyFlow }: TvPlaceViewProps) {
           </div>
         </section>
       </div>
+
+      {/* PROX-01 §5.3 — faixa territorial "Na região agora": estática, sem carrossel,
+          linhas de dados (nunca direcionamento), tipografia de telão escuro. */}
+      {nearby.length > 0 && (
+        <section aria-label="Na região agora" className="pt-4 border-t border-[#2E2723]">
+          <h2 className="font-display text-xl sm:text-2xl font-bold text-[#FAF6F3] mb-3">
+            Na região agora
+          </h2>
+          <ul className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+            {nearby.slice(0, 6).map((n) => (
+              <li
+                key={n.placeId}
+                className="rounded-xl bg-[#171412] border border-[#2E2723] px-4 py-3 flex items-baseline justify-between gap-3"
+              >
+                <div className="min-w-0">
+                  <p className="font-display text-lg font-semibold text-[#FAF6F3] truncate">
+                    {n.name}
+                  </p>
+                  <p className="text-sm text-[#CFC3BC] tabular-nums">
+                    {n.roadDistanceKm.toFixed(1).replace('.', ',')} km · ~{n.travelTimeMin} min 4x4
+                    {n.flowBand === 'at_limit' ? ' · no limite' : n.flowBand === 'busy' ? ' · movimentado' : ''}
+                    {n.operatingState === 'closed' ? ' · entrada encerrada' : ''}
+                  </p>
+                </div>
+                {n.nightExclusive && (
+                  <span className="shrink-0 text-[10px] uppercase tracking-wide text-[#A89990]">
+                    só hóspedes
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* Rodapé passivo */}
       <footer className="pt-3 border-t border-[#2E2723] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm text-[#A89990]">

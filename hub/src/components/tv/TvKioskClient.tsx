@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { MapPin, RefreshCw, Tv } from 'lucide-react';
 import pb from '@/lib/pb';
+import { resolveNearbyPlaces } from '@/lib/nearby-places';
 import {
   buildHourlyFlowData,
   convertLegacyVisits,
@@ -214,6 +215,15 @@ export function TvKioskClient() {
     [hasPlaceParam, snapshot.places, placeParam],
   );
 
+  // PROX-01 §5.3 — faixa "Na região agora" do corredor da âncora (modo discovery).
+  // Mesmo motor do endpoint público, computado localmente sobre o snapshot já sincronizado.
+  const nearbyRegion = useMemo(() => {
+    if (!focusedSummary) return [];
+    const anchorStats = places.find((p) => p.id === focusedSummary.place.id);
+    if (!anchorStats) return [];
+    return resolveNearbyPlaces(anchorStats, places, { mode: 'discovery', now: clockNow });
+  }, [focusedSummary, places, clockNow]);
+
   const focusedHourlyFlow = useMemo(() => {
     if (!focusedSummary) return [];
     return buildHourlyFlowData(
@@ -294,7 +304,7 @@ export function TvKioskClient() {
           </section>
         </main>
       ) : hasPlaceParam && focusedSummary ? (
-        <TvPlaceView summary={focusedSummary} hourlyFlow={focusedHourlyFlow} />
+        <TvPlaceView summary={focusedSummary} hourlyFlow={focusedHourlyFlow} nearby={nearbyRegion} />
       ) : (
         <TvTerritoryView snapshot={snapshot} />
       )}
