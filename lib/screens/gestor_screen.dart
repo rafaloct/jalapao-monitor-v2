@@ -7,6 +7,7 @@ import '../services/auth_service.dart';
 import '../theme/jalapao_theme.dart';
 import '../theme/place_type_style.dart';
 import '../widgets/field_status_widgets.dart';
+import 'catalog_manage_screen.dart';
 import 'place_form_screen.dart';
 
 /// Painel do Gestor — aprovação de places + monitoramento de fluxo territorial.
@@ -740,6 +741,27 @@ class _ActivePlaceCard extends StatelessWidget {
                   label: 'Média: ${avgStayMinutes!.toStringAsFixed(0)}min',
                 ),
             ],
+          ),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerRight,
+            child: OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => CatalogManageScreen(
+                    placeId: place.id,
+                    placeName: place.name,
+                  ),
+                ),
+              ),
+              icon: const Icon(Icons.inventory_2_outlined, size: 18),
+              label: const Text('CATÁLOGO'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: JalapaoTheme.primaryDeep,
+                side: const BorderSide(color: JalapaoTheme.primaryDeep),
+                minimumSize: const Size(0, 40),
+              ),
+            ),
           ),
         ],
       ),

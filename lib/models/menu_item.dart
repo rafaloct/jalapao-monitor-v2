@@ -1,6 +1,7 @@
 /// Item do cardapio (PAY-5) — espelho da collection PB `menu_items`.
-/// Dados operacionais (preco, disponibilidade) vivem no PocketBase; o app
-/// le direto (regras publicas) e nunca escreve itens.
+/// Dados operacionais (preco, disponibilidade) vivem no PocketBase; o
+/// operador le direto na comanda e o gestor cadastra/edita pela tela de
+/// catalogo (CatalogManageScreen) — regras abertas do baseline.
 library;
 
 class MenuItem {
