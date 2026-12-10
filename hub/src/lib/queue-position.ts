@@ -22,7 +22,7 @@
  */
 
 import pb from './pb';
-import { todayBRTRange } from './tz';
+import { todayBRTRange, todayBRT } from './tz';
 import { isEphemeralGroupCode, toPublicGroupCode } from './ephemeral-code';
 
 // ── Constantes do contrato ──────────────────────────────────────────────────
@@ -85,7 +85,17 @@ export interface QueuePositionView {
   placeLabel: string | null;
   /** `queue_token` do grupo — permite ao lookup por código usar o QR/push. */
   token: string | null;
+  /** EVT-1: programação do dia do atrativo (projeção sanitizada) — o turista
+   * vê "hoje tem churrasco/luau" na página da fila. Vazio quando não há. */
+  todayEvents: QueueTodayEvent[];
   updatedAtIso: string;
+}
+
+/** Projeção pública sanitizada de `place_events` (EVT-1) — sem ids internos. */
+export interface QueueTodayEvent {
+  title: string;
+  kind: string;
+  timeLabel: string;
 }
 
 export interface QueueLookupParams {
@@ -106,6 +116,7 @@ const NOT_FOUND: QueuePositionView = {
   cycleFromFallback: true,
   placeLabel: null,
   token: null,
+  todayEvents: [],
   updatedAtIso: new Date().toISOString(),
 };
 
@@ -238,6 +249,9 @@ export interface QueueDataSource {
   findByToken(token: string): Promise<QueueVisitRecord | null>;
   /** Últimos ciclos `entry→exit` concluídos do atrativo (mais recentes primeiro). */
   fetchRecentCycles(atrativo: string, limit: number): Promise<QueueVisitRecord[]>;
+  /** EVT-1: eventos ativos do dia civil BRT do atrativo (por nome — a
+   * collection `place_events` chaveia por place_id, resolvido via `places`). */
+  fetchTodayEvents(atrativo: string, todayKey: string): Promise<QueueTodayEvent[]>;
 }
 
 function escapeFilter(value: string): string {
@@ -274,6 +288,31 @@ export const pocketbaseQueueSource: QueueDataSource = {
       sort: '-exit_time',
     });
     return res.items;
+  },
+
+  async fetchTodayEvents(atrativo, todayKey) {
+    try {
+      // Resolve place_id pelo nome — `visits` chaveia por texto livre e a
+      // programação por id canônico. Nome ausente/duplicado → sem eventos
+      // (degrada silencioso: a fila é a função crítica, a tag é enriquecimento).
+      const place = await pb
+        .collection('places')
+        .getFirstListItem<{ id: string }>(`name ~ "${escapeFilter(atrativo)}"`)
+        .catch(() => null);
+      if (!place) return [];
+      const res = await pb.collection('place_events').getList(1, 20, {
+        filter:
+          `place_id = "${place.id}" && event_date = "${todayKey}" && active = true`,
+        sort: 'time_label',
+      });
+      return res.items.map((r) => ({
+        title: String((r as Record<string, unknown>).title ?? ''),
+        kind: String((r as Record<string, unknown>).kind ?? 'aviso'),
+        timeLabel: String((r as Record<string, unknown>).time_label ?? ''),
+      }));
+    } catch {
+      return [];
+    }
   },
 };
 
@@ -345,6 +384,7 @@ export async function resolveQueuePosition(
     cycleFromFallback,
     placeLabel: atrativo,
     token: anchor.queue_token ?? (isValidQueueToken(token) ? token! : null),
+    todayEvents: await source.fetchTodayEvents(atrativo, todayBRT()),
     updatedAtIso: now,
   };
 }

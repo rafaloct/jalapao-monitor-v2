@@ -221,6 +221,37 @@ export default function QueueStatusClient({ lookup }: Props) {
         )}
       </section>
 
+      {/* EVT-1 — programação do dia do atrativo: o turista descobre o
+          churrasco/luau enquanto espera a vez. Tags glanceable, sanitizadas. */}
+      {view.todayEvents.length > 0 && (
+        <section className="mt-5 w-full max-w-sm rounded-2xl bg-white px-5 py-4 shadow-sm">
+          <p className="text-xs font-semibold uppercase tracking-widest text-jalapao-secondaryDeep">
+            Hoje no atrativo
+          </p>
+          <ul className="mt-2 flex flex-col gap-2">
+            {view.todayEvents.map((e, i) => (
+              <li key={i} className="flex items-center gap-2 text-lg">
+                <span aria-hidden>
+                  {e.kind === 'refeicao'
+                    ? '🍴'
+                    : e.kind === 'evento'
+                      ? '🎵'
+                      : e.kind === 'trilha'
+                        ? '🥾'
+                        : '📢'}
+                </span>
+                <span className="font-medium text-jalapao-text">
+                  {e.title}
+                  {e.timeLabel ? (
+                    <span className="text-jalapao-textMuted"> · {e.timeLabel}</span>
+                  ) : null}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {/* Opt-in de aviso */}
       {inQueue && !notifyOn && typeof Notification !== 'undefined' && (
         <button
