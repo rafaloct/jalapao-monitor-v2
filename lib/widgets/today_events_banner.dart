@@ -31,6 +31,22 @@ class _TodayEventsBannerState extends State<TodayEventsBanner> {
     _load();
   }
 
+  /// Troca de atrativo na mesma tela (seletor do header): o State sobrevive
+  /// porque o widget ocupa a mesma posição na árvore — sem recarregar, a
+  /// faixa exibiria os eventos do place ANTERIOR (defeito visto no tablet:
+  /// "Almoço caseiro" da pousada dentro do restaurante).
+  @override
+  void didUpdateWidget(TodayEventsBanner oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.placeId != widget.placeId) {
+      setState(() {
+        _events = const [];
+        _loaded = false;
+      });
+      _load();
+    }
+  }
+
   Future<void> _load() async {
     try {
       final svc = await PlaceEventsService.open(
