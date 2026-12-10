@@ -18,6 +18,7 @@ import '../services/auth_service.dart';
 import '../services/payments/order_charge_service.dart';
 import '../services/payments/pay_api_client.dart';
 import '../theme/jalapao_theme.dart';
+import '../widgets/today_events_banner.dart';
 import '../widgets/ephemeral_code_badge.dart';
 import '../widgets/field_status_widgets.dart';
 import '../widgets/pax_selector.dart';
@@ -1564,6 +1565,9 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
             return Column(
               children: [
                 _buildHeader(provider, places, occupancy, capacity),
+                // EVT-1: programação do dia da pousada/restaurante
+                if (_selectedPlace != null)
+                  TodayEventsBanner(placeId: _selectedPlace!.id),
                 if (_selectedPlace != null)
                   FieldDirectiveBanner(
                     occupancy: occupancy,

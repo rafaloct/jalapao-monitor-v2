@@ -19,6 +19,7 @@ import '../services/payments/pay_api_client.dart';
 import '../theme/jalapao_theme.dart';
 import '../theme/place_type_style.dart';
 import '../widgets/ephemeral_code_badge.dart';
+import '../widgets/today_events_banner.dart';
 import '../widgets/field_status_widgets.dart';
 import '../widgets/entrance_charge_sheet.dart';
 import '../widgets/manual_adjustment_dialog.dart';
@@ -413,6 +414,8 @@ class _CounterScreenState extends State<CounterScreen> {
         child: Column(
           children: [
             _buildHeader(context, place, occupancy, effectiveCap),
+            // EVT-1: programação do dia — churrasco, luau, trilha guiada
+            TodayEventsBanner(placeId: place.id),
             FieldDirectiveBanner(
               occupancy: occupancy,
               capacity: effectiveCap.instantaneousLimit,
