@@ -13,7 +13,11 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import 'package:provider/provider.dart';
+
+import '../db/outbox_store.dart';
 import '../services/payments/jlpay1.dart';
+import '../services/payments/pay_api_client.dart';
 import '../services/payments/ticket_check_service.dart';
 import '../services/payments/ticket_local_store.dart';
 import '../services/payments/ticket_verifier.dart';
@@ -31,19 +35,25 @@ class TicketVerifyScreen extends StatefulWidget {
   });
 
   /// Fiacao canonica de campo (PAY-4): abre a verificacao com a store
-  /// local Hive — a verificacao Ed25519 offline-first e o caminho
-  /// canonico sem rede; server-side entra quando api/outbox forem
-  /// injetados na evolucao do fluxo.
+  /// local Hive + pay-api + outbox. A verificacao Ed25519 offline-first
+  /// e o caminho canonico sem rede; com rede, o servidor marca o uso
+  /// atomico cross-device (PayApiUnavailable degrada para o local —
+  /// o servico ja trata como caminho normal de campo).
   static Future<void> openLocal(
     BuildContext context, {
     required String placeName,
   }) async {
     final store = await TicketLocalStore.open();
     if (!context.mounted) return;
+    final outbox = context.read<OutboxStore?>();
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => TicketVerifyScreen(
-          service: TicketCheckService(store: store),
+          service: TicketCheckService(
+            store: store,
+            api: PayApiClient(),
+            outbox: outbox,
+          ),
           placeName: placeName,
         ),
       ),

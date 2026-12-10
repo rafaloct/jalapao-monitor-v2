@@ -119,6 +119,7 @@ void main() async {
         ),
         ChangeNotifierProvider.value(value: printerManager),
         Provider<PrintQueueService?>.value(value: printQueue),
+        Provider<OutboxStore?>.value(value: outbox),
       ],
       child: const JalapaoApp(),
     ),

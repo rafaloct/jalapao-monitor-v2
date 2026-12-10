@@ -18,7 +18,13 @@ import 'package:jalapao_monitor/services/printer/fake_printer_adapter.dart';
 import 'package:jalapao_monitor/services/printer/print_queue_service.dart';
 import 'package:jalapao_monitor/services/printer/printer_adapter.dart';
 import 'package:jalapao_monitor/services/printer/printer_manager.dart';
+import 'package:jalapao_monitor/services/payments/menu_cache_store.dart';
+import 'package:jalapao_monitor/services/payments/menu_service.dart';
+import 'package:jalapao_monitor/services/payments/order_charge_service.dart';
+import 'package:jalapao_monitor/services/payments/pay_api_client.dart';
 import 'package:jalapao_monitor/services/sync_service.dart';
+import 'package:jalapao_monitor/models/menu_item.dart' as mi;
+import 'package:pocketbase/pocketbase.dart';
 
 /// Probe offline — o walkthrough inteiro roda sem canal: todo dado de
 /// campo permanece pendente na outbox transacional até o sync abrir.
@@ -563,7 +569,7 @@ void main() {
     );
 
     final close = await ent.computeClose(place.id, DateTime.now());
-    final totals = close.totals as Map<String, dynamic>;
+    final totals = close.totals;
 
     expect(totals['payments']['total_settled_cents'], 3800);
     expect(totals['payments']['by_method']['pm_pix']['cents'], 2600);
@@ -579,7 +585,116 @@ void main() {
       itemQty: 3,
     );
     final close2 = await ent.computeClose(place.id, DateTime.now());
-    final totals2 = close2.totals as Map<String, dynamic>;
+    final totals2 = close2.totals;
     expect(totals2['payments']['total_settled_cents'], 3800);
+  });
+
+  test('PAY5-OFFLINE: venda externa sem rede entra na outbox como menu_order '
+      'paid e reconcilia no fechamento', () async {
+    // Campo sem sinal: o pedido nao toca PB nem pay-api — vai direto para
+    // a outbox SYNC-01 como `menu_order` paid/external_offline, e o recibo
+    // serie R e emitido localmente. O fechamento reconcilia pela caixa de
+    // recibos sem nenhum byte de rede.
+    final menu = MenuService(
+      pb: PocketBase('http://localhost:1'), // unreachable — nunca chamado
+      charge: OrderChargeService(api: PayApiClient()),
+      outbox: outbox,
+    );
+    final item = mi.MenuItem(
+      itemId: 'it_pastel',
+      placeId: place.id,
+      category: 'balcao',
+      name: 'Pastel de queijo',
+      description: '',
+      priceCents: 1200,
+      photoIds: const [],
+      isAvailable: true,
+      sortOrder: 1,
+    );
+    final orderId = await menu.placeOrderOffline(
+      placeId: place.id,
+      lines: [mi.ComandaLine(item: item, qty: 2)],
+      paymentMethodRef: 'pm_dinheiro',
+    );
+
+    // 1) Outbox pendente com o payload completo da venda.
+    final pending = await outbox.pendingBatch(limit: 100);
+    final ops = pending
+        .where((o) => o.entityType == OutboxStore.entityMenuOrder)
+        .toList();
+    expect(ops, hasLength(1));
+    expect(ops.single.operation, OutboxStore.opCreate);
+    final payload = ops.single.payload;
+    expect(payload['order_id'], orderId);
+    expect(payload['status'], 'paid');
+    expect(payload['payment_method'], 'external_offline');
+    expect(payload['total_cents'], 2400);
+    expect(payload['place_id'], place.id);
+    expect(ops.single.collection, 'menu_orders');
+
+    // 2) Recibo serie R emitido localmente reconcilia no fechamento.
+    await ent.issueMenuOrderReceipt(
+      placeId: place.id,
+      placeName: place.name,
+      linkedRef: orderId,
+      totalCents: 2400,
+      paymentMethodRef: 'pm_dinheiro',
+      itemQty: 2,
+    );
+    final close = await ent.computeClose(place.id, DateTime.now());
+    final totals = close.totals;
+    expect(totals['payments']['by_method']['pm_dinheiro']['cents'], 2400);
+
+    // 3) Idempotencia: re-registro do mesmo order_id nao duplica op pendente
+    // (a outbox deduplica por entidade — retry de tela e seguro).
+    await outbox.recordMutations([
+      SyncMutation.create(OutboxStore.entityMenuOrder, orderId, payload),
+    ]);
+    final pending2 = await outbox.pendingBatch(limit: 100);
+    final ops2 = pending2
+        .where((o) => o.entityType == OutboxStore.entityMenuOrder)
+        .toList();
+    expect(ops2, hasLength(1));
+  });
+
+  test('PAY5-CACHE: cardapio cai no cache quando o PB nao responde', () async {
+    final cacheBox = await Hive.openBox<String>('menu_items_cache_test');
+    addTearDown(() async {
+      await cacheBox.clear();
+      await cacheBox.close();
+    });
+    final cache = MenuCacheStore(cacheBox);
+    final item = mi.MenuItem(
+      itemId: 'it_cafe',
+      placeId: place.id,
+      category: 'balcao',
+      name: 'Cafe expresso',
+      description: '',
+      priceCents: 600,
+      photoIds: const [],
+      isAvailable: true,
+      sortOrder: 1,
+    );
+    await cache.saveItems(place.id, [item]);
+
+    // PB unreachable: a carga deve vir do cache, marcada offline.
+    final menu = MenuService(
+      pb: PocketBase('http://localhost:1'),
+      charge: OrderChargeService(api: PayApiClient()),
+      cache: cache,
+      outbox: outbox,
+    );
+    final result = await menu.loadItems(place.id);
+    expect(result.offline, isTrue);
+    expect(result.items, hasLength(1));
+    expect(result.items.single.name, 'Cafe expresso');
+    expect(result.items.single.priceCents, 600);
+
+    // Sem cache algum: falha honesta (sem cardapio nao ha venda cega).
+    final menuSemCache = MenuService(
+      pb: PocketBase('http://localhost:1'),
+      charge: OrderChargeService(api: PayApiClient()),
+    );
+    expect(() => menuSemCache.loadItems('place_sem_cache'), throwsStateError);
   });
 }
