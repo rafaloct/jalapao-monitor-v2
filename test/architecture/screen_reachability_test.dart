@@ -144,4 +144,89 @@ void main() {
           'tipo de atrativo correto, ou remova o código morto: $orphans',
     );
   });
+
+  test(
+    'matriz de runtime: toda aresta de consumo/verificacao e real para '
+    'pelo menos um tipo que roteia para a tela hospedeira (anti-fantasma)',
+    () {
+      // A classe de defeito do incidente PAY-5: aresta estaticamente presente
+      // mas condicionada a um type que NUNCA roteia para a tela — o guard de
+      // referencias passa e o operador nunca ve o botao. Este teste extrai a
+      // matriz de roteamento de main.dart e exige que as arestas operacionais
+      // das telas-alvo sejam incondicionais ou satisfeitas por um tipo real.
+      final mainSrc = File('lib/main.dart').readAsStringSync();
+
+      // 1) Extrai os tipos de reserva do router (`_reservationTypes`).
+      final resMatch = RegExp(r'_reservationTypes\s*=\s*\{([^}]*)\}')
+          .firstMatch(mainSrc);
+      expect(resMatch, isNotNull, reason: 'router sem _reservationTypes');
+      final reservationTypes = RegExp("'([a-z_]+)'")
+          .allMatches(resMatch!.group(1)!)
+          .map((m) => m.group(1)!)
+          .toSet();
+      expect(reservationTypes, containsAll({'restaurante', 'pousada'}));
+
+      // 2) Matriz do router: fervedouro→Dashboard, reserva→PlaceReservation,
+      //    demais→Counter (default do router).
+      final matrix = <String, String>{};
+      matrix['fervedouro'] = 'DashboardScreen';
+      for (final t in reservationTypes) {
+        matrix[t] = 'PlaceReservationScreen';
+      }
+      for (final t in const [
+        'cachoeira',
+        'praia_fluvial',
+        'barreira_controle',
+        'atrativo_cultural',
+        'camping',
+        'loja',
+      ]) {
+        matrix[t] = 'CounterScreen';
+      }
+
+      // 3) Toda tela-alvo de balcao/reserva DEVE ter aresta de consumo
+      //    incondicional: nenhum `if (...type ==` guardando MenuComandaScreen.
+      for (final entry in {
+        'lib/screens/counter_screen.dart': 'CounterScreen',
+        'lib/screens/place_reservation_screen.dart': 'PlaceReservationScreen',
+      }.entries) {
+        final src = File(entry.key).readAsStringSync();
+        expect(
+          src,
+          contains('MenuComandaScreen'),
+          reason:
+              '${entry.value} perdeu a aresta de consumo — os tipos '
+              'que roteiam para ela ficam sem caminho de venda',
+        );
+        final lines = src.split('\n');
+        for (var i = 0; i < lines.length; i++) {
+          if (!lines[i].contains('MenuComandaScreen(')) continue;
+          final window = lines.sublist(i > 8 ? i - 8 : 0, i).join('\n');
+          final guarded = RegExp(r'if\s*\([^)]*type\s*==').hasMatch(window);
+          expect(
+            guarded,
+            isFalse,
+            reason:
+                'aresta de consumo em ${entry.value} linha ${i + 1} esta '
+                'condicionada a type — risco de aresta fantasma (incidente PAY-5). '
+                'Se a condicao for reintroduzida, prove aqui que pelo menos um '
+                'tipo que a satisfaz roteia para esta tela.',
+          );
+        }
+      }
+
+      // 4) TicketVerify: portarias (Counter/Dashboard) devem referenciar —
+      //    a verificacao de ingresso e operacao de entrada, nao de consumo.
+      for (final f in const [
+        'lib/screens/counter_screen.dart',
+        'lib/screens/dashboard_screen.dart',
+      ]) {
+        expect(
+          File(f).readAsStringSync(),
+          contains('TicketVerifyScreen'),
+          reason: '$f perdeu a aresta de verificacao de tickets',
+        );
+      }
+    },
+  );
 }
