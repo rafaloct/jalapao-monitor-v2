@@ -112,6 +112,11 @@ jobs:
       id-token: write  # WIF — autentica sa-ci-github sem chave JSON
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: libera disco do runner (Gradle/Android estoura ubuntu-latest)
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/boost "$AGENT_TOOLSDIRECTORY" || true
+          docker rmi $(docker images -aq) 2>/dev/null || true
+          df -h /
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
           distribution: temurin
