@@ -18,6 +18,7 @@ import '../services/payments/entrance_charge_service.dart';
 import '../services/payments/pay_api_client.dart';
 import '../services/printer/printer_manager.dart';
 import '../theme/jalapao_theme.dart';
+import '../widgets/today_events_banner.dart';
 import '../widgets/entrance_charge_sheet.dart';
 import '../widgets/queue_qr_fallback_dialog.dart';
 import '../widgets/ephemeral_code_badge.dart';
@@ -774,6 +775,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
             return Column(
               children: [
                 _buildHeader(provider, placeProvider),
+                // EVT-1: programação do dia — tags glanceable no painel
+                if (placeProvider.activeSessionPlaceId != null)
+                  TodayEventsBanner(
+                    placeId: placeProvider.activeSessionPlaceId!,
+                  ),
                 _buildDirectiveStrip(provider, water),
                 _buildSyncErrorBanner(provider, placeProvider),
                 Expanded(

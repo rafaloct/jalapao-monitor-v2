@@ -134,7 +134,8 @@ class Reservation extends HiveObject {
     if (dailyRateCents != null) 'daily_rate_cents': dailyRateCents,
     if (nights != null) 'nights': nights,
     if (paymentRefDiaria != null) 'payment_ref_diaria': paymentRefDiaria,
-    if (paymentMethodDiaria != null) 'payment_method_diaria': paymentMethodDiaria,
+    if (paymentMethodDiaria != null)
+      'payment_method_diaria': paymentMethodDiaria,
     if (diariaPaidAt != null)
       'diaria_paid_at': diariaPaidAt!.toUtc().toIso8601String(),
   };
