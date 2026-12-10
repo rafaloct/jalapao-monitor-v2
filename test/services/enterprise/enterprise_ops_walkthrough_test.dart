@@ -253,6 +253,100 @@ void main() {
     expect(await outbox.pendingCount(), greaterThan(0));
   });
 
+  test('QUEUE-01: queue_ticket vira documento durável, imprime QR público e '
+      'reimprime auditado', () async {
+    const queueUrl =
+        'https://jalapao-staging.ipexdesenvolvimento.cloud/fila/tokenpublico123';
+
+    final ticket = await ent.issueQueueTicket(
+      placeId: place.id,
+      placeName: place.name,
+      linkedRef: 'visit_g042',
+      ticketLabel: 'G-042',
+      paxQty: 4,
+      queueUrl: queueUrl,
+      sessionId: 'session_campo',
+      deviceId: 'TAB-01',
+    );
+
+    expect(ticket.documentKind, 'queue_ticket');
+    expect(ticket.receiptNumber, endsWith('-S-000001'));
+    expect(ticket.linkedRef, 'visit_g042');
+    expect(ticket.ticketLabel, 'G-042');
+    expect(ticket.paxQty, 4);
+    expect(ticket.channel, 'walk_in');
+    expect(ticket.paymentRef, isNull);
+    expect(ticket.paymentAmountCents, isNull);
+    expect(ticket.verifyCode, isNotEmpty);
+
+    final fake = manager.adapter as FakePrinterAdapter;
+    expect(fake.printed, hasLength(1));
+    expect(fake.printed.single.qrPayload, queueUrl);
+    var rows = await jobs.database
+        .customSelect(
+          'SELECT linked_ref, reprint_count, state FROM print_queue ORDER BY seq',
+        )
+        .get();
+    expect(rows, hasLength(1));
+    expect(rows.single.read<String>('linked_ref'), ticket.receiptRef);
+    expect(rows.single.read<int>('reprint_count'), 0);
+    expect(rows.single.read<String>('state'), PrintJobStore.stateDone);
+
+    // Idempotência por transação de origem: restart/retry do fluxo não emite
+    // segunda senha nem segunda via física para o mesmo grupo.
+    final dup = await ent.issueQueueTicket(
+      placeId: place.id,
+      placeName: place.name,
+      linkedRef: 'visit_g042',
+      ticketLabel: 'G-042',
+      paxQty: 4,
+      queueUrl: queueUrl,
+    );
+    expect(dup.id, ticket.id);
+    expect(fake.printed, hasLength(1));
+    expect(
+      receiptsBox.values.where((r) => r.documentKind == 'queue_ticket'),
+      hasLength(1),
+    );
+
+    final reprinted = await ent.reprintQueueTicket(
+      ticket.id,
+      placeName: place.name,
+      queueUrl: queueUrl,
+    );
+    expect(reprinted.reprintCount, 1);
+    expect(reprinted.receiptNumber, ticket.receiptNumber);
+    expect(reprinted.verifyCode, ticket.verifyCode);
+    expect(fake.printed, hasLength(2));
+    expect(fake.printed.last.qrPayload, queueUrl);
+
+    rows = await jobs.database
+        .customSelect(
+          'SELECT linked_ref, reprint_count, state FROM print_queue ORDER BY seq',
+        )
+        .get();
+    expect(rows, hasLength(2));
+    expect(rows.last.read<String>('linked_ref'), ticket.receiptRef);
+    expect(rows.last.read<int>('reprint_count'), 1);
+
+    final ops = await outbox.pendingBatch(limit: 80);
+    final receiptOps = ops
+        .where((o) => o.entityType == OutboxStore.entityReceipt)
+        .toList();
+    expect(receiptOps.single.entityId, ticket.id);
+    expect(receiptOps.single.payload['document_kind'], 'queue_ticket');
+    expect(receiptOps.single.payload['reprint_count'], 1);
+    expect(receiptOps.single.payload['payment_ref'], isNull);
+    final printEvents = ops
+        .where((o) => o.entityType == OutboxStore.entityPrintJob)
+        .map((o) => o.payload)
+        .toList();
+    expect(
+      printEvents.where((e) => e['linked_ref'] == ticket.receiptRef),
+      isNotEmpty,
+    );
+  });
+
   test('PAY-6: diária cobrada entra na conciliação por método e quita o '
       'check-out sem recibo', () async {
     final now = DateTime.now();

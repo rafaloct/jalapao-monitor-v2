@@ -26,7 +26,7 @@
 function ensureField(col, field) {
   const exists = col.fields.some((f) => f.name === field.name);
   if (!exists) {
-    col.fields.push(field);
+    col.fields.add(field);
   }
 }
 
@@ -34,19 +34,19 @@ migrate(
   (app) => {
     // ── 1. reservations.table_label / channel ─────────────────────────
     const reservations = app.findCollectionByNameOrId("reservations");
-    ensureField(reservations, {
+    ensureField(reservations, new Field({
       name: "table_label",
       type: "text",
       required: false,
       max: 60,
-    });
-    ensureField(reservations, {
+    }));
+    ensureField(reservations, new Field({
       name: "channel",
       type: "select",
       required: false,
       maxSelect: 1,
       values: ["walk_in", "agency", "online", "courtesy"],
-    });
+    }));
     app.save(reservations);
 
     // ── 2. receipts ───────────────────────────────────────────────────

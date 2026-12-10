@@ -76,6 +76,51 @@ class EnterpriseProvider extends ChangeNotifier {
   EnterpriseReceipt? receiptForReservation(String reservationId) =>
       _issuer.receiptForLinkedRef(reservationId);
 
+  /// Documento ativo por referência de origem — usado pela senha de fila
+  /// (`linked_ref = visit.id`) para idempotência e reimpressão.
+  EnterpriseReceipt? receiptForLinkedRef(String linkedRef) =>
+      _issuer.receiptForLinkedRef(linkedRef);
+
+  /// Emissão durável da senha de fila (`document_kind=queue_ticket`).
+  Future<EnterpriseReceipt> issueQueueTicket({
+    required String placeId,
+    required String placeName,
+    required String linkedRef,
+    required String ticketLabel,
+    required int paxQty,
+    String? queueUrl,
+    String? sessionId,
+    String? deviceId,
+  }) async {
+    final receipt = await _issuer.issueQueueTicket(
+      placeId: placeId,
+      placeName: placeName,
+      linkedRef: linkedRef,
+      ticketLabel: ticketLabel,
+      paxQty: paxQty,
+      queueUrl: queueUrl,
+      sessionId: sessionId,
+      deviceId: deviceId,
+    );
+    notifyListeners();
+    return receipt;
+  }
+
+  /// Via adicional auditada da senha de fila — mesmo número/QR público.
+  Future<EnterpriseReceipt> reprintQueueTicket(
+    String receiptId, {
+    required String placeName,
+    String? queueUrl,
+  }) async {
+    final updated = await _issuer.reprintQueueTicket(
+      receiptId,
+      placeName: placeName,
+      queueUrl: queueUrl,
+    );
+    notifyListeners();
+    return updated;
+  }
+
   /// Check-out com cobrança + emissão do recibo não-fiscal — a composição
   /// canônica do fluxo: `no_local → concluida` + `receipt.issued` +
   /// primeira via física na `print_queue`.

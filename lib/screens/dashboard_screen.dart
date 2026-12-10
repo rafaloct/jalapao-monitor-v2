@@ -2,27 +2,24 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pocketbase/pocketbase.dart';
 import 'package:provider/provider.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
 import '../config/app_config.dart';
 import '../models/ephemeral_group_code.dart';
 import '../models/manual_adjustment_event.dart';
 import '../models/visit.dart';
+import '../providers/enterprise_provider.dart';
 import '../providers/place_provider.dart';
 import '../providers/visit_provider.dart';
 import '../services/auth_service.dart';
 import '../services/payments/entrance_charge_service.dart';
 import '../services/payments/pay_api_client.dart';
-import '../services/printer/escpos_renderer.dart';
-import '../services/printer/print_queue_service.dart';
 import '../services/printer/printer_manager.dart';
 import '../theme/jalapao_theme.dart';
-import '../utils/secure_id.dart';
 import '../widgets/entrance_charge_sheet.dart';
+import '../widgets/queue_qr_fallback_dialog.dart';
 import '../widgets/ephemeral_code_badge.dart';
 import '../widgets/field_status_widgets.dart';
 import '../widgets/manual_adjustment_dialog.dart';
@@ -121,53 +118,83 @@ class _DashboardScreenState extends State<DashboardScreen> {
     });
   }
 
-  /// QUEUE-01: emite o `queue_ticket` do grupo na fila física — `G-###`
-  /// grande + QR `/fila/<queue_token>` quando o adapter declara `supportsQr`.
-  /// Sem impressora pareada o job permanece pendente e o fluxo de campo não
-  /// bloqueia (PRN-01 §4, fallback gracioso).
+  /// URL pública de acompanhamento da fila — token opaco, sem login e sem PII.
+  String? _queueUrlFor(Visit visit) {
+    final token = context.read<VisitProvider>().queueTokenFor(visit.id);
+    return token == null ? null : '${AppConfig.hubPublicUrl}/fila/$token';
+  }
+
+  String _queuePlaceName(VisitProvider vp, PlaceProvider pp) {
+    final place = pp.getPlace(pp.activeSessionPlaceId ?? '');
+    return place?.name ?? (vp.atrativo.isNotEmpty ? vp.atrativo : 'Atrativo');
+  }
+
+  /// QUEUE-01: emite o `queue_ticket` durável do grupo — documento operacional
+  /// auditável (`receipts`) + via física na `print_queue`. O QR público
+  /// `/fila/<queue_token>` é o único identificador turista-usável; nenhum nome
+  /// ou dado de turista entra no papel.
   Future<void> _enqueueQueueTicket(Visit visit) async {
-    final queue = context.read<PrintQueueService?>();
-    if (queue == null || !mounted) return;
+    final ent = context.read<EnterpriseProvider?>();
+    if (ent == null || !mounted) return;
     final vp = context.read<VisitProvider>();
     final pp = context.read<PlaceProvider>();
-    final token = vp.queueTokenFor(visit.id);
-    final queueUrl = token != null
-        ? '${AppConfig.hubPublicUrl}/fila/$token'
-        : null;
-    // Largura fixa 80mm: todos os adapters pareáveis hoje reportam 80
-    // (`PrinterCapabilities.paperWidthMm`); revisitar quando 58mm existir.
-    final jobRef = 'prj_${SecureIds.short()}';
-    final now = DateTime.now();
-    final doc = EscPosRenderer.render(
-      ReceiptPrintData(
-        kind: PrintDocumentKind.queueTicket,
-        placeName: vp.atrativo.isNotEmpty ? vp.atrativo : 'Atrativo',
-        ticketLabel: visit.groupName ?? 'G-${visit.id}',
-        paxQty: visit.paxQty,
-        channel: 'walk_in',
-        queueUrl: queueUrl,
-        issuedAtUtc: now.toUtc().toIso8601String().substring(0, 19),
-        issuedAtBrt: DateFormat('yyyy-MM-dd HH:mm').format(now),
-      ),
-      jobRef: jobRef,
+    final queueUrl = _queueUrlFor(visit);
+    final placeId = pp.activeSessionPlaceId ?? vp.atrativo;
+    final groupCode = EphemeralGroupCode.displayLabel(
+      visit.groupName,
+      fallbackId: visit.groupId.isNotEmpty ? visit.groupId : visit.id,
     );
     try {
-      await queue.enqueue(
-        EnqueuePrintRequest(
-          documentKind: 'queue_ticket',
-          linkedRef: visit.id,
-          payload: doc.payload,
-          qrPayload: doc.qrPayload,
-          cut: doc.cut,
-          jobRef: jobRef,
-          sessionId: pp.activeSessionPlaceId,
-          placeId: pp.activeSessionPlaceId,
-          deviceId: vp.tabletId.isEmpty ? null : vp.tabletId,
+      await ent.issueQueueTicket(
+        placeId: placeId,
+        placeName: _queuePlaceName(vp, pp),
+        linkedRef: visit.id,
+        ticketLabel: groupCode,
+        paxQty: visit.paxQty,
+        queueUrl: queueUrl,
+        sessionId: pp.activeSessionPlaceId,
+        deviceId: vp.tabletId.isEmpty ? null : vp.tabletId,
+      );
+    } catch (e) {
+      // Falha de emissão/impressão nunca bloqueia o check-in (PRN-01 §4).
+      debugPrint('[DashboardScreen] queue_ticket issue falhou: $e');
+    }
+  }
+
+  /// Reimpressão auditada da senha quando o papel se perde/rasga. A via nova
+  /// preserva número e QR e incrementa `reprint_count` no documento local e na
+  /// trilha sincronizada — não é uma senha nova nem altera a posição da fila.
+  Future<void> _reprintQueueTicket(Visit visit) async {
+    final ent = context.read<EnterpriseProvider?>();
+    if (ent == null || !mounted) return;
+    final vp = context.read<VisitProvider>();
+    final pp = context.read<PlaceProvider>();
+    final receipt = ent.receiptForLinkedRef(visit.id);
+    if (receipt == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Senha ainda não emitida neste tablet.')),
+      );
+      return;
+    }
+    try {
+      final updated = await ent.reprintQueueTicket(
+        receipt.id,
+        placeName: _queuePlaceName(vp, pp),
+        queueUrl: _queueUrlFor(visit),
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Reimpressão #${updated.reprintCount} enviada para a fila de impressão.',
+          ),
         ),
       );
     } catch (e) {
-      // Falha de enfileiramento nunca bloqueia o check-in (PRN-01 §4).
-      debugPrint('[DashboardScreen] queue_ticket enqueue falhou: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Falha ao reimprimir senha: $e')));
     }
   }
 
@@ -184,49 +211,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
       visit.groupName,
       fallbackId: visit.groupId.isNotEmpty ? visit.groupId : visit.id,
     );
+    final canReprint =
+        context.read<EnterpriseProvider?>()?.receiptForLinkedRef(visit.id) !=
+        null;
     await showDialog<void>(
       context: context,
       // barrierLabel explicito — o lookup de MaterialLocalizations.of falha
       // em invocacao pos-await nesta arvore (mesma raiz do bug PAY-8).
       barrierLabel: 'Fechar',
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: JalapaoTheme.background,
-        title: Text('$groupCode — acompanhar a fila'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'O turista aponta a camera do celular para este QR e '
-              'acompanha a posicao na fila em tempo real.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: JalapaoTheme.textMuted),
-            ),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: QrImageView(
-                data: url,
-                version: QrVersions.auto,
-                size: 220,
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          ElevatedButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: JalapaoTheme.primaryDeep,
-              foregroundColor: JalapaoTheme.onPrimary,
-              minimumSize: const Size(double.infinity, 48),
-            ),
-            child: const Text('FECHAR'),
-          ),
-        ],
+      builder: (dialogContext) => QueueQrFallbackDialog(
+        groupCode: groupCode,
+        url: url,
+        canReprint: canReprint,
+        onReprint: () {
+          Navigator.pop(dialogContext);
+          unawaited(_reprintQueueTicket(visit));
+        },
       ),
     );
   }

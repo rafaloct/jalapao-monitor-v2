@@ -112,7 +112,53 @@ class ReceiptIssuer {
     );
     await _receiptsBox.put(receipt.id, receipt);
     await _recordUpsert(receipt);
-    await _enqueuePrint(receipt, place, methodLabel: paymentMethodLabel);
+    await _enqueuePrint(receipt, place.name, methodLabel: paymentMethodLabel);
+    return receipt;
+  }
+
+  /// Emite o `queue_ticket` da entrada de fila (QUEUE-01): documento
+  /// operacional durável, sem pagamento, com `queueUrl` público no QR.
+  ///
+  /// Idempotente por `linked_ref` — retry/restart do check-in não emite
+  /// segunda senha nem segunda via para o mesmo grupo.
+  Future<EnterpriseReceipt> issueQueueTicket({
+    required String placeId,
+    required String placeName,
+    required String linkedRef,
+    required String ticketLabel,
+    required int paxQty,
+    String? queueUrl,
+    String? sessionId,
+    String? deviceId,
+  }) async {
+    final existing = receiptForLinkedRef(linkedRef);
+    if (existing != null) return existing;
+
+    final now = DateTime.now();
+    final receipt = EnterpriseReceipt(
+      id: SecureIds.short(),
+      receiptRef: 'rcp_${SecureIds.short()}',
+      placeId: placeId,
+      linkedRef: linkedRef,
+      documentKind: 'queue_ticket',
+      receiptNumber: _nextNumberFor(
+        placeId: placeId,
+        placeName: placeName,
+        documentKind: 'queue_ticket',
+        suffix: 'S',
+      ),
+      ticketLabel: ticketLabel,
+      paxQty: paxQty,
+      channel: 'walk_in',
+      verifyCode: SecureIds.short(length: 16),
+      issuedAt: now,
+      issuedAtBrt: DateFormat('yyyy-MM-dd HH:mm').format(now),
+      sessionId: sessionId,
+      deviceId: deviceId,
+    );
+    await _receiptsBox.put(receipt.id, receipt);
+    await _recordUpsert(receipt);
+    await _enqueuePrint(receipt, placeName, queueUrl: queueUrl);
     return receipt;
   }
 
@@ -134,7 +180,31 @@ class ReceiptIssuer {
     final updated = r.copyWith(reprintCount: r.reprintCount + 1);
     await _receiptsBox.put(updated.id, updated);
     await _recordUpsert(updated);
-    await _enqueuePrint(updated, place, methodLabel: paymentMethodLabel);
+    await _enqueuePrint(updated, place.name, methodLabel: paymentMethodLabel);
+    return updated;
+  }
+
+  /// Reimpressão auditada de senha de fila — mesmo número/QR público,
+  /// com incremento de `reprint_count` no documento e no job físico.
+  Future<EnterpriseReceipt> reprintQueueTicket(
+    String receiptId, {
+    required String placeName,
+    String? queueUrl,
+  }) async {
+    final r = _receiptsBox.get(receiptId);
+    if (r == null) {
+      throw StateError('RECEIPT_NOT_FOUND');
+    }
+    if (r.documentKind != 'queue_ticket') {
+      throw StateError('RECEIPT_NOT_QUEUE_TICKET');
+    }
+    if (r.state != 'issued') {
+      throw StateError('RECEIPT_VOIDED');
+    }
+    final updated = r.copyWith(reprintCount: r.reprintCount + 1);
+    await _receiptsBox.put(updated.id, updated);
+    await _recordUpsert(updated);
+    await _enqueuePrint(updated, placeName, queueUrl: queueUrl);
     return updated;
   }
 
@@ -179,17 +249,32 @@ class ReceiptIssuer {
   /// Próximo `receipt_number` da série local `{label}-R-{seq:06d}` —
   /// contador por `place_id`+`receipt` na config box (monotônico no tablet,
   /// nunca reutilizado — spec §3).
-  String _nextNumber(Place place) {
-    final labelKey = 'receipt_series_label_${place.id}_receipt';
+  String _nextNumber(Place place) => _nextNumberFor(
+    placeId: place.id,
+    placeName: place.name,
+    documentKind: 'receipt',
+    suffix: 'R',
+  );
+
+  /// Série local independente por `document_kind`: `R` = recibo de consumo,
+  /// `S` = senha de fila. Buracos de void/restart permanecem evidência —
+  /// nunca se reutiliza número.
+  String _nextNumberFor({
+    required String placeId,
+    required String placeName,
+    required String documentKind,
+    required String suffix,
+  }) {
+    final labelKey = 'receipt_series_label_${placeId}_$documentKind';
     var label = _configBox.get(labelKey) as String?;
     if (label == null) {
-      label = _seriesLabel(place.name);
+      label = _seriesLabel(placeName);
       _configBox.put(labelKey, label);
     }
-    final seqKey = 'receipt_series_seq_${place.id}_receipt';
+    final seqKey = 'receipt_series_seq_${placeId}_$documentKind';
     final seq = (_configBox.get(seqKey) as int? ?? 0) + 1;
     _configBox.put(seqKey, seq);
-    return '$label-R-${seq.toString().padLeft(6, '0')}';
+    return '$label-$suffix-${seq.toString().padLeft(6, '0')}';
   }
 
   /// Rótulo da série a partir do nome público: iniciais de nome composto
@@ -216,22 +301,26 @@ class ReceiptIssuer {
   /// documento (PRN-01 §4): falha de fila fica `pending`/log.
   Future<void> _enqueuePrint(
     EnterpriseReceipt r,
-    Place place, {
+    String placeName, {
     String? methodLabel,
+    String? queueUrl,
   }) async {
     final queue = _printQueue;
     if (queue == null) return;
     final jobRef = 'prj_${SecureIds.short()}';
     final doc = EscPosRenderer.render(
       ReceiptPrintData(
-        kind: PrintDocumentKind.receipt,
-        placeName: place.name,
+        kind: r.documentKind == 'queue_ticket'
+            ? PrintDocumentKind.queueTicket
+            : PrintDocumentKind.receipt,
+        placeName: placeName,
         receiptNumber: r.receiptNumber,
         ticketLabel: r.ticketLabel,
         tableLabel: r.tableLabel,
         paxQty: r.paxQty,
         channel: r.channel,
         verifyCode: r.verifyCode,
+        queueUrl: queueUrl,
         issuedAtUtc: r.issuedAt.toUtc().toIso8601String().substring(0, 19),
         issuedAtBrt: r.issuedAtBrt,
         paymentMethodRef: r.paymentMethodRef,
@@ -244,7 +333,7 @@ class ReceiptIssuer {
     try {
       await queue.enqueue(
         EnqueuePrintRequest(
-          documentKind: 'receipt',
+          documentKind: r.documentKind,
           linkedRef: r.receiptRef,
           payload: doc.payload,
           qrPayload: doc.qrPayload,
