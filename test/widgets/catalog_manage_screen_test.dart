@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import "package:material_ui/material_ui.dart";
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jalapao_monitor/screens/catalog_manage_screen.dart';
 import 'package:jalapao_monitor/services/catalog/catalog_admin_service.dart';
@@ -131,5 +131,50 @@ void main() {
     expect(gw.store['menu_items']!, hasLength(1));
     expect(gw.store['menu_items']!.single['is_available'], isFalse);
     expect(find.textContaining('INDISPONÍVEL'), findsOneWidget);
+  });
+
+  /// Regressão de produção (tablet release 2026-12-10): a tela quebrava em
+  /// branco no device porque importava flutter/material.dart dentro de uma
+  /// árvore material_ui — os widgets de material puro não encontram
+  /// MaterialLocalizations/Tema do material_ui e falham no build. O harness
+  /// clássico deste arquivo usa MaterialApp de flutter/material e mascara o
+  /// defeito; este teste reproduz o contexto real de produção.
+  group('contexto material_ui (produção)', () {
+    testWidgets('renderiza itens dentro de árvore material_ui', (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      gw.store['menu_items']!.add({
+        'id': 'pb0002',
+        'item_id': 'AGUA-500',
+        'place_id': 'p1',
+        'category': 'bebidas',
+        'name': 'Água mineral 500ml',
+        'price_cents': 500,
+        'is_available': true,
+        'description': '',
+        'photo_ids': <String>[],
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(splashFactory: NoSplash.splashFactory),
+          home: CatalogManageScreen(
+            placeId: 'p1',
+            placeName: 'Anabia Café',
+            service: CatalogAdminService(gateway: gw),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final exception = tester.takeException();
+      expect(exception, isNull, reason: 'build quebrou: $exception');
+      await tester.tap(find.text('BALCÃO'));
+      await tester.pumpAndSettle();
+      expect(find.text('Água mineral 500ml'), findsOneWidget);
+    });
   });
 }

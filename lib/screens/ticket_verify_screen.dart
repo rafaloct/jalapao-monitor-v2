@@ -10,7 +10,7 @@
 /// o evento de verificacao — decisao curada D4/CURADORIA-2026-12-08.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../services/payments/jlpay1.dart';
