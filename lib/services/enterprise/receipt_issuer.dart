@@ -162,6 +162,62 @@ class ReceiptIssuer {
     return receipt;
   }
 
+  /// Recibo de consumo de balcao/comanda (PAY-5 interoperabilidade):
+  /// a venda registrada em `menu_orders` pela comanda emite documento
+  /// `receipt` na mesma serie `R` do empreendimento — o fechamento diario,
+  /// que deriva da caixa de recibos, reconcilia a venda automaticamente,
+  /// sem consultar pay-api nem PocketBase (offline-first).
+  ///
+  /// Idempotente por `linkedRef` (orderRef da menu_order) — retry da
+  /// cobranca ou restart do app nunca duplica documento nem numero.
+  Future<EnterpriseReceipt> issueMenuOrder({
+    required String placeId,
+    required String placeName,
+    required String linkedRef,
+    required int totalCents,
+    required String paymentMethodRef,
+    String? paymentMethodLabel,
+    required int itemQty,
+    String? tableLabel,
+    String? sessionId,
+    String? deviceId,
+  }) async {
+    final existing = receiptForLinkedRef(linkedRef);
+    if (existing != null) return existing;
+
+    final now = DateTime.now();
+    final receipt = EnterpriseReceipt(
+      id: SecureIds.short(),
+      receiptRef: 'rcp_${SecureIds.short()}',
+      placeId: placeId,
+      linkedRef: linkedRef,
+      documentKind: 'receipt',
+      receiptNumber: _nextNumberFor(
+        placeId: placeId,
+        placeName: placeName,
+        documentKind: 'receipt',
+        suffix: 'R',
+      ),
+      ticketLabel: tableLabel ?? 'COMANDA',
+      tableLabel: tableLabel,
+      paxQty: itemQty,
+      channel: 'walk_in',
+      paymentRef: 'pay_${SecureIds.short()}',
+      paymentMethodRef: paymentMethodRef,
+      paymentAmountCents: totalCents,
+      paymentState: 'settled',
+      verifyCode: SecureIds.short(length: 16),
+      issuedAt: now,
+      issuedAtBrt: DateFormat('yyyy-MM-dd HH:mm').format(now),
+      sessionId: sessionId,
+      deviceId: deviceId,
+    );
+    await _receiptsBox.put(receipt.id, receipt);
+    await _recordUpsert(receipt);
+    await _enqueuePrint(receipt, placeName, methodLabel: paymentMethodLabel);
+    return receipt;
+  }
+
   /// Reimpressão auditada (`receipt.reprint`, spec §4.2): mesmo
   /// `receipt_number`/`verify_code`, marca `REIMPRESSÃO #n` no papel e
   /// incremento de `reprint_count` no documento.

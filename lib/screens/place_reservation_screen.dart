@@ -23,6 +23,7 @@ import '../widgets/field_status_widgets.dart';
 import '../widgets/pax_selector.dart';
 import '../widgets/screen_header.dart';
 import 'gestor_login_screen.dart';
+import 'menu_comanda_screen.dart';
 
 class PlaceReservationScreen extends StatefulWidget {
   const PlaceReservationScreen({super.key});
@@ -572,7 +573,8 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
           ? (rateCents / 100).toStringAsFixed(2).replaceAll('.', ',')
           : '',
     );
-    String method = 'auto'; // auto=mp_link→external | dinheiro|pix_externo|outro
+    String method =
+        'auto'; // auto=mp_link→external | dinheiro|pix_externo|outro
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -588,8 +590,10 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('${r.guestName} · ${place.name}',
-                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                  Text(
+                    '${r.guestName} · ${place.name}',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: nightsCtrl,
@@ -600,34 +604,43 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                   const SizedBox(height: 8),
                   TextField(
                     controller: rateCtrl,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
                     decoration: const InputDecoration(
-                        labelText: 'Valor por noite (R\$)'),
+                      labelText: 'Valor por noite (R\$)',
+                    ),
                     onChanged: (_) => setD(() {}),
                   ),
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
                     initialValue: method,
-                    decoration:
-                        const InputDecoration(labelText: 'Pagamento'),
+                    decoration: const InputDecoration(labelText: 'Pagamento'),
                     items: const [
                       DropdownMenuItem(
-                          value: 'auto',
-                          child: Text('PIX MP / externo (pay-api)')),
+                        value: 'auto',
+                        child: Text('PIX MP / externo (pay-api)'),
+                      ),
                       DropdownMenuItem(
-                          value: 'dinheiro', child: Text('Dinheiro')),
+                        value: 'dinheiro',
+                        child: Text('Dinheiro'),
+                      ),
                       DropdownMenuItem(
-                          value: 'pix_externo', child: Text('PIX manual')),
-                      DropdownMenuItem(
-                          value: 'outro', child: Text('Outro')),
+                        value: 'pix_externo',
+                        child: Text('PIX manual'),
+                      ),
+                      DropdownMenuItem(value: 'outro', child: Text('Outro')),
                     ],
                     onChanged: (v) => setD(() => method = v ?? 'auto'),
                   ),
                   const SizedBox(height: 10),
-                  Text('TOTAL: R\$ ${(total / 100).toStringAsFixed(2).replaceAll('.', ',')}',
-                      style: const TextStyle(
-                          fontSize: 20, fontWeight: FontWeight.w800)),
+                  Text(
+                    'TOTAL: R\$ ${(total / 100).toStringAsFixed(2).replaceAll('.', ',')}',
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -648,8 +661,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
     if (ok != true || !mounted) return;
 
     final nights = int.tryParse(nightsCtrl.text) ?? 1;
-    final rateReais =
-        double.tryParse(rateCtrl.text.replaceAll(',', '.')) ?? 0;
+    final rateReais = double.tryParse(rateCtrl.text.replaceAll(',', '.')) ?? 0;
     final totalCents = (rateReais * nights * 100).round();
     nightsCtrl.dispose();
     rateCtrl.dispose();
@@ -690,16 +702,18 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
       // Fast path online: reflete imediatamente no PB/hub; falha de rede
       // não desfaz a cobrança — o sync reenvia pela fila.
       try {
-        await pb.collection('reservations').update(
-          r.id,
-          body: {
-            'daily_rate_cents': r.dailyRateCents,
-            'nights': nights,
-            'payment_ref_diaria': payRef,
-            'payment_method_diaria': payMethod,
-            'diaria_paid_at': paidAt.toIso8601String(),
-          },
-        );
+        await pb
+            .collection('reservations')
+            .update(
+              r.id,
+              body: {
+                'daily_rate_cents': r.dailyRateCents,
+                'nights': nights,
+                'payment_ref_diaria': payRef,
+                'payment_method_diaria': payMethod,
+                'diaria_paid_at': paidAt.toIso8601String(),
+              },
+            );
       } catch (_) {}
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -715,7 +729,8 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-            content: Text('Pay-api offline — registre como dinheiro/PIX manual.')),
+          content: Text('Pay-api offline — registre como dinheiro/PIX manual.'),
+        ),
       );
     } on PayApiException catch (e) {
       if (!mounted) return;
@@ -724,9 +739,9 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Falha ao registrar diária: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Falha ao registrar diária: $e')));
     }
   }
 
@@ -1716,6 +1731,25 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
               unitLabel: _unitLabel(_selectedPlace!.type).toLowerCase(),
             ),
             const SizedBox(width: 4),
+            // GRAFO-PAY5: aresta de consumo — o operador de restaurante/pousada
+            // vende pelo catálogo (menu_items) sem sair do fluxo de reservas.
+            IconButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => MenuComandaScreen(
+                    placeId: _selectedPlace!.id,
+                    placeName: _selectedPlace!.name,
+                  ),
+                ),
+              ),
+              icon: const Icon(
+                Icons.restaurant_menu,
+                color: JalapaoTheme.secondaryDeep,
+              ),
+              iconSize: 26,
+              tooltip: 'Comanda / consumo',
+            ),
+            const SizedBox(width: 4),
             // RES-01: fechamento diário + conciliação do empreendimento
             IconButton(
               onPressed: () => _showDailyCloseDialog(provider),
@@ -2292,8 +2326,10 @@ class _OnSiteCard extends StatelessWidget {
                     icon: const Icon(Icons.bedroom_parent_outlined, size: 18),
                     label: const Text(
                       'COBRAR DIÁRIA',
-                      style:
-                          TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: JalapaoTheme.secondaryDeep,

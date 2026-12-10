@@ -29,6 +29,7 @@ import 'gestor_login_screen.dart';
 import 'gestor_screen.dart';
 import 'history_screen.dart';
 import 'place_reservation_screen.dart';
+import 'ticket_verify_screen.dart';
 import 'place_visits_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -930,6 +931,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ' · Limite: ${provider.poolCapacity} banhistas',
       ),
       actions: [
+        // GRAFO-PAY4: portaria verifica comprovantes de entrada vendidos
+        // online — aresta do no TicketVerify, antes orfao total.
+        IconButton(
+          onPressed: () =>
+              TicketVerifyScreen.openLocal(context, placeName: placeName),
+          icon: const Icon(Icons.qr_code_scanner, color: JalapaoTheme.info),
+          tooltip: 'Verificar ticket',
+        ),
         IconButton(
           onPressed: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const PlaceReservationScreen()),

@@ -10,6 +10,10 @@ import 'package:pocketbase/pocketbase.dart';
 
 import '../config/app_config.dart';
 import '../models/menu_item.dart';
+
+import 'package:provider/provider.dart';
+
+import '../providers/enterprise_provider.dart';
 import '../services/payments/menu_service.dart';
 import '../services/payments/order_charge_service.dart';
 import '../services/payments/pay_api_client.dart';
@@ -91,9 +95,36 @@ class _MenuComandaScreenState extends State<MenuComandaScreen> {
   String _brl(int cents) =>
       'R\$ ${(cents / 100).toStringAsFixed(2).replaceAll('.', ',')}';
 
-  Future<void> _charge({required bool external}) async {
+  /// GRAFO-PAY5: o botao externo cobre dinheiro E pix manual — sem escolha
+  /// o fechamento conciliaria metodos errados. Dialogo minimo antes de cobrar.
+  Future<void> _chargeExternal() async {
+    if (_cart.isEmpty || _charging) return;
+    final method = await showDialog<String>(
+      context: context,
+      builder: (dCtx) => SimpleDialog(
+        title: const Text('Como foi recebido?'),
+        children: [
+          for (final e in const {
+            'pm_dinheiro': 'Dinheiro',
+            'pm_pix': 'PIX manual (fora do MP)',
+            'pm_cartao_debito': 'Cartao debito',
+            'pm_cartao_credito': 'Cartao credito',
+          }.entries)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(dCtx, e.key),
+              child: Text(e.value),
+            ),
+        ],
+      ),
+    );
+    if (method == null) return;
+    await _charge(external: true, methodRef: method);
+  }
+
+  Future<void> _charge({required bool external, String? methodRef}) async {
     if (_cart.isEmpty || _charging) return;
     setState(() => _charging = true);
+    final itemQty = _cart.fold<int>(0, (s, l) => s + l.qty);
     try {
       final res = await _menu.placeOrder(
         placeId: widget.placeId,
@@ -101,6 +132,20 @@ class _MenuComandaScreenState extends State<MenuComandaScreen> {
         preferExternal: external,
       );
       if (!mounted) return;
+      // GRAFO-PAY5 interoperabilidade: a venda vira recibo `receipt` na
+      // serie R do empreendimento — o fechamento diario reconcilia porque
+      // deriva da caixa de recibos, sem consultar rede. Cancelamentos usam
+      // o fluxo de void ja existente (ordem dinheiro→papel).
+      try {
+        await context.read<EnterpriseProvider>().issueMenuOrderReceipt(
+          placeId: widget.placeId,
+          placeName: widget.placeName,
+          linkedRef: res.charge.order.orderRef,
+          totalCents: res.charge.order.amountCents,
+          paymentMethodRef: methodRef ?? 'pm_pix',
+          itemQty: itemQty,
+        );
+      } catch (_) {}
       if (res.charge.needsPixDisplay) {
         setState(() {
           _pixOrder = res.charge.order;
@@ -305,9 +350,7 @@ class _MenuComandaScreenState extends State<MenuComandaScreen> {
             width: double.infinity,
             height: 44,
             child: OutlinedButton.icon(
-              onPressed: _cart.isEmpty || _charging
-                  ? null
-                  : () => _charge(external: true),
+              onPressed: _cart.isEmpty || _charging ? null : _chargeExternal,
               icon: const Icon(Icons.payments_outlined),
               label: const Text('DINHEIRO / PIX MANUAL'),
             ),

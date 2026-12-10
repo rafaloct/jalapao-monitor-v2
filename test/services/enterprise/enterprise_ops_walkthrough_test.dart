@@ -540,4 +540,46 @@ void main() {
     // O buraco da série é evidência — número preservado no void.
     expect(voided.receiptNumber, receipt.receiptNumber);
   });
+  test('GRAFO-PAY5: venda de comanda reconcilia no fechamento diario '
+      'sem consultar rede', () async {
+    // Aresta de interoperabilidade: a comanda emite `receipt` na serie R —
+    // o close, que deriva exclusivamente da caixa de recibos, deve agregar
+    // a venda exatamente como agrega check-outs de reserva.
+    await ent.issueMenuOrderReceipt(
+      placeId: place.id,
+      placeName: place.name,
+      linkedRef: 'ord_teste_comanda_001',
+      totalCents: 2600,
+      paymentMethodRef: 'pm_pix',
+      itemQty: 3,
+    );
+    await ent.issueMenuOrderReceipt(
+      placeId: place.id,
+      placeName: place.name,
+      linkedRef: 'ord_teste_comanda_002',
+      totalCents: 1200,
+      paymentMethodRef: 'pm_dinheiro',
+      itemQty: 1,
+    );
+
+    final close = await ent.computeClose(place.id, DateTime.now());
+    final totals = close.totals as Map<String, dynamic>;
+
+    expect(totals['payments']['total_settled_cents'], 3800);
+    expect(totals['payments']['by_method']['pm_pix']['cents'], 2600);
+    expect(totals['payments']['by_method']['pm_dinheiro']['cents'], 1200);
+
+    // Idempotencia por linkedRef: retry da cobranca nao duplica documento.
+    await ent.issueMenuOrderReceipt(
+      placeId: place.id,
+      placeName: place.name,
+      linkedRef: 'ord_teste_comanda_001',
+      totalCents: 2600,
+      paymentMethodRef: 'pm_pix',
+      itemQty: 3,
+    );
+    final close2 = await ent.computeClose(place.id, DateTime.now());
+    final totals2 = close2.totals as Map<String, dynamic>;
+    expect(totals2['payments']['total_settled_cents'], 3800);
+  });
 }

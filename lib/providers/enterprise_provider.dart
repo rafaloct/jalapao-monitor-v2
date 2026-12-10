@@ -106,6 +106,36 @@ class EnterpriseProvider extends ChangeNotifier {
     return receipt;
   }
 
+  /// Recibo de consumo da comanda (PAY-5): vendas de balcao do
+  /// restaurante/pousada/loja reconciliam no fechamento diario porque o
+  /// close deriva da caixa de recibos — nenhuma consulta extra a rede.
+  Future<EnterpriseReceipt> issueMenuOrderReceipt({
+    required String placeId,
+    required String placeName,
+    required String linkedRef,
+    required int totalCents,
+    required String paymentMethodRef,
+    required int itemQty,
+    String? tableLabel,
+    String? sessionId,
+    String? deviceId,
+  }) async {
+    final receipt = await _issuer.issueMenuOrder(
+      placeId: placeId,
+      placeName: placeName,
+      linkedRef: linkedRef,
+      totalCents: totalCents,
+      paymentMethodRef: paymentMethodRef,
+      paymentMethodLabel: paymentMethods[paymentMethodRef],
+      itemQty: itemQty,
+      tableLabel: tableLabel,
+      sessionId: sessionId,
+      deviceId: deviceId,
+    );
+    notifyListeners();
+    return receipt;
+  }
+
   /// Via adicional auditada da senha de fila — mesmo número/QR público.
   Future<EnterpriseReceipt> reprintQueueTicket(
     String receiptId, {
