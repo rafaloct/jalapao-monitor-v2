@@ -145,7 +145,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-  
+
       gw.store['menu_items']!.add({
         'id': 'pb0002',
         'item_id': 'AGUA-500',
@@ -157,7 +157,7 @@ void main() {
         'description': '',
         'photo_ids': <String>[],
       });
-  
+
       await tester.pumpWidget(
         MaterialApp(
           theme: ThemeData(splashFactory: NoSplash.splashFactory),
@@ -169,7 +169,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-  
+
       final exception = tester.takeException();
       expect(exception, isNull, reason: 'build quebrou: $exception');
       await tester.tap(find.text('BALCÃO'));
