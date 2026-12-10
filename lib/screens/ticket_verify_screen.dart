@@ -15,6 +15,7 @@ import 'package:flutter/services.dart';
 
 import '../services/payments/jlpay1.dart';
 import '../services/payments/ticket_check_service.dart';
+import '../services/payments/ticket_local_store.dart';
 import '../services/payments/ticket_verifier.dart';
 import '../theme/jalapao_theme.dart';
 import '../widgets/screen_header.dart';
@@ -28,6 +29,26 @@ class TicketVerifyScreen extends StatefulWidget {
     required this.service,
     this.placeName = '',
   });
+
+  /// Fiacao canonica de campo (PAY-4): abre a verificacao com a store
+  /// local Hive — a verificacao Ed25519 offline-first e o caminho
+  /// canonico sem rede; server-side entra quando api/outbox forem
+  /// injetados na evolucao do fluxo.
+  static Future<void> openLocal(
+    BuildContext context, {
+    required String placeName,
+  }) async {
+    final store = await TicketLocalStore.open();
+    if (!context.mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => TicketVerifyScreen(
+          service: TicketCheckService(store: store),
+          placeName: placeName,
+        ),
+      ),
+    );
+  }
 
   @override
   State<TicketVerifyScreen> createState() => _TicketVerifyScreenState();
