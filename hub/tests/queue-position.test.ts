@@ -141,8 +141,34 @@ function fakeSource(visits: QueueVisitRecord[], cycles: QueueVisitRecord[] = [])
     async fetchRecentCycles() {
       return cycles;
     },
+    async fetchTodayEvents() {
+      return [];
+    },
   };
 }
+
+describe('EVT-1 · programação do dia na página da fila', () => {
+  it('view expõe todayEvents sanitizados da fonte e vazio por padrão', async () => {
+    const visits = [
+      rec({ id: 'g1', group_id: 'grpA', status: 'fila', group_name: 'G-001', arrival_time: '2026-11-26 14:00:00.000Z' }),
+    ];
+    const src = fakeSource(visits);
+    src.fetchTodayEvents = async () => [
+      { title: 'Churrasco de hoje', kind: 'refeicao', timeLabel: '12h–14h' },
+    ];
+    const view = await resolveQueuePosition(
+      { code: 'G-001', place: 'Fervedouro' },
+      src,
+    );
+    assert.equal(view.todayEvents.length, 1);
+    assert.equal(view.todayEvents[0].title, 'Churrasco de hoje');
+    // sanitização: a projeção pública não carrega ids internos
+    assert.deepEqual(Object.keys(view.todayEvents[0]).sort(), ['kind', 'timeLabel', 'title']);
+
+    const empty = await resolveQueuePosition({ code: 'G-001', place: 'Fervedouro' }, fakeSource(visits));
+    assert.deepEqual(empty.todayEvents, []);
+  });
+});
 
 describe('QUEUE-01 · lookup por código G-### (aceite)', () => {
   const visits = [
