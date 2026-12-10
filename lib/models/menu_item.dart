@@ -39,6 +39,18 @@ class MenuItem {
     sortOrder: (json['sort_order'] as num?)?.toInt() ?? 0,
   );
 
+  Map<String, dynamic> toJson() => {
+    'item_id': itemId,
+    'place_id': placeId,
+    'category': category,
+    'name': name,
+    'description': description,
+    'price_cents': priceCents,
+    'photo_ids': photoIds,
+    'is_available': isAvailable,
+    'sort_order': sortOrder,
+  };
+
   String get priceLabel {
     final v = priceCents / 100;
     return 'R\$ ${v.toStringAsFixed(2).replaceAll('.', ',')}';

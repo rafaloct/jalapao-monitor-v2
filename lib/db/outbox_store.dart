@@ -139,6 +139,7 @@ class OutboxStore {
   static const String entityDailyClose = 'daily_close';
   static const String entityCloseDivergence = 'close_divergence';
   static const String entityTicketUse = 'ticket_use';
+  static const String entityMenuOrder = 'menu_order';
 
   static const String opUpsert = 'upsert';
   static const String opCreate = 'create';
@@ -165,6 +166,8 @@ class OutboxStore {
         return 'close_divergences';
       case entityTicketUse:
         return 'ticket_uses';
+      case entityMenuOrder:
+        return 'menu_orders';
     }
     throw ArgumentError.value(entityType, 'entityType', 'Tipo desconhecido');
   }
