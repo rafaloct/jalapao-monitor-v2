@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pocketbase/pocketbase.dart';
 import 'package:provider/provider.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
 import '../config/app_config.dart';
 import '../models/ephemeral_group_code.dart';
@@ -20,6 +19,7 @@ import '../services/payments/pay_api_client.dart';
 import '../services/printer/printer_manager.dart';
 import '../theme/jalapao_theme.dart';
 import '../widgets/entrance_charge_sheet.dart';
+import '../widgets/queue_qr_fallback_dialog.dart';
 import '../widgets/ephemeral_code_badge.dart';
 import '../widgets/field_status_widgets.dart';
 import '../widgets/manual_adjustment_dialog.dart';
@@ -211,64 +211,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
       visit.groupName,
       fallbackId: visit.groupId.isNotEmpty ? visit.groupId : visit.id,
     );
+    final canReprint =
+        context.read<EnterpriseProvider?>()?.receiptForLinkedRef(visit.id) !=
+        null;
     await showDialog<void>(
       context: context,
       // barrierLabel explicito — o lookup de MaterialLocalizations.of falha
       // em invocacao pos-await nesta arvore (mesma raiz do bug PAY-8).
       barrierLabel: 'Fechar',
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: JalapaoTheme.background,
-        title: Text('$groupCode — acompanhar a fila'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'O turista aponta a camera do celular para este QR e '
-              'acompanha a posicao na fila em tempo real.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: JalapaoTheme.textMuted),
-            ),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: QrImageView(
-                data: url,
-                version: QrVersions.auto,
-                size: 220,
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          if (context.read<EnterpriseProvider?>()?.receiptForLinkedRef(
-                visit.id,
-              ) !=
-              null)
-            OutlinedButton.icon(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                unawaited(_reprintQueueTicket(visit));
-              },
-              icon: const Icon(Icons.print),
-              label: const Text('REIMPRIMIR PAPEL'),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(double.infinity, 48),
-              ),
-            ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: JalapaoTheme.primaryDeep,
-              foregroundColor: JalapaoTheme.onPrimary,
-              minimumSize: const Size(double.infinity, 48),
-            ),
-            child: const Text('FECHAR'),
-          ),
-        ],
+      builder: (dialogContext) => QueueQrFallbackDialog(
+        groupCode: groupCode,
+        url: url,
+        canReprint: canReprint,
+        onReprint: () {
+          Navigator.pop(dialogContext);
+          unawaited(_reprintQueueTicket(visit));
+        },
       ),
     );
   }
