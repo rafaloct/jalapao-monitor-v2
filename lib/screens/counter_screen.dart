@@ -498,20 +498,20 @@ class _CounterScreenState extends State<CounterScreen> {
           icon: const Icon(Icons.qr_code_scanner, color: JalapaoTheme.info),
           tooltip: 'Verificar ticket',
         ),
-        // GRAFO-PAY5: loja tambem vende pelo catalogo (artesanato, bebidas);
-        // restaurante permanece por defesa caso o roteamento mude.
-        if (place.type == 'restaurante' || place.type == 'loja')
-          IconButton(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) =>
-                    MenuComandaScreen(placeId: place.id, placeName: place.name),
-              ),
+        // GRAFO-PAY5: todo tipo que roteia para o balcao (loja, cachoeira,
+        // cultural, camping, praia) pode vender pelo catalogo — agua,
+        // artesanato, lanche. Incondicional: aresta nunca e fantasma.
+        IconButton(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) =>
+                  MenuComandaScreen(placeId: place.id, placeName: place.name),
             ),
-            icon: const Icon(Icons.restaurant_menu),
-            color: JalapaoTheme.secondaryDeep,
-            tooltip: 'Comanda / Cardápio',
           ),
+          icon: const Icon(Icons.restaurant_menu),
+          color: JalapaoTheme.secondaryDeep,
+          tooltip: 'Comanda / Cardápio',
+        ),
         Consumer<AuthService>(
           builder: (context, authService, _) => IconButton(
             onPressed: () => Navigator.of(context).push(
