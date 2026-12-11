@@ -125,13 +125,26 @@ class VisitProvider extends ChangeNotifier {
   }
 
   // ── Visit Lists ──────────────────────────────────────
+
+  /// A caixa de visitas é do tablet, não do local: ao trocar de fervedouro
+  /// ("dados locais são mantidos") os grupos abertos do local anterior
+  /// apareciam na fila/água e na lotação do novo (visto no T835: grupos do
+  /// Ceiça ocupando 4/10 vagas nos Buritis). Visita legada sem `atrativo`
+  /// segue visível para não virar órfã invisível.
+  bool _isHere(Visit v) =>
+      atrativo.isEmpty || v.atrativo.isEmpty || v.atrativo == atrativo;
+
   List<Visit> get queueVisits {
-    return _visitsBox.values.where((v) => v.status == 'fila').toList()
+    return _visitsBox.values
+        .where((v) => v.status == 'fila' && _isHere(v))
+        .toList()
       ..sort((a, b) => a.arrivalTime.compareTo(b.arrivalTime));
   }
 
   List<Visit> get waterVisits {
-    return _visitsBox.values.where((v) => v.status == 'agua').toList()..sort(
+    return _visitsBox.values
+        .where((v) => v.status == 'agua' && _isHere(v))
+        .toList()..sort(
       (a, b) => (a.entryTime ?? a.arrivalTime).compareTo(
         b.entryTime ?? b.arrivalTime,
       ),
@@ -144,7 +157,7 @@ class VisitProvider extends ChangeNotifier {
     final todayStart = DateTime(now.year, now.month, now.day);
 
     return _visitsBox.values
-        .where((v) => v.arrivalTime.isAfter(todayStart))
+        .where((v) => v.arrivalTime.isAfter(todayStart) && _isHere(v))
         .toList()
       ..sort((a, b) => b.arrivalTime.compareTo(a.arrivalTime));
   }
