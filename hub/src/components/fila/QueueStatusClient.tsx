@@ -3,8 +3,16 @@
 /**
  * Cartão público de posição na fila (QUEUE-01) — tipografia grande para
  * leitura à distância no sol do cerrado, polling de 20 s no Wi-Fi do
- * atrativo e aviso por Notification/Service Worker na virada de estado
- * ("faltam 2 grupos" / "entrou na água").
+ * atrativo e aviso na virada de estado ("faltam 2 grupos" / "entrou na
+ * água") por dois canais independentes:
+ *
+ * 1. vibração + beep WebAudio na própria página — NÃO dependem de
+ *    permissão de notificação (push falha em iOS e exige opt-in; aqui a
+ *    página está aberta na mão do turista);
+ * 2. Notification/Service Worker, quando o turista fez o opt-in.
+ *
+ * O polling é consciente de bateria: pausa com a aba oculta e dispara um
+ * poll imediato ao voltar — bateria é recurso precioso em campo.
  *
  * Consumo: `/fila/[token]` (modo token) e `/fila` (modo código+atrativo).
  * Nunca renderiza PII de terceiros — a API já devolve somente campos
@@ -13,7 +21,17 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { QueuePositionView } from '@/lib/queue-position';
+import {
+  groupsAheadText,
+  interpolate,
+  notificationGroupsAheadText,
+  peopleAheadText,
+  queueMovingText,
+  queueStatusLabel,
+  useFilaLang,
+} from '@/lib/fila-i18n';
 import NearbyRegionBlock from './NearbyRegionBlock';
+import FilaLanguageToggle from './FilaLanguageToggle';
 
 const POLL_MS = 20_000;
 const SW_PATH = '/sw-queue.js';
@@ -58,18 +76,75 @@ async function ensureSw(): Promise<ServiceWorkerRegistration | null> {
   }
 }
 
-const STATUS_LABEL: Record<string, string> = {
-  queued: 'Na fila',
-  visiting: 'Na água',
-  exited: 'Concluído',
-};
+/**
+ * Virada de estado relevante para o turista, detectada entre duas
+ * posições consecutivas do polling (`prev` → `next`). Uma única fonte de
+ * verdade alimenta o alerta local (vibração+beep) e a notificação push.
+ */
+type QueueTransition =
+  | { kind: 'visiting' }
+  | { kind: 'approaching'; groupsAhead: number };
+
+/**
+ * Devolve a transição relevante ou `null` quando nada mudou para o
+ * turista. Regras: entrou na água (`queued`→`visiting`) ou a fila andou
+ * até restarem ≤2 grupos à frente (inclui "você é o próximo", 0).
+ */
+function detectTransition(
+  prev: QueuePositionView,
+  next: QueuePositionView,
+): QueueTransition | null {
+  if (prev.status === 'queued' && next.status === 'visiting') {
+    return { kind: 'visiting' };
+  }
+  if (
+    prev.status === 'queued' &&
+    next.status === 'queued' &&
+    next.groupsAhead < prev.groupsAhead &&
+    next.groupsAhead <= 2
+  ) {
+    return { kind: 'approaching', groupsAhead: next.groupsAhead };
+  }
+  return null;
+}
+
+/**
+ * Beep curto (~880 Hz, ~250 ms, volume moderado) via WebAudio.
+ * O envelope exponencial evita o "clique" de ligar o oscilador de uma
+ * vez. Nunca lança exceção para o chamador — áudio é reforço opcional,
+ * não fluxo crítico.
+ */
+function playBeep(ctx: AudioContext): void {
+  const t = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.value = 880;
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(0.2, t + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(t);
+  osc.stop(t + 0.3);
+}
 
 export default function QueueStatusClient({ lookup }: Props) {
+  const [lang, , t] = useFilaLang();
   const [view, setView] = useState<QueuePositionView | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [notifyOn, setNotifyOn] = useState(false);
   const swRef = useRef<ServiceWorkerRegistration | null>(null);
   const prevRef = useRef<QueuePositionView | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const stringsRef = useRef(t);
+
+  // O texto da notificação acompanha o idioma atual sem fazer a troca de
+  // idioma reiniciar o polling (a UI usa `t` diretamente; só o callback
+  // assíncrono precisa deste ref).
+  useEffect(() => {
+    stringsRef.current = t;
+  }, [t]);
 
   const notify = useCallback((title: string, body: string) => {
     const reg = swRef.current;
@@ -83,41 +158,147 @@ export default function QueueStatusClient({ lookup }: Props) {
     void reg.showNotification(title, options);
   }, []);
 
+  /**
+   * Destrava o AudioContext no primeiro gesto do usuário. A política de
+   * autoplay dos browsers só permite som após interação — por isso o
+   * contexto é criado lazily aqui (e não no mount) e `resume()` é chamado
+   * dentro do gesto. Qualquer falha é engolida: áudio nunca pode quebrar
+   * o fluxo da fila.
+   */
+  const unlockAudio = useCallback(() => {
+    try {
+      if (!audioCtxRef.current) {
+        const Ctor =
+          window.AudioContext ??
+          (window as { webkitAudioContext?: typeof AudioContext })
+            .webkitAudioContext;
+        if (!Ctor) return;
+        audioCtxRef.current = new Ctor();
+      }
+      if (audioCtxRef.current.state === 'suspended') {
+        void audioCtxRef.current.resume().catch(() => {
+          // Permanece suspenso — o alerta degradará para vibrate-only.
+        });
+      }
+    } catch {
+      // Áudio é opcional — seguir silenciosamente.
+    }
+  }, []);
+
+  /**
+   * Alerta local da virada de estado — NÃO depende de permissão de
+   * notificação nem de Service Worker. Vibra sempre que o hardware
+   * permite (iOS não implementa `vibrate` — o `?.` absorve); o beep só
+   * toca se o contexto já estiver `running` (destravado por gesto).
+   * Contexto ausente/suspenso → degrada silenciosamente para vibrate-only.
+   */
+  const alertInPage = useCallback(() => {
+    try {
+      navigator.vibrate?.([200, 100, 200]);
+    } catch {
+      // Alguns browsers lançam com a aba em segundo plano — ignorar.
+    }
+    const ctx = audioCtxRef.current;
+    if (!ctx || ctx.state !== 'running') return;
+    try {
+      playBeep(ctx);
+    } catch {
+      // Idem — nunca propagar erro de áudio.
+    }
+  }, []);
+
   const poll = useCallback(async () => {
     const next = await fetchPosition(lookup);
     setLoaded(true);
     if (!next) return;
 
     const prev = prevRef.current;
-    if (prev) {
-      if (prev.status === 'queued' && next.status === 'visiting') {
-        notify('Jalapão Monitor', 'Seu grupo entrou na água. Bom banho!');
-      } else if (
-        prev.status === 'queued' &&
-        next.status === 'queued' &&
-        next.groupsAhead < prev.groupsAhead &&
-        next.groupsAhead <= 2
-      ) {
+    const transition = prev ? detectTransition(prev, next) : null;
+    if (transition) {
+      // Canal local primeiro: funciona mesmo sem opt-in de notificação.
+      alertInPage();
+      const strings = stringsRef.current;
+      if (transition.kind === 'visiting') {
+        notify('Jalapão Monitor', strings.notificationInWater);
+      } else {
         notify(
           'Jalapão Monitor',
-          next.groupsAhead === 0
-            ? 'Você é o próximo da fila — dirija-se à entrada.'
-            : `Faltam ${next.groupsAhead} grupo(s) na sua frente.`,
+          transition.groupsAhead === 0
+            ? strings.notificationNext
+            : notificationGroupsAheadText(strings, transition.groupsAhead),
         );
       }
     }
     prevRef.current = next;
     setView(next);
-  }, [lookup, notify]);
+  }, [lookup, notify, alertInPage]);
 
   useEffect(() => {
     void ensureSw().then((reg) => {
       swRef.current = reg;
     });
+
+    // Polling consciente de bateria: com a aba oculta (celular no bolso,
+    // turista vendo outra coisa) o intervalo pausa — bateria é preciosa em
+    // campo. Ao voltar a `visible`, dispara um poll imediato (a posição
+    // pode ter andado durante a ausência) e retoma o ciclo. `start` é
+    // idempotente para nunca empilhar intervals — inclusive no
+    // double-mount do StrictMode em dev, que passa duas vezes por aqui.
+    let intervalId: ReturnType<typeof setInterval> | null = null;
+    const start = () => {
+      if (intervalId !== null) return;
+      intervalId = setInterval(() => void poll(), POLL_MS);
+    };
+    const stop = () => {
+      if (intervalId !== null) {
+        clearInterval(intervalId);
+        intervalId = null;
+      }
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void poll();
+        start();
+      } else {
+        // `hidden` e `prerender` — qualquer coisa fora da tela pausa.
+        stop();
+      }
+    };
+
+    // Carga inicial sempre roda, mesmo se a aba abrir oculta — sem ela a
+    // página não renderiza nada quando o turista finalmente olhar.
     void poll();
-    const id = setInterval(() => void poll(), POLL_MS);
-    return () => clearInterval(id);
+    if (document.visibilityState === 'visible') start();
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      stop();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, [poll]);
+
+  // Destrava o áudio no primeiro gesto do turista (uma única vez por tipo
+  // de evento — `once: true` desinscreve o listener após o primeiro
+  // disparo). `touchstart` cobre rolagem/toque em mobile; `click` cobre
+  // desktop. Sem gesto nenhum, o contexto nunca é criado e o alerta da
+  // virada segue vibrate-only.
+  useEffect(() => {
+    const opts: AddEventListenerOptions = { once: true, passive: true };
+    window.addEventListener('touchstart', unlockAudio, opts);
+    window.addEventListener('click', unlockAudio, opts);
+    return () => {
+      window.removeEventListener('touchstart', unlockAudio);
+      window.removeEventListener('click', unlockAudio);
+    };
+  }, [unlockAudio]);
+
+  // Libera o AudioContext ao desmontar (navegação interna do hub).
+  useEffect(() => {
+    return () => {
+      void audioCtxRef.current?.close().catch(() => {
+        // Contexto já fechado ou indisponível — nada a fazer.
+      });
+    };
+  }, []);
 
   async function enableNotifications() {
     const reg = swRef.current ?? (await ensureSw());
@@ -145,33 +326,46 @@ export default function QueueStatusClient({ lookup }: Props) {
   // ── Estados de carregamento/erro ─────────────────────────────────────
   if (!loaded) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-jalapao-ground p-6">
+      <div
+        lang={lang}
+        className="flex min-h-screen items-center justify-center bg-jalapao-ground px-6 pb-6 pt-20"
+      >
+        <FilaLanguageToggle />
         <p className="animate-pulse font-display text-2xl text-jalapao-text">
-          Consultando sua posição…
+          {t.loading}
         </p>
       </div>
     );
   }
   if (!view || view.status === 'not_found') {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-jalapao-ground p-6 text-center">
+      <div
+        lang={lang}
+        className="flex min-h-screen flex-col items-center justify-center gap-4 bg-jalapao-ground px-6 pb-6 pt-20 text-center"
+      >
+        <FilaLanguageToggle />
         <h1 className="font-display text-3xl font-bold text-jalapao-text">
-          Grupo não encontrado
+          {t.notFoundTitle}
         </h1>
         <p className="max-w-sm text-lg text-jalapao-textMuted">
-          Confira o código do ticket ou peça ajuda ao monitor do atrativo.
+          {t.notFoundBody}
         </p>
         <a
           href="/fila"
           className="rounded-xl bg-jalapao-primaryDeep px-6 py-3 font-display text-lg font-semibold text-white"
         >
-          Buscar por código
+          {t.notFoundCta}
         </a>
       </div>
     );
   }
 
   const inQueue = view.status === 'queued';
+  // Pós-água: quem entrou na água (`visiting`) ou já saiu (`exited`) passou
+  // da ansiedade da fila — a descoberta (eventos do dia + região) sobe para
+  // imediatamente após o cartão de status. Na fila, a ordem original se
+  // mantém: eventos depois do cartão, região no fim da página.
+  const postWater = view.status === 'visiting' || view.status === 'exited';
   const range =
     view.estimateMinMinutes !== null && view.estimateMaxMinutes !== null
       ? view.estimateMinMinutes === view.estimateMaxMinutes
@@ -179,15 +373,59 @@ export default function QueueStatusClient({ lookup }: Props) {
         : `~${view.estimateMinMinutes}–${view.estimateMaxMinutes} min`
       : null;
 
+  // Seções extraídas uma única vez e compostas em ordem condicional abaixo
+  // — sem duplicar JSX entre os estados `queued` e pós-água.
+
+  // EVT-1 — programação do dia do atrativo: o turista descobre o
+  // churrasco/luau enquanto espera a vez. Tags glanceable, sanitizadas.
+  const eventsSection =
+    view.todayEvents.length > 0 ? (
+      <section className="mt-5 w-full max-w-sm rounded-2xl bg-white px-5 py-4 shadow-sm">
+        <p className="text-xs font-semibold uppercase tracking-widest text-jalapao-secondaryDeep">
+          {t.eventsToday}
+        </p>
+        <ul className="mt-2 flex flex-col gap-2">
+          {view.todayEvents.map((e, i) => (
+            <li key={i} className="flex items-center gap-2 text-lg">
+              <span aria-hidden>
+                {e.kind === 'refeicao'
+                  ? '🍴'
+                  : e.kind === 'evento'
+                    ? '🎵'
+                    : e.kind === 'trilha'
+                      ? '🥾'
+                      : '📢'}
+              </span>
+              <span className="font-medium text-jalapao-text">
+                {e.title}
+                {e.timeLabel ? (
+                  <span className="text-jalapao-textMuted"> · {e.timeLabel}</span>
+                ) : null}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ) : null;
+
+  // PROX-01 — região do atrativo (descoberta na espera, sugestão ao sair)
+  const regionBlock = view.placeLabel ? (
+    <NearbyRegionBlock anchorPlace={view.placeLabel} ticketStatus={view.status} />
+  ) : null;
+
   return (
-    <main className="flex min-h-screen flex-col items-center bg-jalapao-ground px-5 py-8 text-jalapao-text">
+    <main
+      lang={lang}
+      className="flex min-h-screen flex-col items-center bg-jalapao-ground px-5 pb-8 pt-20 text-jalapao-text"
+    >
+      <FilaLanguageToggle />
       <header className="mb-6 text-center">
         <p className="text-sm uppercase tracking-widest text-jalapao-textMuted">
-          {view.placeLabel ?? 'Atrativo'}
+          {view.placeLabel ?? t.attractionFallback}
         </p>
         {view.code && (
           <p className="mt-1 font-display text-2xl font-bold">
-            Grupo {view.code}
+            {interpolate(t.groupLabel, { code: view.code })}
           </p>
         )}
       </header>
@@ -197,59 +435,50 @@ export default function QueueStatusClient({ lookup }: Props) {
         {inQueue ? (
           <>
             <p className="text-sm uppercase tracking-widest text-jalapao-textMuted">
-              Sua posição
+              {t.yourPosition}
             </p>
             <p className="font-display text-8xl font-bold leading-none text-jalapao-primaryDeep">
               {view.position ?? '—'}
             </p>
             <p className="mt-2 text-xl text-jalapao-textMuted">
               {view.groupsAhead === 0
-                ? 'Você é o próximo!'
-                : `${view.groupsAhead} grupo(s) à frente · ${view.paxAhead} pessoa(s)`}
+                ? t.next
+                : `${groupsAheadText(t, view.groupsAhead)} · ${peopleAheadText(t, view.paxAhead)}`}
             </p>
+            {/* Confirmação de movimento (NN/g virtual queues): o que reduz a
+                ansiedade não é o número, é ver que a fila anda. Só renderiza
+                quando houve avanço real — zero não vira mensagem de desânimo. */}
+            {(view.positionsAdvanced ?? 0) > 0 && (
+              <p className="mt-2 flex items-center gap-1.5 text-base font-medium text-emerald-800">
+                <span aria-hidden>✓</span>{' '}
+                {queueMovingText(t, view.positionsAdvanced ?? 0)}
+              </p>
+            )}
           </>
         ) : (
           <p className="font-display text-4xl font-bold text-jalapao-secondaryDeep">
-            {STATUS_LABEL[view.status] ?? view.status}
+            {queueStatusLabel(t, view.status)}
           </p>
         )}
 
         {inQueue && range && (
           <p className="mt-4 rounded-full bg-jalapao-terra px-5 py-2 text-lg font-medium">
-            Espera estimada {range}
+            {t.estimatedWait} {range}
           </p>
         )}
       </section>
 
-      {/* EVT-1 — programação do dia do atrativo: o turista descobre o
-          churrasco/luau enquanto espera a vez. Tags glanceable, sanitizadas. */}
-      {view.todayEvents.length > 0 && (
-        <section className="mt-5 w-full max-w-sm rounded-2xl bg-white px-5 py-4 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-widest text-jalapao-secondaryDeep">
-            Hoje no atrativo
-          </p>
-          <ul className="mt-2 flex flex-col gap-2">
-            {view.todayEvents.map((e, i) => (
-              <li key={i} className="flex items-center gap-2 text-lg">
-                <span aria-hidden>
-                  {e.kind === 'refeicao'
-                    ? '🍴'
-                    : e.kind === 'evento'
-                      ? '🎵'
-                      : e.kind === 'trilha'
-                        ? '🥾'
-                        : '📢'}
-                </span>
-                <span className="font-medium text-jalapao-text">
-                  {e.title}
-                  {e.timeLabel ? (
-                    <span className="text-jalapao-textMuted"> · {e.timeLabel}</span>
-                  ) : null}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
+      {/* Hierarquia pós-água: em `visiting`/`exited`, eventos e região
+          aparecem imediatamente após o cartão — o botão de aviso não se
+          aplica nesses estados (é guardado por `inQueue` abaixo). Na fila,
+          somente os eventos ficam aqui; a região continua no fim. */}
+      {postWater ? (
+        <>
+          {eventsSection}
+          {regionBlock}
+        </>
+      ) : (
+        eventsSection
       )}
 
       {/* Opt-in de aviso */}
@@ -259,29 +488,28 @@ export default function QueueStatusClient({ lookup }: Props) {
           onClick={() => void enableNotifications()}
           className="mt-6 rounded-xl border-2 border-jalapao-primaryDeep px-6 py-3 font-display text-lg font-semibold text-jalapao-primaryDeep"
         >
-          Avisar quando chegar minha vez
+          {t.notifyMe}
         </button>
       )}
       {notifyOn && inQueue && (
         <p className="mt-6 text-sm text-jalapao-textMuted">
-          Aviso ativado — pode sair da página, avisamos você.
+          {t.notifyOn}
         </p>
       )}
 
-      {/* PROX-01 — região do atrativo (descoberta na espera, sugestão ao sair) */}
-      {view.placeLabel && (
-        <NearbyRegionBlock anchorPlace={view.placeLabel} ticketStatus={view.status} />
-      )}
+      {/* Região no fim da página somente enquanto o turista ainda espera
+          na fila — pós-água ela já subiu para junto do cartão. */}
+      {!postWater && regionBlock}
 
       <footer className="mt-auto pt-8 text-center text-xs text-jalapao-textMuted">
         <p>
-          Atualiza automaticamente a cada 20 s ·{' '}
+          {t.autoRefresh} ·{' '}
           {new Date(view.updatedAtIso).toLocaleTimeString('pt-BR', {
             hour: '2-digit',
             minute: '2-digit',
           })}
         </p>
-        <p className="mt-1">Jalapão Monitor · Território do Jalapão</p>
+        <p className="mt-1">{t.brandFooter}</p>
       </footer>
     </main>
   );

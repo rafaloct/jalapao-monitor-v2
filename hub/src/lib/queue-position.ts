@@ -85,6 +85,18 @@ export interface QueuePositionView {
   placeLabel: string | null;
   /** `queue_token` do grupo — permite ao lookup por código usar o QR/push. */
   token: string | null;
+  /** Posições que o grupo avançou desde que entrou na fila —
+   * `max(0, initialGroupsAhead − groupsAhead)`. É a confirmação de
+   * movimento ("a fila está andando") que reduz ansiedade, não a posição
+   * absoluta. `0` é resposta válida e honesta para fila parada — nunca
+   * confundir com `null`, que indica ausência de dado (`not_found` ou
+   * grupo sem registro no dia). Ver `computeQueueMovement`. */
+  positionsAdvanced: number | null;
+  /** ISO UTC do primeiro ingresso do grupo na fila no dia — base para o
+   * cliente exibir "na fila desde 14:32" (converter para BRT com `tz.ts`).
+   * Reentrada no mesmo dia ancora no PRIMEIRO arrival (ver
+   * `computeQueueMovement`). `null` quando não há registro do grupo. */
+  joinedAtIso: string | null;
   /** EVT-1: programação do dia do atrativo (projeção sanitizada) — o turista
    * vê "hoje tem churrasco/luau" na página da fila. Vazio quando não há. */
   todayEvents: QueueTodayEvent[];
@@ -116,6 +128,8 @@ const NOT_FOUND: QueuePositionView = {
   cycleFromFallback: true,
   placeLabel: null,
   token: null,
+  positionsAdvanced: null,
+  joinedAtIso: null,
   todayEvents: [],
   updatedAtIso: new Date().toISOString(),
 };
@@ -173,9 +187,95 @@ function groupKey(v: QueueVisitRecord): string {
   return v.group_id?.trim() || v.id;
 }
 
+/** Parse de timestamp PocketBase (`YYYY-MM-DD HH:mm:ss.sssZ` — espaço no
+ * lugar de `T`). `null` quando ausente/inválido — nunca NaN silencioso. */
+function parsePbTs(s: string | null | undefined): number | null {
+  if (!s) return null;
+  const t = Date.parse(s.replace(' ', 'T'));
+  return Number.isFinite(t) ? t : null;
+}
+
+/**
+ * Movimento da fila ("a fila está andando") — base de `positionsAdvanced`
+ * e `joinedAtIso` na view pública. Pura e isoladamente testável.
+ *
+ * Por que o histórico é reconstruível: o app preserva `arrival_time` nas
+ * transições in-place `fila → agua → concluido` e copia o arrival original
+ * nos fragmentos de entrada parcial (ver `moveToWater`/`returnToQueue` em
+ * `lib/providers/visit_provider.dart`). Todo registro NASCE na fila, logo
+ * cada registro do dia carrega o arrival da entrada na fila que o originou,
+ * qualquer que seja o status atual.
+ *
+ * Definição operacional:
+ * - `joinedAtIso` = primeiro ingresso do grupo na fila no dia — menor
+ *   `arrival_time` sobre TODOS os registros do grupo, não só os `fila`
+ *   atuais: quem já está na água/concluído não tem mais registro `fila`,
+ *   mas o arrival da fila original está preservado no próprio registro.
+ * - `initialGroupsAhead` = grupos distintos efetivamente NA FILA no momento
+ *   do join, com arrival anterior — reconstruído por registro:
+ *   `arrival_time < join` E (`status = fila` — nunca saiu — OU `entry_time`
+ *   ausente — dado anômalo, inclusão otimista — OU `entry_time > join`,
+ *   i.e. o grupo ainda não tinha entrado na água quando você chegou).
+ *
+ * Casos de borda (aproximações aceitas e documentadas):
+ * - REENTRADA no mesmo dia: ancora no PRIMEIRO arrival do dia, mesmo que o
+ *   grupo tenha saído e voltado — `positionsAdvanced` mede desde o primeiro
+ *   ingresso, não desde a reentrada, e pode incluir movimento ocorrido
+ *   enquanto o grupo estava fora da fila. É a definição adotada pela spec;
+ *   a alternativa (ancorar no turno atual) exigiria reconstruir turnos por
+ *   fragmento e divergiria do contrato.
+ * - FILA PARADA: quem estava à frente continua à frente → initial = atual
+ *   → `positionsAdvanced = 0`. Zero é resposta válida e honesta — NÃO é
+ *   ausência de dado (ausência é `null`, reservado a `not_found`/grupo sem
+ *   registro no dia).
+ * - GRUPOS QUE SAÍRAM ANTES do join NÃO inflam a contagem: quem entrou na
+ *   água antes de você chegar nunca ocupou posição à sua frente durante a
+ *   sua espera — por isso a reconstrução filtra por `entry_time` em vez de
+ *   contar qualquer arrival anterior do dia.
+ * - EMPATES de timestamp (comboio): comparação estrita de "anterior"; o
+ *   clamp `max(0, …)` em `computeQueuePosition` absorve o desempate
+ *   arbitrário da ordenação da fila.
+ */
+export function computeQueueMovement(
+  dayVisits: QueueVisitRecord[],
+  groupId: string,
+): { joinedAtIso: string | null; initialGroupsAhead: number | null } {
+  let joinMs: number | null = null;
+  for (const v of dayVisits) {
+    if (groupKey(v) !== groupId) continue;
+    const t = parsePbTs(v.arrival_time);
+    if (t !== null && (joinMs === null || t < joinMs)) joinMs = t;
+  }
+  if (joinMs === null) return { joinedAtIso: null, initialGroupsAhead: null };
+
+  const ahead = new Set<string>();
+  for (const v of dayVisits) {
+    const g = groupKey(v);
+    if (g === groupId) continue;
+    const t = parsePbTs(v.arrival_time);
+    if (t === null || t >= joinMs) continue;
+    const entryMs = parsePbTs(v.entry_time);
+    const inQueueAtJoin =
+      v.status === 'fila' || entryMs === null || entryMs > joinMs;
+    if (inQueueAtJoin) ahead.add(g);
+  }
+
+  return {
+    joinedAtIso: new Date(joinMs).toISOString(),
+    initialGroupsAhead: ahead.size,
+  };
+}
+
 /**
  * Computa posição/status de um `groupId` dentro da lista de visitas do dia
  * (já filtrada pelo atrativo, qualquer ordem — a função ordena internamente).
+ *
+ * `positionsAdvanced`/`joinedAtIso` vêm de `computeQueueMovement` — o scan
+ * de `firstQueueArrival` abaixo NÃO é reutilizado para o movimento porque
+ * responde pergunta diferente: ele cobre apenas registros `fila` atuais
+ * (posição AGORA), enquanto o movimento precisa do arrival preservado em
+ * qualquer status (quem estava na fila QUANDO o grupo entrou). O que se
+ * reutiliza é o `groupsAhead` final, na fórmula `max(0, initial − ahead)`.
  */
 export function computeQueuePosition(
   dayVisits: QueueVisitRecord[],
@@ -185,17 +285,29 @@ export function computeQueuePosition(
   position: number | null;
   groupsAhead: number;
   paxAhead: number;
+  positionsAdvanced: number | null;
+  joinedAtIso: string | null;
 } {
   const mine = dayVisits.filter((v) => groupKey(v) === groupId);
   const hasQueued = mine.some((v) => v.status === 'fila');
   const hasWater = mine.some((v) => v.status === 'agua');
+  const movement = computeQueueMovement(dayVisits, groupId);
 
   if (!hasQueued) {
+    // visiting/exited: o grupo concluiu a travessia da fila — calcula-se
+    // igualmente, com `groupsAhead = 0` (não há mais ninguém à frente na
+    // espera dele): positionsAdvanced = quantos grupos estavam à frente no
+    // join. `null` somente quando o grupo não tem registro no dia.
     return {
       status: hasWater ? 'visiting' : 'exited',
       position: null,
       groupsAhead: 0,
       paxAhead: 0,
+      positionsAdvanced:
+        movement.initialGroupsAhead === null
+          ? null
+          : Math.max(0, movement.initialGroupsAhead),
+      joinedAtIso: movement.joinedAtIso,
     };
   }
 
@@ -206,7 +318,7 @@ export function computeQueuePosition(
   for (const v of dayVisits) {
     if (v.status !== 'fila') continue;
     const g = groupKey(v);
-    const t = Date.parse(v.arrival_time.replace(' ', 'T')) || 0;
+    const t = parsePbTs(v.arrival_time) ?? 0;
     const prev = firstQueueArrival.get(g);
     if (prev === undefined || t < prev) firstQueueArrival.set(g, t);
     paxPerGroup.set(g, (paxPerGroup.get(g) ?? 0) + (v.pax_qty || 0));
@@ -225,6 +337,14 @@ export function computeQueuePosition(
     position: idx < 0 ? null : idx + 1,
     groupsAhead: ahead,
     paxAhead,
+    // max(0, …): empates de comboio e inconsistências de dados nunca
+    // produzem avanço negativo — o pessimista vê "fila parada" (0), não
+    // um número impossível.
+    positionsAdvanced:
+      movement.initialGroupsAhead === null
+        ? null
+        : Math.max(0, movement.initialGroupsAhead - ahead),
+    joinedAtIso: movement.joinedAtIso,
   };
 }
 
@@ -384,6 +504,8 @@ export async function resolveQueuePosition(
     cycleFromFallback,
     placeLabel: atrativo,
     token: anchor.queue_token ?? (isValidQueueToken(token) ? token! : null),
+    positionsAdvanced: pos.positionsAdvanced,
+    joinedAtIso: pos.joinedAtIso,
     todayEvents: await source.fetchTodayEvents(atrativo, todayBRT()),
     updatedAtIso: now,
   };

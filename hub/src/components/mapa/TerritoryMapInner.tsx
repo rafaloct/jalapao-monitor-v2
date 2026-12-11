@@ -11,7 +11,7 @@
  * neutro com aviso — nunca spinner eterno.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { MapContainer, TileLayer, GeoJSON, CircleMarker, Tooltip, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -26,6 +26,15 @@ export interface TerritoryMapProps {
   height?: number;
   /** Toque no marcador — destaca linha da lista, NUNCA navega (listar ≠ recomendar). */
   onMarkerClick?: (slug: string) => void;
+  /**
+   * Padrão "toque para explorar" para mapas embutidos em páginas longas
+   * (mobile): em dispositivos touch o mapa nasce inerte sob uma sobreposição
+   * "Toque para explorar o mapa" — o arraste que queria rolar a página rola a
+   * página; o primeiro toque desbloqueia pan/zoom definitivamente. Sem touch
+   * (desktop) a interação já nasce livre. Ausente/falso → mapa totalmente
+   * estático (comportamento original, usado em TVs e painéis).
+   */
+  tapToExplore?: boolean;
 }
 
 const FLOW_COLOR: Record<string, string> = {
@@ -79,6 +88,43 @@ const PEJ_STYLE: L.PathOptions = {
   fillOpacity: 0.07,
 };
 
+/** Detecção de touch conforme contrato do padrão "toque para explorar". */
+function detectTouchDevice(): boolean {
+  if (typeof window === 'undefined') return false;
+  return 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+}
+
+/**
+ * Liga/desliga os manipuladores de interação do leaflet imperativamente.
+ * Necessário porque react-leaflet v4 passa `dragging`/`touchZoom`/etc. ao
+ * leaflet somente na criação do mapa — mudanças posteriores da prop React são
+ * ignoradas — enquanto `map.dragging.enable()` é API oficial e ainda
+ * adiciona/remove dinamicamente as classes `leaflet-touch-drag/zoom` que
+ * controlam o `touch-action` do container (sem elas o pan no touch briga com
+ * o scroll do navegador). O duplo-toque/clique (`doubleClickZoom`) entra no
+ * pacote: pinça exige duas mãos e o uso-alvo é uma mão só.
+ */
+function InteractionControl({ active }: { active: boolean }) {
+  const map = useMap();
+  useEffect(() => {
+    const handlers = [
+      map.dragging,
+      map.touchZoom,
+      map.scrollWheelZoom,
+      map.doubleClickZoom,
+    ];
+    for (const handler of handlers) {
+      if (!handler) continue;
+      if (active) {
+        handler.enable();
+      } else {
+        handler.disable();
+      }
+    }
+  }, [map, active]);
+  return null;
+}
+
 /** Enquadra o mapa nos marcadores relevantes quando eles chegam/mudam. */
 function FitBounds({
   markers,
@@ -90,11 +136,22 @@ function FitBounds({
   focusClusterId?: string;
 }) {
   const map = useMap();
+  const fittedKeyRef = useRef<string | null>(null);
   useEffect(() => {
     const scoped = focusClusterId
       ? markers.filter((m) => m.clusterId === focusClusterId || m.slug === anchorSlug)
       : markers;
     if (scoped.length === 0) return;
+    // Reenquadra somente quando o conjunto/geometria muda de verdade: o
+    // refresh periódico do bloco de proximidade recria o array `markers` com
+    // os mesmos pontos — sem esta trava, cada ciclo roubaria o pan/zoom de
+    // quem já desbloqueou e está explorando o mapa.
+    const key = scoped
+      .map((m) => `${m.slug}@${m.lat.toFixed(4)},${m.lon.toFixed(4)}`)
+      .sort()
+      .join('|');
+    if (key === fittedKeyRef.current) return;
+    fittedKeyRef.current = key;
     const bounds = L.latLngBounds(scoped.map((m) => [m.lat, m.lon] as [number, number]));
     // Âncora fora do cluster continua visível no enquadramento.
     map.fitBounds(bounds.pad(0.2), { maxZoom: 14 });
@@ -108,10 +165,19 @@ export default function TerritoryMapInner({
   focusClusterId,
   height = 320,
   onMarkerClick,
+  tapToExplore = false,
 }: TerritoryMapProps) {
   const [pej, setPej] = useState<GeoJsonData | null>(null);
   const [roads, setRoads] = useState<GeoJsonData | null>(null);
   const [tilesFailed, setTilesFailed] = useState(false);
+  // "Toque para explorar": touch nasce bloqueado sob a sobreposição e o
+  // primeiro toque explora definitivamente (uma vez explorável, segue
+  // explorável); sem touch, nasce explorável — desktop não sequestra scroll.
+  // Componente é client-only (ssr:false no wrapper), então `window` existe
+  // já na primeira renderização e o estado inicial não oscila.
+  const [exploring, setExploring] = useState(() => !detectTouchDevice());
+  const interactive = tapToExplore && exploring;
+  const guardVisible = tapToExplore && !exploring;
 
   // Geometrias estáticas públicas — assets cacheáveis, fetch único por montagem.
   useEffect(() => {
@@ -192,12 +258,35 @@ export default function TerritoryMapInner({
           );
         })}
         <FitBounds markers={markers} anchorSlug={anchorSlug} focusClusterId={focusClusterId} />
+        <InteractionControl active={interactive} />
       </MapContainer>
+      {/*
+        Sobreposição do "toque para explorar": cobre o mapa inteiro como um
+        `<button>` (foco/teclado/leitor de tela de graça) e é DOM comum, sem
+        preventDefault nem `touch-action` restritivo — por isso o arraste de
+        rolagem que começa sobre ela rola a página normalmente, e o primeiro
+        toque a desmonta para sempre. Fundo escuro translúcido mantém o mapa
+        visível; a pílula clara com texto escuro preserva leitura ao sol.
+        z-[1000] empata com os controles do leaflet e o overlay vence por ser
+        o último elemento do wrapper no DOM — inclusive sobre o aviso de
+        tiles, para que nenhum ponto do mapa deixe de responder ao toque.
+      */}
       {tilesFailed && (
         <div className="absolute inset-x-0 bottom-0 z-[1000] bg-amber-50/95 px-3 py-1.5 text-center text-xs text-amber-900">
           Mapa base indisponível no momento — limites do parque e estradas do território
           continuam visíveis.
         </div>
+      )}
+      {guardVisible && (
+        <button
+          type="button"
+          onClick={() => setExploring(true)}
+          className="absolute inset-0 z-[1000] flex cursor-pointer items-center justify-center bg-black/40 px-6"
+        >
+          <span className="rounded-full bg-white/95 px-5 py-2.5 text-center font-display text-base font-semibold text-jalapao-text shadow-lg">
+            Toque para explorar o mapa
+          </span>
+        </button>
       )}
     </div>
   );

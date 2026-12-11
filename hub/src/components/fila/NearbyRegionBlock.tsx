@@ -13,6 +13,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { NearbyRegionEnvelope, NearbyPlaceView } from '@/lib/nearby-places';
 import type { MapMarkerProjection, MapProjectionEnvelope } from '@/lib/map-projection';
+import {
+  formatFilaDistanceKm,
+  nearbyFlowLabel,
+  nearbyStateLabel,
+  nearbySurfaceLabel,
+  nearbyWindowLabel,
+  useFilaLang,
+  type FilaDictionary,
+  type FilaLang,
+} from '@/lib/fila-i18n';
 import { resolveCanonicalRoadSlug } from '@/lib/jalapao-roads';
 import TerritoryMap from '@/components/mapa/TerritoryMap';
 
@@ -25,19 +35,6 @@ interface Props {
   ticketStatus: 'queued' | 'visiting' | 'exited' | string;
 }
 
-const SURFACE_LABEL: Record<string, string> = {
-  areia_4x4: 'estrada de areia',
-  terra_batida: 'terra batida',
-  asfalto_misto: 'asfalto misto',
-};
-
-const FLOW_LABEL: Record<string, string> = {
-  calm: 'tranquilo',
-  moderate: 'moderado',
-  busy: 'movimentado',
-  at_limit: 'no limite',
-};
-
 const FLOW_COLOR: Record<string, string> = {
   calm: 'bg-emerald-100 text-emerald-900',
   moderate: 'bg-amber-100 text-amber-900',
@@ -45,15 +42,17 @@ const FLOW_COLOR: Record<string, string> = {
   at_limit: 'bg-red-100 text-red-900',
 };
 
-const STATE_LABEL: Record<string, string> = {
-  open: 'Aberto',
-  full: 'Lotado',
-  closed: 'Entrada encerrada',
-  paused: 'Pausado',
-  unknown: 'Sem dados',
-};
-
-function NearbyRow({ place, highlighted }: { place: NearbyPlaceView; highlighted: boolean }) {
+function NearbyRow({
+  place,
+  highlighted,
+  lang,
+  t,
+}: {
+  place: NearbyPlaceView;
+  highlighted: boolean;
+  lang: FilaLang;
+  t: FilaDictionary;
+}) {
   return (
     <li
       className={`flex flex-col gap-1 rounded-2xl bg-white px-5 py-4 shadow-sm transition-shadow ${
@@ -65,13 +64,13 @@ function NearbyRow({ place, highlighted }: { place: NearbyPlaceView; highlighted
         <span
           className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${FLOW_COLOR[place.flowBand] ?? 'bg-gray-100 text-gray-800'}`}
         >
-          {FLOW_LABEL[place.flowBand] ?? place.flowBand}
+          {nearbyFlowLabel(t, place.flowBand)}
         </span>
       </div>
       <p className="text-base text-jalapao-textMuted">
-        {place.roadDistanceKm.toFixed(1).replace('.', ',')} km · ~{place.travelTimeMin} min ·{' '}
-        {SURFACE_LABEL[place.surface] ?? place.surface}
-        {place.routeSource === 'estimated_4x4_coords' && ' (estimativa)'}
+        {formatFilaDistanceKm(place.roadDistanceKm, lang)} km · ~{place.travelTimeMin} min ·{' '}
+        {nearbySurfaceLabel(t, place.surface)}
+        {place.routeSource === 'estimated_4x4_coords' && ` ${t.estimateSuffix}`}
       </p>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
         <span
@@ -83,12 +82,16 @@ function NearbyRow({ place, highlighted }: { place: NearbyPlaceView; highlighted
                 : 'text-jalapao-textMuted'
           }
         >
-          {STATE_LABEL[place.operatingState] ?? place.operatingState}
+          {nearbyStateLabel(t, place.operatingState)}
         </span>
-        {place.window && <span className="text-jalapao-textMuted">{place.window}</span>}
+        {place.window && (
+          <span className="text-jalapao-textMuted">
+            {nearbyWindowLabel(t, place.window)}
+          </span>
+        )}
         {place.nightExclusive && (
           <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-900">
-            exclusivo hóspedes
+            {t.guestsOnly}
           </span>
         )}
       </div>
@@ -97,13 +100,14 @@ function NearbyRow({ place, highlighted }: { place: NearbyPlaceView; highlighted
 }
 
 export default function NearbyRegionBlock({ anchorPlace, ticketStatus }: Props) {
+  const [lang, , t] = useFilaLang();
   const [envelope, setEnvelope] = useState<NearbyRegionEnvelope | null>(null);
   const [markers, setMarkers] = useState<MapMarkerProjection[]>([]);
   const [failed, setFailed] = useState(false);
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
 
   const mode = ticketStatus === 'exited' ? 'suggest' : 'discovery';
-  const title = ticketStatus === 'exited' ? 'Para onde agora' : 'Na região agora';
+  const title = ticketStatus === 'exited' ? t.whereNext : t.regionNow;
   const anchorSlug = useMemo(() => resolveCanonicalRoadSlug(anchorPlace), [anchorPlace]);
 
   const load = useCallback(async () => {
@@ -130,9 +134,25 @@ export default function NearbyRegionBlock({ anchorPlace, ticketStatus }: Props) 
   }, [anchorPlace, mode]);
 
   useEffect(() => {
+    // Bateria/dados: como o polling da posição, o refresh da região pausa com
+    // a aba oculta e recarrega imediato ao voltar — a página da fila é longa
+    // e o turista alterna entre apps enquanto espera.
     void load();
-    const id = setInterval(() => void load(), REFRESH_MS);
-    return () => clearInterval(id);
+    let id: ReturnType<typeof setInterval> | null = setInterval(() => void load(), REFRESH_MS);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void load();
+        if (id === null) id = setInterval(() => void load(), REFRESH_MS);
+      } else if (id !== null) {
+        clearInterval(id);
+        id = null;
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      if (id !== null) clearInterval(id);
+    };
   }, [load]);
 
   // Omissão honesta: sem cluster/dados o bloco simplesmente não existe (spec §2.1).
@@ -154,14 +174,17 @@ export default function NearbyRegionBlock({ anchorPlace, ticketStatus }: Props) 
       )}
       {clusterMarkers.length > 0 && (
         <div className="mb-4">
+          {/* tapToExplore: a página da fila é longa e o turista usa uma mão —
+              o mapa embutido não pode sequestrar o gesto de rolagem. */}
           <TerritoryMap
             markers={clusterMarkers}
             anchorSlug={anchorSlug}
             height={300}
             onMarkerClick={(slug) => setSelectedSlug(slug)}
+            tapToExplore
           />
           <p className="mt-1 text-center text-xs text-jalapao-textMuted">
-            O ponto azul é onde você está. Toque num marcador para achar na lista.
+            {t.mapHint}
           </p>
         </div>
       )}
@@ -171,12 +194,13 @@ export default function NearbyRegionBlock({ anchorPlace, ticketStatus }: Props) 
             key={p.placeId}
             place={p}
             highlighted={resolveCanonicalRoadSlug(p.name) === selectedSlug}
+            lang={lang}
+            t={t}
           />
         ))}
       </ul>
       <p className="mt-3 text-center text-xs text-jalapao-textMuted">
-        Tempos em estrada 4x4 a partir daqui. Painel informativo — a entrada em cada
-        atrativo depende da lotação na chegada.
+        {t.regionFootnote}
       </p>
     </section>
   );
