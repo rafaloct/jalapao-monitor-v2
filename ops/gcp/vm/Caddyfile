@@ -1,0 +1,10 @@
+# TLS automático (Let's Encrypt) para os dois hosts do .env.
+{$PB_HOST} {
+	encode gzip
+	reverse_proxy pocketbase:8090
+}
+
+{$PAY_HOST} {
+	encode gzip
+	reverse_proxy pay-api:8000
+}

@@ -1,0 +1,94 @@
+# Jalapão Monitor — produção em VM dedicada no GCP (southamerica-east1).
+#
+# Decisão do mantenedor (2026-12-11): sair do host Dokploy compartilhado
+# (80 contêineres, timeouts intermitentes no pay-api) para uma VM própria
+# e2-small em São Paulo. Mesmo PocketBase e pay-api já usados em campo.
+#
+# Uso na VM (repo clonado em /opt/jalapao):
+#   cd /opt/jalapao/ops/gcp/vm && docker compose up -d --build
+# Segredos em /opt/jalapao/ops/gcp/vm/.env (gerado na VM, nunca no Git):
+#   PB_HOST, PAY_HOST, SQL_PASS, PAYAPI_FERNET_KEY, PAYAPI_MP_* (opcionais)
+# Backup: snapshot diário do disco (resource policy jalapao-daily-snap, 14 d).
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      PB_HOST: ${PB_HOST}
+      PAY_HOST: ${PAY_HOST}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - pocketbase
+      - pay-api
+
+  pocketbase:
+    build:
+      context: ../../..
+      dockerfile: ops/gcp/vm/pocketbase.Dockerfile
+    restart: unless-stopped
+    expose:
+      - "8090"
+    volumes:
+      - pb_data:/pb/pb_data
+      - pb_hooks:/pb/pb_hooks
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8090/api/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  pay-api:
+    build:
+      context: ../../pay-api
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    expose:
+      - "8000"
+    environment:
+      PAYAPI_DATABASE_URL: postgresql+asyncpg://payapi:${SQL_PASS}@payapi-db:5432/payapi
+      PAYAPI_FERNET_KEY: ${PAYAPI_FERNET_KEY}
+      PAYAPI_MP_CLIENT_ID: ${PAYAPI_MP_CLIENT_ID:-}
+      PAYAPI_MP_CLIENT_SECRET: ${PAYAPI_MP_CLIENT_SECRET:-}
+      PAYAPI_MP_WEBHOOK_SECRET: ${PAYAPI_MP_WEBHOOK_SECRET:-}
+      PAYAPI_PUBLIC_BASE_URL: https://${PAY_HOST}
+      PAYAPI_MP_OAUTH_REDIRECT_URI: https://${PAY_HOST}/oauth/callback
+      PAYAPI_MP_SPLIT_ENABLED: ${PAYAPI_MP_SPLIT_ENABLED:-false}
+    depends_on:
+      payapi-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request;urllib.request.urlopen('http://localhost:8000/health',timeout=5)\" || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  payapi-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: payapi
+      POSTGRES_PASSWORD: ${SQL_PASS}
+      POSTGRES_DB: payapi
+    volumes:
+      - payapi_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U payapi -d payapi"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  caddy_data:
+  caddy_config:
+  pb_data:
+  pb_hooks:
+  payapi_pgdata:
