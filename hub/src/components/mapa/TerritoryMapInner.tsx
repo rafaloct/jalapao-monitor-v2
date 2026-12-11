@@ -23,7 +23,19 @@ export interface TerritoryMapProps {
   anchorSlug?: string;
   /** Se presente, enquadra somente os marcadores do cluster + âncora. */
   focusClusterId?: string;
-  height?: number;
+  /** Altura em px (número) ou qualquer medida CSS ('52vh') — kiosk usa vh para escalar com a TV. */
+  height?: number | string;
+  /**
+   * 'kiosk' escala a leitura para distância (TV/painel operacional):
+   * marcadores maiores + rótulos permanentes com nome/estado — ninguém
+   * interage com uma TV, então o marcador precisa se explicar sozinho.
+   */
+  variant?: 'default' | 'kiosk';
+  /**
+   * 'dark' usa tiles CartoDB Dark Matter — contraste para tela escura de
+   * kiosk. 'osm' (padrão) mantém os tiles claros do turista/mobile.
+   */
+  tiles?: 'osm' | 'dark';
   /** Toque no marcador — destaca linha da lista, NUNCA navega (listar ≠ recomendar). */
   onMarkerClick?: (slug: string) => void;
   /**
@@ -87,6 +99,25 @@ const PEJ_STYLE: L.PathOptions = {
   fillColor: '#16a34a',
   fillOpacity: 0.07,
 };
+
+const PEJ_STYLE_DARK: L.PathOptions = {
+  color: '#4ade80',
+  weight: 2.5,
+  opacity: 0.95,
+  dashArray: '8 5',
+  fillColor: '#16a34a',
+  fillOpacity: 0.05,
+};
+
+/** Estradas legíveis sobre tiles escuros — cinza-asfalto claro, terra âmbar. */
+function roadStyleDark(feature?: GeoJSON.Feature): L.PathOptions {
+  const base = roadStyle(feature);
+  const sc = (feature?.properties as { surface_class?: string } | undefined)?.surface_class;
+  if (sc === 'asfalto') return { ...base, color: '#c9c9d1' };
+  if (sc === 'terra') return { ...base, color: '#d99a5b' };
+  if (sc === 'areia') return { ...base, color: '#f0c75e' };
+  return { ...base, color: '#a8a8a8' };
+}
 
 /** Detecção de touch conforme contrato do padrão "toque para explorar". */
 function detectTouchDevice(): boolean {
@@ -164,6 +195,8 @@ export default function TerritoryMapInner({
   anchorSlug,
   focusClusterId,
   height = 320,
+  variant = 'default',
+  tiles = 'osm',
   onMarkerClick,
   tapToExplore = false,
 }: TerritoryMapProps) {
@@ -208,7 +241,7 @@ export default function TerritoryMapInner({
       <MapContainer
         center={center}
         zoom={10}
-        style={{ height: '100%', width: '100%', background: '#e8e4d8' }}
+        style={{ height: '100%', width: '100%', background: tiles === 'dark' ? '#171412' : '#e8e4d8' }}
         scrollWheelZoom={false}
         dragging={false}
         touchZoom={false}
@@ -219,15 +252,23 @@ export default function TerritoryMapInner({
         attributionControl
       >
         <TileLayer
-          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          url={
+            tiles === 'dark'
+              ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+              : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+          }
+          attribution={
+            tiles === 'dark'
+              ? '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+              : '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          }
           maxZoom={18}
           eventHandlers={{
             tileerror: () => setTilesFailed(true),
           }}
         />
-        {pej && <GeoJSON data={pej as never} style={PEJ_STYLE} />}
-        {roads && <GeoJSON data={roads as never} style={roadStyle} />}
+        {pej && <GeoJSON data={pej as never} style={tiles === 'dark' ? PEJ_STYLE_DARK : PEJ_STYLE} />}
+        {roads && <GeoJSON data={roads as never} style={tiles === 'dark' ? roadStyleDark : roadStyle} />}
         {markers.map((m) => {
           const isAnchor = m.slug === anchorSlug;
           const dimmed = m.operatingState === 'closed' || m.operatingState === 'full';
@@ -235,7 +276,7 @@ export default function TerritoryMapInner({
             <CircleMarker
               key={m.placeId}
               center={[m.lat, m.lon]}
-              radius={isAnchor ? 11 : 7}
+              radius={variant === 'kiosk' ? (isAnchor ? 16 : 11) : isAnchor ? 11 : 7}
               pathOptions={{
                 color: isAnchor ? '#1d4ed8' : '#ffffff',
                 weight: isAnchor ? 3 : 2,
@@ -247,8 +288,8 @@ export default function TerritoryMapInner({
                 click: () => onMarkerClick?.(m.slug),
               }}
             >
-              <Tooltip direction="top" offset={[0, -6]} permanent={isAnchor}>
-                <span className="text-xs font-semibold">
+              <Tooltip direction="top" offset={[0, -6]} permanent={variant === 'kiosk' ? true : isAnchor}>
+                <span className={variant === 'kiosk' ? 'text-sm font-bold' : 'text-xs font-semibold'}>
                   {isAnchor ? 'Você está aqui — ' : ''}
                   {m.name} · {STATE_LABEL[m.operatingState] ?? m.operatingState} ·{' '}
                   {FLOW_LABEL[m.flowBand] ?? m.flowBand}
