@@ -28,6 +28,7 @@ import '../widgets/screen_header.dart';
 import 'charges_today_screen.dart';
 import 'gestor_login_screen.dart';
 import 'menu_comanda_screen.dart';
+import 'records_screen.dart';
 import 'ticket_verify_screen.dart';
 import '../utils/brt.dart';
 
@@ -613,6 +614,15 @@ class _CounterScreenState extends State<CounterScreen> {
           icon: const Icon(Icons.receipt_long),
           color: JalapaoTheme.primaryDeep,
           tooltip: 'Cobranças de hoje',
+        ),
+        // Registros do dia: corrigir / desfazer saída / cancelar.
+        IconButton(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => RecordsScreen(place: place)),
+          ),
+          icon: const Icon(Icons.fact_check),
+          color: JalapaoTheme.primaryDeep,
+          tooltip: 'Registros (corrigir / cancelar)',
         ),
         Consumer<AuthService>(
           builder: (context, authService, _) => IconButton(

@@ -144,4 +144,38 @@ void main() {
     expect(payload['status'], 'removido');
     expect(payload['exit_time'], isNotNull);
   });
+
+  test('Registros: excluir grupo na água tira da lotação e audita', () async {
+    final v = Visit(id: 'w1', paxQty: 5, status: 'agua',
+        arrivalTime: DateTime.now(), entryTime: DateTime.now(),
+        atrativo: here, isSynced: true);
+    await visitsBox.put('w1', v);
+    expect(provider.currentOccupancy, 5);
+
+    await provider.deleteVisitAudited(v,
+        reasonCategory: ManualAdjustmentReasonCategory.duplicateEntry,
+        reason: 'lançado duas vezes', actorId: 'op');
+
+    expect(provider.currentOccupancy, 0);
+    final ev = ManualAdjustmentStore.readAll(configBox).single;
+    expect(ev.adjustmentType, ManualAdjustmentType.occupancyRecount);
+    expect(ev.newValue, 0);
+    final ops = await outbox.pendingBatch(limit: 50);
+    final payload = jsonDecode(ops
+        .where((o) => o.entityType == OutboxStore.entityVisit)
+        .single
+        .payloadJson) as Map;
+    expect(payload['status'], 'removido');
+  });
+
+  test('Registros: corrigir pessoas audita N→M', () async {
+    final v = Visit(id: 'c1', paxQty: 4, status: 'concluido',
+        arrivalTime: DateTime.now(), atrativo: here, isSynced: true);
+    await visitsBox.put('c1', v);
+    await provider.correctPaxAudited(v, 6, reason: 'recontei', actorId: 'op');
+    expect(visitsBox.get('c1')!.paxQty, 6);
+    final ev = ManualAdjustmentStore.readAll(configBox).single;
+    expect((ev.previousValue, ev.newValue), (4, 6));
+    expect(provider.visitsOnDay(brtToday()).map((e) => e.id), contains('c1'));
+  });
 }

@@ -573,6 +573,114 @@ class VisitProvider extends ChangeNotifier {
     return event;
   }
 
+  /// Todos os grupos deste fervedouro chegados no dia civil BRT [day]
+  /// (tela Registros), mais recentes primeiro.
+  List<Visit> visitsOnDay(DateTime day) =>
+      _visitsBox.values
+          .where((v) => _isHere(v) && inBrtDay(v.arrivalTime, day))
+          .toList()
+        ..sort((a, b) => b.arrivalTime.compareTo(a.arrivalTime));
+
+  /// Corrige o nº de pessoas de um grupo (erro de digitação), com ajuste
+  /// auditável `occupancy_recount` N→M.
+  Future<void> correctPaxAudited(
+    Visit visit,
+    int newPax, {
+    required String reason,
+    required String actorId,
+    String actorRole = 'operador',
+    String? placeId,
+  }) async {
+    if (newPax < 1 || newPax == visit.paxQty) return;
+    final event = ManualAdjustmentEvent.create(
+      adjustmentType: ManualAdjustmentType.occupancyRecount,
+      placeId: placeId,
+      placeName: atrativo.isNotEmpty ? atrativo : 'Fervedouro',
+      targetVisitId: visit.id,
+      targetGroupCode: EphemeralGroupCode.displayLabel(
+        visit.groupName,
+        fallbackId: visit.groupId.isNotEmpty ? visit.groupId : visit.id,
+      ),
+      previousValue: visit.paxQty,
+      newValue: newPax,
+      reasonCategory: ManualAdjustmentReasonCategory.physicalRecount,
+      reason: reason,
+      actorId: actorId,
+      actorRole: actorRole,
+      deviceId: tabletId.isNotEmpty ? tabletId : 'tablet-sem-id',
+    );
+    await ManualAdjustmentStore.append(_configBox, event);
+    visit.paxQty = newPax;
+    visit.isSynced = false;
+    await visit.save();
+    await _syncService.recordMutations([
+      SyncMutation.create(
+        OutboxStore.entityManualAdjustment,
+        event.id,
+        event.toJson(),
+      ),
+      SyncMutation.upsert(
+        OutboxStore.entityVisit,
+        visit.id,
+        _visitPayload(visit),
+      ),
+    ]);
+    notifyListeners();
+  }
+
+  /// Exclui um registro lançado por engano (duplicado, grupo errado), em
+  /// qualquer estágio. Na fila usa a remoção auditada; na água/concluído
+  /// registra `occupancy_recount` N→0. Nunca apaga do servidor: envia
+  /// `status=removido`, que tablets e Hub ignoram.
+  Future<void> deleteVisitAudited(
+    Visit visit, {
+    required String reasonCategory,
+    required String reason,
+    required String actorId,
+    String actorRole = 'operador',
+    String? placeId,
+  }) async {
+    if (visit.status == 'fila') {
+      await removeFromQueueAudited(
+        visit,
+        reasonCategory: reasonCategory,
+        reason: reason,
+        actorId: actorId,
+        actorRole: actorRole,
+        placeId: placeId,
+      );
+      return;
+    }
+    final event = ManualAdjustmentEvent.create(
+      adjustmentType: ManualAdjustmentType.occupancyRecount,
+      placeId: placeId,
+      placeName: atrativo.isNotEmpty ? atrativo : 'Fervedouro',
+      targetVisitId: visit.id,
+      targetGroupCode: EphemeralGroupCode.displayLabel(
+        visit.groupName,
+        fallbackId: visit.groupId.isNotEmpty ? visit.groupId : visit.id,
+      ),
+      previousValue: visit.paxQty,
+      newValue: 0,
+      reasonCategory: reasonCategory,
+      reason: 'Registro excluído: $reason',
+      actorId: actorId,
+      actorRole: actorRole,
+      deviceId: tabletId.isNotEmpty ? tabletId : 'tablet-sem-id',
+    );
+    await ManualAdjustmentStore.append(_configBox, event);
+    await _syncService.recordMutation(
+      SyncMutation.create(
+        OutboxStore.entityManualAdjustment,
+        event.id,
+        event.toJson(),
+      ),
+    );
+    await _retireQueued(visit);
+    notifyListeners();
+    _syncService.syncAll();
+  }
+
   /// Grupos deste fervedouro abertos (fila/água) desde um dia anterior.
   List<Visit> get staleVisits {
     final now = DateTime.now();

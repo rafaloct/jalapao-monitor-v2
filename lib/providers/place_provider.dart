@@ -16,6 +16,7 @@ import '../models/place_visit.dart';
 import '../models/reservation.dart';
 import '../models/visit.dart';
 import '../services/auth_service.dart';
+import '../services/sync/peer_merge.dart' show correctionMark;
 import '../services/sync/peer_pull.dart';
 import '../services/visits/stale_visits.dart';
 import '../services/sync_service.dart';
@@ -784,6 +785,7 @@ class PlaceProvider extends ChangeNotifier {
     final priorNotes = (visit.notes ?? '').trim();
     final updated = visit.copyWith(
       status: 'cancelled',
+      isSynced: false,
       notes: priorNotes.isEmpty ? stamp : '$priorNotes | $stamp',
     );
     await _placeVisitsBox.put(visitId, updated);
@@ -810,7 +812,41 @@ class PlaceProvider extends ChangeNotifier {
     final updated = visit.copyWith(
       paxQty: paxQty ?? visit.paxQty,
       originCity: originCity ?? visit.originCity,
+      isSynced: false,
     );
+    await _placeVisitsBox.put(visitId, updated);
+    await _syncService.recordMutation(
+      SyncMutation.upsert(
+        OutboxStore.entityPlaceVisit,
+        updated.id,
+        updated.toJson(),
+      ),
+    );
+    notifyListeners();
+  }
+
+  /// Todos os registros do local cuja chegada cai no dia civil BRT [day]
+  /// — inclusive saídos e cancelados (tela Registros).
+  List<PlaceVisit> placeVisitsOnDay(String placeId, DateTime day) =>
+      _placeVisitsBox.values
+          .where((v) => v.placeId == placeId && inBrtDay(v.arrivalTime, day))
+          .toList()
+        ..sort((a, b) => b.arrivalTime.compareTo(a.arrivalTime));
+
+  /// Desfaz uma saída registrada por engano: volta a "no local". Leva a
+  /// marca de correção para os outros tablets aceitarem a regressão.
+  Future<void> undoExit(String visitId, {String reason = ''}) async {
+    final v = _placeVisitsBox.get(visitId);
+    if (v == null || v.status != 'exited') return;
+    final prior = (v.notes ?? '').trim();
+    final stamp =
+        '$correctionMark saída desfeita ${brtStamp(DateTime.now())}'
+        '${reason.trim().isEmpty ? '' : ': ${reason.trim()}'}';
+    final updated = v.copyWith(
+      status: 'visiting',
+      isSynced: false,
+      notes: prior.isEmpty ? stamp : '$prior | $stamp',
+    )..exitTime = null;
     await _placeVisitsBox.put(visitId, updated);
     await _syncService.recordMutation(
       SyncMutation.upsert(

@@ -29,6 +29,7 @@ import '../widgets/screen_header.dart';
 import 'gestor_login_screen.dart';
 import 'gestor_screen.dart';
 import 'history_screen.dart';
+import 'records_screen.dart';
 import 'place_reservation_screen.dart';
 import 'ticket_verify_screen.dart';
 import 'place_visits_screen.dart';
@@ -1074,6 +1075,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
               .push(MaterialPageRoute(builder: (_) => const HistoryScreen())),
           icon: const Icon(Icons.history, color: JalapaoTheme.primaryDeep),
           tooltip: 'Histórico',
+        ),
+        // Registros do dia: corrigir pessoas / excluir lançamento errado.
+        IconButton(
+          onPressed: () {
+            final id = placeProvider.activeSessionPlaceId;
+            final place = id == null ? null : placeProvider.getPlace(id);
+            if (place == null) return;
+            Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => RecordsScreen(place: place)),
+            );
+          },
+          icon: const Icon(Icons.fact_check, color: JalapaoTheme.primaryDeep),
+          tooltip: 'Registros (corrigir / excluir)',
         ),
         IconButton(
           onPressed: () => _confirmChangeSession(placeProvider),

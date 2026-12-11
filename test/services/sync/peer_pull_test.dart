@@ -99,6 +99,36 @@ void main() {
     expect(decidePlaceVisit(r, l), PeerAction.keep);
   });
 
+  test('saída desfeita (marcada) regride nos colegas; cópia velha não', () {
+    final exited = PlaceVisit(
+      id: 'p1',
+      placeId: 'x',
+      paxQty: 3,
+      arrivalTime: t0,
+      exitTime: t0,
+      status: 'exited',
+      isSynced: true,
+    );
+    final stale = exited.copyWith(status: 'visiting')..exitTime = null;
+    final corrected = stale.copyWith(notes: '$correctionMark saída desfeita');
+    expect(decidePlaceVisit(exited, stale), PeerAction.keep);
+    expect(decidePlaceVisit(exited, corrected), PeerAction.replace);
+    // A mesma correção já aplicada não reabre uma saída nova posterior.
+    final exitedAgain = corrected.copyWith(status: 'exited', exitTime: t0);
+    expect(decidePlaceVisit(exitedAgain, corrected), PeerAction.keep);
+    // Cancelado aqui depois da correção: a correção velha não ressuscita.
+    final cancelledAfter = corrected.copyWith(
+      status: 'cancelled',
+      notes: '${corrected.notes} | [CANCELADO] duplicado',
+    );
+    expect(decidePlaceVisit(cancelledAfter, corrected), PeerAction.keep);
+    // Saída local ainda não enviada nunca é desfeita pelo colega.
+    expect(
+      decidePlaceVisit(exited.copyWith(isSynced: false), corrected),
+      PeerAction.keep,
+    );
+  });
+
   group('PeerPuller', () {
     late Directory dir;
     late Box<Visit> box;

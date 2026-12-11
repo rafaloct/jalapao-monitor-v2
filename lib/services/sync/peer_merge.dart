@@ -40,13 +40,38 @@ PeerAction _decide({
   required int remoteRank,
   required bool remoteRemoved,
   required bool differs,
+  bool remoteCorrection = false,
 }) {
   if (!hasLocal) return remoteRemoved ? PeerAction.keep : PeerAction.insert;
   if (remoteRemoved) return PeerAction.delete;
   if (remoteRank > localRank) return PeerAction.replace;
-  if (remoteRank < localRank) return PeerAction.keep; // nunca regride
+  // Nunca regride — salvo correção explícita (ex.: saída desfeita), que
+  // vem marcada em `notes` e só vale sobre cópia já sincronizada.
+  if (remoteRank < localRank) {
+    return remoteCorrection && localSynced ? PeerAction.replace : PeerAction.keep;
+  }
   // Mesmo estágio: servidor vence só se o local já foi enviado.
   return localSynced && differs ? PeerAction.replace : PeerAction.keep;
+}
+
+/// Marca de correção humana que autoriza regredir o status nos colegas.
+const correctionMark = '[CORRECAO]';
+
+bool isCorrection(String? notes) => (notes ?? '').contains(correctionMark);
+
+/// Último carimbo de correção em [notes] (da marca até o próximo ` | `).
+String? lastCorrectionStamp(String? notes) {
+  final n = notes ?? '';
+  final i = n.lastIndexOf(correctionMark);
+  if (i < 0) return null;
+  final end = n.indexOf(' | ', i);
+  return end < 0 ? n.substring(i) : n.substring(i, end);
+}
+
+/// O colega traz uma correção que este tablet ainda não viu.
+bool isNewCorrection(String? remoteNotes, String? localNotes) {
+  final stamp = lastCorrectionStamp(remoteNotes);
+  return stamp != null && !(localNotes ?? '').contains(stamp);
 }
 
 PeerAction decideVisit(Visit? local, Visit remote) => _decide(
@@ -68,6 +93,7 @@ PeerAction decidePlaceVisit(PlaceVisit? local, PlaceVisit remote) => _decide(
   localRank: local == null ? -1 : placeVisitRank(local.status),
   remoteRank: placeVisitRank(remote.status),
   remoteRemoved: false,
+  remoteCorrection: isNewCorrection(remote.notes, local?.notes),
   differs:
       local != null &&
       (local.paxQty != remote.paxQty ||

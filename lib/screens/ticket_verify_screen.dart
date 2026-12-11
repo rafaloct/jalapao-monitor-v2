@@ -22,6 +22,7 @@ import '../services/payments/ticket_check_service.dart';
 import '../services/payments/ticket_local_store.dart';
 import '../services/payments/ticket_verifier.dart';
 import '../theme/jalapao_theme.dart';
+import '../widgets/qr_scan_page.dart';
 import '../widgets/screen_header.dart';
 import '../utils/brt.dart';
 
@@ -89,6 +90,13 @@ class _TicketVerifyScreenState extends State<TicketVerifyScreen> {
     }
   }
 
+  Future<void> _scan() async {
+    final value = await scanQr(context, title: 'Ler QR do comprovante');
+    if (value == null || !mounted) return;
+    _controller.text = value;
+    await _verify(value);
+  }
+
   Future<void> _paste() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text ?? '';
@@ -135,8 +143,23 @@ class _TicketVerifyScreenState extends State<TicketVerifyScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            SizedBox(
+              height: 64,
+              child: FilledButton.icon(
+                onPressed: _checking ? null : _scan,
+                icon: const Icon(Icons.qr_code_scanner, size: 28),
+                label: const Text(
+                  'LER QR COM A CÂMERA',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                ),
+                style: FilledButton.styleFrom(
+                  backgroundColor: JalapaoTheme.primaryDeep,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
             const Text(
-              'Conteúdo do QR do comprovante',
+              'Ou cole o conteúdo do QR',
               style: TextStyle(
                 fontFamily: JalapaoTheme.fontFamily,
                 fontSize: 16,
