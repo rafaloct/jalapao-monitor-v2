@@ -96,7 +96,6 @@ export interface QueuePositionView {
    * cliente exibir "na fila desde 14:32" (converter para BRT com `tz.ts`).
    * Reentrada no mesmo dia ancora no PRIMEIRO arrival (ver
    * `computeQueueMovement`). `null` quando não há registro do grupo. */
-  joinedAtIso: string | null;
   /** EVT-1: programação do dia do atrativo (projeção sanitizada) — o turista
    * vê "hoje tem churrasco/luau" na página da fila. Vazio quando não há. */
   todayEvents: QueueTodayEvent[];
@@ -129,7 +128,6 @@ const NOT_FOUND: QueuePositionView = {
   placeLabel: null,
   token: null,
   positionsAdvanced: null,
-  joinedAtIso: null,
   todayEvents: [],
   updatedAtIso: new Date().toISOString(),
 };
@@ -197,7 +195,7 @@ function parsePbTs(s: string | null | undefined): number | null {
 
 /**
  * Movimento da fila ("a fila está andando") — base de `positionsAdvanced`
- * e `joinedAtIso` na view pública. Pura e isoladamente testável.
+ * na view pública. Pura e isoladamente testável.
  *
  * Por que o histórico é reconstruível: o app preserva `arrival_time` nas
  * transições in-place `fila → agua → concluido` e copia o arrival original
@@ -207,7 +205,6 @@ function parsePbTs(s: string | null | undefined): number | null {
  * qualquer que seja o status atual.
  *
  * Definição operacional:
- * - `joinedAtIso` = primeiro ingresso do grupo na fila no dia — menor
  *   `arrival_time` sobre TODOS os registros do grupo, não só os `fila`
  *   atuais: quem já está na água/concluído não tem mais registro `fila`,
  *   mas o arrival da fila original está preservado no próprio registro.
@@ -239,14 +236,14 @@ function parsePbTs(s: string | null | undefined): number | null {
 export function computeQueueMovement(
   dayVisits: QueueVisitRecord[],
   groupId: string,
-): { joinedAtIso: string | null; initialGroupsAhead: number | null } {
+): { initialGroupsAhead: number | null } {
   let joinMs: number | null = null;
   for (const v of dayVisits) {
     if (groupKey(v) !== groupId) continue;
     const t = parsePbTs(v.arrival_time);
     if (t !== null && (joinMs === null || t < joinMs)) joinMs = t;
   }
-  if (joinMs === null) return { joinedAtIso: null, initialGroupsAhead: null };
+  if (joinMs === null) return { initialGroupsAhead: null };
 
   const ahead = new Set<string>();
   for (const v of dayVisits) {
@@ -260,17 +257,14 @@ export function computeQueueMovement(
     if (inQueueAtJoin) ahead.add(g);
   }
 
-  return {
-    joinedAtIso: new Date(joinMs).toISOString(),
-    initialGroupsAhead: ahead.size,
-  };
+  return { initialGroupsAhead: ahead.size };
 }
 
 /**
  * Computa posição/status de um `groupId` dentro da lista de visitas do dia
  * (já filtrada pelo atrativo, qualquer ordem — a função ordena internamente).
  *
- * `positionsAdvanced`/`joinedAtIso` vêm de `computeQueueMovement` — o scan
+ * `positionsAdvanced` vem de `computeQueueMovement` — o scan
  * de `firstQueueArrival` abaixo NÃO é reutilizado para o movimento porque
  * responde pergunta diferente: ele cobre apenas registros `fila` atuais
  * (posição AGORA), enquanto o movimento precisa do arrival preservado em
@@ -286,7 +280,6 @@ export function computeQueuePosition(
   groupsAhead: number;
   paxAhead: number;
   positionsAdvanced: number | null;
-  joinedAtIso: string | null;
 } {
   const mine = dayVisits.filter((v) => groupKey(v) === groupId);
   const hasQueued = mine.some((v) => v.status === 'fila');
@@ -307,7 +300,6 @@ export function computeQueuePosition(
         movement.initialGroupsAhead === null
           ? null
           : Math.max(0, movement.initialGroupsAhead),
-      joinedAtIso: movement.joinedAtIso,
     };
   }
 
@@ -344,7 +336,6 @@ export function computeQueuePosition(
       movement.initialGroupsAhead === null
         ? null
         : Math.max(0, movement.initialGroupsAhead - ahead),
-    joinedAtIso: movement.joinedAtIso,
   };
 }
 
@@ -505,7 +496,6 @@ export async function resolveQueuePosition(
     placeLabel: atrativo,
     token: anchor.queue_token ?? (isValidQueueToken(token) ? token! : null),
     positionsAdvanced: pos.positionsAdvanced,
-    joinedAtIso: pos.joinedAtIso,
     todayEvents: await source.fetchTodayEvents(atrativo, todayBRT()),
     updatedAtIso: now,
   };

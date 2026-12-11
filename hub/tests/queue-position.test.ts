@@ -71,12 +71,12 @@ describe('QUEUE-01 · posição por grupo distinto', () => {
     ];
     assert.deepEqual(computeQueuePosition(day, 'A'), {
       status: 'queued', position: 1, groupsAhead: 0, paxAhead: 0,
-      positionsAdvanced: 0, joinedAtIso: '2026-11-26T14:00:00.000Z',
+      positionsAdvanced: 0,
     });
     assert.deepEqual(computeQueuePosition(day, 'C'), {
       status: 'queued', position: 3, groupsAhead: 2, paxAhead: 7,
       // C entrou por último e ninguém à frente saiu ainda → avanço 0 (honesto).
-      positionsAdvanced: 0, joinedAtIso: '2026-11-26T14:10:00.000Z',
+      positionsAdvanced: 0,
     });
   });
 
@@ -130,7 +130,7 @@ describe('QUEUE-01 · mediana móvel do ciclo e faixa de estimativa', () => {
   });
 });
 
-describe('QUEUE-01 · movimento da fila (positionsAdvanced/joinedAtIso)', () => {
+describe('QUEUE-01 · movimento da fila (positionsAdvanced)', () => {
   // Cenário base: eu (T) entro na fila às 14:00 atrás de 5 grupos.
   // F1/F2/F3 entraram na água DEPOIS do meu join (a fila andou); F4/F5
   // continuam à minha frente.
@@ -147,10 +147,8 @@ describe('QUEUE-01 · movimento da fila (positionsAdvanced/joinedAtIso)', () => 
     const pos = computeQueuePosition(filaAndou, 'T');
     assert.equal(pos.groupsAhead, 2);
     assert.equal(pos.positionsAdvanced, 3);
-    assert.equal(pos.joinedAtIso, '2026-11-26T14:00:00.000Z');
     // baseline exposto pela função pura: 5 grupos estavam na fila no join
     assert.deepEqual(computeQueueMovement(filaAndou, 'T'), {
-      joinedAtIso: '2026-11-26T14:00:00.000Z',
       initialGroupsAhead: 5,
     });
   });
@@ -178,8 +176,6 @@ describe('QUEUE-01 · movimento da fila (positionsAdvanced/joinedAtIso)', () => 
       rec({ id: 't2', group_id: 'T', status: 'fila', arrival_time: '2026-11-26 14:00:00.000Z' }),
     ];
     const pos = computeQueuePosition(reentrada, 'T');
-    // joinedAtIso é o PRIMEIRO ingresso do dia, não o da reentrada.
-    assert.equal(pos.joinedAtIso, '2026-11-26T09:00:00.000Z');
     // Avanço medido desde as 09:00: G1 estava à frente e não está mais → 1.
     // (Se a âncora fosse a reentrada das 14:00, seria 0 — o teste discrimina.)
     assert.equal(pos.positionsAdvanced, 1);
@@ -207,13 +203,11 @@ describe('QUEUE-01 · movimento da fila (positionsAdvanced/joinedAtIso)', () => 
     const pos = computeQueuePosition(dia, 'V');
     assert.equal(pos.status, 'visiting');
     assert.equal(pos.positionsAdvanced, 2);
-    assert.equal(pos.joinedAtIso, '2026-11-26T13:00:00.000Z');
   });
 
-  it('grupo sem registro no dia → positionsAdvanced/joinedAtIso null (ausência, não zero)', () => {
+  it('grupo sem registro no dia → positionsAdvanced null (ausência, não zero)', () => {
     const pos = computeQueuePosition(filaAndou, 'INEXISTENTE');
     assert.equal(pos.positionsAdvanced, null);
-    assert.equal(pos.joinedAtIso, null);
   });
 
   it('resolveQueuePosition propaga os campos de movimento para a view pública', async () => {
@@ -226,17 +220,15 @@ describe('QUEUE-01 · movimento da fila (positionsAdvanced/joinedAtIso)', () => 
     );
     assert.equal(view.status, 'queued');
     assert.equal(view.positionsAdvanced, 3);
-    assert.equal(view.joinedAtIso, '2026-11-26T14:00:00.000Z');
   });
 
-  it('(c) not_found → positionsAdvanced/joinedAtIso null na view', async () => {
+  it('(c) not_found → positionsAdvanced null na view', async () => {
     const view = await resolveQueuePosition(
       { code: 'G-042', place: 'Fervedouro do Ceiça' },
       fakeSource(filaAndou),
     );
     assert.equal(view.status, 'not_found');
     assert.equal(view.positionsAdvanced, null);
-    assert.equal(view.joinedAtIso, null);
   });
 });
 

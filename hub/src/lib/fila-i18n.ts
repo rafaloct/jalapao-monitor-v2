@@ -36,6 +36,7 @@ const ptDictionary = {
   attractionFallback: 'Atrativo',
   groupLabel: 'Grupo {code}',
   brandFooter: 'Jalapão Monitor · Território do Jalapão',
+  footerOwnerLink: 'É dono de atrativo? Conheça o sistema →',
 
   // Status público do ticket
   statusQueued: 'Na fila',
@@ -125,6 +126,7 @@ export const FILA_I18N: Record<FilaLang, FilaDictionary> = {
     attractionFallback: 'Attraction',
     groupLabel: 'Group {code}',
     brandFooter: 'Jalapão Monitor · Território do Jalapão',
+    footerOwnerLink: 'Own an attraction? See how it works →',
 
     statusQueued: 'In line',
     statusVisiting: 'In the water',
@@ -203,6 +205,7 @@ export const FILA_I18N: Record<FilaLang, FilaDictionary> = {
     attractionFallback: 'Atractivo',
     groupLabel: 'Grupo {code}',
     brandFooter: 'Jalapão Monitor · Território do Jalapão',
+    footerOwnerLink: '¿Tienes un atractivo? Conoce el sistema →',
 
     statusQueued: 'En la fila',
     statusVisiting: 'En el agua',

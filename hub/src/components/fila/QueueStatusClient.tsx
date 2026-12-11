@@ -510,6 +510,18 @@ export default function QueueStatusClient({ lookup }: Props) {
           })}
         </p>
         <p className="mt-1">{t.brandFooter}</p>
+        {/* Aresta comercial do grafo: a página da fila é a superfície pública
+            de maior tráfego do sistema — o dono de atrativo que a vive como
+            turista precisa de um caminho de saída para o produto. target blank
+            para nunca perder a posição na fila. */}
+        <a
+          href="https://triovia.org/jalapao/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-2 inline-block font-medium text-jalapao-primaryDeep underline decoration-jalapao-primary/40 underline-offset-2"
+        >
+          {t.footerOwnerLink}
+        </a>
       </footer>
     </main>
   );
