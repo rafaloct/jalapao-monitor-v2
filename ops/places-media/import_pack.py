@@ -60,6 +60,8 @@ def main(pack: Path) -> int:
             if UNSAFE.search(text) or "<svg" not in text:
                 rejected.append(pid)
             else:
+                # Sem espaço no fim de linha (git diff --check do CI).
+                text = "\n".join(l.rstrip() for l in text.splitlines()) + "\n"
                 (app_dir / f"{pid}.svg").write_text(text, encoding="utf-8")
                 (hub_dir / f"{pid}.svg").write_text(text, encoding="utf-8")
                 icons.append(pid)

@@ -6,9 +6,9 @@
     </linearGradient>
   </defs>
   <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bg)" stroke="#543E27" stroke-width="4" stroke-opacity="0.95"/>
-  
+
       <path d="M18 86 Q44 46 72 72 T110 64 L110 96 L18 96 Z" fill="white" opacity="0.92"/>
       <path d="M18 96 Q54 68 88 86 T110 82 L110 100 L18 100 Z" fill="white" opacity="0.55"/>
       <circle cx="88" cy="36" r="10" fill="white" opacity="0.95"/>
-    
+
 </svg>
