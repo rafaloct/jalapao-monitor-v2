@@ -60,6 +60,19 @@ function NearbyRow({
       }`}
     >
       <div className="flex items-baseline justify-between gap-3">
+        {/* IMG-1: foto do atrativo quando cadastrada — ausencia e estado
+            normal na primeira implantacao, a linha nunca quebra por isso. */}
+        {place.imageUrl && (
+          // eslint-disable-next-line @next/next/no-img-element -- miniatura externa do PocketBase com thumb sob demanda
+          <img
+            src={place.imageUrl}
+            alt={place.name}
+            width={40}
+            height={40}
+            loading="lazy"
+            className="h-10 w-10 shrink-0 self-center rounded-xl object-cover"
+          />
+        )}
         <p className="font-display text-lg font-semibold text-jalapao-text">{place.name}</p>
         <span
           className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${FLOW_COLOR[place.flowBand] ?? 'bg-gray-100 text-gray-800'}`}

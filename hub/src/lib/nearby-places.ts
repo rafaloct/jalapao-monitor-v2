@@ -32,6 +32,7 @@ import {
 } from './jalapao-clusters';
 import { resolveCommunityApprovalStatus } from './ecological-redirect';
 import type { Place, PlaceWithStats } from './types';
+import { PB_URL } from './pb';
 
 // ── Constantes do contrato (§4 — nunca misturar modos) ─────────────────────
 
@@ -54,9 +55,22 @@ export type NearbyOperatingState = 'open' | 'paused' | 'full' | 'closed' | 'unkn
 export type NearbyFlowBand = 'calm' | 'moderate' | 'busy' | 'at_limit';
 
 /** Projeção pública sanitizada — espelho de `QueuePositionView` (§3 da spec). */
+/**
+ * URL publica da miniatura do atrativo (IMG-1). O arquivo vive no PocketBase
+ * e herda a regra de leitura publica de `places` — mesma disciplina P4:
+ * so chega aqui o que ja passou pelo filtro publico de `fetchActivePlaces`.
+ * Degradacao honesta: sem foto cadastrada → null, a UI omite a miniatura.
+ */
+function buildPlaceImageUrl(place: { id: string; image?: string | null }): string | null {
+  if (!place.image) return null;
+  return `${PB_URL}/api/files/places/${place.id}/${encodeURIComponent(place.image)}?thumb=160x160`;
+}
+
 export interface NearbyPlaceView {
   placeId: string;
   name: string;
+  /** URL publica da miniatura 160px (IMG-1) — null quando o atrativo nao tem foto. */
+  imageUrl: string | null;
   type: Place['type'];
   region: string;
   roadDistanceKm: number;
@@ -303,6 +317,7 @@ export function resolveNearbyPlaces(
       view: {
         placeId: candidate.id,
         name: candidate.name,
+        imageUrl: buildPlaceImageUrl(candidate),
         type: candidate.type,
         region: clusterLabel(candEntry.cluster_id),
         roadDistanceKm: travel.roadDistanceKm,
