@@ -971,6 +971,11 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
     String dvgObserved = '';
     String dvgNote = '';
     String busyOp = '';
+    // Rascunho salvo fica desatualizado a cada check-out/recibo: sem
+    // recomputar ao abrir, os totais contradiziam a lista de recibos ao
+    // vivo logo abaixo (visto no T835) e a divergência era declarada
+    // contra números velhos. Atestado permanece congelado.
+    var refreshedDraft = false;
 
     showDialog<void>(
       context: context,
@@ -992,6 +997,15 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
             } finally {
               if (ctx.mounted) setDialogState(() => busyOp = '');
             }
+          }
+
+          if (!refreshedDraft && close?.state == 'computed') {
+            refreshedDraft = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (ctx.mounted && busyOp.isEmpty) {
+                run('compute', () => ent.computeClose(place.id, closeDate));
+              }
+            });
           }
 
           final totals = close?.totals;
@@ -1066,6 +1080,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                                       place.id,
                                       closeDate,
                                     );
+                                    refreshedDraft = false;
                                   });
                                 }
                               },

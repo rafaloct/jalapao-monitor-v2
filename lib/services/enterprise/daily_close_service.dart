@@ -140,13 +140,15 @@ class DailyCloseService {
         .toList();
 
     // ── Fonte: recibos emitidos na janela ─────────────────────────────
-    final receipts = _receiptsBox.values
-        .where((r) => r.placeId == placeId && inWindow(r.issuedAt))
+    // Só a série R (`document_kind=receipt`): a senha de fila (série S)
+    // divide a caixa mas não é documento de venda — misturá-las infla
+    // "emitidos" e embaralha a numeração das duas séries independentes.
+    final placeReceipts = _receiptsBox.values
+        .where((r) => r.placeId == placeId && r.documentKind == 'receipt')
         .toList();
+    final receipts = placeReceipts.where((r) => inWindow(r.issuedAt)).toList();
     final issued = receipts.where((r) => r.state == 'issued').toList();
-    final voided = _receiptsBox.values
-        .where((r) => r.placeId == placeId && inWindow(r.voidedAt))
-        .toList();
+    final voided = placeReceipts.where((r) => inWindow(r.voidedAt)).toList();
     final courtesy = receipts.where((r) => r.channel == 'courtesy').toList();
 
     final payments = <String, Map<String, dynamic>>{};
@@ -185,13 +187,14 @@ class DailyCloseService {
     // Numeração: primeiro/último + buracos da série (evidência — spec §3).
     final seqs = receipts.map((r) => r.seriesSeq).whereType<int>().toList()
       ..sort();
+    // Sem recibo no dia não há série a verificar (antes o laço rodava com
+    // s=0 e acusava o número 0 como buraco em todo dia vazio).
     final gaps = <int>[];
-    for (
-      var s = seqs.isEmpty ? 0 : seqs.first;
-      s <= (seqs.isEmpty ? 0 : seqs.last);
-      s++
-    ) {
-      if (!seqs.contains(s)) gaps.add(s);
+    if (seqs.isNotEmpty) {
+      final used = seqs.toSet();
+      for (var s = seqs.first; s <= seqs.last; s++) {
+        if (!used.contains(s)) gaps.add(s);
+      }
     }
 
     // ── Fonte: fila física de impressão na janela ─────────────────────
@@ -328,9 +331,7 @@ class DailyCloseService {
           .toUtc()
           .toIso8601String(),
       'reservations_scanned': res.length,
-      'receipts_scanned': _receiptsBox.values
-          .where((r) => r.placeId == placeId)
-          .length,
+      'receipts_scanned': placeReceipts.length,
     };
 
     final previousReopens = _closesBox.values
@@ -504,9 +505,16 @@ class DailyCloseService {
     return updated;
   }
 
+  /// Recibo de venda (série R) da reserva. Senha de fila não quita
+  /// check-out: sem este filtro, um grupo só com senha sumia de
+  /// `open_payment`.
   EnterpriseReceipt? _receiptFor(String reservationId) {
     for (final r in _receiptsBox.values) {
-      if (r.linkedRef == reservationId && r.state == 'issued') return r;
+      if (r.linkedRef == reservationId &&
+          r.state == 'issued' &&
+          r.documentKind == 'receipt') {
+        return r;
+      }
     }
     return null;
   }

@@ -41,9 +41,20 @@ class ReceiptIssuer {
 
   /// Recibo **ativo** (`issued`) vinculado à transação — chave natural
   /// `linked_ref` do contrato (§4.1): no máximo um por transação de origem.
-  EnterpriseReceipt? receiptForLinkedRef(String linkedRef) {
+  ///
+  /// [documentKind] restringe a busca a uma série: a idempotência do recibo
+  /// não pode devolver uma senha de fila (e vice-versa) para o mesmo
+  /// `linked_ref` — o pagamento do check-out se perderia.
+  EnterpriseReceipt? receiptForLinkedRef(
+    String linkedRef, {
+    String? documentKind,
+  }) {
     for (final r in _receiptsBox.values) {
-      if (r.linkedRef == linkedRef && r.state == 'issued') return r;
+      if (r.linkedRef == linkedRef &&
+          r.state == 'issued' &&
+          (documentKind == null || r.documentKind == documentKind)) {
+        return r;
+      }
     }
     return null;
   }
@@ -82,7 +93,10 @@ class ReceiptIssuer {
     String? sessionId,
     String? deviceId,
   }) async {
-    final existing = receiptForLinkedRef(reservation.id);
+    final existing = receiptForLinkedRef(
+      reservation.id,
+      documentKind: 'receipt',
+    );
     if (existing != null) return existing;
 
     final now = DateTime.now();
@@ -131,7 +145,10 @@ class ReceiptIssuer {
     String? sessionId,
     String? deviceId,
   }) async {
-    final existing = receiptForLinkedRef(linkedRef);
+    final existing = receiptForLinkedRef(
+      linkedRef,
+      documentKind: 'queue_ticket',
+    );
     if (existing != null) return existing;
 
     final now = DateTime.now();
@@ -182,7 +199,7 @@ class ReceiptIssuer {
     String? sessionId,
     String? deviceId,
   }) async {
-    final existing = receiptForLinkedRef(linkedRef);
+    final existing = receiptForLinkedRef(linkedRef, documentKind: 'receipt');
     if (existing != null) return existing;
 
     final now = DateTime.now();
