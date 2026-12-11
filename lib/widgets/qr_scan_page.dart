@@ -12,9 +12,9 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../theme/jalapao_theme.dart';
 
 Future<String?> scanQr(BuildContext context, {String title = 'Ler QR'}) =>
-    Navigator.of(context).push<String>(
-      MaterialPageRoute(builder: (_) => QrScanPage(title: title)),
-    );
+    Navigator.of(
+      context,
+    ).push<String>(MaterialPageRoute(builder: (_) => QrScanPage(title: title)));
 
 class QrScanPage extends StatefulWidget {
   final String title;

@@ -37,7 +37,10 @@ void main() {
 
   group('decideVisit', () {
     test('grupo novo de outro tablet entra', () {
-      expect(decideVisit(null, visitFromRemote(row('fila'))), PeerAction.insert);
+      expect(
+        decideVisit(null, visitFromRemote(row('fila'))),
+        PeerAction.insert,
+      );
     });
 
     test('status avança, nunca regride', () {

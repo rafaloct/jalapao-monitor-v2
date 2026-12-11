@@ -112,7 +112,10 @@ class _RecordsScreenState extends State<RecordsScreen> {
     final vp = _isFervedouro ? context.watch<VisitProvider>() : null;
     final all = _isFervedouro
         ? vp!.visitsOnDay(_day).map(_fromVisit).toList()
-        : pp.placeVisitsOnDay(widget.place.id, _day).map(_fromPlaceVisit).toList();
+        : pp
+              .placeVisitsOnDay(widget.place.id, _day)
+              .map(_fromPlaceVisit)
+              .toList();
     final rows = _filter == 'todos'
         ? all
         : all.where((r) => r.bucket == _filter).toList();
@@ -336,7 +339,9 @@ class _RecordsScreenState extends State<RecordsScreen> {
                 _isFervedouro ? 'Excluir registro' : 'Cancelar registro',
                 style: const TextStyle(color: JalapaoTheme.danger),
               ),
-              subtitle: const Text('Sai das contagens; o motivo fica registrado'),
+              subtitle: const Text(
+                'Sai das contagens; o motivo fica registrado',
+              ),
               onTap: () => Navigator.pop(ctx, 'delete'),
             ),
           ],

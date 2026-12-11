@@ -37,10 +37,7 @@ class _ChargesTodayScreenState extends State<ChargesTodayScreen> {
   String? _openingOrderRef;
 
   Future<List<PayOrder>> _load() async {
-    final orders = await _api.listOrders(
-      placeId: widget.placeId,
-      limit: 200,
-    );
+    final orders = await _api.listOrders(placeId: widget.placeId, limit: 200);
     return chargesOfBrtDay(orders, brtDayKeyOf(DateTime.now()));
   }
 
@@ -73,7 +70,10 @@ class _ChargesTodayScreenState extends State<ChargesTodayScreen> {
         context: context,
         barrierLabel: 'Fechar ticket',
         builder: (ctx) => Dialog(
-          insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 24,
+            vertical: 12,
+          ),
           // QR rola se a fonte crescer; o botão FECHAR fica fixo, sempre
           // visível (em 800px de altura o conteúdo inteiro estourava 61px).
           child: Padding(
@@ -165,7 +165,8 @@ class _ChargesTodayScreenState extends State<ChargesTodayScreen> {
             return const FieldEmptyState(
               icon: Icons.receipt_long,
               title: 'Nenhuma cobrança hoje',
-              subtitle: 'As cobranças de entrada e de cardápio do dia aparecem aqui.',
+              subtitle:
+                  'As cobranças de entrada e de cardápio do dia aparecem aqui.',
               color: JalapaoTheme.primaryDeep,
             );
           }

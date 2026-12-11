@@ -24,8 +24,8 @@ bool isStaleVisit(Visit v, DateTime now) =>
 /// "sair" num dia em que não estava lá).
 DateTime estimatedExit(Visit v, Duration cycle) {
   final start = _anchor(v);
-  final dayEnd =
-      brtDayStart(brtToday(start)).add(const Duration(days: 1, minutes: -1));
+  final dayEnd = brtDayStart(brtToday(start))
+      .add(const Duration(days: 1, minutes: -1));
   final candidate = start.add(cycle);
   return candidate.isAfter(dayEnd) ? dayEnd : candidate;
 }
@@ -60,8 +60,8 @@ Duration typicalStay(
 /// Saída estimada: início + permanência típica, até 23:59 BRT do mesmo dia.
 DateTime estimatedPlaceExit(PlaceVisit v, Duration stay) {
   final start = _pvAnchor(v);
-  final dayEnd =
-      brtDayStart(brtToday(start)).add(const Duration(days: 1, minutes: -1));
+  final dayEnd = brtDayStart(brtToday(start))
+      .add(const Duration(days: 1, minutes: -1));
   final candidate = start.add(stay);
   return candidate.isAfter(dayEnd) ? dayEnd : candidate;
 }

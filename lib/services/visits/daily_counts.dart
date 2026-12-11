@@ -12,9 +12,7 @@ bool _arrivedToday(PlaceVisit v, DateTime now) =>
 
 /// Grupos que saíram e chegaram hoje — o histórico do dia na tela.
 List<PlaceVisit> exitedToday(Iterable<PlaceVisit> visits, DateTime now) =>
-    visits
-        .where((v) => v.status == 'exited' && _arrivedToday(v, now))
-        .toList();
+    visits.where((v) => v.status == 'exited' && _arrivedToday(v, now)).toList();
 
 /// Visitantes do dia (presentes + saídos que chegaram hoje). É o número
 /// comparado à cota diária: antes somava as saídas de todos os dias e a

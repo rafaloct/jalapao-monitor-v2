@@ -58,17 +58,20 @@ void main() {
   });
 
   group('chargesOfBrtDay', () {
-    test('filtra pelo dia civil BRT, respeita a fronteira e ordena do mais novo', () {
-      final orders = [
-        _order('antes', at: DateTime.utc(2026, 12, 11, 2, 59)), // dia 10 BRT
-        _order('primeiro', at: DateTime.utc(2026, 12, 11, 13, 0)),
-        _order('ultimo', at: DateTime.utc(2026, 12, 11, 3, 0)),
-        _order('sem_data'), // createdAt null: fora do dia
-        _order('outro_dia', at: DateTime.utc(2026, 12, 12, 10, 0)),
-      ];
-      final day = chargesOfBrtDay(orders, '2026-12-11');
-      expect(day.map((o) => o.orderRef).toList(), ['primeiro', 'ultimo']);
-    });
+    test(
+      'filtra pelo dia civil BRT, respeita a fronteira e ordena do mais novo',
+      () {
+        final orders = [
+          _order('antes', at: DateTime.utc(2026, 12, 11, 2, 59)), // dia 10 BRT
+          _order('primeiro', at: DateTime.utc(2026, 12, 11, 13, 0)),
+          _order('ultimo', at: DateTime.utc(2026, 12, 11, 3, 0)),
+          _order('sem_data'), // createdAt null: fora do dia
+          _order('outro_dia', at: DateTime.utc(2026, 12, 12, 10, 0)),
+        ];
+        final day = chargesOfBrtDay(orders, '2026-12-11');
+        expect(day.map((o) => o.orderRef).toList(), ['primeiro', 'ultimo']);
+      },
+    );
 
     test('lista vazia quando não há cobranças no dia', () {
       expect(chargesOfBrtDay([_order('x')], '2026-12-11'), isEmpty);
@@ -88,10 +91,7 @@ void main() {
       expect(canShowTicket(_order('a')), isTrue);
       expect(canShowTicket(_order('b', status: 'awaiting')), isFalse);
       expect(canShowTicket(_order('c', module: 'menu')), isFalse);
-      expect(
-        canShowTicket(_order('d', status: 'external_confirmed')),
-        isTrue,
-      );
+      expect(canShowTicket(_order('d', status: 'external_confirmed')), isTrue);
     });
   });
 }

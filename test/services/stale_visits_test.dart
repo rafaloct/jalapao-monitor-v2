@@ -38,7 +38,10 @@ void main() {
   test('saída estimada = entrada + ciclo', () {
     final entry = DateTime.utc(2026, 12, 10, 18);
     expect(
-      estimatedExit(v('agua', entry, entry: entry), const Duration(minutes: 25)),
+      estimatedExit(
+        v('agua', entry, entry: entry),
+        const Duration(minutes: 25),
+      ),
       DateTime.utc(2026, 12, 10, 18, 25),
     );
   });
@@ -46,7 +49,10 @@ void main() {
   test('saída estimada não passa de 23:59 BRT do dia da entrada', () {
     final entry = DateTime.utc(2026, 12, 11, 2, 50); // 23:50 BRT do dia 10
     expect(
-      estimatedExit(v('agua', entry, entry: entry), const Duration(minutes: 25)),
+      estimatedExit(
+        v('agua', entry, entry: entry),
+        const Duration(minutes: 25),
+      ),
       DateTime.utc(2026, 12, 11, 2, 59), // 23:59 BRT do dia 10
     );
   });

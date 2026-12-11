@@ -91,64 +91,70 @@ void main() {
     );
   });
 
-  test('série contínua não acusa buraco; série com salto acusa só o salto', () async {
-    final place = buildPlace();
-    for (final id in ['r1', 'r2', 'r3']) {
-      final res = checkedOut(id);
-      await reservations.put(id, res);
+  test(
+    'série contínua não acusa buraco; série com salto acusa só o salto',
+    () async {
+      final place = buildPlace();
+      for (final id in ['r1', 'r2', 'r3']) {
+        final res = checkedOut(id);
+        await reservations.put(id, res);
+        await issuer.issue(
+          place: place,
+          reservation: res,
+          paymentMethodRef: 'pm_dinheiro',
+          paymentAmountCents: 1000,
+        );
+      }
+      var close = await closeService.compute(
+        placeId: 'rest_a',
+        closeDate: today(),
+      );
+      expect((close.totals['receipts'] as Map)['gaps'], isEmpty);
+
+      // Remove o recibo nº 2 da caixa: o número consumido some → buraco real.
+      final second = receipts.values.firstWhere((r) => r.seriesSeq == 2);
+      await receipts.delete(second.id);
+      close = await closeService.compute(placeId: 'rest_a', closeDate: today());
+      expect((close.totals['receipts'] as Map)['gaps'], [2]);
+    },
+  );
+
+  test(
+    'fechamento conta só a série R: senha de fila não vira recibo',
+    () async {
+      final place = buildPlace();
+      final res = checkedOut('r1');
+      await reservations.put('r1', res);
       await issuer.issue(
         place: place,
         reservation: res,
-        paymentMethodRef: 'pm_dinheiro',
-        paymentAmountCents: 1000,
+        paymentMethodRef: 'pm_pix',
+        paymentAmountCents: 5000,
       );
-    }
-    var close = await closeService.compute(
-      placeId: 'rest_a',
-      closeDate: today(),
-    );
-    expect((close.totals['receipts'] as Map)['gaps'], isEmpty);
+      // Senhas de fila da série S (número 1..3) no mesmo place.
+      for (final v in ['v1', 'v2', 'v3']) {
+        await issuer.issueQueueTicket(
+          placeId: 'rest_a',
+          placeName: place.name,
+          linkedRef: v,
+          ticketLabel: 'G-00$v',
+          paxQty: 1,
+        );
+      }
 
-    // Remove o recibo nº 2 da caixa: o número consumido some → buraco real.
-    final second = receipts.values.firstWhere((r) => r.seriesSeq == 2);
-    await receipts.delete(second.id);
-    close = await closeService.compute(placeId: 'rest_a', closeDate: today());
-    expect((close.totals['receipts'] as Map)['gaps'], [2]);
-  });
-
-  test('fechamento conta só a série R: senha de fila não vira recibo', () async {
-    final place = buildPlace();
-    final res = checkedOut('r1');
-    await reservations.put('r1', res);
-    await issuer.issue(
-      place: place,
-      reservation: res,
-      paymentMethodRef: 'pm_pix',
-      paymentAmountCents: 5000,
-    );
-    // Senhas de fila da série S (número 1..3) no mesmo place.
-    for (final v in ['v1', 'v2', 'v3']) {
-      await issuer.issueQueueTicket(
+      final close = await closeService.compute(
         placeId: 'rest_a',
-        placeName: place.name,
-        linkedRef: v,
-        ticketLabel: 'G-00$v',
-        paxQty: 1,
+        closeDate: today(),
       );
-    }
-
-    final close = await closeService.compute(
-      placeId: 'rest_a',
-      closeDate: today(),
-    );
-    final r = close.totals['receipts'] as Map;
-    expect(r['issued'], 1, reason: 'senha de fila não é recibo emitido');
-    expect(r['number_first'], 1);
-    expect(r['number_last'], 1);
-    expect(r['gaps'], isEmpty);
-    final p = close.totals['payments'] as Map;
-    expect(p['total_settled_cents'], 5000);
-  });
+      final r = close.totals['receipts'] as Map;
+      expect(r['issued'], 1, reason: 'senha de fila não é recibo emitido');
+      expect(r['number_first'], 1);
+      expect(r['number_last'], 1);
+      expect(r['gaps'], isEmpty);
+      final p = close.totals['payments'] as Map;
+      expect(p['total_settled_cents'], 5000);
+    },
+  );
 
   test('senha de fila com o mesmo linked_ref não bloqueia o recibo', () async {
     final place = buildPlace();

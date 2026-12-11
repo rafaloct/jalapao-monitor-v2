@@ -14,12 +14,11 @@ import '../../utils/brt.dart';
 import 'peer_merge.dart';
 
 /// `(collection, filter, params)` → registros como mapas (com `id`).
-typedef RemoteFetch =
-    Future<List<Map<String, dynamic>>> Function(
-      String collection,
-      String filter,
-      Map<String, dynamic> params,
-    );
+typedef RemoteFetch = Future<List<Map<String, dynamic>>> Function(
+  String collection,
+  String filter,
+  Map<String, dynamic> params,
+);
 
 class PeerPullResult {
   final int inserted;
@@ -40,9 +39,9 @@ class PeerPuller {
 
   /// Início da janela de mudanças recentes, no formato de data do PB.
   static String sinceParam(DateTime now) {
-    final start = brtDayStart(
-      brtToday(now),
-    ).subtract(const Duration(days: 2)).toUtc();
+    final start = brtDayStart(brtToday(now))
+        .subtract(const Duration(days: 2))
+        .toUtc();
     String two(int v) => v.toString().padLeft(2, '0');
     return '${start.year}-${two(start.month)}-${two(start.day)} '
         '${two(start.hour)}:${two(start.minute)}:00.000Z';

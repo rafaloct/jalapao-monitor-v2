@@ -1,4 +1,5 @@
 import 'tourist_origin.dart';
+
 import 'package:hive/hive.dart';
 
 part 'visit.g.dart';

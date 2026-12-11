@@ -32,5 +32,4 @@ String chargeStatusLabel(String status) => switch (status) {
 
 /// Só ingresso pago oferece reexibir o ticket. Comanda e ordens não pagas
 /// não têm ticket para mostrar.
-bool canShowTicket(PayOrder order) =>
-    order.module == 'ticket' && order.isPaid;
+bool canShowTicket(PayOrder order) => order.module == 'ticket' && order.isPaid;

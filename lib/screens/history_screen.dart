@@ -286,15 +286,11 @@ class HistoryScreen extends StatelessWidget {
               _buildDetail('Chegada', brtHm(visit.arrivalTime)),
               _buildDetail(
                 'Entrada',
-                visit.entryTime != null
-                    ? brtHm(visit.entryTime!)
-                    : '--:--',
+                visit.entryTime != null ? brtHm(visit.entryTime!) : '--:--',
               ),
               _buildDetail(
                 'Saída',
-                visit.exitTime != null
-                    ? brtHm(visit.exitTime!)
-                    : '--:--',
+                visit.exitTime != null ? brtHm(visit.exitTime!) : '--:--',
               ),
               _buildDetail(
                 'Permanência',

@@ -68,17 +68,26 @@ void main() {
     if (await tempDir.exists()) await tempDir.delete(recursive: true);
   });
 
-  test('grupos de outro fervedouro não entram na fila, água nem lotação', () async {
-    await visitsBox.put('c1', visit('c1', 'agua', 'Fervedouro do Ceiça'));
-    await visitsBox.put('c2', visit('c2', 'fila', 'Fervedouro do Ceiça', pax: 10));
+  test(
+    'grupos de outro fervedouro não entram na fila, água nem lotação',
+    () async {
+      await visitsBox.put('c1', visit('c1', 'agua', 'Fervedouro do Ceiça'));
+      await visitsBox.put(
+        'c2',
+        visit('c2', 'fila', 'Fervedouro do Ceiça', pax: 10),
+      );
 
-    expect(provider.waterVisits, isEmpty);
-    expect(provider.queueVisits, isEmpty);
-    expect(provider.currentOccupancy, 0);
-  });
+      expect(provider.waterVisits, isEmpty);
+      expect(provider.queueVisits, isEmpty);
+      expect(provider.currentOccupancy, 0);
+    },
+  );
 
   test('grupos do fervedouro atual continuam contando', () async {
-    await visitsBox.put('b1', visit('b1', 'agua', 'Fervedouro dos Buritis', pax: 3));
+    await visitsBox.put(
+      'b1',
+      visit('b1', 'agua', 'Fervedouro dos Buritis', pax: 3),
+    );
     await visitsBox.put('c1', visit('c1', 'agua', 'Fervedouro do Ceiça'));
 
     expect(provider.waterVisits.map((v) => v.id), ['b1']);

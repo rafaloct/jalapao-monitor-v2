@@ -123,9 +123,8 @@ class CloseSummary {
     return out;
   }
 
-  List<Map<String, dynamic>> get findings => close.findings
-      .where((f) => f['kind'] != 'legacy_mode')
-      .toList();
+  List<Map<String, dynamic>> get findings =>
+      close.findings.where((f) => f['kind'] != 'legacy_mode').toList();
   List<Map<String, dynamic>> get divergences => close.divergences;
 }
 
@@ -134,8 +133,10 @@ String closeReportText(DailyClose close, {required String placeName}) {
   final s = CloseSummary(close);
   final b = StringBuffer()
     ..writeln('FECHAMENTO DO DIA - $placeName')
-    ..writeln('Data: ${brDate(close.closeDate)}  '
-        '(${closeStateLabel(close.state)}, revisão ${close.revision})')
+    ..writeln(
+      'Data: ${brDate(close.closeDate)}  '
+      '(${closeStateLabel(close.state)}, revisão ${close.revision})',
+    )
     ..writeln();
   b
     ..writeln('MOVIMENTO')
@@ -155,11 +156,15 @@ String closeReportText(DailyClose close, {required String placeName}) {
   b
     ..writeln()
     ..writeln('RECIBOS (série R)')
-    ..writeln('  Emitidos: ${s.receiptsIssued}  Cancelados: ${s.receiptsVoided}'
-        '  Reimpressões: ${s.reprints}');
+    ..writeln(
+      '  Emitidos: ${s.receiptsIssued}  Cancelados: ${s.receiptsVoided}'
+      '  Reimpressões: ${s.reprints}',
+    );
   if (s.numberFirst != null) {
-    b.writeln('  Numeração: ${s.numberFirst} a ${s.numberLast}'
-        '${s.gaps.isEmpty ? '' : '  FALTAM: ${s.gaps.join(', ')}'}');
+    b.writeln(
+      '  Numeração: ${s.numberFirst} a ${s.numberLast}'
+      '${s.gaps.isEmpty ? '' : '  FALTAM: ${s.gaps.join(', ')}'}',
+    );
   }
   if (s.findings.isNotEmpty) {
     b
@@ -179,8 +184,10 @@ String closeReportText(DailyClose close, {required String placeName}) {
   }
   b.writeln();
   if (close.attestedAt != null) {
-    b.writeln('Atestado por ${close.attestedBy ?? '-'} em '
-        '${brtStamp(close.attestedAt!)}');
+    b.writeln(
+      'Atestado por ${close.attestedBy ?? '-'} em '
+      '${brtStamp(close.attestedAt!)}',
+    );
   } else {
     b.writeln('Rascunho - ainda não atestado.');
   }
@@ -354,8 +361,10 @@ Future<Uint8List> closeReportPdf(
             row('Total recebido', brl(s.settledCents), strong: true),
           ]),
           section('Recibos (série R)', [
-            row('Emitidos / cancelados',
-                '${s.receiptsIssued} / ${s.receiptsVoided}'),
+            row(
+              'Emitidos / cancelados',
+              '${s.receiptsIssued} / ${s.receiptsVoided}',
+            ),
             row('Reimpressões', '${s.reprints}'),
             if (s.numberFirst != null)
               row('Numeração', '${s.numberFirst} a ${s.numberLast}'),

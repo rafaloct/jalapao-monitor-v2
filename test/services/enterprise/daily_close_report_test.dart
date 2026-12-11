@@ -90,7 +90,10 @@ void main() {
 
   test('PDF com a fonte do app aceita emoji no nome sem quebrar', () async {
     final font = pw.Font.ttf(
-      File('assets/fonts/Outfit-Regular.ttf').readAsBytesSync().buffer.asByteData(),
+      File('assets/fonts/Outfit-Regular.ttf')
+          .readAsBytesSync()
+          .buffer
+          .asByteData(),
     );
     final pdf = await closeReportPdf(
       close('2026-12-11'),

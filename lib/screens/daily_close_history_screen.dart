@@ -42,10 +42,7 @@ class DailyCloseHistoryScreen extends StatelessWidget {
                   'Nenhum fechamento calculado ainda.\n'
                   'Use "Fechamento do dia" na tela de reservas.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: JalapaoTheme.textMuted,
-                    fontSize: 16,
-                  ),
+                  style: TextStyle(color: JalapaoTheme.textMuted, fontSize: 16),
                 ),
               ),
             )
@@ -204,9 +201,8 @@ class _CloseDetailScreenState extends State<_CloseDetailScreen> {
       await action();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Não foi possível: $e')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Não foi possível: $e')));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -215,24 +211,19 @@ class _CloseDetailScreenState extends State<_CloseDetailScreen> {
 
   Future<void> _print() => _run(() async {
     final bytes = await _pdf();
-    await Printing.layoutPdf(
-      name: _fileName,
-      onLayout: (_) async => bytes,
-    );
+    await Printing.layoutPdf(name: _fileName, onLayout: (_) async => bytes);
   });
 
   Future<void> _sharePdf() => _run(() async {
     final bytes = await _pdf();
-    await Printing.sharePdf(
-      bytes: bytes,
-      filename: _fileName,
-    );
+    await Printing.sharePdf(bytes: bytes, filename: _fileName);
   });
 
   Future<void> _shareText() => _run(() async {
     await Share.share(
       closeReportText(widget.close, placeName: widget.place.name),
-      subject: 'Fechamento ${brDate(widget.close.closeDate)} · '
+      subject:
+          'Fechamento ${brDate(widget.close.closeDate)} · '
           '${widget.place.name}',
     );
   });
