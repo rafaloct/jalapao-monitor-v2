@@ -102,7 +102,9 @@ def main(pack: Path) -> int:
         encoding="utf-8",
     )
     (REPO / "ops" / "places-media" / "principal-photos.tsv").write_text(
-        "".join(f"{p}\t{f}\n" for p, f in principal), encoding="utf-8"
+        "".join(f"{p}\t{f}\n" for p, f in principal),
+        encoding="utf-8",
+        newline="\n",  # lido por bash no Linux: sem CRLF
     )
     print(
         f"atrativos={len(media)} icones={len(icons)} fotos_principais={len(principal)}"

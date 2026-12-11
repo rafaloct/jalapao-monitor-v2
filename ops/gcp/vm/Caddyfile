@@ -1,10 +1,12 @@
-# TLS automático (Let's Encrypt) para os dois hosts do .env.
-{$PB_HOST} {
+# TLS automático (Let's Encrypt) para os hosts do .env.
+# *_ALIASES (opcional, separados por espaço): endereços extras servidos pelo
+# mesmo serviço — ex.: host oficial + host provisório -gcp durante o corte.
+{$PB_HOST} {$PB_ALIASES} {
 	encode gzip
 	reverse_proxy pocketbase:8090
 }
 
-{$PAY_HOST} {
+{$PAY_HOST} {$PAY_ALIASES} {
 	encode gzip
 	reverse_proxy pay-api:8000
 }

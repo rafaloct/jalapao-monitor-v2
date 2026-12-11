@@ -7,7 +7,7 @@
 # Uso na VM (repo clonado em /opt/jalapao):
 #   cd /opt/jalapao/ops/gcp/vm && docker compose up -d --build
 # Segredos em /opt/jalapao/ops/gcp/vm/.env (gerado na VM, nunca no Git):
-#   PB_HOST, PAY_HOST, SQL_PASS, PAYAPI_FERNET_KEY, PAYAPI_MP_* (opcionais)
+#   PB_HOST, PAY_HOST, PB_ALIASES/PAY_ALIASES (opcionais), SQL_PASS, PAYAPI_FERNET_KEY, PAYAPI_MP_* (opcionais)
 # Backup: snapshot diário do disco (resource policy jalapao-daily-snap, 14 d).
 
 services:
@@ -20,6 +20,8 @@ services:
     environment:
       PB_HOST: ${PB_HOST}
       PAY_HOST: ${PAY_HOST}
+      PB_ALIASES: ${PB_ALIASES:-}
+      PAY_ALIASES: ${PAY_ALIASES:-}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
