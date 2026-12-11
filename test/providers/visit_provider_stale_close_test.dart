@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/native.dart';
@@ -123,5 +124,24 @@ void main() {
   test('sem grupos antigos não faz nada', () async {
     expect(await provider.closeStaleVisitsAudited(actorId: 'op'), 0);
     expect(ManualAdjustmentStore.readAll(configBox), isEmpty);
+  });
+
+  test('remoção da fila avisa servidor e colegas com status removido', () async {
+    final v = Visit(id: 'q1', paxQty: 3, status: 'fila',
+        arrivalTime: DateTime.now(), atrativo: here, isSynced: true);
+    await visitsBox.put('q1', v);
+
+    await provider.removeFromQueueAudited(v,
+        reasonCategory: 'outro', reason: 'desistiu', actorId: 'op');
+
+    expect(visitsBox.get('q1'), isNull);
+    final ops = await outbox.pendingBatch(limit: 50);
+    final visitOps = ops
+        .where((o) => o.entityType == OutboxStore.entityVisit && o.entityId == 'q1')
+        .toList();
+    expect(visitOps, hasLength(1));
+    final payload = jsonDecode(visitOps.single.payloadJson) as Map;
+    expect(payload['status'], 'removido');
+    expect(payload['exit_time'], isNotNull);
   });
 }

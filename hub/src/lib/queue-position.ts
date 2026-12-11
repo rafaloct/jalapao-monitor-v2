@@ -374,7 +374,8 @@ export const pocketbaseQueueSource: QueueDataSource = {
     return pb.collection('visits').getFullList<QueueVisitRecord>({
       filter:
         `arrival_time >= "${start}" && arrival_time <= "${end}"` +
-        ` && atrativo ~ "${escapeFilter(atrativo)}"`,
+        ` && atrativo ~ "${escapeFilter(atrativo)}"` +
+        ' && status != "removido"',
       sort: 'arrival_time',
     });
   },
@@ -395,7 +396,7 @@ export const pocketbaseQueueSource: QueueDataSource = {
     const res = await pb.collection('visits').getList<QueueVisitRecord>(1, limit, {
       filter:
         `atrativo ~ "${escapeFilter(atrativo)}"` +
-        ' && entry_time != null && exit_time != null',
+        ' && entry_time != null && exit_time != null && status != "removido"',
       sort: '-exit_time',
     });
     return res.items;

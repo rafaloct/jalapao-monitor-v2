@@ -237,6 +237,20 @@ class VisitProvider extends ChangeNotifier {
     return payload;
   }
 
+  /// Retira um grupo da fila em todos os tablets e no Hub (MULTI-01):
+  /// descarta envios pendentes, apaga localmente e envia `status=removido`
+  /// — antes o registro ficava `fila` para sempre no servidor.
+  Future<void> _retireQueued(Visit visit) async {
+    await _syncService.discardPending(OutboxStore.entityVisit, visit.id);
+    final payload = _visitPayload(visit)
+      ..['status'] = 'removido'
+      ..['exit_time'] = DateTime.now().toUtc().toIso8601String();
+    await _visitsBox.delete(visit.id);
+    await _syncService.recordMutation(
+      SyncMutation.upsert(OutboxStore.entityVisit, visit.id, payload),
+    );
+  }
+
   // ── Actions ──────────────────────────────────────────
 
   /// Constrói e persiste um registro de fila (`fila`) com código efêmero
@@ -514,8 +528,7 @@ class VisitProvider extends ChangeNotifier {
 
   /// Remove a group from the queue entirely (mantido p/ compat; UI usa [removeFromQueueAudited]).
   Future<void> removeFromQueue(Visit visit) async {
-    await _visitsBox.delete(visit.id);
-    await _syncService.discardPending(OutboxStore.entityVisit, visit.id);
+    await _retireQueued(visit);
     notifyListeners();
   }
 
@@ -547,7 +560,6 @@ class VisitProvider extends ChangeNotifier {
       deviceId: tabletId.isNotEmpty ? tabletId : 'tablet-sem-id',
     );
     await ManualAdjustmentStore.append(_configBox, event);
-    await _visitsBox.delete(visit.id);
     await _syncService.recordMutation(
       SyncMutation.create(
         OutboxStore.entityManualAdjustment,
@@ -555,7 +567,7 @@ class VisitProvider extends ChangeNotifier {
         event.toJson(),
       ),
     );
-    await _syncService.discardPending(OutboxStore.entityVisit, visit.id);
+    await _retireQueued(visit);
     notifyListeners();
     _syncService.syncAll();
     return event;
@@ -634,8 +646,7 @@ class VisitProvider extends ChangeNotifier {
           ),
         );
       } else {
-        await _visitsBox.delete(visit.id);
-        await _syncService.discardPending(OutboxStore.entityVisit, visit.id);
+        await _retireQueued(visit);
       }
     }
     await _syncService.recordMutations(mutations);

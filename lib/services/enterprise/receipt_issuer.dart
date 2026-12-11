@@ -6,6 +6,7 @@ import '../../models/place.dart';
 import '../../models/reservation.dart';
 import '../../utils/brt.dart';
 import '../../utils/secure_id.dart';
+import '../../utils/tablet_slot.dart';
 import '../printer/escpos_renderer.dart';
 import '../printer/print_queue_service.dart';
 
@@ -341,7 +342,10 @@ class ReceiptIssuer {
     final seqKey = 'receipt_series_seq_${placeId}_$documentKind';
     final seq = (_configBox.get(seqKey) as int? ?? 0) + 1;
     _configBox.put(seqKey, seq);
-    return '$label-$suffix-${seq.toString().padLeft(6, '0')}';
+    // MULTI-01: tablet 2+ do mesmo local tem série própria (`ABV-R2-…`);
+    // o fechamento procura buracos por série.
+    final tag = receiptSeriesTag(_configBox.get('tabletId') as String?);
+    return '$label-$suffix$tag-${seq.toString().padLeft(6, '0')}';
   }
 
   /// Rótulo da série a partir do nome público: iniciais de nome composto

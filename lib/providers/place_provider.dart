@@ -16,6 +16,7 @@ import '../models/place_visit.dart';
 import '../models/reservation.dart';
 import '../models/visit.dart';
 import '../services/auth_service.dart';
+import '../services/sync/peer_pull.dart';
 import '../services/sync_service.dart';
 import '../utils/secure_id.dart';
 
@@ -29,6 +30,9 @@ class PlaceProvider extends ChangeNotifier {
   late final SyncService _syncService;
   final PocketBase _pb = PocketBase(AppConfig.pbUrl);
   Timer? _syncDownTimer;
+  Timer? _peerTimer;
+  late final PeerPuller _peers;
+  bool _pullingPeers = false;
   List<NormativeCapacity> _normativeCapacities = const [];
 
   String? _lastSyncError;
@@ -60,6 +64,11 @@ class PlaceProvider extends ChangeNotifier {
       onError: _handleSyncError,
     );
     _syncService.startPeriodicSync();
+    _peers = PeerPuller(
+      fetch: _fetchRemote,
+      visitsBox: visitsBox,
+      placeVisitsBox: _placeVisitsBox,
+    );
     // Reset de sessão se for um novo dia (fiscal deve reconfirmar local toda manhã)
     _clearStaleSession();
     // Sync-down: baixa places ativos e tabela normativa do PocketBase periodicamente
@@ -143,6 +152,12 @@ class PlaceProvider extends ChangeNotifier {
   }
 
   void _startSyncDownTimer() {
+    // MULTI-01: vários tablets no mesmo local — a cada 20 s baixa e funde
+    // os grupos do local ativo registrados por qualquer tablet.
+    _peerTimer = Timer.periodic(
+      const Duration(seconds: 20),
+      (_) => pullPeers(),
+    );
     // Download imediato ao iniciar
     syncDownActivePlaces();
     // Depois a cada 60 segundos
@@ -177,6 +192,45 @@ class PlaceProvider extends ChangeNotifier {
   // ── ID Generator ─────────────────────────────────────
   /// SYNC-01: `Random.secure()` em vez de `Random()` não criptográfico.
   String _generateId() => SecureIds.short();
+
+  Future<List<Map<String, dynamic>>> _fetchRemote(
+    String collection,
+    String filter,
+    Map<String, dynamic> params,
+  ) async {
+    final records = await _pb
+        .collection(collection)
+        .getFullList(batch: 500, filter: _pb.filter(filter, params));
+    return [
+      for (final r in records) <String, dynamic>{...r.data, 'id': r.id},
+    ];
+  }
+
+  /// MULTI-01: funde os grupos do local ativo vindos de outros tablets
+  /// (fervedouro por nome em `visits`, demais em `place_visits`). Falha de
+  /// rede é silenciosa — o tablet segue offline-first com o que tem.
+  Future<void> pullPeers() async {
+    final placeId = activeSessionPlaceId;
+    if (placeId == null || _pullingPeers) return;
+    _pullingPeers = true;
+    try {
+      final place = _placesBox.get(placeId);
+      var changed = false;
+      if (place?.type == 'fervedouro') {
+        final atrativo = (_configBox.get('atrativo') as String?) ??
+            place?.name ??
+            '';
+        changed |= (await _peers.pullVisits(atrativo)).changed;
+      } else {
+        changed |= (await _peers.pullPlaceVisits(placeId)).changed;
+      }
+      if (changed) notifyListeners();
+    } catch (e) {
+      debugPrint('[PlaceProvider] pullPeers: $e');
+    } finally {
+      _pullingPeers = false;
+    }
+  }
 
   // ── Sync-Down: Baixa places ativos do PocketBase ──────
 
@@ -998,6 +1052,7 @@ class PlaceProvider extends ChangeNotifier {
   @override
   void dispose() {
     _syncDownTimer?.cancel();
+    _peerTimer?.cancel();
     _syncService.stopPeriodicSync();
     super.dispose();
   }
