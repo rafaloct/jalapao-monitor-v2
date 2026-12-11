@@ -178,6 +178,8 @@ export interface Place {
   status: "pending" | "approved" | "active" | "rejected" | "archived";
   description: string;
   operating_hours: string;
+  /** Nome do arquivo de foto no PocketBase (IMG-1) — ausente quando nao cadastrada. */
+  image?: string | null;
   created_at_v2: string;
   approved_at: string;
   /** Metadados opcionais de governança comunitária (CLPI — AUD-5). */
