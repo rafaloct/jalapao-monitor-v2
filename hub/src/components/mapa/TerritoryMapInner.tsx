@@ -16,6 +16,7 @@ import { MapContainer, TileLayer, GeoJSON, CircleMarker, Tooltip, useMap } from 
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { MapMarkerProjection } from '@/lib/map-projection';
+import { buildTerritoryTileUrl } from '@/lib/map-tiles';
 
 export interface TerritoryMapProps {
   markers: MapMarkerProjection[];
@@ -267,13 +268,7 @@ export default function TerritoryMapInner({
         attributionControl
       >
         <TileLayer
-          url={
-            tiles === 'dark'
-              ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-              : tiles === 'voyager'
-                ? 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png'
-                : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
-          }
+          url={buildTerritoryTileUrl(tiles, process.env.NEXT_PUBLIC_CARTO_BASEMAPS_KEY)}
           attribution={
             tiles === 'osm'
               ? '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
