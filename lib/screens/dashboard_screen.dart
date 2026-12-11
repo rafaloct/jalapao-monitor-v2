@@ -1549,13 +1549,17 @@ class _QueueCard extends StatelessWidget {
                                     color: JalapaoTheme.textMuted,
                                   ),
                                   const SizedBox(width: 4),
-                                  Text(
-                                    text,
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      color: JalapaoTheme.textMuted,
-                                      fontWeight: FontWeight.w600,
-                                      fontFeatures: JalapaoTheme.tabularFigures,
+                                  Flexible(
+                                    child: Text(
+                                      text,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        color: JalapaoTheme.textMuted,
+                                        fontWeight: FontWeight.w600,
+                                        fontFeatures:
+                                            JalapaoTheme.tabularFigures,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -1572,12 +1576,15 @@ class _QueueCard extends StatelessWidget {
                                   color: JalapaoTheme.textMuted,
                                 ),
                                 const SizedBox(width: 2),
-                                Text(
-                                  visit.originCity!,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    color: JalapaoTheme.textMuted,
-                                    fontWeight: FontWeight.w600,
+                                Flexible(
+                                  child: Text(
+                                    visit.originCity!,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: JalapaoTheme.textMuted,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
                                 ),
                               ],

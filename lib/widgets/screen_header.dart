@@ -116,10 +116,16 @@ class OccupancyGaugePill extends StatelessWidget {
     final pct = capacity > 0 ? ((occupancy / capacity) * 100).round() : 0;
     final countText = capacity > 0 ? '$occupancy / $capacity' : '$occupancy';
 
-    final content = LayoutBuilder(
-      builder: (context, constraints) {
-        final compact =
-            constraints.maxWidth.isFinite && constraints.maxWidth < 280;
+    // Sem LayoutBuilder: dialogs do material_ui usam IntrinsicWidth para se
+    // dimensionar, e LayoutBuilder NAO suporta computacao intrinseca — qualquer
+    // pill dentro de dialogo/exibicao intrinseca derrubava o render tree
+    // inteiro (crash e2e tangorpro, "LayoutBuilder does not support returning
+    // intrinsic dimensions"). MediaQuery da largura da TELA e uma aproximacao
+    // estavel e imune a contexto intrinseco.
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final content = Builder(
+      builder: (context) {
+        final compact = screenWidth < 900;
         final horizontalPadding = compact ? 8.0 : 14.0;
         final progressWidth = compact ? 56.0 : 110.0;
         final statusText = compact ? statusLabel : '$statusLabel · $pct%';
