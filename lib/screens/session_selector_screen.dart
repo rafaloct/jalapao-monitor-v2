@@ -9,6 +9,7 @@ import '../providers/visit_provider.dart';
 import '../services/auth_service.dart';
 import '../theme/jalapao_theme.dart';
 import '../theme/place_type_style.dart';
+import '../widgets/place_icon.dart';
 import '../widgets/field_status_widgets.dart';
 import '../widgets/screen_header.dart';
 import 'gestor_login_screen.dart';
@@ -304,14 +305,7 @@ class _PlaceCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(icon, color: color, size: 24),
-                  ),
+                  PlaceIcon(place: place, size: 40),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(

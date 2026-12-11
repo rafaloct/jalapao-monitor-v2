@@ -18,6 +18,7 @@ import '../services/payments/pay_api_client.dart';
 import '../services/visits/daily_counts.dart';
 import '../theme/jalapao_theme.dart';
 import '../theme/place_type_style.dart';
+import '../widgets/place_icon.dart';
 import '../widgets/ephemeral_code_badge.dart';
 import '../widgets/today_events_banner.dart';
 import '../widgets/field_status_widgets.dart';
@@ -550,18 +551,9 @@ class _CounterScreenState extends State<CounterScreen> {
         ? ' · COTA ${effectiveCap.dailyQuota}/DIA'
         : '';
     return ScreenHeader(
-      leading: Container(
-        margin: const EdgeInsets.only(right: 12),
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: PlaceTypeStyle.color(place.type).withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Icon(
-          PlaceTypeStyle.icon(place.type),
-          color: PlaceTypeStyle.color(place.type),
-          size: 26,
-        ),
+      leading: Padding(
+        padding: const EdgeInsets.only(right: 12),
+        child: PlaceIcon(place: place, size: 48),
       ),
       title: Text(place.name),
       subtitle: Text(
