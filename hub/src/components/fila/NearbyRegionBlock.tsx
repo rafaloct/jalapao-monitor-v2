@@ -130,9 +130,25 @@ export default function NearbyRegionBlock({ anchorPlace, ticketStatus }: Props) 
   }, [anchorPlace, mode]);
 
   useEffect(() => {
+    // Bateria/dados: como o polling da posição, o refresh da região pausa com
+    // a aba oculta e recarrega imediato ao voltar — a página da fila é longa
+    // e o turista alterna entre apps enquanto espera.
     void load();
-    const id = setInterval(() => void load(), REFRESH_MS);
-    return () => clearInterval(id);
+    let id: ReturnType<typeof setInterval> | null = setInterval(() => void load(), REFRESH_MS);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void load();
+        if (id === null) id = setInterval(() => void load(), REFRESH_MS);
+      } else if (id !== null) {
+        clearInterval(id);
+        id = null;
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      if (id !== null) clearInterval(id);
+    };
   }, [load]);
 
   // Omissão honesta: sem cluster/dados o bloco simplesmente não existe (spec §2.1).
@@ -154,11 +170,14 @@ export default function NearbyRegionBlock({ anchorPlace, ticketStatus }: Props) 
       )}
       {clusterMarkers.length > 0 && (
         <div className="mb-4">
+          {/* tapToExplore: a página da fila é longa e o turista usa uma mão —
+              o mapa embutido não pode sequestrar o gesto de rolagem. */}
           <TerritoryMap
             markers={clusterMarkers}
             anchorSlug={anchorSlug}
             height={300}
             onMarkerClick={(slug) => setSelectedSlug(slug)}
+            tapToExplore
           />
           <p className="mt-1 text-center text-xs text-jalapao-textMuted">
             O ponto azul é onde você está. Toque num marcador para achar na lista.

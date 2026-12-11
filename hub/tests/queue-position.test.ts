@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   CYCLE_FALLBACK_MINUTES,
   CYCLE_SAMPLE_SIZE,
+  computeQueueMovement,
   computeQueuePosition,
   cycleDurationMinutes,
   estimateRange,
@@ -70,9 +71,12 @@ describe('QUEUE-01 · posição por grupo distinto', () => {
     ];
     assert.deepEqual(computeQueuePosition(day, 'A'), {
       status: 'queued', position: 1, groupsAhead: 0, paxAhead: 0,
+      positionsAdvanced: 0, joinedAtIso: '2026-11-26T14:00:00.000Z',
     });
     assert.deepEqual(computeQueuePosition(day, 'C'), {
       status: 'queued', position: 3, groupsAhead: 2, paxAhead: 7,
+      // C entrou por último e ninguém à frente saiu ainda → avanço 0 (honesto).
+      positionsAdvanced: 0, joinedAtIso: '2026-11-26T14:10:00.000Z',
     });
   });
 
@@ -123,6 +127,116 @@ describe('QUEUE-01 · mediana móvel do ciclo e faixa de estimativa', () => {
     const next = estimateRange(0, 21);
     assert.equal(next.min, 0);
     assert.equal(next.max, 10);
+  });
+});
+
+describe('QUEUE-01 · movimento da fila (positionsAdvanced/joinedAtIso)', () => {
+  // Cenário base: eu (T) entro na fila às 14:00 atrás de 5 grupos.
+  // F1/F2/F3 entraram na água DEPOIS do meu join (a fila andou); F4/F5
+  // continuam à minha frente.
+  const filaAndou = [
+    rec({ id: 'f1', group_id: 'F1', status: 'agua', arrival_time: '2026-11-26 13:00:00.000Z', entry_time: '2026-11-26 14:10:00.000Z' }),
+    rec({ id: 'f2', group_id: 'F2', status: 'agua', arrival_time: '2026-11-26 13:10:00.000Z', entry_time: '2026-11-26 14:20:00.000Z' }),
+    rec({ id: 'f3', group_id: 'F3', status: 'concluido', arrival_time: '2026-11-26 13:20:00.000Z', entry_time: '2026-11-26 14:30:00.000Z', exit_time: '2026-11-26 15:00:00.000Z' }),
+    rec({ id: 'f4', group_id: 'F4', status: 'fila', arrival_time: '2026-11-26 13:30:00.000Z' }),
+    rec({ id: 'f5', group_id: 'F5', status: 'fila', arrival_time: '2026-11-26 13:40:00.000Z' }),
+    rec({ id: 't1', group_id: 'T', status: 'fila', arrival_time: '2026-11-26 14:00:00.000Z' }),
+  ];
+
+  it('(a) entrou atrás de 5 e está com 2 à frente → positionsAdvanced 3', () => {
+    const pos = computeQueuePosition(filaAndou, 'T');
+    assert.equal(pos.groupsAhead, 2);
+    assert.equal(pos.positionsAdvanced, 3);
+    assert.equal(pos.joinedAtIso, '2026-11-26T14:00:00.000Z');
+    // baseline exposto pela função pura: 5 grupos estavam na fila no join
+    assert.deepEqual(computeQueueMovement(filaAndou, 'T'), {
+      joinedAtIso: '2026-11-26T14:00:00.000Z',
+      initialGroupsAhead: 5,
+    });
+  });
+
+  it('(b) fila parada → positionsAdvanced 0 (não null, não negativo)', () => {
+    const parada = [
+      rec({ id: 'f1', group_id: 'F1', status: 'fila', arrival_time: '2026-11-26 13:00:00.000Z' }),
+      rec({ id: 'f2', group_id: 'F2', status: 'fila', arrival_time: '2026-11-26 13:10:00.000Z' }),
+      rec({ id: 't1', group_id: 'T', status: 'fila', arrival_time: '2026-11-26 14:00:00.000Z' }),
+    ];
+    const pos = computeQueuePosition(parada, 'T');
+    assert.equal(pos.groupsAhead, 2);
+    assert.equal(pos.positionsAdvanced, 0);
+    assert.notEqual(pos.positionsAdvanced, null);
+    assert.ok(pos.positionsAdvanced! >= 0);
+  });
+
+  it('(d) reentrada no mesmo dia ancora no primeiro arrival', () => {
+    const reentrada = [
+      // G1 estava à frente quando T entrou às 09:00; entrou na água às 09:30.
+      rec({ id: 'g1', group_id: 'G1', status: 'agua', arrival_time: '2026-11-26 08:50:00.000Z', entry_time: '2026-11-26 09:30:00.000Z' }),
+      // turno 1 de T: entrou 09:00, água 09:40, saiu 10:00
+      rec({ id: 't1', group_id: 'T', status: 'concluido', arrival_time: '2026-11-26 09:00:00.000Z', entry_time: '2026-11-26 09:40:00.000Z', exit_time: '2026-11-26 10:00:00.000Z' }),
+      // turno 2 de T: reentrada às 14:00 — o primeiro arrival manda
+      rec({ id: 't2', group_id: 'T', status: 'fila', arrival_time: '2026-11-26 14:00:00.000Z' }),
+    ];
+    const pos = computeQueuePosition(reentrada, 'T');
+    // joinedAtIso é o PRIMEIRO ingresso do dia, não o da reentrada.
+    assert.equal(pos.joinedAtIso, '2026-11-26T09:00:00.000Z');
+    // Avanço medido desde as 09:00: G1 estava à frente e não está mais → 1.
+    // (Se a âncora fosse a reentrada das 14:00, seria 0 — o teste discrimina.)
+    assert.equal(pos.positionsAdvanced, 1);
+  });
+
+  it('grupo que saiu ANTES do join não infla o avanço (anti-inflação)', () => {
+    const diaInteiro = [
+      // Z entrou 08:00, água 08:20, saiu 08:50 — muito antes de T chegar.
+      rec({ id: 'z1', group_id: 'Z', status: 'concluido', arrival_time: '2026-11-26 08:00:00.000Z', entry_time: '2026-11-26 08:20:00.000Z', exit_time: '2026-11-26 08:50:00.000Z' }),
+      rec({ id: 't1', group_id: 'T', status: 'fila', arrival_time: '2026-11-26 14:00:00.000Z' }),
+    ];
+    const pos = computeQueuePosition(diaInteiro, 'T');
+    // Z nunca ocupou posição à frente de T durante a espera dele → 0, não 1.
+    assert.equal(pos.positionsAdvanced, 0);
+    assert.deepEqual(computeQueueMovement(diaInteiro, 'T').initialGroupsAhead, 0);
+  });
+
+  it('visiting/exited calcula igualmente: avanço = quem estava à frente no join', () => {
+    const dia = [
+      rec({ id: 'f1', group_id: 'F1', status: 'agua', arrival_time: '2026-11-26 12:50:00.000Z', entry_time: '2026-11-26 13:20:00.000Z' }),
+      rec({ id: 'f2', group_id: 'F2', status: 'fila', arrival_time: '2026-11-26 12:55:00.000Z' }),
+      // V entrou 13:00 atrás de F1/F2 e já está na água.
+      rec({ id: 'v1', group_id: 'V', status: 'agua', arrival_time: '2026-11-26 13:00:00.000Z', entry_time: '2026-11-26 13:30:00.000Z' }),
+    ];
+    const pos = computeQueuePosition(dia, 'V');
+    assert.equal(pos.status, 'visiting');
+    assert.equal(pos.positionsAdvanced, 2);
+    assert.equal(pos.joinedAtIso, '2026-11-26T13:00:00.000Z');
+  });
+
+  it('grupo sem registro no dia → positionsAdvanced/joinedAtIso null (ausência, não zero)', () => {
+    const pos = computeQueuePosition(filaAndou, 'INEXISTENTE');
+    assert.equal(pos.positionsAdvanced, null);
+    assert.equal(pos.joinedAtIso, null);
+  });
+
+  it('resolveQueuePosition propaga os campos de movimento para a view pública', async () => {
+    const visits = filaAndou.map((v) =>
+      v.group_id === 'T' ? { ...v, group_name: 'G-009' } : v,
+    );
+    const view = await resolveQueuePosition(
+      { code: 'G-009', place: 'Fervedouro do Ceiça' },
+      fakeSource(visits),
+    );
+    assert.equal(view.status, 'queued');
+    assert.equal(view.positionsAdvanced, 3);
+    assert.equal(view.joinedAtIso, '2026-11-26T14:00:00.000Z');
+  });
+
+  it('(c) not_found → positionsAdvanced/joinedAtIso null na view', async () => {
+    const view = await resolveQueuePosition(
+      { code: 'G-042', place: 'Fervedouro do Ceiça' },
+      fakeSource(filaAndou),
+    );
+    assert.equal(view.status, 'not_found');
+    assert.equal(view.positionsAdvanced, null);
+    assert.equal(view.joinedAtIso, null);
   });
 });
 

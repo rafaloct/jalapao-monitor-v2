@@ -88,13 +88,23 @@ export default function FilaLookupClient() {
             >
               Código do grupo
             </label>
+            {/*
+              Teclado numérico de propósito: `normalizeGroupCode` aceita 1-3
+              dígitos puros ("42" → G-042) e a única outra forma válida é
+              `G-\d{3,}` — também só dígitos após um prefixo que o turista
+              nunca precisa digitar. Letras jamais são exigidas, então o
+              teclado numérico (alvos grandes, uma mão, sol) é estritamente
+              melhor que o alfanumérico. `enterKeyHint="go"` rotula a tecla
+              de envio como "Ir"/"Go" e submete o form.
+            */}
             <input
               id="fila-code"
               value={code}
               onChange={(e) => setCode(e.target.value)}
               placeholder="G-042"
               autoComplete="off"
-              inputMode="text"
+              inputMode="numeric"
+              enterKeyHint="go"
               className="w-full rounded-xl border-2 border-jalapao-border px-4 py-3 font-display text-2xl tracking-widest uppercase focus:border-jalapao-primaryDeep focus:outline-none"
             />
           </div>
