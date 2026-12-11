@@ -16,6 +16,7 @@ import '../models/place.dart';
 import '../models/place_visit.dart';
 import '../models/reservation.dart';
 import '../models/visit.dart';
+import '../models/tourist_origin.dart';
 import '../services/sync_service.dart';
 import '../utils/secure_id.dart';
 
@@ -146,11 +147,12 @@ class VisitProvider extends ChangeNotifier {
   List<Visit> get waterVisits {
     return _visitsBox.values
         .where((v) => v.status == 'agua' && _isHere(v))
-        .toList()..sort(
-      (a, b) => (a.entryTime ?? a.arrivalTime).compareTo(
-        b.entryTime ?? b.arrivalTime,
-      ),
-    );
+        .toList()
+      ..sort(
+        (a, b) => (a.entryTime ?? a.arrivalTime).compareTo(
+          b.entryTime ?? b.arrivalTime,
+        ),
+      );
   }
 
   /// Returns visits created today (local time), sorted by arrival time (descending)
@@ -261,6 +263,7 @@ class VisitProvider extends ChangeNotifier {
     int paxQty, {
     String? groupName,
     String? originCity,
+    String? originsJson,
     DateTime? arrivalTime,
     String? groupId,
     String? queueToken,
@@ -290,6 +293,7 @@ class VisitProvider extends ChangeNotifier {
       originCity: originCity?.trim().isEmpty ?? true
           ? null
           : originCity!.trim(),
+      originsJson: originsJson,
     );
     await _visitsBox.put(visit.id, visit);
     return visit;
@@ -299,11 +303,13 @@ class VisitProvider extends ChangeNotifier {
     int paxQty, {
     String? groupName,
     String? originCity,
+    String? originsJson,
   }) async {
     final visit = await _buildQueueVisit(
       paxQty,
       groupName: groupName,
       originCity: originCity,
+      originsJson: originsJson,
     );
     await _syncService.recordMutation(
       SyncMutation.upsert(
@@ -325,10 +331,17 @@ class VisitProvider extends ChangeNotifier {
     required int groups,
     required int paxPerGroup,
     String? originCity,
+    String? originsJson,
   }) async {
     if (groups < 1) return const [];
     if (groups == 1) {
-      return [await addToQueue(paxPerGroup, originCity: originCity)];
+      return [
+        await addToQueue(
+          paxPerGroup,
+          originCity: originCity,
+          originsJson: originsJson,
+        ),
+      ];
     }
     final base = DateTime.now();
     final visits = <Visit>[];
@@ -337,6 +350,7 @@ class VisitProvider extends ChangeNotifier {
         await _buildQueueVisit(
           paxPerGroup,
           originCity: originCity,
+          originsJson: originsJson,
           arrivalTime: base.add(Duration(milliseconds: i)),
         ),
       );
@@ -363,6 +377,7 @@ class VisitProvider extends ChangeNotifier {
       count,
       groupName: visit.groupName,
       originCity: visit.originCity,
+      originsJson: visit.originsJson,
       groupId: visit.groupId.isNotEmpty ? visit.groupId : visit.id,
       queueToken: queueTokenFor(visit.id),
     );
@@ -410,6 +425,7 @@ class VisitProvider extends ChangeNotifier {
         capacityLimit: poolCapacity,
         groupName: visit.groupName,
         originCity: visit.originCity,
+        originsJson: visit.originsJson,
       );
       // QUEUE-01 §6: o token é do GRUPO, não do registro — propaga para
       // que `returnToQueue` a partir da água preserve o QR do ticket.
@@ -495,6 +511,7 @@ class VisitProvider extends ChangeNotifier {
         capacityLimit: poolCapacity,
         groupName: visit.groupName,
         originCity: visit.originCity,
+        originsJson: visit.originsJson,
       );
       // QUEUE-01 §6: token é do grupo — registros derivados carregam o
       // mesmo `queue_token` (lookup público acha todos os registros).
@@ -572,6 +589,12 @@ class VisitProvider extends ChangeNotifier {
     _syncService.syncAll();
     return event;
   }
+
+  /// Origens mais comuns deste fervedouro (atalhos no seletor).
+  List<OriginShare> get frequentOrigins => TouristOrigins.frequent([
+    for (final v in _visitsBox.values)
+      if (_isHere(v)) v.originsJson,
+  ]);
 
   /// Todos os grupos deste fervedouro chegados no dia civil BRT [day]
   /// (tela Registros), mais recentes primeiro.

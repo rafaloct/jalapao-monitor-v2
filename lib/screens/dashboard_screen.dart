@@ -30,6 +30,8 @@ import 'gestor_login_screen.dart';
 import 'gestor_screen.dart';
 import 'history_screen.dart';
 import 'records_screen.dart';
+import '../models/tourist_origin.dart';
+import '../widgets/origin_picker.dart';
 import 'place_reservation_screen.dart';
 import 'ticket_verify_screen.dart';
 import 'place_visits_screen.dart';
@@ -245,9 +247,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     int convoyGroups = 1;
     // Valores capturados via onChanged; TextField gerencia o controller
     // internamente, evitando dispose prematuro durante a animação de saída.
-    String originCity = '';
+    var origins = <OriginShare>[];
     final visitProvider = context.read<VisitProvider>();
     final nextCode = visitProvider.nextGroupCode;
+    final originSuggestions = visitProvider.frequentOrigins;
     final placeProvider = context.read<PlaceProvider>();
     final activePlaceId = placeProvider.activeSessionPlaceId;
     final activePlace = activePlaceId != null
@@ -291,17 +294,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     selectedCount: selected,
                     activeColor: JalapaoTheme.primaryDeep,
                     label: 'Quantas Pessoas?',
-                    onChanged: (v) => setDialogState(() => selected = v),
+                    onChanged: (v) => setDialogState(() {
+                      selected = v;
+                      origins = TouristOrigins.scale(origins, v);
+                    }),
                   ),
                   const SizedBox(height: 18),
                   EphemeralCodeBadge(code: nextCode),
                   const SizedBox(height: 12),
-                  TextField(
-                    decoration: const InputDecoration(
-                      labelText: 'Cidade de origem (opcional)',
-                      hintText: 'Ex: Palmas, Brasília...',
-                    ),
-                    onChanged: (v) => originCity = v,
+                  // Grupo misto: origens com quantas pessoas de cada lugar.
+                  // No comboio, vale para cada grupo.
+                  OriginField(
+                    totalPax: selected,
+                    value: origins,
+                    suggestions: originSuggestions,
+                    onChanged: (v) => setDialogState(() => origins = v),
                   ),
                   const SizedBox(height: 18),
                   // Síntese #5 — chegada de comboio: N grupos do mesmo
@@ -404,16 +411,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               ? () async {
                                   HapticFeedback.mediumImpact();
                                   final vp = context.read<VisitProvider>();
+                                  final fixed = TouristOrigins.scale(
+                                    origins,
+                                    selected,
+                                  );
+                                  final originCity = TouristOrigins.summary(
+                                    fixed,
+                                  );
+                                  final originsJson = TouristOrigins.encode(
+                                    fixed,
+                                  );
                                   final visits = convoyGroups > 1
                                       ? await vp.addConvoyToQueue(
                                           groups: convoyGroups,
                                           paxPerGroup: selected,
                                           originCity: originCity,
+                                          originsJson: originsJson,
                                         )
                                       : [
                                           await vp.addToQueue(
                                             selected,
                                             originCity: originCity,
+                                            originsJson: originsJson,
                                           ),
                                         ];
                                   if (ctx.mounted) Navigator.pop(ctx);
@@ -547,6 +566,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                       entryTime: entryNow,
                                       groupName: visit.groupName,
                                       originCity: visit.originCity,
+                                      originsJson: visit.originsJson,
                                     );
                                   }
                                   Navigator.pop(ctx);

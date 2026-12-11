@@ -93,6 +93,7 @@ flutter:
   assets:
     - assets/icons/
     - assets/atrativos/
+    - assets/geo/
     - assets/fonts/
 
   fonts:

@@ -1,3 +1,4 @@
+import 'tourist_origin.dart';
 import 'package:hive/hive.dart';
 
 part 'visit.g.dart';
@@ -43,6 +44,10 @@ class Visit extends HiveObject {
   @HiveField(12)
   String? originCity;
 
+  /// Origens do grupo (lista JSON de [OriginShare]) — grupos mistos.
+  @HiveField(13)
+  String? originsJson;
+
   Visit({
     required this.id,
     required this.paxQty,
@@ -57,6 +62,7 @@ class Visit extends HiveObject {
     this.capacityLimit = 0,
     this.groupName,
     this.originCity,
+    this.originsJson,
   });
 
   Map<String, dynamic> toJson() {
@@ -73,6 +79,7 @@ class Visit extends HiveObject {
       'capacity_limit': capacityLimit,
       'group_name': groupName,
       'origin_city': originCity,
+      'origins': TouristOrigins.toPayload(originsJson, pax: paxQty),
     };
   }
 }

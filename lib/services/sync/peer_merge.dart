@@ -11,6 +11,7 @@
 /// Puro, sem Hive nem rede.
 library;
 
+import '../../models/tourist_origin.dart';
 import '../../models/place_visit.dart';
 import '../../models/visit.dart';
 
@@ -48,7 +49,9 @@ PeerAction _decide({
   // Nunca regride — salvo correção explícita (ex.: saída desfeita), que
   // vem marcada em `notes` e só vale sobre cópia já sincronizada.
   if (remoteRank < localRank) {
-    return remoteCorrection && localSynced ? PeerAction.replace : PeerAction.keep;
+    return remoteCorrection && localSynced
+        ? PeerAction.replace
+        : PeerAction.keep;
   }
   // Mesmo estágio: servidor vence só se o local já foi enviado.
   return localSynced && differs ? PeerAction.replace : PeerAction.keep;
@@ -129,6 +132,7 @@ Visit visitFromRemote(Map<String, dynamic> j) => Visit(
   originCity: (j['origin_city'] as String?)?.isEmpty ?? true
       ? null
       : j['origin_city'] as String,
+  originsJson: TouristOrigins.encode(TouristOrigins.decode(j['origins'])),
 );
 
 /// Registro `place_visits` do PocketBase → [PlaceVisit] sincronizado.

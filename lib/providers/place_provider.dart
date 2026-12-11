@@ -13,6 +13,7 @@ import '../models/manual_adjustment_event.dart';
 import '../models/normative_capacity.dart';
 import '../models/place.dart';
 import '../models/place_visit.dart';
+import '../models/tourist_origin.dart';
 import '../models/reservation.dart';
 import '../models/visit.dart';
 import '../services/auth_service.dart';
@@ -219,9 +220,8 @@ class PlaceProvider extends ChangeNotifier {
       final place = _placesBox.get(placeId);
       var changed = false;
       if (place?.type == 'fervedouro') {
-        final atrativo = (_configBox.get('atrativo') as String?) ??
-            place?.name ??
-            '';
+        final atrativo =
+            (_configBox.get('atrativo') as String?) ?? place?.name ?? '';
         changed |= (await _peers.pullVisits(atrativo)).changed;
       } else {
         changed |= (await _peers.pullPlaceVisits(placeId)).changed;
@@ -500,6 +500,7 @@ class PlaceProvider extends ChangeNotifier {
     DateTime? entryTime,
     String? groupName,
     String? originCity,
+    String? originsJson,
   }) async {
     final visitId = id ?? _generateId();
     final existing = _placeVisitsBox.get(visitId);
@@ -541,6 +542,7 @@ class PlaceProvider extends ChangeNotifier {
       originCity: originCity?.trim().isEmpty ?? true
           ? null
           : originCity!.trim(),
+      originsJson: originsJson,
     );
     await _placeVisitsBox.put(visitId, visit);
     await _syncService.recordMutation(
@@ -806,12 +808,14 @@ class PlaceProvider extends ChangeNotifier {
     String visitId, {
     int? paxQty,
     String? originCity,
+    String? originsJson,
   }) async {
     final visit = _placeVisitsBox.get(visitId);
     if (visit == null) return;
     final updated = visit.copyWith(
       paxQty: paxQty ?? visit.paxQty,
       originCity: originCity ?? visit.originCity,
+      originsJson: originsJson ?? visit.originsJson,
       isSynced: false,
     );
     await _placeVisitsBox.put(visitId, updated);
@@ -824,6 +828,14 @@ class PlaceProvider extends ChangeNotifier {
     );
     notifyListeners();
   }
+
+  /// Origens mais comuns deste local (atalhos de 1 toque no seletor).
+  List<OriginShare> frequentOrigins(String placeId) => TouristOrigins.frequent([
+    for (final v in _placeVisitsBox.values)
+      if (v.placeId == placeId) v.originsJson,
+    for (final r in _reservationsBox.values)
+      if (r.placeId == placeId) r.originsJson,
+  ]);
 
   /// Todos os registros do local cuja chegada cai no dia civil BRT [day]
   /// — inclusive saídos e cancelados (tela Registros).
@@ -928,6 +940,7 @@ class PlaceProvider extends ChangeNotifier {
     String? notes,
     String? tabletId,
     String? originCity,
+    String? originsJson,
     String? tableLabel,
     String channel = 'online',
   }) async {
@@ -945,6 +958,7 @@ class PlaceProvider extends ChangeNotifier {
       originCity: originCity?.trim().isEmpty ?? true
           ? null
           : originCity!.trim(),
+      originsJson: originsJson,
       tableLabel: tableLabel?.trim().isEmpty ?? true
           ? null
           : tableLabel!.trim(),
@@ -1014,6 +1028,7 @@ class PlaceProvider extends ChangeNotifier {
     String? tabletId,
     String? groupName,
     String? originCity,
+    String? originsJson,
     String? tableLabel,
   }) async {
     final id = _generateId();
@@ -1035,6 +1050,7 @@ class PlaceProvider extends ChangeNotifier {
       originCity: originCity?.trim().isEmpty ?? true
           ? null
           : originCity!.trim(),
+      originsJson: originsJson,
       tableLabel: tableLabel?.trim().isEmpty ?? true
           ? null
           : tableLabel!.trim(),

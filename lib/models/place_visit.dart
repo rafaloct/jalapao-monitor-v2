@@ -1,3 +1,4 @@
+import 'tourist_origin.dart';
 import 'package:hive/hive.dart';
 
 part 'place_visit.g.dart';
@@ -41,7 +42,11 @@ class PlaceVisit extends HiveObject {
   String? groupName; // nome do grupo (opcional, gerado aleatoriamente se vazio)
 
   @HiveField(12)
-  String? originCity; // cidade de origem do grupo (opcional)
+  String? originCity; // resumo legível da origem (compatibilidade)
+
+  /// Origens do grupo (lista JSON de [OriginShare]) — grupos mistos.
+  @HiveField(13)
+  String? originsJson;
 
   PlaceVisit({
     required this.id,
@@ -57,6 +62,7 @@ class PlaceVisit extends HiveObject {
     this.entryTime,
     this.groupName,
     this.originCity,
+    this.originsJson,
   });
 
   int getDurationMinutes() {
@@ -81,6 +87,7 @@ class PlaceVisit extends HiveObject {
     'notes': notes,
     'group_name': groupName,
     'origin_city': originCity,
+    'origins': TouristOrigins.toPayload(originsJson, pax: paxQty),
   };
 
   factory PlaceVisit.fromJson(Map<String, dynamic> json) => PlaceVisit(
@@ -101,6 +108,7 @@ class PlaceVisit extends HiveObject {
     notes: json['notes'],
     groupName: json['group_name'],
     originCity: json['origin_city'],
+    originsJson: TouristOrigins.encode(TouristOrigins.decode(json['origins'])),
   );
 
   PlaceVisit copyWith({
@@ -117,6 +125,7 @@ class PlaceVisit extends HiveObject {
     String? notes,
     String? groupName,
     String? originCity,
+    String? originsJson,
   }) {
     return PlaceVisit(
       id: id ?? this.id,
@@ -132,6 +141,7 @@ class PlaceVisit extends HiveObject {
       notes: notes ?? this.notes,
       groupName: groupName ?? this.groupName,
       originCity: originCity ?? this.originCity,
+      originsJson: originsJson ?? this.originsJson,
     );
   }
 }

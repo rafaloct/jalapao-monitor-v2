@@ -1,3 +1,4 @@
+import 'tourist_origin.dart';
 import 'package:hive/hive.dart';
 
 part 'reservation.g.dart';
@@ -86,6 +87,10 @@ class Reservation extends HiveObject {
   @HiveField(20)
   DateTime? diariaPaidAt;
 
+  /// Origens do grupo (lista JSON de [OriginShare]) — grupos mistos.
+  @HiveField(21)
+  String? originsJson;
+
   Reservation({
     required this.id,
     required this.placeId,
@@ -108,6 +113,7 @@ class Reservation extends HiveObject {
     this.paymentRefDiaria,
     this.paymentMethodDiaria,
     this.diariaPaidAt,
+    this.originsJson,
   });
 
   int? getDurationMinutes() {
@@ -129,6 +135,7 @@ class Reservation extends HiveObject {
     'tablet_id': tabletId,
     'is_estimated': isEstimated,
     'origin_city': originCity,
+    'origins': TouristOrigins.toPayload(originsJson, pax: paxQty),
     if (tableLabel != null) 'table_label': tableLabel,
     if (channel != null) 'channel': channel,
     if (dailyRateCents != null) 'daily_rate_cents': dailyRateCents,
@@ -162,6 +169,7 @@ class Reservation extends HiveObject {
     String? paymentRefDiaria,
     String? paymentMethodDiaria,
     DateTime? diariaPaidAt,
+    String? originsJson,
   }) {
     return Reservation(
       id: id ?? this.id,
@@ -185,6 +193,7 @@ class Reservation extends HiveObject {
       paymentRefDiaria: paymentRefDiaria ?? this.paymentRefDiaria,
       paymentMethodDiaria: paymentMethodDiaria ?? this.paymentMethodDiaria,
       diariaPaidAt: diariaPaidAt ?? this.diariaPaidAt,
+      originsJson: originsJson ?? this.originsJson,
     );
   }
 }
