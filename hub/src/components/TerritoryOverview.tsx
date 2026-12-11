@@ -269,7 +269,7 @@ export function TerritoryOverview({
             </p>
           </div>
           <div className="panel overflow-hidden p-0">
-            <TerritoryMap markers={mapMarkers} height={420} />
+            <TerritoryMap markers={mapMarkers} height={440} variant="kiosk" />
           </div>
         </section>
       )}
