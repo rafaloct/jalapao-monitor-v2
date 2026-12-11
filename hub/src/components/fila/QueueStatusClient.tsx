@@ -21,7 +21,17 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { QueuePositionView } from '@/lib/queue-position';
+import {
+  groupsAheadText,
+  interpolate,
+  notificationGroupsAheadText,
+  peopleAheadText,
+  queueMovingText,
+  queueStatusLabel,
+  useFilaLang,
+} from '@/lib/fila-i18n';
 import NearbyRegionBlock from './NearbyRegionBlock';
+import FilaLanguageToggle from './FilaLanguageToggle';
 
 const POLL_MS = 20_000;
 const SW_PATH = '/sw-queue.js';
@@ -65,12 +75,6 @@ async function ensureSw(): Promise<ServiceWorkerRegistration | null> {
     return null;
   }
 }
-
-const STATUS_LABEL: Record<string, string> = {
-  queued: 'Na fila',
-  visiting: 'Na água',
-  exited: 'Concluído',
-};
 
 /**
  * Virada de estado relevante para o turista, detectada entre duas
@@ -126,12 +130,21 @@ function playBeep(ctx: AudioContext): void {
 }
 
 export default function QueueStatusClient({ lookup }: Props) {
+  const [lang, , t] = useFilaLang();
   const [view, setView] = useState<QueuePositionView | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [notifyOn, setNotifyOn] = useState(false);
   const swRef = useRef<ServiceWorkerRegistration | null>(null);
   const prevRef = useRef<QueuePositionView | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
+  const stringsRef = useRef(t);
+
+  // O texto da notificação acompanha o idioma atual sem fazer a troca de
+  // idioma reiniciar o polling (a UI usa `t` diretamente; só o callback
+  // assíncrono precisa deste ref).
+  useEffect(() => {
+    stringsRef.current = t;
+  }, [t]);
 
   const notify = useCallback((title: string, body: string) => {
     const reg = swRef.current;
@@ -204,14 +217,15 @@ export default function QueueStatusClient({ lookup }: Props) {
     if (transition) {
       // Canal local primeiro: funciona mesmo sem opt-in de notificação.
       alertInPage();
+      const strings = stringsRef.current;
       if (transition.kind === 'visiting') {
-        notify('Jalapão Monitor', 'Seu grupo entrou na água. Bom banho!');
+        notify('Jalapão Monitor', strings.notificationInWater);
       } else {
         notify(
           'Jalapão Monitor',
           transition.groupsAhead === 0
-            ? 'Você é o próximo da fila — dirija-se à entrada.'
-            : `Faltam ${transition.groupsAhead} grupo(s) na sua frente.`,
+            ? strings.notificationNext
+            : notificationGroupsAheadText(strings, transition.groupsAhead),
         );
       }
     }
@@ -312,27 +326,35 @@ export default function QueueStatusClient({ lookup }: Props) {
   // ── Estados de carregamento/erro ─────────────────────────────────────
   if (!loaded) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-jalapao-ground p-6">
+      <div
+        lang={lang}
+        className="flex min-h-screen items-center justify-center bg-jalapao-ground px-6 pb-6 pt-20"
+      >
+        <FilaLanguageToggle />
         <p className="animate-pulse font-display text-2xl text-jalapao-text">
-          Consultando sua posição…
+          {t.loading}
         </p>
       </div>
     );
   }
   if (!view || view.status === 'not_found') {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-jalapao-ground p-6 text-center">
+      <div
+        lang={lang}
+        className="flex min-h-screen flex-col items-center justify-center gap-4 bg-jalapao-ground px-6 pb-6 pt-20 text-center"
+      >
+        <FilaLanguageToggle />
         <h1 className="font-display text-3xl font-bold text-jalapao-text">
-          Grupo não encontrado
+          {t.notFoundTitle}
         </h1>
         <p className="max-w-sm text-lg text-jalapao-textMuted">
-          Confira o código do ticket ou peça ajuda ao monitor do atrativo.
+          {t.notFoundBody}
         </p>
         <a
           href="/fila"
           className="rounded-xl bg-jalapao-primaryDeep px-6 py-3 font-display text-lg font-semibold text-white"
         >
-          Buscar por código
+          {t.notFoundCta}
         </a>
       </div>
     );
@@ -360,7 +382,7 @@ export default function QueueStatusClient({ lookup }: Props) {
     view.todayEvents.length > 0 ? (
       <section className="mt-5 w-full max-w-sm rounded-2xl bg-white px-5 py-4 shadow-sm">
         <p className="text-xs font-semibold uppercase tracking-widest text-jalapao-secondaryDeep">
-          Hoje no atrativo
+          {t.eventsToday}
         </p>
         <ul className="mt-2 flex flex-col gap-2">
           {view.todayEvents.map((e, i) => (
@@ -392,14 +414,18 @@ export default function QueueStatusClient({ lookup }: Props) {
   ) : null;
 
   return (
-    <main className="flex min-h-screen flex-col items-center bg-jalapao-ground px-5 py-8 text-jalapao-text">
+    <main
+      lang={lang}
+      className="flex min-h-screen flex-col items-center bg-jalapao-ground px-5 pb-8 pt-20 text-jalapao-text"
+    >
+      <FilaLanguageToggle />
       <header className="mb-6 text-center">
         <p className="text-sm uppercase tracking-widest text-jalapao-textMuted">
-          {view.placeLabel ?? 'Atrativo'}
+          {view.placeLabel ?? t.attractionFallback}
         </p>
         {view.code && (
           <p className="mt-1 font-display text-2xl font-bold">
-            Grupo {view.code}
+            {interpolate(t.groupLabel, { code: view.code })}
           </p>
         )}
       </header>
@@ -409,36 +435,35 @@ export default function QueueStatusClient({ lookup }: Props) {
         {inQueue ? (
           <>
             <p className="text-sm uppercase tracking-widest text-jalapao-textMuted">
-              Sua posição
+              {t.yourPosition}
             </p>
             <p className="font-display text-8xl font-bold leading-none text-jalapao-primaryDeep">
               {view.position ?? '—'}
             </p>
             <p className="mt-2 text-xl text-jalapao-textMuted">
               {view.groupsAhead === 0
-                ? 'Você é o próximo!'
-                : `${view.groupsAhead} grupo(s) à frente · ${view.paxAhead} pessoa(s)`}
+                ? t.next
+                : `${groupsAheadText(t, view.groupsAhead)} · ${peopleAheadText(t, view.paxAhead)}`}
             </p>
             {/* Confirmação de movimento (NN/g virtual queues): o que reduz a
                 ansiedade não é o número, é ver que a fila anda. Só renderiza
                 quando houve avanço real — zero não vira mensagem de desânimo. */}
             {(view.positionsAdvanced ?? 0) > 0 && (
               <p className="mt-2 flex items-center gap-1.5 text-base font-medium text-emerald-800">
-                <span aria-hidden>✓</span> A fila está andando — você já avançou{' '}
-                {view.positionsAdvanced}{' '}
-                {view.positionsAdvanced === 1 ? 'posição' : 'posições'}
+                <span aria-hidden>✓</span>{' '}
+                {queueMovingText(t, view.positionsAdvanced ?? 0)}
               </p>
             )}
           </>
         ) : (
           <p className="font-display text-4xl font-bold text-jalapao-secondaryDeep">
-            {STATUS_LABEL[view.status] ?? view.status}
+            {queueStatusLabel(t, view.status)}
           </p>
         )}
 
         {inQueue && range && (
           <p className="mt-4 rounded-full bg-jalapao-terra px-5 py-2 text-lg font-medium">
-            Espera estimada {range}
+            {t.estimatedWait} {range}
           </p>
         )}
       </section>
@@ -463,12 +488,12 @@ export default function QueueStatusClient({ lookup }: Props) {
           onClick={() => void enableNotifications()}
           className="mt-6 rounded-xl border-2 border-jalapao-primaryDeep px-6 py-3 font-display text-lg font-semibold text-jalapao-primaryDeep"
         >
-          Avisar quando chegar minha vez
+          {t.notifyMe}
         </button>
       )}
       {notifyOn && inQueue && (
         <p className="mt-6 text-sm text-jalapao-textMuted">
-          Aviso ativado — pode sair da página, avisamos você.
+          {t.notifyOn}
         </p>
       )}
 
@@ -478,13 +503,13 @@ export default function QueueStatusClient({ lookup }: Props) {
 
       <footer className="mt-auto pt-8 text-center text-xs text-jalapao-textMuted">
         <p>
-          Atualiza automaticamente a cada 20 s ·{' '}
+          {t.autoRefresh} ·{' '}
           {new Date(view.updatedAtIso).toLocaleTimeString('pt-BR', {
             hour: '2-digit',
             minute: '2-digit',
           })}
         </p>
-        <p className="mt-1">Jalapão Monitor · Território do Jalapão</p>
+        <p className="mt-1">{t.brandFooter}</p>
       </footer>
     </main>
   );

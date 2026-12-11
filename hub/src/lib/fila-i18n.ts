@@ -1,0 +1,509 @@
+/**
+ * i18n da experiência pública da fila (`/fila`, `/fila/[token]`).
+ *
+ * Módulo deliberadamente pequeno e client-safe: nada é lido de `window` no
+ * servidor; no cliente a preferência inicial vem de `localStorage` e, sem
+ * escolha persistida, de `navigator.language`. O store externo compartilha a
+ * mesma escolha entre o cartão de status, o formulário de lookup e o bloco
+ * de proximidade sem exigir um provider no topo da árvore.
+ */
+
+import { useCallback, useSyncExternalStore } from 'react';
+
+export type FilaLang = 'pt' | 'en' | 'es';
+
+export const FILA_LANGS: readonly FilaLang[] = ['pt', 'en', 'es'];
+export const FILA_LANG_STORAGE_KEY = 'fila-lang';
+
+/**
+ * Português é a referência editorial: as strings existentes da experiência
+ * pública foram preservadas exatamente como estavam, inclusive o formato
+ * compacto `grupo(s)`/`pessoa(s)` usado nos contadores da fila.
+ */
+const ptDictionary = {
+  // Toggle de idioma
+  languageSwitcherLabel: 'Escolher idioma',
+  languagePortuguese: 'Português',
+  languageEnglish: 'Inglês',
+  languageSpanish: 'Espanhol',
+
+  // Estados gerais da página de status
+  loading: 'Consultando sua posição…',
+  notFoundTitle: 'Grupo não encontrado',
+  notFoundBody:
+    'Confira o código do ticket ou peça ajuda ao monitor do atrativo.',
+  notFoundCta: 'Buscar por código',
+  attractionFallback: 'Atrativo',
+  groupLabel: 'Grupo {code}',
+  brandFooter: 'Jalapão Monitor · Território do Jalapão',
+
+  // Status público do ticket
+  statusQueued: 'Na fila',
+  statusVisiting: 'Na água',
+  statusExited: 'Concluído',
+
+  // Cartão de posição
+  yourPosition: 'Sua posição',
+  next: 'Você é o próximo!',
+  groupsAheadOne: '{count} grupo(s) à frente',
+  groupsAheadOther: '{count} grupo(s) à frente',
+  peopleAheadOne: '{count} pessoa(s)',
+  peopleAheadOther: '{count} pessoa(s)',
+  queueMoving:
+    'A fila está andando — você já avançou {count} {positionWord}',
+  positionSingular: 'posição',
+  positionPlural: 'posições',
+  estimatedWait: 'Espera estimada',
+  eventsToday: 'Hoje no atrativo',
+  notifyMe: 'Avisar quando chegar minha vez',
+  notifyOn: 'Aviso ativado — pode sair da página, avisamos você.',
+  autoRefresh: 'Atualiza automaticamente a cada 20 s',
+
+  // Notificações da virada de estado
+  notificationInWater: 'Seu grupo entrou na água. Bom banho!',
+  notificationNext: 'Você é o próximo da fila — dirija-se à entrada.',
+  notificationGroupsAheadOne: 'Faltam {count} grupo(s) na sua frente.',
+  notificationGroupsAheadOther: 'Faltam {count} grupo(s) na sua frente.',
+
+  // Lookup por código + atrativo
+  lookupTitle: 'Sua posição na fila',
+  lookupSubtitle: 'Digite o código impresso no seu ticket de entrada.',
+  lookupCodeLabel: 'Código do grupo',
+  lookupPlaceLabel: 'Atrativo',
+  lookupSelectPlaceholder: 'Selecionar…',
+  lookupInvalidCode: 'Digite o código do ticket (ex.: G-042 ou 42).',
+  lookupChoosePlace: 'Escolha o atrativo.',
+  lookupNotFound: 'Código não encontrado para hoje neste atrativo.',
+  lookupConnectionError: 'Falha de conexão — tente de novo.',
+  lookupSubmitting: 'Buscando…',
+  lookupSubmit: 'Ver minha posição',
+
+  // Bloco de proximidade regional
+  regionNow: 'Na região agora',
+  whereNext: 'Para onde agora',
+  flowCalm: 'tranquilo',
+  flowModerate: 'moderado',
+  flowBusy: 'movimentado',
+  flowAtLimit: 'no limite',
+  stateOpen: 'Aberto',
+  stateFull: 'Lotado',
+  stateClosed: 'Entrada encerrada',
+  statePaused: 'Pausado',
+  stateUnknown: 'Sem dados',
+  surfaceSand4x4: 'estrada de areia',
+  surfaceDirt: 'terra batida',
+  surfaceMixedAsphalt: 'asfalto misto',
+  estimateSuffix: '(estimativa)',
+  guestsOnly: 'exclusivo hóspedes',
+  windowEntryUntil: 'entrada até {time}',
+  windowNightExclusive: 'banho noturno — só hóspedes',
+  mapHint:
+    'O ponto azul é onde você está. Toque num marcador para achar na lista.',
+  regionFootnote:
+    'Tempos em estrada 4x4 a partir daqui. Painel informativo — a entrada em cada atrativo depende da lotação na chegada.',
+};
+
+/** Dicionário tipado: EN/ES precisam ter exatamente as chaves do PT. */
+export type FilaDictionary = {
+  [K in keyof typeof ptDictionary]: string;
+};
+
+export const FILA_I18N: Record<FilaLang, FilaDictionary> = {
+  pt: ptDictionary,
+
+  en: {
+    languageSwitcherLabel: 'Choose language',
+    languagePortuguese: 'Portuguese',
+    languageEnglish: 'English',
+    languageSpanish: 'Spanish',
+
+    loading: 'Checking your place in line…',
+    notFoundTitle: 'Group not found',
+    notFoundBody:
+      'Check the code on your ticket or ask a staff member at the attraction for help.',
+    notFoundCta: 'Search by code',
+    attractionFallback: 'Attraction',
+    groupLabel: 'Group {code}',
+    brandFooter: 'Jalapão Monitor · Território do Jalapão',
+
+    statusQueued: 'In line',
+    statusVisiting: 'In the water',
+    statusExited: 'All done',
+
+    yourPosition: 'Your place in line',
+    next: "You're next!",
+    groupsAheadOne: '{count} group ahead',
+    groupsAheadOther: '{count} groups ahead',
+    peopleAheadOne: '{count} person',
+    peopleAheadOther: '{count} people',
+    queueMoving:
+      "The line is moving — you've already moved up {count} {positionWord}",
+    positionSingular: 'place',
+    positionPlural: 'places',
+    estimatedWait: 'Estimated wait',
+    eventsToday: 'Today at the attraction',
+    notifyMe: "Let me know when it's my turn",
+    notifyOn:
+      "Notifications are on — you can leave this page; we'll let you know.",
+    autoRefresh: 'Updates automatically every 20 s',
+
+    notificationInWater: 'Your group is in the water. Enjoy your swim!',
+    notificationNext: "You're next in line — please head to the entrance.",
+    notificationGroupsAheadOne: '{count} group is ahead of you.',
+    notificationGroupsAheadOther: '{count} groups are ahead of you.',
+
+    lookupTitle: 'Your place in line',
+    lookupSubtitle: 'Enter the code printed on your ticket.',
+    lookupCodeLabel: 'Group code',
+    lookupPlaceLabel: 'Attraction',
+    lookupSelectPlaceholder: 'Select…',
+    lookupInvalidCode: 'Enter the code on your ticket (e.g., G-042 or 42).',
+    lookupChoosePlace: 'Choose the attraction.',
+    lookupNotFound:
+      "We couldn't find that code for today at this attraction.",
+    lookupConnectionError: 'Connection problem — please try again.',
+    lookupSubmitting: 'Searching…',
+    lookupSubmit: 'See my place in line',
+
+    regionNow: 'Nearby right now',
+    whereNext: 'Where to next?',
+    flowCalm: 'quiet',
+    flowModerate: 'moderate',
+    flowBusy: 'busy',
+    flowAtLimit: 'at capacity',
+    stateOpen: 'Open',
+    stateFull: 'Full',
+    stateClosed: 'Entry closed',
+    statePaused: 'Paused',
+    stateUnknown: 'No data',
+    surfaceSand4x4: 'sand road',
+    surfaceDirt: 'dirt road',
+    surfaceMixedAsphalt: 'partly paved road',
+    estimateSuffix: '(estimate)',
+    guestsOnly: 'guests only',
+    windowEntryUntil: 'entry until {time}',
+    windowNightExclusive: 'night swim — guests only',
+    mapHint:
+      'The blue dot is where you are. Tap a marker to find it in the list.',
+    regionFootnote:
+      'Travel times are for 4x4 roads from here. This panel is for information only — entry to each attraction depends on capacity when you arrive.',
+  },
+
+  es: {
+    languageSwitcherLabel: 'Elegir idioma',
+    languagePortuguese: 'Portugués',
+    languageEnglish: 'Inglés',
+    languageSpanish: 'Español',
+
+    loading: 'Consultando tu lugar en la fila…',
+    notFoundTitle: 'Grupo no encontrado',
+    notFoundBody:
+      'Revisa el código del ticket o pide ayuda al personal del atractivo.',
+    notFoundCta: 'Buscar por código',
+    attractionFallback: 'Atractivo',
+    groupLabel: 'Grupo {code}',
+    brandFooter: 'Jalapão Monitor · Território do Jalapão',
+
+    statusQueued: 'En la fila',
+    statusVisiting: 'En el agua',
+    statusExited: 'Completado',
+
+    yourPosition: 'Tu lugar en la fila',
+    next: '¡Es tu turno!',
+    groupsAheadOne: '{count} grupo por delante',
+    groupsAheadOther: '{count} grupos por delante',
+    peopleAheadOne: '{count} persona',
+    peopleAheadOther: '{count} personas',
+    queueMoving:
+      'La fila está avanzando — ya avanzaste {count} {positionWord}',
+    positionSingular: 'posición',
+    positionPlural: 'posiciones',
+    estimatedWait: 'Espera estimada',
+    eventsToday: 'Hoy en el atractivo',
+    notifyMe: 'Avísame cuando llegue mi turno',
+    notifyOn: 'Aviso activado — puedes salir de la página; te avisaremos.',
+    autoRefresh: 'Se actualiza automáticamente cada 20 s',
+
+    notificationInWater: 'Tu grupo ya está en el agua. ¡Que lo disfrutes!',
+    notificationNext:
+      'Tu grupo es el siguiente — acércate a la entrada.',
+    notificationGroupsAheadOne: 'Falta {count} grupo para tu turno.',
+    notificationGroupsAheadOther: 'Faltan {count} grupos para tu turno.',
+
+    lookupTitle: 'Tu lugar en la fila',
+    lookupSubtitle: 'Ingresa el código impreso en tu ticket de entrada.',
+    lookupCodeLabel: 'Código del grupo',
+    lookupPlaceLabel: 'Atractivo',
+    lookupSelectPlaceholder: 'Seleccionar…',
+    lookupInvalidCode: 'Ingresa el código del ticket (ej.: G-042 o 42).',
+    lookupChoosePlace: 'Elige el atractivo.',
+    lookupNotFound: 'No encontramos ese código para hoy en este atractivo.',
+    lookupConnectionError: 'Error de conexión — inténtalo de nuevo.',
+    lookupSubmitting: 'Buscando…',
+    lookupSubmit: 'Ver mi lugar en la fila',
+
+    regionNow: 'En la región ahora',
+    whereNext: '¿A dónde ahora?',
+    flowCalm: 'tranquilo',
+    flowModerate: 'moderado',
+    flowBusy: 'concurrido',
+    flowAtLimit: 'en el límite',
+    stateOpen: 'Abierto',
+    stateFull: 'Lleno',
+    stateClosed: 'Entrada cerrada',
+    statePaused: 'Pausado',
+    stateUnknown: 'Sin datos',
+    surfaceSand4x4: 'camino de arena',
+    surfaceDirt: 'camino de tierra',
+    surfaceMixedAsphalt: 'camino parcialmente asfaltado',
+    estimateSuffix: '(estimación)',
+    guestsOnly: 'solo huéspedes',
+    windowEntryUntil: 'entrada hasta {time}',
+    windowNightExclusive: 'baño nocturno — solo huéspedes',
+    mapHint:
+      'El punto azul muestra dónde estás. Toca un marcador para encontrarlo en la lista.',
+    regionFootnote:
+      'Los tiempos son para caminos 4x4 desde aquí. Este panel es solo informativo: la entrada a cada atractivo depende de la ocupación al llegar.',
+  },
+};
+
+/** Interpolação mínima e previsível: `'{count} grupos'`, `{ count: 2 }`. */
+export function interpolate(
+  template: string,
+  values: Record<string, string | number>,
+): string {
+  return template.replace(/\{([A-Za-z0-9_]+)\}/g, (match, key: string) => {
+    if (!Object.prototype.hasOwnProperty.call(values, key)) return match;
+    return String(values[key]);
+  });
+}
+
+/**
+ * Distâncias acompanham a convenção do idioma da UI, sem alterar a regra
+ * independente de datas/horas, que permanece `pt-BR`.
+ */
+export function formatFilaDistanceKm(value: number, lang: FilaLang): string {
+  const locale = lang === 'pt' ? 'pt-BR' : lang;
+  return new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(value);
+}
+
+export function queueStatusLabel(t: FilaDictionary, status: string): string {
+  switch (status) {
+    case 'queued':
+      return t.statusQueued;
+    case 'visiting':
+      return t.statusVisiting;
+    case 'exited':
+      return t.statusExited;
+    default:
+      return status;
+  }
+}
+
+export function nearbyFlowLabel(t: FilaDictionary, flowBand: string): string {
+  switch (flowBand) {
+    case 'calm':
+      return t.flowCalm;
+    case 'moderate':
+      return t.flowModerate;
+    case 'busy':
+      return t.flowBusy;
+    case 'at_limit':
+      return t.flowAtLimit;
+    default:
+      return flowBand;
+  }
+}
+
+export function nearbyStateLabel(t: FilaDictionary, state: string): string {
+  switch (state) {
+    case 'open':
+      return t.stateOpen;
+    case 'full':
+      return t.stateFull;
+    case 'closed':
+      return t.stateClosed;
+    case 'paused':
+      return t.statePaused;
+    case 'unknown':
+      return t.stateUnknown;
+    default:
+      return state;
+  }
+}
+
+export function nearbySurfaceLabel(t: FilaDictionary, surface: string): string {
+  switch (surface) {
+    case 'areia_4x4':
+      return t.surfaceSand4x4;
+    case 'terra_batida':
+      return t.surfaceDirt;
+    case 'asfalto_misto':
+      return t.surfaceMixedAsphalt;
+    default:
+      return surface;
+  }
+}
+
+/**
+ * Adapta os rótulos operacionais hoje emitidos em PT pelo motor de
+ * proximidade. A hora embutida (`15h`, `15h30`) permanece intacta — formato
+ * local de hora, não idioma da UI. Texto desconhecido/futuro passa sem
+ * tradução em vez de ser escondido ou inventado.
+ */
+export function nearbyWindowLabel(
+  t: FilaDictionary,
+  windowText: string,
+): string {
+  if (windowText === 'banho noturno — só hóspedes') {
+    return t.windowNightExclusive;
+  }
+  const match = /^entrada até (\d{1,2}h(?:\d{2})?)$/.exec(windowText);
+  if (match) {
+    return interpolate(t.windowEntryUntil, { time: match[1] });
+  }
+  return windowText;
+}
+
+/** Frase compacta de grupos à frente, com plural real em EN/ES. */
+export function groupsAheadText(t: FilaDictionary, count: number): string {
+  return interpolate(count === 1 ? t.groupsAheadOne : t.groupsAheadOther, {
+    count,
+  });
+}
+
+/** Frase compacta de pessoas à frente, com plural real em EN/ES. */
+export function peopleAheadText(t: FilaDictionary, count: number): string {
+  return interpolate(count === 1 ? t.peopleAheadOne : t.peopleAheadOther, {
+    count,
+  });
+}
+
+/** Confirmação de movimento da fila com `posição/posições` e equivalentes. */
+export function queueMovingText(t: FilaDictionary, count: number): string {
+  return interpolate(t.queueMoving, {
+    count,
+    positionWord: count === 1 ? t.positionSingular : t.positionPlural,
+  });
+}
+
+/** Corpo da notificação de aproximação, com concordância verbal em EN/ES. */
+export function notificationGroupsAheadText(
+  t: FilaDictionary,
+  count: number,
+): string {
+  return interpolate(
+    count === 1
+      ? t.notificationGroupsAheadOne
+      : t.notificationGroupsAheadOther,
+    { count },
+  );
+}
+
+function isFilaLang(value: unknown): value is FilaLang {
+  return value === 'pt' || value === 'en' || value === 'es';
+}
+
+/** pt* → pt, es* → es, qualquer outro idioma → en. */
+export function normalizeFilaLanguageTag(
+  languageTag: string | null | undefined,
+): FilaLang {
+  const tag = (languageTag ?? '').trim().toLowerCase();
+  if (tag.startsWith('pt')) return 'pt';
+  if (tag.startsWith('es')) return 'es';
+  return 'en';
+}
+
+function detectInitialLang(): FilaLang {
+  if (typeof window === 'undefined') return 'pt';
+  try {
+    const stored = window.localStorage.getItem(FILA_LANG_STORAGE_KEY);
+    if (isFilaLang(stored)) return stored;
+  } catch {
+    // Storage pode estar indisponível em navegação privada — seguir para o idioma do browser.
+  }
+  return normalizeFilaLanguageTag(window.navigator.language);
+}
+
+const listeners = new Set<() => void>();
+let currentLang: FilaLang = detectInitialLang();
+
+function emitLangChange(): void {
+  for (const listener of Array.from(listeners)) listener();
+}
+
+function applyLang(next: FilaLang): void {
+  if (next === currentLang) return;
+  currentLang = next;
+  emitLangChange();
+}
+
+function setStoredLang(lang: FilaLang): void {
+  try {
+    window.localStorage.setItem(FILA_LANG_STORAGE_KEY, lang);
+  } catch {
+    // Persistência é conveniência, nunca bloqueio: a escolha da sessão continua valendo.
+  }
+}
+
+function setFilaLang(lang: FilaLang): void {
+  if (typeof window !== 'undefined') setStoredLang(lang);
+  applyLang(lang);
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+
+  if (typeof window === 'undefined') {
+    return () => listeners.delete(listener);
+  }
+
+  // Sincroniza abas abertas no mesmo aparelho. `key === null` cobre
+  // `localStorage.clear()`; nesse caso volta-se à detecção do browser.
+  const onStorage = (event: StorageEvent) => {
+    if (event.key !== null && event.key !== FILA_LANG_STORAGE_KEY) return;
+    const next = isFilaLang(event.newValue)
+      ? event.newValue
+      : normalizeFilaLanguageTag(window.navigator.language);
+    applyLang(next);
+  };
+  window.addEventListener('storage', onStorage);
+
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener('storage', onStorage);
+  };
+}
+
+function getSnapshot(): FilaLang {
+  return currentLang;
+}
+
+/**
+ * SSR e hidratação começam em PT para coincidir com o HTML renderizado no
+ * servidor. Logo após a hidratação, `useSyncExternalStore` compara com
+ * `getSnapshot` e aplica a preferência detectada no cliente.
+ */
+function getServerSnapshot(): FilaLang {
+  return 'pt';
+}
+
+/**
+ * Hook único da experiência da fila: `[lang, setLang, t]`, onde `t` é o
+ * dicionário completo do idioma ativo. A escolha é global aos componentes da
+ * fila na aba e persistida em `localStorage` para o QR/reload seguinte.
+ */
+export function useFilaLang(): [
+  FilaLang,
+  (lang: FilaLang) => void,
+  FilaDictionary,
+] {
+  const lang = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const setLang = useCallback((next: FilaLang) => {
+    setFilaLang(next);
+  }, []);
+  return [lang, setLang, FILA_I18N[lang]];
+}

@@ -8,17 +8,28 @@
 
 import { useEffect, useState } from 'react';
 import QueueStatusClient from '@/components/fila/QueueStatusClient';
+import FilaLanguageToggle from '@/components/fila/FilaLanguageToggle';
+import { useFilaLang } from '@/lib/fila-i18n';
 import { normalizeGroupCode } from '@/lib/queue-position';
 
+type LookupErrorKey =
+  | 'lookupInvalidCode'
+  | 'lookupChoosePlace'
+  | 'lookupNotFound'
+  | 'lookupConnectionError';
+
 export default function FilaLookupClient() {
+  const [lang, , t] = useFilaLang();
   const [places, setPlaces] = useState<string[]>([]);
   const [code, setCode] = useState('');
   const [place, setPlace] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<LookupErrorKey | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [active, setActive] = useState<{ code: string; place: string } | null>(
-    null,
-  );
+  const [activeLookup, setActiveLookup] = useState<{
+    kind: 'code';
+    code: string;
+    place: string;
+  } | null>(null);
 
   useEffect(() => {
     void fetch('/api/fila/locais', { cache: 'no-store' })
@@ -36,11 +47,11 @@ export default function FilaLookupClient() {
     setError(null);
     const normalized = normalizeGroupCode(code);
     if (!normalized) {
-      setError('Digite o código do ticket (ex.: G-042 ou 42).');
+      setError('lookupInvalidCode');
       return;
     }
     if (!place) {
-      setError('Escolha o atrativo.');
+      setError('lookupChoosePlace');
       return;
     }
     setSubmitting(true);
@@ -50,35 +61,33 @@ export default function FilaLookupClient() {
         { cache: 'no-store' },
       );
       if (res.status === 404) {
-        setError('Código não encontrado para hoje neste atrativo.');
+        setError('lookupNotFound');
         return;
       }
       if (!res.ok) throw new Error();
-      setActive({ code: normalized, place });
+      setActiveLookup({ kind: 'code', code: normalized, place });
     } catch {
-      setError('Falha de conexão — tente de novo.');
+      setError('lookupConnectionError');
     } finally {
       setSubmitting(false);
     }
   }
 
-  if (active) {
-    return (
-      <QueueStatusClient
-        lookup={{ kind: 'code', code: active.code, place: active.place }}
-      />
-    );
+  // O lookup já fica em estado no formato da prop — identidade estável quando
+  // a troca de idioma re-renderiza este componente, sem reiniciar o polling.
+  if (activeLookup) {
+    return <QueueStatusClient lookup={activeLookup} />;
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-jalapao-ground px-5 py-10 text-jalapao-text">
+    <main
+      lang={lang}
+      className="flex min-h-screen flex-col items-center justify-center bg-jalapao-ground px-5 pb-10 pt-20 text-jalapao-text"
+    >
+      <FilaLanguageToggle />
       <div className="w-full max-w-md rounded-3xl bg-white p-8 shadow-sm">
-        <h1 className="font-display text-3xl font-bold">
-          Sua posição na fila
-        </h1>
-        <p className="mt-2 text-jalapao-textMuted">
-          Digite o código impresso no seu ticket de entrada.
-        </p>
+        <h1 className="font-display text-3xl font-bold">{t.lookupTitle}</h1>
+        <p className="mt-2 text-jalapao-textMuted">{t.lookupSubtitle}</p>
 
         <form onSubmit={(e) => void onSubmit(e)} className="mt-6 space-y-5">
           <div>
@@ -86,7 +95,7 @@ export default function FilaLookupClient() {
               htmlFor="fila-code"
               className="mb-1 block text-sm font-medium"
             >
-              Código do grupo
+              {t.lookupCodeLabel}
             </label>
             {/*
               Teclado numérico de propósito: `normalizeGroupCode` aceita 1-3
@@ -114,7 +123,7 @@ export default function FilaLookupClient() {
               htmlFor="fila-place"
               className="mb-1 block text-sm font-medium"
             >
-              Atrativo
+              {t.lookupPlaceLabel}
             </label>
             <select
               id="fila-place"
@@ -122,7 +131,7 @@ export default function FilaLookupClient() {
               onChange={(e) => setPlace(e.target.value)}
               className="w-full rounded-xl border-2 border-jalapao-border bg-white px-4 py-3 text-lg focus:border-jalapao-primaryDeep focus:outline-none"
             >
-              <option value="">Selecionar…</option>
+              <option value="">{t.lookupSelectPlaceholder}</option>
               {places.map((p) => (
                 <option key={p} value={p}>
                   {p}
@@ -133,7 +142,7 @@ export default function FilaLookupClient() {
 
           {error && (
             <p className="rounded-xl bg-jalapao-dangerBg px-4 py-3 text-sm text-jalapao-danger">
-              {error}
+              {t[error]}
             </p>
           )}
 
@@ -142,13 +151,13 @@ export default function FilaLookupClient() {
             disabled={submitting}
             className="w-full rounded-xl bg-jalapao-primaryDeep py-4 font-display text-xl font-semibold text-white disabled:opacity-50"
           >
-            {submitting ? 'Buscando…' : 'Ver minha posição'}
+            {submitting ? t.lookupSubmitting : t.lookupSubmit}
           </button>
         </form>
       </div>
 
       <footer className="mt-8 text-center text-xs text-jalapao-textMuted">
-        <p>Jalapão Monitor · Território do Jalapão</p>
+        <p>{t.brandFooter}</p>
       </footer>
     </main>
   );
