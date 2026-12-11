@@ -8,6 +8,7 @@ import 'package:jalapao_monitor/models/place.dart';
 import 'package:jalapao_monitor/models/reservation.dart';
 import 'package:jalapao_monitor/services/enterprise/daily_close_service.dart';
 import 'package:jalapao_monitor/services/enterprise/receipt_issuer.dart';
+import 'package:jalapao_monitor/utils/brt.dart';
 
 /// Integridade do fechamento diário: regressões encontradas em campo
 /// (T835, 2026-12-11) — buraco falso na série e mistura de séries R/S.
@@ -47,7 +48,7 @@ void main() {
     );
   }
 
-  String today() => DailyCloseService.closeDateOf(DateTime.now());
+  String today() => DailyCloseService.closeDateOf(brtToday());
 
   setUp(() async {
     tempDir = await Directory.systemTemp.createTemp('jalapao_close_');

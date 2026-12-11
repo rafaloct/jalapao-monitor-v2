@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 import 'package:pocketbase/pocketbase.dart';
 
+import '../utils/brt.dart';
 import '../config/app_config.dart';
 import '../db/outbox_store.dart';
 import '../models/ephemeral_group_code.dart';
@@ -100,8 +101,7 @@ class PlaceProvider extends ChangeNotifier {
 
   /// Total de visitantes registrados hoje para um local específico.
   int getTodayVisitorsForPlace(String placeId) {
-    final now = DateTime.now();
-    final todayStart = DateTime(now.year, now.month, now.day);
+    final todayStart = brtDayStart(brtToday());
     return _placeVisitsBox.values
         .where(
           (v) => v.placeId == placeId && !v.arrivalTime.isBefore(todayStart),
@@ -114,12 +114,9 @@ class PlaceProvider extends ChangeNotifier {
   void _clearStaleSession() {
     final sessionDateStr = _configBox.get('sessionDate') as String?;
     if (sessionDateStr == null) return;
-    final sessionDate = DateTime.parse(sessionDateStr);
-    final today = DateTime.now();
+    // sessionDate é um instante (toIso8601String de DateTime.now()).
     final isToday =
-        sessionDate.year == today.year &&
-        sessionDate.month == today.month &&
-        sessionDate.day == today.day;
+        brtDayKey(DateTime.parse(sessionDateStr)) == brtDayKey(DateTime.now());
     if (!isToday) {
       _configBox.delete('activeSessionPlaceId');
       _configBox.delete('sessionDate');
@@ -709,8 +706,7 @@ class PlaceProvider extends ChangeNotifier {
   }
 
   List<PlaceVisit> get todayVisits {
-    final now = DateTime.now();
-    final todayStart = DateTime(now.year, now.month, now.day);
+    final todayStart = brtDayStart(brtToday());
     return _placeVisitsBox.values
         .where(
           (v) => v.arrivalTime.isAfter(todayStart) && v.status != 'cancelled',
@@ -739,8 +735,7 @@ class PlaceProvider extends ChangeNotifier {
 
   /// Total de visitantes hoje em todos os places (para mini-stats no dashboard)
   int get totalPlaceVisitorsToday {
-    final now = DateTime.now();
-    final todayStart = DateTime(now.year, now.month, now.day);
+    final todayStart = brtDayStart(brtToday());
     return _placeVisitsBox.values
         .where(
           (v) => v.arrivalTime.isAfter(todayStart) && v.status != 'cancelled',
@@ -959,17 +954,12 @@ class PlaceProvider extends ChangeNotifier {
 
   /// Reservas pendentes para um place em uma data específica, ordenadas por horário
   List<Reservation> reservationsByPlace(String placeId, DateTime date) {
-    final dayStart = DateTime(date.year, date.month, date.day);
-    final dayEnd = dayStart.add(const Duration(days: 1));
     return _reservationsBox.values
         .where(
           (r) =>
               r.placeId == placeId &&
               r.status == 'reserva' &&
-              r.scheduledTime.isAfter(
-                dayStart.subtract(const Duration(seconds: 1)),
-              ) &&
-              r.scheduledTime.isBefore(dayEnd),
+              inBrtDay(r.scheduledTime, date),
         )
         .toList()
       ..sort((a, b) => a.scheduledTime.compareTo(b.scheduledTime));
@@ -994,17 +984,12 @@ class PlaceProvider extends ChangeNotifier {
 
   /// Histórico de reservas concluídas de um place em uma data
   List<Reservation> reservationHistoryByPlace(String placeId, DateTime date) {
-    final dayStart = DateTime(date.year, date.month, date.day);
-    final dayEnd = dayStart.add(const Duration(days: 1));
     return _reservationsBox.values
         .where(
           (r) =>
               r.placeId == placeId &&
               r.status == 'concluida' &&
-              r.scheduledTime.isAfter(
-                dayStart.subtract(const Duration(seconds: 1)),
-              ) &&
-              r.scheduledTime.isBefore(dayEnd),
+              inBrtDay(r.scheduledTime, date),
         )
         .toList()
       ..sort((a, b) => b.scheduledTime.compareTo(a.scheduledTime));

@@ -1,10 +1,10 @@
 import 'package:hive/hive.dart';
-import 'package:intl/intl.dart';
 
 import '../../db/outbox_store.dart';
 import '../../models/enterprise_receipt.dart';
 import '../../models/place.dart';
 import '../../models/reservation.dart';
+import '../../utils/brt.dart';
 import '../../utils/secure_id.dart';
 import '../printer/escpos_renderer.dart';
 import '../printer/print_queue_service.dart';
@@ -59,16 +59,10 @@ class ReceiptIssuer {
     return null;
   }
 
+  /// Documentos emitidos no dia civil BRT [date] (data civil).
   List<EnterpriseReceipt> byPlaceAndDate(String placeId, DateTime date) {
-    final dayStart = DateTime(date.year, date.month, date.day);
-    final dayEnd = dayStart.add(const Duration(days: 1));
     return _receiptsBox.values
-        .where(
-          (r) =>
-              r.placeId == placeId &&
-              !r.issuedAt.isBefore(dayStart) &&
-              r.issuedAt.isBefore(dayEnd),
-        )
+        .where((r) => r.placeId == placeId && inBrtDay(r.issuedAt, date))
         .toList()
       ..sort((a, b) => a.issuedAt.compareTo(b.issuedAt));
   }
@@ -120,7 +114,7 @@ class ReceiptIssuer {
       paymentState: hasPayment ? 'settled' : null,
       verifyCode: SecureIds.short(length: 16),
       issuedAt: now,
-      issuedAtBrt: DateFormat('yyyy-MM-dd HH:mm').format(now),
+      issuedAtBrt: brtStamp(now),
       sessionId: sessionId,
       deviceId: deviceId,
     );
@@ -169,7 +163,7 @@ class ReceiptIssuer {
       channel: 'walk_in',
       verifyCode: SecureIds.short(length: 16),
       issuedAt: now,
-      issuedAtBrt: DateFormat('yyyy-MM-dd HH:mm').format(now),
+      issuedAtBrt: brtStamp(now),
       sessionId: sessionId,
       deviceId: deviceId,
     );
@@ -225,7 +219,7 @@ class ReceiptIssuer {
       paymentState: 'settled',
       verifyCode: SecureIds.short(length: 16),
       issuedAt: now,
-      issuedAtBrt: DateFormat('yyyy-MM-dd HH:mm').format(now),
+      issuedAtBrt: brtStamp(now),
       sessionId: sessionId,
       deviceId: deviceId,
     );

@@ -5,16 +5,11 @@
 /// pay-api é idempotente por ordem e não cria nem altera cobrança.
 library;
 
+import '../../utils/brt.dart';
 import 'pay_api_client.dart';
 
 /// Dia civil BRT (`YYYY-MM-DD`) de um instante.
-String brtDayKeyOf(DateTime instant) {
-  final sp = instant.toUtc().subtract(const Duration(hours: 3));
-  final y = sp.year.toString().padLeft(4, '0');
-  final m = sp.month.toString().padLeft(2, '0');
-  final d = sp.day.toString().padLeft(2, '0');
-  return '$y-$m-$d';
-}
+String brtDayKeyOf(DateTime instant) => brtDayKey(instant);
 
 /// Cobranças cujo instante cai no dia civil BRT [dayKey], mais recentes
 /// primeiro. Ordens sem `createdAt` ficam de fora.

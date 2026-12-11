@@ -25,6 +25,7 @@ import '../widgets/pax_selector.dart';
 import '../widgets/screen_header.dart';
 import 'gestor_login_screen.dart';
 import 'menu_comanda_screen.dart';
+import '../utils/brt.dart';
 
 class PlaceReservationScreen extends StatefulWidget {
   const PlaceReservationScreen({super.key});
@@ -35,7 +36,7 @@ class PlaceReservationScreen extends StatefulWidget {
 
 class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
   Place? _selectedPlace;
-  DateTime _selectedDate = DateTime.now();
+  DateTime _selectedDate = brtToday();
 
   /// Ticker de 30s isolado — evita rebuild completo da tela a cada tick.
   final ValueNotifier<DateTime> _clock = ValueNotifier<DateTime>(
@@ -1011,9 +1012,10 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
           final totals = close?.totals;
           final findings = close?.findings ?? const [];
           final divergences = close?.divergences ?? const [];
+          // Dia ainda não encerrado em Brasília (hoje ou futuro).
           final isPast =
-              DateUtils.isSameDay(closeDate, DateTime.now()) ||
-              closeDate.isAfter(DateTime.now());
+              civilDayKey(closeDate).compareTo(brtDayKey(DateTime.now())) >=
+              0;
           final canAttest =
               close?.state == 'computed' &&
               !isPast &&
@@ -1068,10 +1070,13 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                                 final picked = await showDatePicker(
                                   context: ctx,
                                   initialDate: closeDate,
-                                  firstDate: DateTime.now().subtract(
+                                  // Limites em datas civis BRT: com o
+                                  // aparelho em outro fuso, initialDate
+                                  // (hoje BRT) poderia passar de lastDate.
+                                  firstDate: brtToday().subtract(
                                     const Duration(days: 90),
                                   ),
-                                  lastDate: DateTime.now(),
+                                  lastDate: brtToday(),
                                 );
                                 if (picked != null) {
                                   setDialogState(() {
@@ -1732,7 +1737,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
               },
               icon: const Icon(Icons.calendar_today, size: 18),
               label: Text(
-                DateUtils.isSameDay(_selectedDate, DateTime.now())
+                isBrtToday(_selectedDate)
                     ? 'Hoje'
                     : DateFormat('dd/MM').format(_selectedDate),
                 style: const TextStyle(
@@ -1827,7 +1832,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
               ),
               const SizedBox(width: 6),
               Text(
-                DateUtils.isSameDay(_selectedDate, DateTime.now())
+                isBrtToday(_selectedDate)
                     ? '(Hoje)'
                     : DateFormat('dd/MM').format(_selectedDate),
                 style: const TextStyle(

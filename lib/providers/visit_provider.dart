@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../utils/brt.dart';
 import '../db/outbox_store.dart';
 import '../models/ephemeral_group_code.dart';
 import '../models/manual_adjustment_event.dart';
@@ -153,8 +154,7 @@ class VisitProvider extends ChangeNotifier {
 
   /// Returns visits created today (local time), sorted by arrival time (descending)
   List<Visit> get historyVisits {
-    final now = DateTime.now();
-    final todayStart = DateTime(now.year, now.month, now.day);
+    final todayStart = brtDayStart(brtToday());
 
     return _visitsBox.values
         .where((v) => v.arrivalTime.isAfter(todayStart) && _isHere(v))
@@ -709,8 +709,8 @@ class VisitProvider extends ChangeNotifier {
     final salt = await EphemeralGroupCode.dailyPublicSalt(_configBox);
 
     String publicTime(DateTime dt, bool lowCapacity) => lowCapacity
-        ? EphemeralGroupCode.publicTimeBucket(dt)
-        : timeFormat.format(dt);
+        ? EphemeralGroupCode.publicTimeBucket(brtWall(dt))
+        : timeFormat.format(brtWall(dt));
 
     for (final visit in historyVisits) {
       int? durationMin;
@@ -731,7 +731,7 @@ class VisitProvider extends ChangeNotifier {
           visit.groupId.isNotEmpty ? visit.groupId : visit.id,
           salt: salt,
         ),
-        dateFormat.format(visit.arrivalTime),
+        dateFormat.format(brtWall(visit.arrivalTime)),
         visit.atrativo,
         visit.tabletId,
         visit.paxQty,
@@ -747,7 +747,7 @@ class VisitProvider extends ChangeNotifier {
     }
 
     final String csvData = const ListToCsvConverter().convert(rows);
-    final String dateStr = dateFormat.format(DateTime.now());
+    final String dateStr = brtDayKey(DateTime.now());
     final String fileName = 'relatorio_jalapao_$dateStr.csv';
 
     // Save and Share

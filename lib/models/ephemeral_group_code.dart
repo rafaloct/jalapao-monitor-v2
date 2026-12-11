@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:hive/hive.dart';
+import '../utils/brt.dart';
 
 /// Gerador e sanitizador de códigos efêmeros de grupo (`G-###`) e
 /// identificadores de projeção pública/pesquisa (PRIV-01).
@@ -67,12 +68,9 @@ class EphemeralGroupCode {
     return 'G-${safeSeq.toString().padLeft(3, '0')}';
   }
 
-  static String _dayKey(DateTime dt) {
-    final y = dt.year.toString().padLeft(4, '0');
-    final m = dt.month.toString().padLeft(2, '0');
-    final d = dt.day.toString().padLeft(2, '0');
-    return '$y-$m-$d';
-  }
+  /// Dia BRT do instante: G-### e o sal público reiniciam à meia-noite
+  /// de Brasília, qualquer que seja o fuso do aparelho.
+  static String _dayKey(DateTime dt) => brtDayKey(dt);
 
   /// Consulta qual será o próximo código efêmero sem incrementar o contador.
   static String peekNext(Box configBox, {DateTime? now}) {

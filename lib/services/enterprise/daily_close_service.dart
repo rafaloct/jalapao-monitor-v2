@@ -8,6 +8,7 @@ import '../../db/print_job_store.dart';
 import '../../models/daily_close.dart';
 import '../../models/enterprise_receipt.dart';
 import '../../models/reservation.dart';
+import '../../utils/brt.dart';
 import '../../utils/secure_id.dart';
 
 /// `DailyCloseService` — fechamento diário com conciliação por
@@ -17,9 +18,9 @@ import '../../utils/secure_id.dart';
 /// O fechamento é **artefato derivado** das collections locais do tablet
 /// (reservations + receipts + fila física de impressão) — nenhum total é
 /// digitado; números informados pela operação entram como
-/// `close_divergence` declarada. O dispositivo roda em BRT, logo a janela
-/// civil `close_date` é o dia local 00:00→23:59:59.999 — equivalente à
-/// janela `America/Sao_Paulo` da spec (princípio 3).
+/// `close_divergence` declarada. A janela civil `close_date` é o dia de
+/// Brasília 00:00→23:59:59.999 calculado por `utils/brt.dart`, sem depender
+/// do fuso do aparelho (spec princípio 3).
 ///
 /// `input_mode=legacy` sempre nesta fase (spec §11): as collections não
 /// têm envelope canônico nem `server_timestamp` — degradação declarada
@@ -76,10 +77,9 @@ class DailyCloseService {
     'declared_error',
   };
 
-  static String closeDateOf(DateTime d) =>
-      '${d.year.toString().padLeft(4, '0')}-'
-      '${d.month.toString().padLeft(2, '0')}-'
-      '${d.day.toString().padLeft(2, '0')}';
+  /// `close_date` de uma **data civil** (ver `utils/brt.dart`). Para "hoje"
+  /// use `brtToday()`, nunca `DateTime.now()`.
+  static String closeDateOf(DateTime civil) => civilDayKey(civil);
 
   /// Revisão **vigente** (não `superseded`) do par `(place_id, close_date)`.
   DailyClose? currentFor(String placeId, String closeDate) {
@@ -117,8 +117,8 @@ class DailyCloseService {
       throw StateError('CLOSE_ALREADY_ATTESTED');
     }
 
-    final day = DateTime.parse(closeDate);
-    final windowStart = DateTime(day.year, day.month, day.day);
+    // Janela do dia civil em Brasília, independente do fuso do aparelho.
+    final windowStart = brtDayStart(DateTime.parse(closeDate));
     final windowEnd = windowStart.add(const Duration(days: 1));
     bool inWindow(DateTime? d) =>
         d != null && !d.isBefore(windowStart) && d.isBefore(windowEnd);
@@ -459,8 +459,8 @@ class DailyCloseService {
     if (close == null) throw StateError('CLOSE_NOT_FOUND');
     if (close.state == 'attested') throw StateError('CLOSE_ALREADY_ATTESTED');
     if (close.state != 'computed') throw StateError('CLOSE_NOT_COMPUTED');
-    if (closeDateOf(DateTime.now()) == close.closeDate ||
-        DateTime.parse(close.closeDate).isAfter(DateTime.now())) {
+    // Chaves YYYY-MM-DD comparam em ordem cronológica.
+    if (close.closeDate.compareTo(brtDayKey(DateTime.now())) >= 0) {
       throw StateError('CLOSE_DATE_NOT_ENDED');
     }
     if (close.hasFailFinding) throw StateError('CLOSE_INTEGRITY_FAIL');
