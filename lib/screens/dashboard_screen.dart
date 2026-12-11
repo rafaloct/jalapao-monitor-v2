@@ -781,6 +781,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     placeId: placeProvider.activeSessionPlaceId!,
                   ),
                 _buildDirectiveStrip(provider, water),
+                _buildStaleGroupsBanner(provider),
                 _buildSyncErrorBanner(provider, placeProvider),
                 Expanded(
                   child: Row(
@@ -840,6 +841,88 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   /// 1.4: Banner de sync crítico só após 5 min de erro contínuo.
+  /// Grupos esquecidos abertos de um dia anterior (decisão 2026-12-11):
+  /// avisa e oferece encerrar como *estimado*, com ajuste auditável.
+  Widget _buildStaleGroupsBanner(VisitProvider vp) {
+    final stale = vp.staleVisits;
+    if (stale.isEmpty) return const SizedBox.shrink();
+    final pax = stale.fold<int>(0, (s, v) => s + v.paxQty);
+    final n = stale.length;
+    return Container(
+      color: JalapaoTheme.warn,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Row(
+        children: [
+          const Icon(Icons.history, color: JalapaoTheme.onPrimary, size: 20),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              n == 1
+                  ? '1 grupo ($pax pessoas) aberto desde um dia anterior'
+                  : '$n grupos ($pax pessoas) abertos desde dias anteriores',
+              style: const TextStyle(
+                color: JalapaoTheme.onPrimary,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          SizedBox(
+            height: JalapaoTheme.minTouch,
+            child: TextButton(
+              onPressed: () => _confirmCloseStale(vp, n, pax),
+              style: TextButton.styleFrom(
+                foregroundColor: JalapaoTheme.onPrimary,
+              ),
+              child: const Text(
+                'ENCERRAR COMO ESTIMADO',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _confirmCloseStale(VisitProvider vp, int n, int pax) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Encerrar grupos antigos?'),
+        content: Text(
+          '$n grupo(s), $pax pessoa(s), ficaram abertos de um dia anterior.\n\n'
+          '• Quem estava na água sai com horário ESTIMADO '
+          '(entrada + ciclo de banho de ${vp.effectiveCycleMinutes} min).\n'
+          '• Quem estava na fila é retirado.\n\n'
+          'Cada encerramento fica registrado como ajuste manual '
+          '"saída não registrada".',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('CANCELAR'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('ENCERRAR'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final actor = _resolveActor(vp);
+    final closed = await vp.closeStaleVisitsAudited(
+      actorId: actor.actorId,
+      actorRole: actor.actorRole,
+      placeId: context.read<PlaceProvider>().activeSessionPlaceId,
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('$closed grupo(s) encerrado(s) como estimado.')),
+    );
+  }
+
   Widget _buildSyncErrorBanner(VisitProvider vp, PlaceProvider pp) {
     final error = vp.lastSyncError ?? pp.lastSyncError;
 

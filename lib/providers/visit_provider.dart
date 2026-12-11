@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../services/visits/stale_visits.dart';
 import '../utils/brt.dart';
 import '../db/outbox_store.dart';
 import '../models/ephemeral_group_code.dart';
@@ -558,6 +559,89 @@ class VisitProvider extends ChangeNotifier {
     notifyListeners();
     _syncService.syncAll();
     return event;
+  }
+
+  /// Grupos deste fervedouro abertos (fila/água) desde um dia anterior.
+  List<Visit> get staleVisits {
+    final now = DateTime.now();
+    return _visitsBox.values
+        .where((v) => _isHere(v) && isStaleVisit(v, now))
+        .toList()
+      ..sort((a, b) => a.arrivalTime.compareTo(b.arrivalTime));
+  }
+
+  /// Encerra os grupos esquecidos de dias anteriores como **estimado**
+  /// (decisão 2026-12-11). Cada um gera um ajuste manual imutável com
+  /// categoria `saida_nao_registrada`, sem tipo novo no servidor:
+  /// - na água → `occupancy_recount` N→0; `exit_time` = entrada + ciclo de
+  ///   banho, limitado ao fim do dia BRT da entrada;
+  /// - na fila → `queue_removal` (nunca entrou na água).
+  /// Retorna quantos grupos foram encerrados.
+  Future<int> closeStaleVisitsAudited({
+    required String actorId,
+    String actorRole = 'operador',
+    String? placeId,
+  }) async {
+    final stale = staleVisits;
+    if (stale.isEmpty) return 0;
+    final cycle = Duration(minutes: effectiveCycleMinutes);
+    final mutations = <SyncMutation>[];
+    for (final visit in stale) {
+      final inWater = visit.status == 'agua';
+      final groupCode = EphemeralGroupCode.displayLabel(
+        visit.groupName,
+        fallbackId: visit.groupId.isNotEmpty ? visit.groupId : visit.id,
+      );
+      final exit = inWater ? estimatedExit(visit, cycle) : null;
+      final event = ManualAdjustmentEvent.create(
+        adjustmentType: inWater
+            ? ManualAdjustmentType.occupancyRecount
+            : ManualAdjustmentType.queueRemoval,
+        placeId: placeId,
+        placeName: atrativo.isNotEmpty ? atrativo : 'Fervedouro',
+        targetVisitId: visit.id,
+        targetGroupCode: groupCode,
+        previousValue: visit.paxQty,
+        newValue: 0,
+        reasonCategory: ManualAdjustmentReasonCategory.missedExit,
+        reason: inWater
+            ? 'Encerramento estimado: grupo aberto desde dia anterior; '
+                  'saída estimada ${brtStamp(exit!)} (entrada + ciclo).'
+            : 'Encerramento estimado: grupo na fila desde dia anterior '
+                  'sem entrada registrada.',
+        actorId: actorId,
+        actorRole: actorRole,
+        deviceId: tabletId.isNotEmpty ? tabletId : 'tablet-sem-id',
+      );
+      await ManualAdjustmentStore.append(_configBox, event);
+      mutations.add(
+        SyncMutation.create(
+          OutboxStore.entityManualAdjustment,
+          event.id,
+          event.toJson(),
+        ),
+      );
+      if (inWater) {
+        visit.status = 'concluido';
+        visit.exitTime = exit;
+        visit.isSynced = false;
+        await visit.save();
+        mutations.add(
+          SyncMutation.upsert(
+            OutboxStore.entityVisit,
+            visit.id,
+            _visitPayload(visit),
+          ),
+        );
+      } else {
+        await _visitsBox.delete(visit.id);
+        await _syncService.discardPending(OutboxStore.entityVisit, visit.id);
+      }
+    }
+    await _syncService.recordMutations(mutations);
+    notifyListeners();
+    _syncService.syncAll();
+    return stale.length;
   }
 
   /// Ajusta a capacidade simultânea do fervedouro gerando evento imutável

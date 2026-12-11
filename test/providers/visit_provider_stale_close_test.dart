@@ -1,0 +1,127 @@
+import 'dart:io';
+
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
+import 'package:jalapao_monitor/db/app_database.dart';
+import 'package:jalapao_monitor/db/outbox_store.dart';
+import 'package:jalapao_monitor/models/manual_adjustment_event.dart';
+import 'package:jalapao_monitor/models/visit.dart';
+import 'package:jalapao_monitor/providers/visit_provider.dart';
+import 'package:jalapao_monitor/services/sync_service.dart';
+import 'package:jalapao_monitor/utils/brt.dart';
+
+class _OfflineProbe implements ConnectivityProbe {
+  @override
+  Future<bool> isOnline() async => false;
+
+  @override
+  Stream<bool> get onReconnected => const Stream<bool>.empty();
+}
+
+/// Decisão 2026-12-11: grupos esquecidos abertos de um dia anterior são
+/// avisados e encerrados como *estimado*, com ajuste auditável.
+void main() {
+  late Directory tempDir;
+  late Box<Visit> visitsBox;
+  late Box configBox;
+  late OutboxStore outbox;
+  late VisitProvider provider;
+
+  const here = 'Fervedouro dos Buritis';
+  // Meio-dia BRT de anteontem: entrada + ciclo não cruza a meia-noite.
+  final twoDaysAgo = brtDayStart(
+    brtToday(),
+  ).subtract(const Duration(days: 2)).add(const Duration(hours: 12));
+
+  setUp(() async {
+    tempDir = await Directory.systemTemp.createTemp('stale_test_hive');
+    Hive.init(tempDir.path);
+    if (!Hive.isAdapterRegistered(0)) Hive.registerAdapter(VisitAdapter());
+    visitsBox = await Hive.openBox<Visit>('visits_stale');
+    configBox = await Hive.openBox('config_stale');
+    await configBox.putAll({
+      'atrativo': here,
+      'tabletId': 'TAB-01',
+      'poolCapacity': 10,
+      'bathTimeMinutes': 20,
+      'photoBufferMinutes': 5,
+      'isConfigured': true,
+    });
+    outbox = OutboxStore.onExecutor(
+      NativeDatabase.memory(setup: AppDatabase.applyPragmas),
+    );
+    provider = VisitProvider(
+      visitsBox,
+      configBox,
+      outbox: outbox,
+      connectivityProbe: _OfflineProbe(),
+    );
+  });
+
+  tearDown(() async {
+    provider.dispose();
+    await outbox.close();
+    await Hive.close();
+    if (await tempDir.exists()) await tempDir.delete(recursive: true);
+  });
+
+  test('só grupos abertos de dias anteriores deste local são antigos', () async {
+    await visitsBox.putAll({
+      'agua_old': Visit(id: 'agua_old', paxQty: 4, status: 'agua',
+          arrivalTime: twoDaysAgo, entryTime: twoDaysAgo, atrativo: here),
+      'fila_old': Visit(id: 'fila_old', paxQty: 10, status: 'fila',
+          arrivalTime: twoDaysAgo, atrativo: here),
+      'agua_now': Visit(id: 'agua_now', paxQty: 2, status: 'agua',
+          arrivalTime: DateTime.now(), entryTime: DateTime.now(),
+          atrativo: here),
+      'outro': Visit(id: 'outro', paxQty: 3, status: 'agua',
+          arrivalTime: twoDaysAgo, entryTime: twoDaysAgo,
+          atrativo: 'Fervedouro do Ceiça'),
+    });
+    expect(provider.staleVisits.map((v) => v.id).toSet(),
+        {'agua_old', 'fila_old'});
+  });
+
+  test('encerramento estimado libera lotação e fila e deixa auditoria', () async {
+    await visitsBox.putAll({
+      'agua_old': Visit(id: 'agua_old', paxQty: 4, status: 'agua',
+          arrivalTime: twoDaysAgo, entryTime: twoDaysAgo, atrativo: here),
+      'fila_old': Visit(id: 'fila_old', paxQty: 10, status: 'fila',
+          arrivalTime: twoDaysAgo, atrativo: here),
+      'agua_now': Visit(id: 'agua_now', paxQty: 2, status: 'agua',
+          arrivalTime: DateTime.now(), entryTime: DateTime.now(),
+          atrativo: here),
+    });
+    expect(provider.currentOccupancy, 6);
+
+    final closed = await provider.closeStaleVisitsAudited(actorId: 'op');
+
+    expect(closed, 2);
+    expect(provider.staleVisits, isEmpty);
+    expect(provider.currentOccupancy, 2);
+    expect(provider.queueVisits, isEmpty);
+
+    final water = visitsBox.get('agua_old')!;
+    expect(water.status, 'concluido');
+    // entrada + 25 min de ciclo (20 banho + 5 foto)
+    expect(water.exitTime, twoDaysAgo.add(const Duration(minutes: 25)));
+    expect(visitsBox.get('fila_old'), isNull);
+
+    final events = ManualAdjustmentStore.readAll(configBox);
+    expect(events, hasLength(2));
+    expect(events.map((e) => e.reasonCategory).toSet(),
+        {ManualAdjustmentReasonCategory.missedExit});
+    expect(events.map((e) => e.adjustmentType).toSet(), {
+      ManualAdjustmentType.occupancyRecount,
+      ManualAdjustmentType.queueRemoval,
+    });
+    expect(events.every((e) => e.reason.startsWith('Encerramento estimado')),
+        isTrue);
+  });
+
+  test('sem grupos antigos não faz nada', () async {
+    expect(await provider.closeStaleVisitsAudited(actorId: 'op'), 0);
+    expect(ManualAdjustmentStore.readAll(configBox), isEmpty);
+  });
+}
