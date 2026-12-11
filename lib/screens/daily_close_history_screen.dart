@@ -31,8 +31,8 @@ class DailyCloseHistoryScreen extends StatelessWidget {
       backgroundColor: JalapaoTheme.background,
       appBar: AppBar(
         title: Text('Fechamentos · ${place.name}'),
-        backgroundColor: JalapaoTheme.surface,
-        foregroundColor: JalapaoTheme.textPrimary,
+        backgroundColor: JalapaoTheme.primaryDeep,
+        foregroundColor: JalapaoTheme.onPrimary,
       ),
       body: history.isEmpty
           ? const Center(
@@ -244,8 +244,8 @@ class _CloseDetailScreenState extends State<_CloseDetailScreen> {
       backgroundColor: JalapaoTheme.background,
       appBar: AppBar(
         title: Text('Fechamento ${brDate(widget.close.closeDate)}'),
-        backgroundColor: JalapaoTheme.surface,
-        foregroundColor: JalapaoTheme.textPrimary,
+        backgroundColor: JalapaoTheme.primaryDeep,
+        foregroundColor: JalapaoTheme.onPrimary,
       ),
       body: Column(
         children: [
