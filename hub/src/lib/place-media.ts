@@ -1,0 +1,42 @@
+/**
+ * Mídia pública dos atrativos para telas de exibição (TV/mapa).
+ *
+ * - Foto principal: arquivo `places.image` no PocketBase (mesma regra pública
+ *   de leitura de `places`; ver nearby-places.ts). Sem foto → null.
+ * - Ícone próprio: `public/atrativos/<id>.svg`, quando o pacote de mídia trouxe
+ *   um (flag `icone` em data/place-media.json, gerado por
+ *   ops/places-media/import_pack.py).
+ * - Subtítulo e crédito da foto vêm do mesmo JSON.
+ */
+import { PB_URL } from './pb';
+import media from '@/data/place-media.json';
+
+interface MediaEntry {
+  subtitulo?: string | null;
+  icone?: boolean;
+  foto?: { autor?: string | null; fonte_nome?: string | null } | null;
+}
+
+const MEDIA = media as Record<string, MediaEntry>;
+
+export function placePhotoUrl(
+  place: { id: string; image?: string | null },
+  thumb?: string,
+): string | null {
+  if (!place.image) return null;
+  const q = thumb ? `?thumb=${thumb}` : '';
+  return `${PB_URL}/api/files/places/${place.id}/${encodeURIComponent(place.image)}${q}`;
+}
+
+export function placeIconUrl(placeId: string): string | null {
+  return MEDIA[placeId]?.icone ? `/atrativos/${placeId}.svg` : null;
+}
+
+export function placeSubtitle(placeId: string): string | null {
+  return MEDIA[placeId]?.subtitulo ?? null;
+}
+
+export function placePhotoCredit(placeId: string): string | null {
+  const f = MEDIA[placeId]?.foto;
+  return f?.autor || f?.fonte_nome || null;
+}
