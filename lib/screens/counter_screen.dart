@@ -25,6 +25,7 @@ import '../widgets/entrance_charge_sheet.dart';
 import '../widgets/manual_adjustment_dialog.dart';
 import '../widgets/pax_selector.dart';
 import '../widgets/screen_header.dart';
+import 'charges_today_screen.dart';
 import 'gestor_login_screen.dart';
 import 'menu_comanda_screen.dart';
 import 'ticket_verify_screen.dart';
@@ -514,6 +515,20 @@ class _CounterScreenState extends State<CounterScreen> {
           icon: const Icon(Icons.restaurant_menu),
           color: JalapaoTheme.secondaryDeep,
           tooltip: 'Comanda / Cardápio',
+        ),
+        // F3: cobranças do dia — revê e reexibe o ticket de entrada paga.
+        IconButton(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => ChargesTodayScreen(
+                placeId: place.id,
+                placeName: place.name,
+              ),
+            ),
+          ),
+          icon: const Icon(Icons.receipt_long),
+          color: JalapaoTheme.primaryDeep,
+          tooltip: 'Cobranças de hoje',
         ),
         Consumer<AuthService>(
           builder: (context, authService, _) => IconButton(
