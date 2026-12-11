@@ -16,6 +16,7 @@ import '../providers/place_provider.dart';
 import '../services/auth_service.dart';
 import '../services/payments/entrance_charge_service.dart';
 import '../services/payments/pay_api_client.dart';
+import '../services/visits/daily_counts.dart';
 import '../theme/jalapao_theme.dart';
 import '../theme/place_type_style.dart';
 import '../widgets/ephemeral_code_badge.dart';
@@ -397,15 +398,11 @@ class _CounterScreenState extends State<CounterScreen> {
         allPlaceVisits.where((v) => v.status == 'visiting').toList()
           ..sort((a, b) => a.arrivalTime.compareTo(b.arrivalTime));
 
-    final todayExited = allPlaceVisits
-        .where((v) => v.status == 'exited')
-        .toList();
+    final now = DateTime.now();
+    final todayExited = exitedToday(allPlaceVisits, now);
 
     final occupancy = activeVisits.fold<int>(0, (s, v) => s + v.paxQty);
-    final todayTotal = [
-      ...activeVisits,
-      ...todayExited,
-    ].fold<int>(0, (s, v) => s + v.paxQty);
+    final todayTotal = paxToday(allPlaceVisits, now);
 
     final effectiveCap = pp.effectiveCapacityFor(place);
 
