@@ -110,12 +110,29 @@ class _TicketVerifyScreenState extends State<TicketVerifyScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: JalapaoTheme.background,
-      appBar: ScreenHeader(
-        title: const Text('Verificar ticket'),
-        subtitle: Text(
-          widget.placeName.isEmpty ? 'Comprovante comercial' : widget.placeName,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+      // ScreenHeader não reserva a barra de status: SafeArea aqui, como nas
+      // telas que o usam dentro do body.
+      appBar: PreferredSize(
+        preferredSize: Size.fromHeight(
+          ScreenHeader.height + MediaQuery.paddingOf(context).top,
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: ScreenHeader(
+            leading: IconButton(
+              tooltip: 'Voltar',
+              icon: const Icon(Icons.arrow_back),
+              onPressed: () => Navigator.of(context).maybePop(),
+            ),
+            title: const Text('Verificar ticket'),
+            subtitle: Text(
+              widget.placeName.isEmpty
+                  ? 'Comprovante comercial'
+                  : widget.placeName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ),
       ),
       body: ListView(
