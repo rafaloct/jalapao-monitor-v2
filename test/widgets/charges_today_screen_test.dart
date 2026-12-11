@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:jalapao_monitor/screens/charges_today_screen.dart';
 import 'package:jalapao_monitor/services/payments/pay_api_client.dart';
+import 'package:jalapao_monitor/widgets/ticket_qr_card.dart';
 
 class _FakeApi extends PayApiClient {
   final List<PayOrder>? orders;
@@ -18,6 +19,20 @@ class _FakeApi extends PayApiClient {
     if (fail) throw const PayApiUnavailable('offline');
     return orders ?? const [];
   }
+
+  @override
+  Future<IssuedTicket> issueTicket({
+    required String placeId,
+    required String product,
+    String? orderRef,
+  }) async => IssuedTicket(
+    ticketId: 'tkt_test',
+    payload: 'P',
+    signature: 'S',
+    qrText: 'P|S',
+    validUntil: DateTime.utc(2030, 1, 1),
+    disclaimer: 'teste',
+  );
 }
 
 PayOrder _o(String ref, DateTime at, String status) => PayOrder(
@@ -81,6 +96,24 @@ void main() {
     await _pump(tester, _FakeApi(orders: [_o('c', ontem, 'paid')]));
     expect(find.text('Nenhuma cobrança hoje'), findsOneWidget);
     expect(find.byType(ListTile), findsNothing);
+  });
+
+  testWidgets('toque em entrada paga abre o ticket com QR (sem exceção)', (
+    tester,
+  ) async {
+    // Tamanho real do tablet de campo (1280x800): overflow só aparece aqui.
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await _pump(tester, _FakeApi(orders: [_o('a', hoje, 'paid')]));
+    await tester.tap(find.byType(ListTile));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(tester.takeException(), isNull);
+    expect(find.byType(TicketQrCard), findsOneWidget);
+    expect(find.text('FECHAR'), findsOneWidget);
   });
 
   testWidgets('falha de rede mostra aviso e botão de tentar de novo', (

@@ -65,22 +65,42 @@ class _ChargesTodayScreenState extends State<ChargesTodayScreen> {
         product: order.product,
       );
       if (!mounted) return;
+      // Dialog simples, não AlertDialog: o AlertDialog do material_ui envolve
+      // o conteúdo em IntrinsicWidth, e o QrImageView (qr_flutter) usa
+      // LayoutBuilder — sem dimensão intrínseca o diálogo renderiza vazio e
+      // escurecido. Mesmo padrão de entrance_charge_sheet.dart.
       await showDialog<void>(
         context: context,
         barrierLabel: 'Fechar ticket',
-        builder: (ctx) => AlertDialog(
-          title: const Text('Ticket'),
-          content: TicketQrCard(
-            qrText: ticket.qrText,
-            productLabel: order.product,
-            validUntil: ticket.validUntil,
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('FECHAR'),
+        builder: (ctx) => Dialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          // QR rola se a fonte crescer; o botão FECHAR fica fixo, sempre
+          // visível (em 800px de altura o conteúdo inteiro estourava 61px).
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: TicketQrCard(
+                      qrText: ticket.qrText,
+                      productLabel: order.product,
+                      validUntil: ticket.validUntil,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                ElevatedButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size(JalapaoTheme.minTouch, 56),
+                  ),
+                  child: const Text('FECHAR'),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       );
     } catch (e) {
