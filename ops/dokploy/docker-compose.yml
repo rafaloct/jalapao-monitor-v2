@@ -52,6 +52,7 @@ services:
       dockerfile: ../ops/dokploy/hub.Dockerfile
       args:
         NEXT_PUBLIC_PB_URL: ${NEXT_PUBLIC_PB_URL:-http://localhost:8090}
+        NEXT_PUBLIC_CARTO_BASEMAPS_KEY: ${NEXT_PUBLIC_CARTO_BASEMAPS_KEY:-}
     restart: unless-stopped
     depends_on:
       pocketbase:
@@ -63,6 +64,7 @@ services:
       - HOSTNAME=0.0.0.0
       - PORT=3000
       - NEXT_PUBLIC_PB_URL=${NEXT_PUBLIC_PB_URL:-http://localhost:8090}
+      - NEXT_PUBLIC_CARTO_BASEMAPS_KEY=${NEXT_PUBLIC_CARTO_BASEMAPS_KEY:-}
     networks:
       - dokploy-network
 

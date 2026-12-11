@@ -12,7 +12,9 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # NEXT_PUBLIC_* é resolvido em build-time pelo Next — precisa chegar aqui.
 ARG NEXT_PUBLIC_PB_URL=http://localhost:8090
+ARG NEXT_PUBLIC_CARTO_BASEMAPS_KEY=""
 ENV NEXT_PUBLIC_PB_URL=${NEXT_PUBLIC_PB_URL}
+ENV NEXT_PUBLIC_CARTO_BASEMAPS_KEY=${NEXT_PUBLIC_CARTO_BASEMAPS_KEY}
 RUN npm run build
 
 FROM node:20-alpine AS runner
