@@ -236,7 +236,9 @@ class PayApiClient {
 
   Future<Map<String, dynamic>> _read(HttpClientRequest req) async {
     final res = await req.close().timeout(timeout);
-    final body = await utf8.decoder.bind(res).join();
+    // Timeout também no corpo: sem ele, uma resposta que trava após o status
+    // deixa a cobrança pendurada indefinidamente no tablet.
+    final body = await utf8.decoder.bind(res).join().timeout(timeout);
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw PayApiException(res.statusCode, body);
     }
