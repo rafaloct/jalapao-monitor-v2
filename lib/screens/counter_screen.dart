@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pocketbase/pocketbase.dart';
 import 'package:provider/provider.dart';
@@ -30,6 +29,7 @@ import 'charges_today_screen.dart';
 import 'gestor_login_screen.dart';
 import 'menu_comanda_screen.dart';
 import 'ticket_verify_screen.dart';
+import '../utils/brt.dart';
 
 /// Tela de monitoramento para cachoeira, praia_fluvial, barreira_controle,
 /// atrativo_cultural, camping e loja.
@@ -46,11 +46,9 @@ class _CounterScreenState extends State<CounterScreen> {
   int _pendingPax = 1;
   bool _registering = false;
 
-  static const _timeFmt = 'HH:mm';
-
   String _fmt(DateTime? dt) {
     if (dt == null) return '--:--';
-    return DateFormat(_timeFmt).format(dt);
+    return brtHm(dt); // horário de Brasília, qualquer fuso do aparelho
   }
 
   Future<void> _registerArrival(
@@ -165,23 +163,7 @@ class _CounterScreenState extends State<CounterScreen> {
     int occupancy,
     int limit,
   ) async {
-    final authService = context.read<AuthService>();
-    final String actorId;
-    final String actorRole;
-    if (authService.isLoggedIn &&
-        authService.gestorName != null &&
-        authService.gestorName!.trim().isNotEmpty) {
-      final rawRole = authService.pb.authStore.record?.data['role'] as String?;
-      actorId = authService.gestorName!.trim();
-      actorRole =
-          const {'gestor', 'coordenador', 'admin', 'fiscal'}.contains(rawRole)
-          ? rawRole!
-          : 'gestor';
-    } else {
-      final dev = pp.tabletId.isNotEmpty ? pp.tabletId : 'tablet-sem-id';
-      actorId = 'operador:$dev';
-      actorRole = 'operador';
-    }
+    final (actorId, actorRole) = _actor(context, pp);
 
     final submission = await showManualAdjustmentDialog(
       context: context,
@@ -384,6 +366,110 @@ class _CounterScreenState extends State<CounterScreen> {
     );
   }
 
+  /// Quem age: gestor logado (com papel) ou o operador do tablet.
+  (String, String) _actor(BuildContext context, PlaceProvider pp) {
+    final authService = context.read<AuthService>();
+    if (authService.isLoggedIn &&
+        authService.gestorName != null &&
+        authService.gestorName!.trim().isNotEmpty) {
+      final rawRole = authService.pb.authStore.record?.data['role'] as String?;
+      return (
+        authService.gestorName!.trim(),
+        const {'gestor', 'coordenador', 'admin', 'fiscal'}.contains(rawRole)
+            ? rawRole!
+            : 'gestor',
+      );
+    }
+    final dev = pp.tabletId.isNotEmpty ? pp.tabletId : 'tablet-sem-id';
+    return ('operador:$dev', 'operador');
+  }
+
+  /// Grupos esquecidos de dias anteriores (decisão 2026-12-11): aviso +
+  /// encerramento estimado auditável, igual ao fervedouro.
+  Widget _buildStaleBanner(BuildContext context, PlaceProvider pp, Place place) {
+    final stale = pp.staleVisitsFor(place.id);
+    if (stale.isEmpty) return const SizedBox.shrink();
+    final pax = stale.fold<int>(0, (s, v) => s + v.paxQty);
+    final n = stale.length;
+    return Container(
+      color: JalapaoTheme.warn,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Row(
+        children: [
+          const Icon(Icons.history, color: JalapaoTheme.onPrimary, size: 20),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              n == 1
+                  ? '1 grupo ($pax pessoas) aberto desde um dia anterior'
+                  : '$n grupos ($pax pessoas) abertos desde dias anteriores',
+              style: const TextStyle(
+                color: JalapaoTheme.onPrimary,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          SizedBox(
+            height: JalapaoTheme.minTouch,
+            child: TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: JalapaoTheme.onPrimary,
+              ),
+              onPressed: () => _confirmCloseStale(context, pp, place, n, pax),
+              child: const Text(
+                'ENCERRAR COMO ESTIMADO',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _confirmCloseStale(
+    BuildContext context,
+    PlaceProvider pp,
+    Place place,
+    int n,
+    int pax,
+  ) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Encerrar grupos antigos?'),
+        content: Text(
+          '$n grupo(s), $pax pessoa(s), ficaram abertos de um dia anterior.\n\n'
+          'A saída é registrada com horário ESTIMADO (permanência típica '
+          'do local) e cada encerramento fica como ajuste manual '
+          '"saída não registrada".',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('CANCELAR'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('ENCERRAR'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    final (actorId, actorRole) = _actor(context, pp);
+    final closed = await pp.closeStalePlaceVisitsAudited(
+      place,
+      actorId: actorId,
+      actorRole: actorRole,
+    );
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('$closed grupo(s) encerrado(s) como estimado.')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final pp = context.watch<PlaceProvider>();
@@ -414,6 +500,7 @@ class _CounterScreenState extends State<CounterScreen> {
             _buildHeader(context, place, occupancy, effectiveCap),
             // EVT-1: programação do dia — churrasco, luau, trilha guiada
             TodayEventsBanner(placeId: place.id),
+            _buildStaleBanner(context, pp, place),
             FieldDirectiveBanner(
               occupancy: occupancy,
               capacity: effectiveCap.instantaneousLimit,

@@ -17,6 +17,7 @@ import '../models/reservation.dart';
 import '../models/visit.dart';
 import '../services/auth_service.dart';
 import '../services/sync/peer_pull.dart';
+import '../services/visits/stale_visits.dart';
 import '../services/sync_service.dart';
 import '../utils/secure_id.dart';
 
@@ -678,6 +679,78 @@ class PlaceProvider extends ChangeNotifier {
       );
       notifyListeners();
     }
+  }
+
+  /// Grupos deste local abertos desde um dia anterior (qualquer tablet).
+  List<PlaceVisit> staleVisitsFor(String placeId) {
+    final now = DateTime.now();
+    return _placeVisitsBox.values
+        .where((v) => v.placeId == placeId && isStalePlaceVisit(v, now))
+        .toList()
+      ..sort((a, b) => a.arrivalTime.compareTo(b.arrivalTime));
+  }
+
+  /// Encerra como **estimado** (decisão 2026-12-11) os grupos esquecidos
+  /// de dias anteriores: saída = início + permanência típica do local,
+  /// limitada a 23:59 BRT daquele dia; um ajuste `occupancy_recount` N→0
+  /// com categoria `saida_nao_registrada` por grupo.
+  Future<int> closeStalePlaceVisitsAudited(
+    Place place, {
+    required String actorId,
+    String actorRole = 'operador',
+  }) async {
+    final stale = staleVisitsFor(place.id);
+    if (stale.isEmpty) return 0;
+    final stay = typicalStay(
+      _placeVisitsBox.values.where((v) => v.placeId == place.id),
+    );
+    final deviceId = (_configBox.get('tabletId') as String? ?? '').trim();
+    final mutations = <SyncMutation>[];
+    for (final v in stale) {
+      final exit = estimatedPlaceExit(v, stay);
+      final event = ManualAdjustmentEvent.create(
+        adjustmentType: ManualAdjustmentType.occupancyRecount,
+        placeId: place.id,
+        placeName: place.name,
+        targetVisitId: v.id,
+        targetGroupCode: v.groupName,
+        previousValue: v.paxQty,
+        newValue: 0,
+        reasonCategory: ManualAdjustmentReasonCategory.missedExit,
+        reason:
+            'Encerramento estimado: grupo aberto desde dia anterior; '
+            'saída estimada ${brtStamp(exit)} '
+            '(permanência típica ${stay.inMinutes} min).',
+        actorId: actorId,
+        actorRole: actorRole,
+        deviceId: deviceId.isNotEmpty ? deviceId : 'tablet-sem-id',
+      );
+      await ManualAdjustmentStore.append(_configBox, event);
+      final updated = v.copyWith(
+        status: 'exited',
+        exitTime: exit,
+        isSynced: false,
+      );
+      await _placeVisitsBox.put(v.id, updated);
+      mutations
+        ..add(
+          SyncMutation.create(
+            OutboxStore.entityManualAdjustment,
+            event.id,
+            event.toJson(),
+          ),
+        )
+        ..add(
+          SyncMutation.upsert(
+            OutboxStore.entityPlaceVisit,
+            updated.id,
+            updated.toJson(),
+          ),
+        );
+    }
+    await _syncService.recordMutations(mutations);
+    notifyListeners();
+    return stale.length;
   }
 
   Future<void> registerExit(String visitId) async {

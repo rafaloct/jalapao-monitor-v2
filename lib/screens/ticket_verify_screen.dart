@@ -23,6 +23,7 @@ import '../services/payments/ticket_local_store.dart';
 import '../services/payments/ticket_verifier.dart';
 import '../theme/jalapao_theme.dart';
 import '../widgets/screen_header.dart';
+import '../utils/brt.dart';
 
 class TicketVerifyScreen extends StatefulWidget {
   final TicketCheckService service;
@@ -287,7 +288,7 @@ class _TicketVerifyScreenState extends State<TicketVerifyScreen> {
   }
 
   String _fmt(DateTime t) {
-    final local = t.toLocal();
+    final local = brtWall(t); // Brasília
     String two(int v) => v.toString().padLeft(2, '0');
     return '${two(local.day)}/${two(local.month)}/${local.year} '
         '${two(local.hour)}:${two(local.minute)}';

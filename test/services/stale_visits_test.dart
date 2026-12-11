@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jalapao_monitor/models/place_visit.dart';
 import 'package:jalapao_monitor/models/visit.dart';
 import 'package:jalapao_monitor/services/visits/stale_visits.dart';
 
@@ -48,5 +49,47 @@ void main() {
       estimatedExit(v('agua', entry, entry: entry), const Duration(minutes: 25)),
       DateTime.utc(2026, 12, 11, 2, 59), // 23:59 BRT do dia 10
     );
+  });
+
+  group('contador (place_visits)', () {
+    PlaceVisit pv(String status, DateTime arrival, {DateTime? exit}) =>
+        PlaceVisit(
+          id: '$status$arrival',
+          placeId: 'p',
+          paxQty: 2,
+          arrivalTime: arrival,
+          exitTime: exit,
+          status: status,
+        );
+
+    test('aberto de dia anterior é antigo; saído não', () {
+      final ontem = DateTime.utc(2026, 12, 10, 18);
+      expect(isStalePlaceVisit(pv('visiting', ontem), now), isTrue);
+      expect(isStalePlaceVisit(pv('queued', ontem), now), isTrue);
+      expect(isStalePlaceVisit(pv('exited', ontem), now), isFalse);
+      expect(isStalePlaceVisit(pv('visiting', now), now), isFalse);
+    });
+
+    test('permanência típica = mediana; poucas amostras usam 2 h', () {
+      final base = DateTime.utc(2026, 12, 1, 13);
+      List<PlaceVisit> hist(List<int> mins) => [
+        for (final m in mins)
+          pv('exited', base, exit: base.add(Duration(minutes: m))),
+      ];
+      expect(typicalStay(hist([30, 60, 90])), const Duration(hours: 2));
+      expect(
+        typicalStay(hist([30, 40, 50, 60, 70, 900, 2])),
+        const Duration(minutes: 50),
+        reason: '900 e 2 min são descartados; mediana de 30..70',
+      );
+    });
+
+    test('saída estimada respeita 23:59 BRT do dia', () {
+      final late = DateTime.utc(2026, 12, 11, 1); // 22:00 BRT do dia 10
+      expect(
+        estimatedPlaceExit(pv('visiting', late), const Duration(hours: 2)),
+        DateTime.utc(2026, 12, 11, 2, 59),
+      );
+    });
   });
 }

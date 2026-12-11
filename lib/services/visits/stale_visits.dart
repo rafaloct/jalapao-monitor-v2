@@ -7,6 +7,7 @@
 /// Puro, sem Hive. "Dia" é o dia de Brasília (`utils/brt.dart`).
 library;
 
+import '../../models/place_visit.dart';
 import '../../models/visit.dart';
 import '../../utils/brt.dart';
 
@@ -26,5 +27,41 @@ DateTime estimatedExit(Visit v, Duration cycle) {
   final dayEnd =
       brtDayStart(brtToday(start)).add(const Duration(days: 1, minutes: -1));
   final candidate = start.add(cycle);
+  return candidate.isAfter(dayEnd) ? dayEnd : candidate;
+}
+
+// ── Contador (cachoeira/atrativos): mesma regra para `place_visits` ──────
+
+DateTime _pvAnchor(PlaceVisit v) => v.entryTime ?? v.arrivalTime;
+
+/// Grupo do contador aberto (chegou/no atrativo) desde um dia BRT anterior.
+/// Com vários tablets por local (MULTI-01) os esquecidos de qualquer tablet
+/// passam a aparecer em todos — visto no staging: grupos de 18/11 e 08/12
+/// ainda "no local" da Cachoeira do Formiga.
+bool isStalePlaceVisit(PlaceVisit v, DateTime now) =>
+    (v.status == 'visiting' || v.status == 'queued') &&
+    brtDayKey(_pvAnchor(v)).compareTo(brtDayKey(now)) < 0;
+
+/// Permanência típica do local: mediana das visitas concluídas (≥ 5
+/// amostras, entre 5 min e 12 h); senão [fallback].
+Duration typicalStay(
+  Iterable<PlaceVisit> history, {
+  Duration fallback = const Duration(hours: 2),
+}) {
+  final mins = <int>[
+    for (final v in history)
+      if (v.status == 'exited' && v.exitTime != null)
+        v.exitTime!.difference(_pvAnchor(v)).inMinutes,
+  ].where((m) => m >= 5 && m <= 720).toList()..sort();
+  if (mins.length < 5) return fallback;
+  return Duration(minutes: mins[mins.length ~/ 2]);
+}
+
+/// Saída estimada: início + permanência típica, até 23:59 BRT do mesmo dia.
+DateTime estimatedPlaceExit(PlaceVisit v, Duration stay) {
+  final start = _pvAnchor(v);
+  final dayEnd =
+      brtDayStart(brtToday(start)).add(const Duration(days: 1, minutes: -1));
+  final candidate = start.add(stay);
   return candidate.isAfter(dayEnd) ? dayEnd : candidate;
 }
