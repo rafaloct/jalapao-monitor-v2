@@ -88,3 +88,20 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Rótulos cartográficos do mapa territorial: texto com halo em vez de caixa
+   branca — leitura profissional sobre qualquer tile, sem cara de jogo. */
+.leaflet-tooltip.territory-label {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  color: #1c1917;
+  text-shadow:
+    0 0 3px rgba(255, 255, 255, 0.95),
+    0 0 6px rgba(255, 255, 255, 0.85),
+    0 1px 2px rgba(255, 255, 255, 0.9);
+}
+.leaflet-tooltip.territory-label::before {
+  display: none;
+}

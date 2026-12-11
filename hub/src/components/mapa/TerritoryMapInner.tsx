@@ -11,7 +11,7 @@
  * neutro com aviso — nunca spinner eterno.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { MapContainer, TileLayer, GeoJSON, CircleMarker, Tooltip, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -35,7 +35,7 @@ export interface TerritoryMapProps {
    * 'dark' usa tiles CartoDB Dark Matter — contraste para tela escura de
    * kiosk. 'osm' (padrão) mantém os tiles claros do turista/mobile.
    */
-  tiles?: 'osm' | 'dark';
+  tiles?: 'osm' | 'dark' | 'voyager';
   /** Toque no marcador — destaca linha da lista, NUNCA navega (listar ≠ recomendar). */
   onMarkerClick?: (slug: string) => void;
   /**
@@ -117,6 +117,20 @@ function roadStyleDark(feature?: GeoJSON.Feature): L.PathOptions {
   if (sc === 'terra') return { ...base, color: '#d99a5b' };
   if (sc === 'areia') return { ...base, color: '#f0c75e' };
   return { ...base, color: '#a8a8a8' };
+}
+
+/** Rótulos conscientes de zoom: reporta o zoom corrente para o pai. */
+function ZoomTracker({ onChange }: { onChange: (z: number) => void }) {
+  const map = useMap();
+  useEffect(() => {
+    const cb = () => onChange(map.getZoom());
+    cb();
+    map.on('zoomend', cb);
+    return () => {
+      map.off('zoomend', cb);
+    };
+  }, [map, onChange]);
+  return null;
 }
 
 /** Detecção de touch conforme contrato do padrão "toque para explorar". */
@@ -209,7 +223,8 @@ export default function TerritoryMapInner({
   // Componente é client-only (ssr:false no wrapper), então `window` existe
   // já na primeira renderização e o estado inicial não oscila.
   const [exploring, setExploring] = useState(() => !detectTouchDevice());
-  const interactive = tapToExplore && exploring;
+  const interactive = variant === 'kiosk' ? true : tapToExplore && exploring;
+  const [zoom, setZoom] = useState(10);
   const guardVisible = tapToExplore && !exploring;
 
   // Geometrias estáticas públicas — assets cacheáveis, fetch único por montagem.
@@ -248,19 +263,21 @@ export default function TerritoryMapInner({
         doubleClickZoom={false}
         boxZoom={false}
         keyboard={false}
-        zoomControl={false}
+        zoomControl={variant === 'kiosk'}
         attributionControl
       >
         <TileLayer
           url={
             tiles === 'dark'
               ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-              : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+              : tiles === 'voyager'
+                ? 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png'
+                : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
           }
           attribution={
-            tiles === 'dark'
-              ? '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
-              : '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            tiles === 'osm'
+              ? '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+              : '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
           }
           maxZoom={18}
           eventHandlers={{
@@ -288,8 +305,17 @@ export default function TerritoryMapInner({
                 click: () => onMarkerClick?.(m.slug),
               }}
             >
-              <Tooltip direction="top" offset={[0, -6]} permanent={variant === 'kiosk' ? true : isAnchor}>
-                <span className={variant === 'kiosk' ? 'text-sm font-bold' : 'text-xs font-semibold'}>
+              <Tooltip
+                direction="top"
+                offset={[0, -8]}
+                className="territory-label"
+                permanent={
+                  variant === 'kiosk'
+                    ? isAnchor || zoom >= 12 || m.operatingState === 'full' || m.operatingState === 'paused'
+                    : isAnchor
+                }
+              >
+                <span className={variant === 'kiosk' ? 'text-xs font-semibold tracking-wide' : 'text-xs font-semibold'}>
                   {isAnchor ? 'Você está aqui — ' : ''}
                   {m.name} · {STATE_LABEL[m.operatingState] ?? m.operatingState} ·{' '}
                   {FLOW_LABEL[m.flowBand] ?? m.flowBand}
@@ -300,6 +326,7 @@ export default function TerritoryMapInner({
         })}
         <FitBounds markers={markers} anchorSlug={anchorSlug} focusClusterId={focusClusterId} />
         <InteractionControl active={interactive} />
+        <ZoomTracker onChange={setZoom} />
       </MapContainer>
       {/*
         Sobreposição do "toque para explorar": cobre o mapa inteiro como um
