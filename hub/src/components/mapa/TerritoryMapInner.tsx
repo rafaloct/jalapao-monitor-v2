@@ -12,11 +12,12 @@
  */
 
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { MapContainer, TileLayer, GeoJSON, CircleMarker, Tooltip, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, GeoJSON, CircleMarker, Marker, Tooltip, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { MapMarkerProjection } from '@/lib/map-projection';
 import { buildTerritoryTileUrl } from '@/lib/map-tiles';
+import { placeIconUrl, placeSubtitle } from '@/lib/place-media';
 
 export interface TerritoryMapProps {
   markers: MapMarkerProjection[];
@@ -120,6 +121,40 @@ function roadStyleDark(feature?: GeoJSON.Feature): L.PathOptions {
   return { ...base, color: '#a8a8a8' };
 }
 
+/**
+ * Mapa ilustrado: atrativos com ícone próprio (pacote de mídia) viram um
+ * "selo" com o desenho do lugar e contorno na cor do fluxo; sem ícone, o
+ * círculo colorido de sempre. Cache por combinação — o refresh periódico
+ * recria os marcadores e não deve recriar DOM de ícone à toa.
+ */
+const ICON_CACHE = new Map<string, L.DivIcon>();
+
+function illustratedIcon(
+  url: string,
+  color: string,
+  size: number,
+  anchor: boolean,
+  dimmed: boolean,
+): L.DivIcon {
+  const key = `${url}|${color}|${size}|${anchor}|${dimmed}`;
+  const hit = ICON_CACHE.get(key);
+  if (hit) return hit;
+  const ring = anchor ? '#1d4ed8' : color;
+  const icon = L.divIcon({
+    className: 'territory-icon',
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+    tooltipAnchor: [0, -size / 2],
+    html:
+      `<div style="width:${size}px;height:${size}px;border-radius:${Math.round(size * 0.28)}px;` +
+      `box-shadow:0 0 0 ${anchor ? 4 : 3}px ${ring},0 2px 6px rgba(0,0,0,.35);overflow:hidden;` +
+      `background:#fff;opacity:${dimmed ? 0.55 : 1}">` +
+      `<img src="${url}" alt="" style="width:100%;height:100%;display:block;object-fit:cover"/></div>`,
+  });
+  ICON_CACHE.set(key, icon);
+  return icon;
+}
+
 /** Rótulos conscientes de zoom: reporta o zoom corrente para o pai. */
 function ZoomTracker({ onChange }: { onChange: (z: number) => void }) {
   const map = useMap();
@@ -183,6 +218,19 @@ function FitBounds({
 }) {
   const map = useMap();
   const fittedKeyRef = useRef<string | null>(null);
+  const [sizeTick, setSizeTick] = useState(0);
+  // Container com altura relativa (TV: 100% de uma célula flex) só tem
+  // tamanho final depois do layout: reenquadra quando ele muda.
+  useEffect(() => {
+    const el = map.getContainer();
+    const ro = new ResizeObserver(() => {
+      map.invalidateSize();
+      fittedKeyRef.current = null;
+      setSizeTick((t) => t + 1);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [map]);
   useEffect(() => {
     const scoped = focusClusterId
       ? markers.filter((m) => m.clusterId === focusClusterId || m.slug === anchorSlug)
@@ -200,8 +248,8 @@ function FitBounds({
     fittedKeyRef.current = key;
     const bounds = L.latLngBounds(scoped.map((m) => [m.lat, m.lon] as [number, number]));
     // Âncora fora do cluster continua visível no enquadramento.
-    map.fitBounds(bounds.pad(0.2), { maxZoom: 14 });
-  }, [map, markers, anchorSlug, focusClusterId]);
+    map.fitBounds(bounds.pad(0.12), { maxZoom: 14 });
+  }, [map, markers, anchorSlug, focusClusterId, sizeTick]);
   return null;
 }
 
@@ -257,6 +305,10 @@ export default function TerritoryMapInner({
       <MapContainer
         center={center}
         zoom={10}
+        // Enquadramento justo (níveis fracionados) — com zoom inteiro o
+        // território ocupava ~1/3 do telão.
+        zoomSnap={0.25}
+        zoomDelta={0.5}
         style={{ height: '100%', width: '100%', background: tiles === 'dark' ? '#171412' : '#e8e4d8' }}
         scrollWheelZoom={false}
         dragging={false}
@@ -284,6 +336,46 @@ export default function TerritoryMapInner({
         {markers.map((m) => {
           const isAnchor = m.slug === anchorSlug;
           const dimmed = m.operatingState === 'closed' || m.operatingState === 'full';
+          const iconUrl = placeIconUrl(m.placeId);
+          const subtitle = placeSubtitle(m.placeId);
+          const color = FLOW_COLOR[m.flowBand] ?? '#6b7280';
+          const label = (
+              <Tooltip
+                direction="top"
+                offset={[0, -8]}
+                className="territory-label"
+                permanent={
+                  variant === 'kiosk'
+                    ? isAnchor || zoom >= 12 || m.operatingState === 'full' || m.operatingState === 'paused'
+                    : isAnchor
+                }
+              >
+                <span className={variant === 'kiosk' ? 'text-xs font-semibold tracking-wide' : 'text-xs font-semibold'}>
+                  {isAnchor ? 'Você está aqui — ' : ''}
+                  {m.name} · {STATE_LABEL[m.operatingState] ?? m.operatingState} ·{' '}
+                  {FLOW_LABEL[m.flowBand] ?? m.flowBand}
+                  {variant !== 'kiosk' && subtitle && (
+                    <span className="block font-normal opacity-80 max-w-[16rem] whitespace-normal">
+                      {subtitle}
+                    </span>
+                  )}
+                </span>
+              </Tooltip>
+          );
+          if (iconUrl) {
+            const size = variant === 'kiosk' ? (isAnchor ? 56 : 40) : isAnchor ? 40 : 30;
+            return (
+              <Marker
+                key={m.placeId}
+                position={[m.lat, m.lon]}
+                icon={illustratedIcon(iconUrl, color, size, isAnchor, dimmed)}
+                zIndexOffset={isAnchor ? 1000 : m.flowBand === 'at_limit' ? 500 : 0}
+                eventHandlers={{ click: () => onMarkerClick?.(m.slug) }}
+              >
+                {label}
+              </Marker>
+            );
+          }
           return (
             <CircleMarker
               key={m.placeId}

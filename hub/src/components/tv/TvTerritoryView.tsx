@@ -22,13 +22,12 @@ interface TvTerritoryViewProps {
   mapMarkers?: MapMarkerProjection[];
 }
 
-/** Tipos que o turista visita (restaurantes/pousadas só entram com movimento). */
+/** Tipos que o turista visita (restaurantes, pousadas e postos de controle só entram com movimento). */
 const VISIT_TYPES = new Set<string>([
   'fervedouro',
   'cachoeira',
   'praia_fluvial',
   'atrativo_cultural',
-  'barreira_controle',
   'fazenda',
   'chacaras',
 ]);
