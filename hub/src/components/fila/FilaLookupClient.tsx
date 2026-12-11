@@ -158,6 +158,16 @@ export default function FilaLookupClient() {
 
       <footer className="mt-8 text-center text-xs text-jalapao-textMuted">
         <p>{t.brandFooter}</p>
+        {/* Mesma aresta comercial da página de status — a lookup é a porta
+            de entrada pública do sistema. */}
+        <a
+          href="https://triovia.org/jalapao/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-2 inline-block font-medium text-jalapao-primaryDeep underline decoration-jalapao-primary/40 underline-offset-2"
+        >
+          {t.footerOwnerLink}
+        </a>
       </footer>
     </main>
   );
