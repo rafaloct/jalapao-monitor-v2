@@ -339,7 +339,7 @@ export function TvTerritoryView({ snapshot, mapMarkers = [] }: TvTerritoryViewPr
           >
             Mapa do território
           </h2>
-          <TerritoryMap markers={mapMarkers} height="52vh" variant="kiosk" tiles="dark" />
+          <TerritoryMap markers={mapMarkers} height="52vh" variant="kiosk" tiles="voyager" />
           <p className="text-xs sm:text-sm text-[#A89990]">
             Divisa do Parque Estadual do Jalapão e estradas reais (OpenStreetMap) ·
             marcadores públicos com faixa de fluxo ao vivo — verde tranquilo, vermelho no limite.
