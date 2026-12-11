@@ -63,6 +63,8 @@ dependencies:
   print_bluetooth_thermal: ^1.2.5
   pinenacl: ^0.6.0
   qr_flutter: ^4.1.0
+  pdf: ^3.13.1
+  printing: ^5.15.1
 dev_dependencies:
   flutter_test:
     sdk: flutter

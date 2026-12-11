@@ -23,6 +23,7 @@ import '../widgets/ephemeral_code_badge.dart';
 import '../widgets/field_status_widgets.dart';
 import '../widgets/pax_selector.dart';
 import '../widgets/screen_header.dart';
+import 'daily_close_history_screen.dart';
 import 'gestor_login_screen.dart';
 import 'menu_comanda_screen.dart';
 import '../utils/brt.dart';
@@ -1783,6 +1784,24 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
               ),
               iconSize: 26,
               tooltip: 'Fechamento diário',
+            ),
+            // Histórico de fechamentos: ver, imprimir e compartilhar.
+            IconButton(
+              onPressed: () {
+                final place = _selectedPlace;
+                if (place == null) return;
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => DailyCloseHistoryScreen(place: place),
+                  ),
+                );
+              },
+              icon: const Icon(
+                Icons.history_edu,
+                color: JalapaoTheme.primaryDeep,
+              ),
+              iconSize: 26,
+              tooltip: 'Histórico de fechamentos',
             ),
           ],
           const SizedBox(width: 8),

@@ -227,6 +227,9 @@ class EnterpriseProvider extends ChangeNotifier {
   DailyClose? currentClose(String placeId, DateTime date) =>
       _closeService.currentFor(placeId, DailyCloseService.closeDateOf(date));
 
+  List<DailyClose> closeHistory(String placeId) =>
+      _closeService.historyFor(placeId);
+
   List<DailyClose> closeChain(String placeId, DateTime date) =>
       _closeService.chainFor(placeId, DailyCloseService.closeDateOf(date));
 

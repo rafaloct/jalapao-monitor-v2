@@ -9,6 +9,7 @@ import '../../models/daily_close.dart';
 import '../../models/enterprise_receipt.dart';
 import '../../models/reservation.dart';
 import '../../utils/brt.dart';
+import 'daily_close_report.dart';
 import '../../utils/secure_id.dart';
 
 /// `DailyCloseService` — fechamento diário com conciliação por
@@ -92,6 +93,11 @@ class DailyCloseService {
     }
     return null;
   }
+
+  /// Histórico do atrativo: um fechamento por dia (vigente ou, se só
+  /// houver substituídos, o último), mais recente primeiro.
+  List<DailyClose> historyFor(String placeId) =>
+      closeHistory(_closesBox.values, placeId);
 
   /// Cadeia completa de revisões do par — a trilha de reabertura
   /// consultável (aceite GH-88: snapshots `superseded` preservados).
