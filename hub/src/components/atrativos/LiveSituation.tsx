@@ -1,0 +1,197 @@
+'use client';
+
+/**
+ * Situação ao vivo das páginas públicas de atrativos.
+ *
+ * O servidor já entrega a situação no HTML (funciona sem JS e com sinal
+ * fraco). Este provedor só atualiza os números a cada minuto pelo endpoint
+ * leve `/api/atrativos/situacao`, pausando com a aba oculta para poupar
+ * bateria e dados — mesmo padrão do visor da fila.
+ */
+
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import type { AttractionSituation, SituationLevel } from '@/lib/public-attractions';
+
+const REFRESH_MS = 60_000;
+
+interface LiveState {
+  situacoes: Record<string, AttractionSituation>;
+  updatedAt: string;
+}
+
+const LiveContext = createContext<LiveState | null>(null);
+
+export function LiveSituationProvider({
+  initial,
+  initialUpdatedAt,
+  children,
+}: {
+  initial: Record<string, AttractionSituation>;
+  initialUpdatedAt: string;
+  children: ReactNode;
+}) {
+  const [state, setState] = useState<LiveState>({ situacoes: initial, updatedAt: initialUpdatedAt });
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const res = await fetch('/api/atrativos/situacao', { cache: 'no-store' });
+        if (!res.ok) return;
+        const body = (await res.json()) as {
+          generatedAt?: string;
+          situacoes?: Record<string, AttractionSituation>;
+        };
+        if (!cancelled && body.situacoes && body.generatedAt) {
+          setState({ situacoes: body.situacoes, updatedAt: body.generatedAt });
+        }
+      } catch {
+        // Sem rede: mantém o último dado e o horário dele (nunca finge atualização).
+      }
+    };
+    let id: ReturnType<typeof setInterval> | null = setInterval(() => void load(), REFRESH_MS);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void load();
+        if (id === null) id = setInterval(() => void load(), REFRESH_MS);
+      } else if (id !== null) {
+        clearInterval(id);
+        id = null;
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisibility);
+      if (id !== null) clearInterval(id);
+    };
+  }, []);
+
+  return <LiveContext.Provider value={state}>{children}</LiveContext.Provider>;
+}
+
+function useSituation(id: string, fallback: AttractionSituation): AttractionSituation {
+  const ctx = useContext(LiveContext);
+  return ctx?.situacoes[id] ?? fallback;
+}
+
+const BADGE_CLASS: Record<SituationLevel, string> = {
+  livre: 'bg-jalapao-okBg text-jalapao-ok border-jalapao-ok/30',
+  movimentado: 'bg-jalapao-warnBg text-jalapao-warn border-jalapao-warn/30',
+  lotado: 'bg-jalapao-dangerBg text-jalapao-danger border-jalapao-danger/30',
+  sem_registro: 'bg-jalapao-terra text-jalapao-textMuted border-jalapao-border',
+};
+
+const DOT_CLASS: Record<SituationLevel, string> = {
+  livre: 'bg-jalapao-ok',
+  movimentado: 'bg-jalapao-warn',
+  lotado: 'bg-jalapao-danger',
+  sem_registro: 'bg-jalapao-borderStrong',
+};
+
+export function SituationBadge({ id, fallback }: { id: string; fallback: AttractionSituation }) {
+  const s = useSituation(id, fallback);
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${BADGE_CLASS[s.level]}`}
+    >
+      <span aria-hidden="true" className={`h-2 w-2 rounded-full ${DOT_CLASS[s.level]}`} />
+      <span>
+        <span className="sr-only">Situação agora: </span>
+        {s.label}
+      </span>
+    </span>
+  );
+}
+
+function formatTimeBRT(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(d);
+}
+
+export function UpdatedAt() {
+  const ctx = useContext(LiveContext);
+  if (!ctx) return null;
+  const t = formatTimeBRT(ctx.updatedAt);
+  if (!t) return null;
+  return (
+    <p className="text-xs text-jalapao-textMuted" aria-live="polite">
+      Atualizado às {t} (horário de Brasília). Atualiza sozinho a cada minuto.
+    </p>
+  );
+}
+
+export function SituationPanel({
+  id,
+  fallback,
+  unit,
+  isFervedouro,
+}: {
+  id: string;
+  fallback: AttractionSituation;
+  unit: string;
+  isFervedouro: boolean;
+}) {
+  const s = useSituation(id, fallback);
+  const levelText: Record<SituationLevel, string> = {
+    livre: 'Há espaço agora.',
+    movimentado: 'Local com movimento. Pode haver espera.',
+    lotado: s.dailyQuotaReached
+      ? 'O limite de visitação do dia foi atingido.'
+      : 'O local está no limite de visitação. Aguarde a sua vez ou volte mais tarde.',
+    sem_registro:
+      'Ainda não há registro de visitas hoje. O local pode estar sem monitoramento neste momento.',
+  };
+  return (
+    <div className="rounded-2xl border border-jalapao-border bg-jalapao-surface p-5 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-xl font-bold text-jalapao-text">Situação agora</h2>
+        <SituationBadge id={id} fallback={fallback} />
+      </div>
+      <p className="mt-2 text-base text-jalapao-textMuted">{levelText[s.level]}</p>
+      <dl className="mt-4 grid grid-cols-2 gap-3">
+        <div className="rounded-xl bg-jalapao-ground p-3">
+          <dt className="text-xs font-medium uppercase tracking-wide text-jalapao-textMuted">
+            {isFervedouro ? 'Na água agora' : 'No local agora'}
+          </dt>
+          <dd className="mt-1 font-display text-2xl font-bold text-jalapao-text">
+            {s.occupancy}
+            <span className="ml-1 text-sm font-normal text-jalapao-textMuted">{unit}</span>
+          </dd>
+          {s.limit !== null && (
+            <p className="mt-0.5 text-xs text-jalapao-textMuted">
+              limite de visitação: {s.limit} {unit}
+            </p>
+          )}
+        </div>
+        {(isFervedouro || s.queueGroups > 0) && (
+        <div className="rounded-xl bg-jalapao-ground p-3">
+          <dt className="text-xs font-medium uppercase tracking-wide text-jalapao-textMuted">
+            Na fila
+          </dt>
+          <dd className="mt-1 font-display text-2xl font-bold text-jalapao-text">
+            {s.queueGroups}
+            <span className="ml-1 text-sm font-normal text-jalapao-textMuted">
+              {s.queueGroups === 1 ? 'grupo' : 'grupos'}
+            </span>
+          </dd>
+          {s.queuePax > 0 && (
+            <p className="mt-0.5 text-xs text-jalapao-textMuted">{s.queuePax} pessoas aguardando</p>
+          )}
+        </div>
+        )}
+      </dl>
+      <div className="mt-3">
+        <UpdatedAt />
+      </div>
+      <p className="mt-2 text-xs text-jalapao-textMuted">
+        Dados registrados pelos monitores de campo. É uma estimativa operacional, não uma reserva.
+      </p>
+    </div>
+  );
+}

@@ -24,6 +24,7 @@ import {
   type FilaLang,
 } from '@/lib/fila-i18n';
 import { resolveCanonicalRoadSlug } from '@/lib/jalapao-roads';
+import { attractionPageHref } from '@/lib/public-attraction-types';
 import TerritoryMap from '@/components/mapa/TerritoryMap';
 
 const REFRESH_MS = 60_000;
@@ -53,6 +54,7 @@ function NearbyRow({
   lang: FilaLang;
   t: FilaDictionary;
 }) {
+  const pageHref = attractionPageHref(place.placeId, place.type);
   return (
     <li
       className={`flex flex-col gap-1 rounded-2xl bg-white px-5 py-4 shadow-sm transition-shadow ${
@@ -73,7 +75,19 @@ function NearbyRow({
             className="h-10 w-10 shrink-0 self-center rounded-xl object-cover"
           />
         )}
-        <p className="font-display text-lg font-semibold text-jalapao-text">{place.name}</p>
+        <p className="font-display text-lg font-semibold text-jalapao-text">
+          {pageHref ? (
+            <a
+              href={pageHref}
+              className="underline decoration-jalapao-borderStrong underline-offset-4 hover:decoration-jalapao-primaryDeep"
+              title="Ver página do atrativo"
+            >
+              {place.name}
+            </a>
+          ) : (
+            place.name
+          )}
+        </p>
         <span
           className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${FLOW_COLOR[place.flowBand] ?? 'bg-gray-100 text-gray-800'}`}
         >

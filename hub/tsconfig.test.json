@@ -29,6 +29,11 @@
     "src/lib/auth.ts",
     "src/lib/pay-api.ts",
     "src/lib/payments-rbac.ts",
+    "src/lib/place-media.ts",
+    "src/lib/public-attraction-types.ts",
+    "src/lib/public-attractions.ts",
+    "src/data/place-media.json",
+    "src/data/place-copy.json",
     "tests/**/*.ts"
   ],
   "exclude": ["node_modules", ".next"]

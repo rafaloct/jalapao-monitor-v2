@@ -9,7 +9,7 @@
  * - Subtítulo e crédito da foto vêm do mesmo JSON.
  */
 import { PB_URL } from './pb';
-import media from '@/data/place-media.json';
+import media from '../data/place-media.json';
 
 interface MediaEntry {
   subtitulo?: string | null;
