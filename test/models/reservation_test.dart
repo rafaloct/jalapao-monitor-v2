@@ -108,9 +108,9 @@ void main() {
       expect(json['pax_qty'], 3);
       expect(json['guest_name'], 'Carlos Lima');
       expect(json['contact_phone'], '63 98888-7777');
-      expect(json['scheduled_time'], scheduled.toIso8601String());
-      expect(json['arrival_time'], arrival.toIso8601String());
-      expect(json['exit_time'], exit.toIso8601String());
+      expect(json['scheduled_time'], scheduled.toUtc().toIso8601String());
+      expect(json['arrival_time'], arrival.toUtc().toIso8601String());
+      expect(json['exit_time'], exit.toUtc().toIso8601String());
       expect(json['status'], 'concluida');
       expect(json['notes'], 'Aniversário');
       expect(json['tablet_id'], 'tablet-03');
