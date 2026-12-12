@@ -1046,12 +1046,19 @@ class _VisitTile extends StatelessWidget {
                       ),
                       if (hasOrigin) ...[
                         const SizedBox(width: 8),
-                        Text(
-                          '· ${visit.originCity!}',
-                          style: const TextStyle(
-                            color: JalapaoTheme.textMuted,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
+                        // Origem mista pode ser longa: encolhe com
+                        // reticências em vez de estourar a linha.
+                        Flexible(
+                          flex: 2,
+                          child: Text(
+                            '· ${visit.originCity!}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: JalapaoTheme.textMuted,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ],
