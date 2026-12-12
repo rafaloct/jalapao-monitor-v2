@@ -48,10 +48,18 @@ class QueueQrFallbackDialog extends StatelessWidget {
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: QrImageView(
-                data: url,
-                version: QrVersions.auto,
-                size: 220,
+              // Tamanho fixo: o AlertDialog mede a largura dos filhos
+              // (IntrinsicWidth) e o QrImageView usa LayoutBuilder, que não
+              // responde a essa medida — o diálogo inteiro deixava de
+              // desenhar e só o fundo escuro aparecia (tablet, 12/12).
+              child: SizedBox(
+                width: 220,
+                height: 220,
+                child: QrImageView(
+                  data: url,
+                  version: QrVersions.auto,
+                  size: 220,
+                ),
               ),
             ),
           ),
