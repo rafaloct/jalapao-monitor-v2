@@ -19,5 +19,13 @@ RV=$(curl -fsSL https://api.github.com/repos/actions/runner/releases/latest | jq
 mkdir -p /home/runner/actions-runner && cd /home/runner/actions-runner
 [ -f config.sh ] || curl -fsSL "https://github.com/actions/runner/releases/download/v${RV}/actions-runner-linux-x64-${RV}.tar.gz" | tar -xz
 ./bin/installdependencies.sh >/dev/null
-chown -R runner:runner /home/runner/actions-runner
+# Gancho antes de cada job: limpa sobras de jobs cancelados
+# (gitleaks-action recusa /tmp/gitleaks.tmp existente).
+cat > /home/runner/job-started.sh <<'HOOK'
+#!/bin/bash
+rm -rf /tmp/gitleaks.tmp /tmp/gitleaks-* 2>/dev/null || true
+HOOK
+chmod 755 /home/runner/job-started.sh
+grep -q ACTIONS_RUNNER_HOOK_JOB_STARTED .env 2>/dev/null || echo ACTIONS_RUNNER_HOOK_JOB_STARTED=/home/runner/job-started.sh >> .env
+chown -R runner:runner /home/runner/actions-runner /home/runner/job-started.sh
 touch /opt/.ci-ready
