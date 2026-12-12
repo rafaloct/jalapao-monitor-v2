@@ -73,6 +73,28 @@ export function minutesSinceMidnightBRT(d: Date): number {
   return hour * 60 + minute;
 }
 
+/** Offset fixo de Brasília no formato ISO 8601 (sem horário de verão desde 2019). */
+export const BRT_OFFSET = '-03:00';
+
+/**
+ * Hora local BRT "HH:MM" → hora ISO 8601 com offset ("08:00:00-03:00"),
+ * para dados estruturados (schema.org `Time`). null quando a hora é inválida.
+ */
+export function isoTimeBRT(hhmm: string): string | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim());
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  if (h > 23 || min > 59) return null;
+  return `${String(h).padStart(2, '0')}:${m[2]}:00${BRT_OFFSET}`;
+}
+
+/** Data "YYYY-MM-DD" (já em BRT) → "DD/MM/AAAA" para texto público. */
+export function fmtDateBRDisplay(isoDate: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : null;
+}
+
 /** Extrai a data BRT como YYYY-MM-DD de um Date. */
 export function dateBRTStr(d: Date): string {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: TZ }).format(d);
