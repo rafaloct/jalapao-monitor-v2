@@ -96,3 +96,64 @@ export function buildTicketsQuery(q: TicketsQuery): string {
 
 /** Timeout do proxy — pay-api é interno, falha rápida é melhor que pendurar. */
 export const PAY_API_TIMEOUT_MS = 8000;
+
+/** Item de pedido por categoria de ingresso (PAY-9). Preço congelado no pedido. */
+export interface OrderItem {
+  product: string;
+  category: string;
+  unit_cents: number;
+  qty: number;
+  subtotal_cents: number;
+}
+
+const CATEGORY_ORDER = ['inteira', 'meia', 'isento', 'pacote'];
+
+const CATEGORY_LABEL: Record<string, string> = {
+  inteira: 'Inteira',
+  meia: 'Meia',
+  isento: 'Isento',
+  pacote: 'Pacote',
+};
+
+export function categoryLabel(category: string): string {
+  return CATEGORY_LABEL[category] ?? category;
+}
+
+/** Agrupa itens por categoria (ordem inteira → meia → isento → pacote → outras). */
+export function groupItemsByCategory(
+  items: unknown,
+): { category: string; qty: number; gross_cents: number }[] {
+  if (!Array.isArray(items)) return [];
+  const acc = new Map<string, { qty: number; gross_cents: number }>();
+  for (const raw of items) {
+    if (!raw || typeof raw !== 'object') continue;
+    const it = raw as Partial<OrderItem>;
+    const category = typeof it.category === 'string' && it.category ? it.category : 'inteira';
+    const qty = typeof it.qty === 'number' ? it.qty : 0;
+    const sub =
+      typeof it.subtotal_cents === 'number'
+        ? it.subtotal_cents
+        : (typeof it.unit_cents === 'number' ? it.unit_cents : 0) * qty;
+    const cur = acc.get(category) ?? { qty: 0, gross_cents: 0 };
+    cur.qty += qty;
+    cur.gross_cents += sub;
+    acc.set(category, cur);
+  }
+  const rank = (c: string) => {
+    const i = CATEGORY_ORDER.indexOf(c);
+    return i < 0 ? CATEGORY_ORDER.length : i;
+  };
+  return Array.from(acc.entries())
+    .sort(([a], [b]) => rank(a) - rank(b))
+    .map(([category, v]) => ({ category, ...v }));
+}
+
+/**
+ * Resumo curto para a tabela de cobranças: `Inteira 2× · Meia 1× · Isento 2×`.
+ * Pedidos antigos (sem `items`) devolvem string vazia.
+ */
+export function summarizeOrderItems(items: unknown): string {
+  return groupItemsByCategory(items)
+    .map((g) => `${categoryLabel(g.category)} ${g.qty}×`)
+    .join(' · ');
+}
