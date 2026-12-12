@@ -1,0 +1,317 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+
+import type { PlaceVisit, PlaceWithStats } from '../src/lib/types';
+import {
+  PUBLIC_ATTRACTION_TYPES,
+  attractionFacets,
+  attractionMetaDescription,
+  buildAttractionIndex,
+  buildSituationMap,
+  computeSituation,
+  filterAttractionCards,
+  findPublicAttraction,
+  isPublicAttraction,
+  mapLinkFor,
+  parseIndexFilters,
+  pickAttractionVisual,
+  placeCopyFor,
+  allPlaceCopyIds,
+  queueByPlace,
+  responsibleVisitTips,
+  visitWindowFor,
+} from '../src/lib/public-attractions';
+import media from '../src/data/place-media.json';
+
+// Ids reais do pacote de mídia (place-media.json / place-municipio.json).
+const ID_CEICA = 'gc8g1v2cvo6kj82'; // Fervedouro do Ceiça — Mateiros, tem copy
+const ID_VELHA = 'szmnj01fymt9rxn'; // Cachoeira da Velha — Mateiros
+
+function makePlace(o: Partial<PlaceWithStats> = {}): PlaceWithStats {
+  const capacity = o.capacity_total ?? 10;
+  const occ = o.currentOccupancy ?? 0;
+  return {
+    id: o.id ?? 'plc_x',
+    name: o.name ?? 'Fervedouro do Ceiça',
+    type: o.type ?? 'fervedouro',
+    latitude: o.latitude ?? -10.545,
+    longitude: o.longitude ?? -46.421,
+    capacity_total: capacity,
+    owner_name: '',
+    contact_phone: '',
+    status: o.status ?? 'active',
+    description: '',
+    operating_hours: '',
+    image: o.image ?? null,
+    created_at_v2: '',
+    approved_at: '',
+    community_approval_status: o.community_approval_status,
+    community_approved_at: o.community_approved_at,
+    requires_community_approval: o.requires_community_approval,
+    public_layer_visibility: o.public_layer_visibility,
+    community_association_id: o.community_association_id,
+    currentOccupancy: occ,
+    occupancyRatio: o.occupancyRatio ?? (capacity > 0 ? occ / capacity : 0),
+    todayPax: o.todayPax ?? 0,
+    todayVisitsCount: o.todayVisitsCount ?? 0,
+    avgDurationMinutes: null,
+    dailyTurnover: 0,
+    capacityLevel: o.capacityLevel ?? 'ok',
+    capacityDaily: o.capacityDaily ?? null,
+    dailyQuotaRatio: o.dailyQuotaRatio ?? null,
+    capacityShifts: [],
+    capacitySourceNorm: null,
+    capacityStatus: 'cadastro_local',
+    managingAuthority: o.managingAuthority ?? null,
+    communityApprovalStatus: o.communityApprovalStatus ?? 'not_required',
+    capacityVersion: null,
+    maxPaxPerGuide: null,
+  };
+}
+
+function visit(placeId: string, status: PlaceVisit['status'], pax: number): PlaceVisit {
+  return {
+    id: `v_${Math.random()}`,
+    place_id: placeId,
+    pax_qty: pax,
+    arrival_time: '2026-12-12 13:00:00.000Z',
+    exit_time: null,
+    status,
+    tablet_id: 't',
+    notes: null,
+  };
+}
+
+describe('governança pública (CLPI) — quem ganha página', () => {
+  it('aceita só tipos de visita; pousada, restaurante, loja e barreira ficam fora', () => {
+    for (const t of PUBLIC_ATTRACTION_TYPES) {
+      if (t === 'praia_fluvial') continue; // exige CLPI — testado abaixo
+      assert.equal(isPublicAttraction(makePlace({ type: t, name: `Local ${t}` })), true, t);
+    }
+    for (const t of ['pousada', 'restaurante', 'loja', 'barreira_controle'] as const) {
+      assert.equal(isPublicAttraction(makePlace({ type: t, name: `Local ${t}` })), false, t);
+    }
+  });
+
+  it('aprovação comunitária pending/rejected nunca publica', () => {
+    assert.equal(
+      isPublicAttraction(makePlace({ type: 'atrativo_cultural', name: 'Memorial X', community_approval_status: 'pending' })),
+      false,
+    );
+    assert.equal(
+      isPublicAttraction(makePlace({ name: 'Fervedouro Y', community_approval_status: 'rejected' })),
+      false,
+    );
+    assert.equal(
+      isPublicAttraction(makePlace({ name: 'Fervedouro Z', requires_community_approval: true })),
+      false,
+    );
+  });
+
+  it('território comunitário pelo nome e praia fluvial sem aprovação ficam fora', () => {
+    assert.equal(isPublicAttraction(makePlace({ name: 'Fervedouro e Prainha Mumbuca' })), false);
+    assert.equal(isPublicAttraction(makePlace({ type: 'praia_fluvial', name: 'Prainha do Caju' })), false);
+    assert.equal(
+      isPublicAttraction(
+        makePlace({ type: 'praia_fluvial', name: 'Prainha do Caju', community_approval_status: 'approved' }),
+      ),
+      true,
+    );
+  });
+
+  it('visibilidade restrita ou residência privada bloqueia mesmo com aprovação', () => {
+    for (const vis of ['restricted_community', 'blocked_private_residence'] as const) {
+      assert.equal(
+        isPublicAttraction(makePlace({ community_approval_status: 'approved', public_layer_visibility: vis })),
+        false,
+      );
+    }
+  });
+
+  it('status diferente de active não publica', () => {
+    assert.equal(isPublicAttraction(makePlace({ status: 'approved' })), false);
+  });
+
+  it('índice e busca por id aplicam o mesmo filtro', () => {
+    const ok = makePlace({ id: ID_CEICA, name: 'Fervedouro do Ceiça' });
+    const blocked = makePlace({ id: 'blk', name: 'Comunidade Quilombola Rio Novo', type: 'atrativo_cultural', community_approval_status: 'pending' });
+    const hotel = makePlace({ id: 'htl', name: 'Pousada Qualquer', type: 'pousada' });
+    const idx = buildAttractionIndex([ok, blocked, hotel]);
+    assert.deepEqual(idx.map((c) => c.id), [ID_CEICA]);
+    assert.equal(findPublicAttraction([ok, blocked], 'blk'), null);
+    assert.equal(findPublicAttraction([ok, blocked], 'nao-existe'), null);
+    assert.equal(findPublicAttraction([ok, blocked], ID_CEICA)?.id, ID_CEICA);
+    assert.deepEqual(Object.keys(buildSituationMap([ok, blocked, hotel])), [ID_CEICA]);
+  });
+});
+
+describe('situação agora', () => {
+  it('sem registro no dia → "Sem registro agora" (nunca "Livre" inventado)', () => {
+    const s = computeSituation(makePlace());
+    assert.equal(s.level, 'sem_registro');
+  });
+
+  it('com registros e pouca gente → Livre', () => {
+    const s = computeSituation(makePlace({ currentOccupancy: 2, todayVisitsCount: 3 }));
+    assert.equal(s.level, 'livre');
+    assert.equal(s.label, 'Livre');
+    assert.equal(s.limit, 10);
+  });
+
+  it('metade do limite ou fila → Movimentado', () => {
+    assert.equal(computeSituation(makePlace({ currentOccupancy: 5, todayVisitsCount: 3 })).level, 'movimentado');
+    assert.equal(
+      computeSituation(makePlace({ currentOccupancy: 1, todayVisitsCount: 3 }), { groups: 1, pax: 4 }).level,
+      'movimentado',
+    );
+  });
+
+  it('no limite ou cota diária esgotada → Lotado', () => {
+    assert.equal(computeSituation(makePlace({ currentOccupancy: 10, todayVisitsCount: 5 })).level, 'lotado');
+    const q = computeSituation(makePlace({ currentOccupancy: 0, todayVisitsCount: 50, dailyQuotaRatio: 1 }));
+    assert.equal(q.level, 'lotado');
+    assert.equal(q.dailyQuotaReached, true);
+  });
+
+  it('sem limite vigente: limit null e sem divisão por zero', () => {
+    const s = computeSituation(makePlace({ capacity_total: 0, currentOccupancy: 3, todayVisitsCount: 2 }));
+    assert.equal(s.limit, null);
+    assert.equal(s.level, 'livre');
+  });
+
+  it('fila agregada soma só status queued', () => {
+    const q = queueByPlace([visit('a', 'queued', 3), visit('a', 'queued', 2), visit('a', 'visiting', 9), visit('b', 'exited', 1)]);
+    assert.deepEqual(q.get('a'), { groups: 2, pax: 5 });
+    assert.equal(q.has('b'), false);
+  });
+
+  it('o índice usa a fila do atrativo', () => {
+    const [card] = buildAttractionIndex(
+      [makePlace({ id: ID_CEICA, todayVisitsCount: 1, currentOccupancy: 1 })],
+      [visit(ID_CEICA, 'queued', 4)],
+    );
+    assert.equal(card.situation.queueGroups, 1);
+    assert.equal(card.situation.queuePax, 4);
+    assert.equal(card.situation.level, 'movimentado');
+  });
+});
+
+describe('foto, ícone ou gradiente', () => {
+  it('foto do PocketBase quando há image, com crédito do pacote', () => {
+    const v = pickAttractionVisual({ id: ID_CEICA, image: 'foto abc.jpg' }, '600x400');
+    assert.equal(v.kind, 'photo');
+    if (v.kind === 'photo') {
+      assert.match(v.url, /\/api\/files\/places\/gc8g1v2cvo6kj82\/foto%20abc\.jpg\?thumb=600x400$/);
+      assert.equal(v.credit, 'Amanda Santiago');
+    }
+  });
+
+  it('sem foto → ícone do pacote; sem ícone → gradiente', () => {
+    assert.deepEqual(pickAttractionVisual({ id: ID_CEICA, image: null }), {
+      kind: 'icon',
+      url: `/atrativos/${ID_CEICA}.svg`,
+    });
+    assert.deepEqual(pickAttractionVisual({ id: 'sem-midia' }), { kind: 'gradient' });
+  });
+});
+
+describe('filtros do índice', () => {
+  const places = [
+    makePlace({ id: ID_CEICA, name: 'Fervedouro do Ceiça' }),
+    makePlace({ id: ID_VELHA, name: 'Cachoeira da Velha', type: 'cachoeira' }),
+    makePlace({ id: 'qi3zb55eggmrd86', name: 'Cachoeira da Fumaça', type: 'cachoeira' }),
+  ];
+  const cards = buildAttractionIndex(places);
+
+  it('títulos do pacote e ordem alfabética', () => {
+    assert.deepEqual(cards.map((c) => c.title), [
+      'Cachoeira da Fumaça',
+      'Cachoeira da Velha',
+      'Fervedouro do Ceiça',
+    ]);
+    assert.equal(cards[0].municipio, 'Ponte Alta do Tocantins');
+  });
+
+  it('facetas por tipo e município', () => {
+    const f = attractionFacets(cards);
+    assert.deepEqual(f.tipos.map((t) => [t.value, t.count]), [['fervedouro', 1], ['cachoeira', 2]]);
+    assert.deepEqual(f.municipios.map((m) => [m.value, m.count]), [['Mateiros', 2], ['Ponte Alta do Tocantins', 1]]);
+  });
+
+  it('parse ignora valores desconhecidos (pousada, município fora da lista)', () => {
+    const known = ['Mateiros'];
+    assert.deepEqual(parseIndexFilters({ tipo: 'pousada', municipio: 'Palmas' }, known), { tipo: null, municipio: null });
+    assert.deepEqual(parseIndexFilters({ tipo: ['cachoeira'], municipio: 'Mateiros' }, known), {
+      tipo: 'cachoeira',
+      municipio: 'Mateiros',
+    });
+  });
+
+  it('aplica tipo e município juntos', () => {
+    assert.deepEqual(
+      filterAttractionCards(cards, { tipo: 'cachoeira', municipio: 'Mateiros' }).map((c) => c.id),
+      [ID_VELHA],
+    );
+    assert.equal(filterAttractionCards(cards, { tipo: null, municipio: null }).length, 3);
+  });
+});
+
+describe('página do atrativo', () => {
+  it('link exato no mapa só para atrativo da lista curada do mapa público', () => {
+    const exact = mapLinkFor({ id: ID_VELHA, name: 'Cachoeira da Velha', latitude: -10.27, longitude: -46.88 });
+    assert.equal(exact.exact, true);
+    assert.match(exact.url, /query=-10\.27,-46\.88$/);
+    const search = mapLinkFor({ id: '19horztrnlnuybn', name: 'Fervedouro Recanto do Salto', latitude: -10.5, longitude: -46.4 });
+    assert.equal(search.exact, false);
+    assert.doesNotMatch(search.url, /-10\.5/);
+    assert.match(search.url, /Mateiros/);
+  });
+
+  it('melhor horário vem da tabela de clusters', () => {
+    assert.equal(visitWindowFor('Dunas do Jalapão')?.hint, 'sunset');
+    assert.equal(visitWindowFor('Lugar sem cluster'), null);
+  });
+
+  it('regras de visita: fervedouro pede sem protetor/repelente; todas pedem levar o lixo', () => {
+    const f = responsibleVisitTips('fervedouro');
+    assert.ok(f.some((t) => /protetor solar/.test(t)));
+    for (const t of PUBLIC_ATTRACTION_TYPES) {
+      assert.ok(responsibleVisitTips(t).some((x) => /lixo/.test(x)), t);
+    }
+    assert.ok(!responsibleVisitTips('atrativo_cultural').some((t) => /fervedouro/.test(t)));
+  });
+
+  it('meta description cita tipo e município', () => {
+    const d = attractionMetaDescription({ id: ID_CEICA, name: 'Fervedouro do Ceiça', type: 'fervedouro' });
+    assert.match(d, /Fervedouro em Mateiros/);
+    assert.ok(d.length <= 300);
+  });
+});
+
+describe('place-copy.json — regra de veracidade', () => {
+  const ids = allPlaceCopyIds();
+  const MEDIA = media as Record<string, unknown>;
+
+  it('toda entrada pertence a um atrativo do pacote de mídia e está completa', () => {
+    assert.ok(ids.length > 0);
+    for (const id of ids) {
+      assert.ok(MEDIA[id], `copy sem mídia: ${id}`);
+      const c = placeCopyFor(id);
+      assert.ok(c, id);
+      for (const k of ['chamada', 'proposta_valor', 'para_quem', 'convite'] as const) {
+        assert.ok(c![k].trim().length > 0, `${id}.${k}`);
+      }
+      assert.ok(c!.experiencias.length >= 2, `${id}.experiencias`);
+      if (c!.revisar) assert.ok(c!.nota_revisao, `${id} revisar sem nota`);
+    }
+  });
+
+  it('sem preço, superlativo ou distância inventada', () => {
+    const banned = [/R\$/, /\bmaior(es)?\b/i, /\bmelhor(es)?\b/i, /\bkm\b/i, /\bprêmio/i, /\bo único\b/i];
+    for (const id of ids) {
+      const c = placeCopyFor(id)!;
+      const text = [c.chamada, c.proposta_valor, c.para_quem, c.convite, ...c.experiencias].join(' ');
+      for (const re of banned) assert.doesNotMatch(text, re, `${id}: ${re}`);
+    }
+  });
+});
