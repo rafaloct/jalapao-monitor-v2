@@ -24,6 +24,7 @@
     "src/lib/tv-stage.ts",
     "src/lib/tv-filters.ts",
     "src/lib/tv-insights.ts",
+    "src/lib/territory-totals.ts",
     "src/data/place-municipio.json",
     "src/lib/queue-position.ts",
     "src/lib/auth.ts",

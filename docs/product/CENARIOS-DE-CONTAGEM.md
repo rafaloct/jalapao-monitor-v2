@@ -1,9 +1,26 @@
 # Cenários de contagem — saturação das situações reais de campo
 
-Status: **proposta para decisão do coordenador** (2026-12-12).
+Status: **decisões 1–3 tomadas pelo coordenador em 2026-12-12** (seção 0); itens
+abertos na seção 5.
 Testes executáveis: `hub/tests/cenarios-contagem.test.ts` (cenário suportado = teste
 normal; lacuna = teste `todo` com o código G… — roda, não derruba o CI, e passa a
 valer quando a lacuna for resolvida).
+
+## 0. Decisões do coordenador (2026-12-12)
+
+1. **Indicador oficial = lotação de cada atrativo**: quantidade de pessoas
+   distintas no local.
+2. **Não há "complexo" comercial a modelar.** No mesmo lugar podem existir
+   fervedouro, restaurante e pousada com **donos diferentes**; cada segmento é
+   independente e o pagamento é autodeclarado por segmento (o gateway do
+   Mercado Pago é opcional). Consequência: o total do território soma só a
+   lotação dos atrativos; pousada e restaurante mostram a ocupação própria, à
+   parte (`hub/src/lib/territory-totals.ts`).
+3. **Fluxo com portaria:** o cobrador registra a chegada (gera o `G-###`); na
+   água, outro operador pergunta o número ao turista e marca a entrada do mesmo
+   grupo. São dois tablets no mesmo local operando o mesmo registro
+   (sincronização entre tablets já existente; numeração por tablet já evita
+   colisão: tablet 2 usa `G-2001…`). O app ganhou **LOCALIZAR Nº** na fila.
 
 ## 1. O problema
 
@@ -44,22 +61,21 @@ três vezes.
 | D1 | Noite exclusiva de hóspedes | **Parcial** | existe `guestExclusiveMode`, mas é configuração do tablet, não do local, e não registra o perfil do visitante |
 | F1 | Horário gravado em UTC | **Corrigido (PR #195)** | `test/models/utc_serialization_test.dart` |
 | F2 | Saída esquecida | **Parcial** | encerramento estimado existe; política não distingue pernoite (pousada) de day use |
-| G1 | Hóspede na água conta 2× no território | **Lacuna** | teste `todo` G1 |
-| G2 | Portaria do complexo + água somam a mesma pessoa | **Lacuna** | teste `todo` G2 |
+| G1 | Hóspede na água contava 2× no território | **Resolvido** (decisão 2: total = só atrativos) | teste D "hóspede na água" |
+| G2 | Portaria + água no mesmo local | **Suportado** (mesmo registro, 2 tablets) + LOCALIZAR Nº | teste D "portaria e água" |
 | G3 | Perfil do visitante (day use, hóspede, agência, morador, condutor) | **Lacuna** | não há campo; só `pax` e origem |
 | G4 | Reentrada: visitantes únicos × usos do recurso | **Lacuna** | teste `todo` G4 |
 | G5 | Pernoite / política de encerramento por tipo | **Lacuna** | encerramento estimado é igual para todos |
 | G6 | Capacidade por unidade e por propriedade | **Lacuna** | só `capacity_total` + norma por local |
-| G7 | Grupo dividido entre unidades | **Lacuna** | teste `todo` G7 |
+| G7 | Grupo dividido (parte na água, parte esperando) | **Depende da decisão 5.1** | teste `todo` G7 |
 | G8 | Área pública contada na barreira (Naturatins) e atribuída ao atrativo | **Lacuna** | `barreira_controle` existe, sem vínculo com Dunas/Serra |
 | G9 | Atrativo fechado/pausado declarado pelo operador | **A verificar** | o mapa tem `operatingState`; confirmar o fluxo no app |
 | G10 | Cadastro: duplicatas, coordenadas genéricas, dono "a confirmar" | **Lacuna de dados** | Beija-Flor duplicado; 20 locais com coordenada aproximada |
 
 ## 4. Modelo proposto (mínimo que fecha as lacunas)
 
-1. **Complexo (propriedade)** — coleção `complexes` ou campo `complex_id` em `places`,
-   com o papel de cada local no complexo: `portaria`, `unidade_de_uso` (água,
-   cachoeira), `hospedagem`, `alimentacao`. Locais isolados não precisam de complexo.
+1. ~~Complexo (propriedade)~~ — **descartado pela decisão 2**: segmentos do mesmo
+   lugar seguem independentes; o total do território soma só atrativos.
 2. **Modo de contagem por local** (`counting_mode`): `ciclo_fila` (fervedouro),
    `entrada_saida` (cachoeira, praia), `reserva` (pousada, restaurante), `passagem`
    (barreira), `amostragem` (atrativo sem operador). Hoje isso é inferido do `type`.
@@ -76,13 +92,16 @@ três vezes.
    - *Visitantes do dia* = grupos-do-dia distintos × pax; *usos* = entradas no recurso.
 7. **Encerramento estimado por modo**: pousada não fecha à meia-noite; day use sim.
 
-## 5. Decisões necessárias do coordenador
+## 5. Decisões ainda abertas
 
-1. Confirmar que o indicador oficial do Plano de Manejo é a **pressão no recurso** e que o total do território conta **pessoas distintas**.
-2. Quais complexos existem de fato (lista de propriedades e suas unidades) — o cadastro hoje não tem dono nem vínculo.
-3. Perfis de visitante: os cinco propostos bastam? Qual o padrão por tipo de local?
-4. Em complexo com portaria, quem conta: só a portaria, só a água, ou os dois com o mesmo grupo-do-dia?
-5. Atrativos sem operador: amostragem (contagem em horários fixos) ou só contagem na barreira?
+1. **A lotação do fervedouro inclui quem está esperando na fila do local?** (Hoje a
+   lotação conta só quem está na água; a fila aparece à parte.) Define G7.
+2. **Reentrada no mesmo dia** (sai para almoçar e volta): conta como o mesmo
+   visitante (pessoas distintas) e como novo uso do recurso? Define G4.
+3. **Perfis de visitante** (day use, hóspede, agência, morador, condutor): bastam?
+   Padrão por tipo de local?
+4. **Atrativos sem operador** (passarela, prainhas públicas): contagem por
+   amostragem em horários fixos ou só na barreira?
 
 ## 6. Ordem de implementação sugerida
 

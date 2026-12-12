@@ -18,6 +18,7 @@ import {
   type LegacyVisit,
 } from '../src/lib/places-service';
 import type { Place, PlaceVisit, Reservation } from '../src/lib/types';
+import { attractionTotals } from '../src/lib/territory-totals';
 
 // ── Construtores mínimos ─────────────────────────────────────────────────────
 
@@ -93,7 +94,8 @@ function stats(places: Place[], placeVisits: PlaceVisit[], legacyVisits: LegacyV
   const activeRes = res.filter((r) => r.status === 'no_local');
   const out = enrichPlacesWithStats(places, today, active, activeRes, res);
   const by = (id: string) => out.find((p) => p.id === id)!;
-  const territoryNow = out.reduce((s, p) => s + p.currentOccupancy, 0);
+  // Total oficial do território = lotação dos atrativos (decisão 12/12).
+  const territoryNow = attractionTotals(out).now;
   return { by, territoryNow };
 }
 
@@ -157,51 +159,52 @@ describe('C1 · pousada', () => {
   });
 });
 
-// ── D. Complexos (atrativo + pousada/restaurante na mesma propriedade) ───────
+// ── D. Mesmo lugar, segmentos de donos diferentes (decisão 12/12) ──────────
+// Fervedouro, pousada e restaurante no mesmo lugar são segmentos
+// independentes; o indicador oficial é a lotação do ATRATIVO.
 
-describe('D · complexo all-inclusive (lacunas de modelo)', () => {
+describe('D · fervedouro com pousada e restaurante no mesmo lugar', () => {
   const pous = place('pous', 'Pousada Bela', 'pousada', 30);
   const ferv = place('ferv', 'Fervedouro Bela', 'fervedouro', 10);
   const rest = place('rest', 'Restaurante Bela', 'restaurante', 40);
 
+  it('hóspede que está na água conta 1 vez no total (pousada é segmento à parte)', () => {
+    const { territoryNow, by } = stats(
+      [pous, ferv],
+      [],
+      [legacy('h1', 'Fervedouro Bela', 2, 'agua')],
+      [reservation('pous', 2, 'no_local')],
+    );
+    assert.equal(territoryNow, 2);
+    assert.equal(by('pous').currentOccupancy, 2); // ocupação própria da pousada segue visível
+  });
+
+  it('restaurante cheio não entra na lotação dos atrativos', () => {
+    const { territoryNow } = stats([rest, ferv], [pv('rest', 30, 'visiting')], [legacy('a1', 'Fervedouro Bela', 4, 'agua')]);
+    assert.equal(territoryNow, 4);
+  });
+
+  it('portaria registra e a água marca a entrada no MESMO grupo: 1 contagem', () => {
+    // Tablet da portaria cria G-012 em fila; o da água o localiza pelo número
+    // e o move para a água — é o mesmo registro, sincronizado entre tablets.
+    const naPortaria = legacy('g12', 'Fervedouro Bela', 6, 'fila');
+    const naAgua = { ...naPortaria, status: 'agua' as LegacyVisit['status'], tablet_id: 'TAB-AGUA' };
+    assert.equal(stats([ferv], [], [naPortaria]).by('ferv').todayPax, 6);
+    const depois = stats([ferv], [], [naAgua]).by('ferv');
+    assert.equal(depois.currentOccupancy, 6);
+    assert.equal(depois.todayPax, 6);
+  });
+
   it(
-    'G1 · hóspede que está na água conta 1 vez no território, não 2',
-    { todo: 'G1: não existe complexo/propriedade ligando pousada e fervedouro' },
+    'G7 · grupo dividido (2 na água, 4 esperando) mantém 6 pessoas no local',
+    { todo: 'G7: aguarda decisão — a lotação do fervedouro inclui quem está na fila do local?' },
     () => {
-      const { territoryNow } = stats(
-        [pous, ferv],
+      const { by } = stats(
+        [ferv],
         [],
-        [legacy('h1', 'Fervedouro Bela', 2, 'agua')],
-        [reservation('pous', 2, 'no_local')],
+        [legacy('g20a', 'Fervedouro Bela', 2, 'agua', 'g20'), legacy('g20b', 'Fervedouro Bela', 4, 'fila', 'g20')],
       );
-      assert.equal(territoryNow, 2);
-    },
-  );
-
-  it(
-    'G2 · dois pontos de contagem (portaria do complexo + água) não somam a mesma pessoa',
-    { todo: 'G2: portaria e unidade de uso são locais independentes; não há vínculo do grupo entre eles' },
-    () => {
-      const { territoryNow } = stats(
-        [rest, ferv],
-        [pv('rest', 6, 'visiting', 'portaria-g1')],
-        [legacy('agua-g1', 'Fervedouro Bela', 6, 'agua')],
-      );
-      assert.equal(territoryNow, 6);
-    },
-  );
-
-  it(
-    'G7 · grupo dividido (2 na água, 4 no restaurante) mantém 6 pessoas no complexo',
-    { todo: 'G7: divisão de grupo entre unidades do complexo não é modelada' },
-    () => {
-      const { territoryNow, by } = stats(
-        [rest, ferv],
-        [pv('rest', 4, 'visiting', 'g-split')],
-        [legacy('g-split-agua', 'Fervedouro Bela', 2, 'agua', 'g-split')],
-      );
-      assert.equal(territoryNow, 6);
-      assert.equal(by('ferv').todayPax + by('rest').todayPax, 6);
+      assert.equal(by('ferv').currentOccupancy, 6);
     },
   );
 });

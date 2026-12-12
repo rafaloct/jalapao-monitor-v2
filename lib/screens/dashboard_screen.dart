@@ -1,3 +1,5 @@
+import '../services/queue/queue_lookup.dart';
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -475,6 +477,89 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   // ── Move to Water Dialog ─────────────────────────────
+  /// Fluxo com portaria: o cobrador registra a chegada e gera o `G-###`;
+  /// o operador da água pergunta o número ao turista e abre o grupo aqui.
+  void _showLocateGroupDialog(VisitProvider provider) {
+    final controller = TextEditingController();
+    List<Visit>? matches;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) {
+          void search() {
+            final found = matchQueueByNumber(
+              provider.queueVisits,
+              controller.text,
+            );
+            if (found.length == 1) {
+              Navigator.pop(ctx);
+              _showMoveToWaterDialog(found.single);
+              return;
+            }
+            setLocal(() => matches = found);
+          }
+
+          return AlertDialog(
+            title: const Text('Localizar grupo pelo número'),
+            content: SizedBox(
+              width: 420,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    controller: controller,
+                    autofocus: true,
+                    keyboardType: TextInputType.number,
+                    textInputAction: TextInputAction.search,
+                    style: const TextStyle(
+                      fontSize: 32,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    decoration: const InputDecoration(
+                      prefixText: 'G-',
+                      hintText: '012',
+                      helperText: 'Pergunte o número do grupo ao turista.',
+                    ),
+                    onSubmitted: (_) => search(),
+                  ),
+                  if (matches != null && matches!.isEmpty) ...[
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Esse grupo não está na fila deste tablet. Se acabou de '
+                      'pagar na portaria, aguarde alguns segundos (os tablets '
+                      'sincronizam a cada 30 s) e tente de novo. Se já entrou '
+                      'na água, ele está na coluna ao lado.',
+                      style: TextStyle(fontSize: 15),
+                    ),
+                  ],
+                  if (matches != null && matches!.length > 1) ...[
+                    const SizedBox(height: 12),
+                    for (final v in matches!)
+                      ListTile(
+                        title: Text('${v.groupName} · ${v.paxQty} pessoas'),
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          _showMoveToWaterDialog(v);
+                        },
+                      ),
+                  ],
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('FECHAR'),
+              ),
+              ElevatedButton(onPressed: search, child: const Text('LOCALIZAR')),
+            ],
+          );
+        },
+      ),
+    ).whenComplete(controller.dispose);
+  }
+
   void _showMoveToWaterDialog(Visit visit) {
     final provider = context.read<VisitProvider>();
     final int maxAllowed = provider.poolCapacity - provider.currentOccupancy;
@@ -1163,6 +1248,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     '${queue.length} GRUPOS${queuePax > 0 ? ' · $queuePax pax' : ''}',
                 color: JalapaoTheme.primaryDeep,
               ),
+              if (queue.isNotEmpty) ...[
+                const SizedBox(width: 10),
+                // Operador da água: o turista fala o número do grupo.
+                OutlinedButton.icon(
+                  onPressed: () {
+                    HapticFeedback.selectionClick();
+                    _showLocateGroupDialog(provider);
+                  },
+                  icon: const Icon(Icons.search, size: 20),
+                  label: const Text('LOCALIZAR Nº'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(48, JalapaoTheme.minTouch),
+                    foregroundColor: JalapaoTheme.primaryDeep,
+                  ),
+                ),
+              ],
             ],
           ),
         ),
