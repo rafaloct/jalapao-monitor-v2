@@ -111,7 +111,9 @@ class Place extends HiveObject {
       'approved_at': approvedAt?.toUtc().toIso8601String(),
       'approved_by_user_id': approvedBy,
       'operating_hours': operatingHours,
-      'payments_mode': paymentsMode ?? 'off',
+      // Só envia o modo quando o tablet o conhece: mandar 'off' por padrão
+      // desligava no servidor a cobrança ligada pelo gestor.
+      if (paymentsMode != null) 'payments_mode': paymentsMode,
     };
   }
 

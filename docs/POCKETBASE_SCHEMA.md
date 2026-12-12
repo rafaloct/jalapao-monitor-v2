@@ -465,6 +465,12 @@ entrevistados, áudios ou arquivos TCLE brutos.
 | `daily_closes` | `""` | `""` | `""` (transições de estado) | `null` (revisões preservadas) |
 | `close_divergences` | `""` | `""` | `""` | `null` (nada se apaga) |
 | `users` | role guard | `id = @request.auth.id` | self + role guard | `id = @request.auth.id` |
+| `ticket_products`, `menu_items` | gestor/coord/admin (SEC-1, `1797050000`) | `""` (preço é público) | gestor/coord/admin | `null` (desativar com `active=false`) |
+
+O pay-api também exige o header `X-Device-Key` (= `PAYAPI_DEVICE_KEY`) nas
+rotas de pedidos, emissão/verificação de ingresso, chaves e estado OAuth
+(`ops/pay-api/app/auth.py`); tablets recebem a chave por `--dart-define=PAY_DEVICE_KEY`
+e o Hub por `PAY_API_DEVICE_KEY` (server-side). Vazia = transição, sem checagem.
 
 Leitura/escrita anônimas seguem abertas nas 4 collections de dados para
 simplificar a operação de campo. Em produção/fase 2, adicionar regras de

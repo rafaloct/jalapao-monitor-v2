@@ -11,9 +11,10 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:pocketbase/pocketbase.dart';
 
-import '../config/app_config.dart';
+import 'package:provider/provider.dart';
+
+import '../services/auth_service.dart';
 import '../services/catalog/catalog_admin_service.dart';
 import '../theme/jalapao_theme.dart';
 
@@ -41,7 +42,9 @@ class _CatalogManageScreenState extends State<CatalogManageScreen>
   late final CatalogAdminService _svc =
       widget.service ??
       CatalogAdminService(
-        gateway: PbCatalogGateway(PocketBase(AppConfig.pbUrl)),
+        // Cliente autenticado do gestor: o PocketBase só aceita criar/alterar
+        // preços com sessão de gestão (migração SEC-1).
+        gateway: PbCatalogGateway(context.read<AuthService>().pb),
       );
 
   PlaceCatalog? _catalog;

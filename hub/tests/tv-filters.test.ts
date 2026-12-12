@@ -50,6 +50,7 @@ describe('parse/write — a configuração da TV vira link', () => {
       ordem: 'nome' as const,
       layout: 'quadro' as const,
       ritmo: 20,
+      cenas: ['quadro' as const, 'origem' as const],
     };
     const qs = writeTvFilters(f);
     assert.deepEqual(parseTvFilters(qs), f);
@@ -67,6 +68,12 @@ describe('parse/write — a configuração da TV vira link', () => {
     assert.deepEqual(bad.situacoes, ['warn']);
     assert.equal(bad.ordem, 'situacao');
     assert.equal(bad.ritmo, 12);
+    // Cena inválida ou lista vazia volta para todas as cenas, na ordem canônica.
+    assert.deepEqual(
+      parseTvFilters(new URLSearchParams('cenas=fluxo,xyz,quadro')).cenas,
+      ['quadro', 'fluxo'],
+    );
+    assert.equal(parseTvFilters(new URLSearchParams('cenas=xyz')).cenas.length, 5);
   });
 
   it('conta filtros ativos', () => {

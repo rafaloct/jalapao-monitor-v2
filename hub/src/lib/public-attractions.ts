@@ -1,0 +1,404 @@
+/**
+ * Páginas públicas dos atrativos (`/atrativos` e `/atrativos/[id]`).
+ *
+ * Lógica pura — sem acesso a rede — para montar o índice, a página do
+ * atrativo e a "situação agora". A carga dos dados vive em
+ * `public-attractions-data.ts`.
+ *
+ * Salvaguardas:
+ * - Governança CLPI: só entra local que passa em
+ *   `passesPublicGovernanceFilter` (mesmo filtro do mapa e do "Perto daqui").
+ *   Aprovação comunitária `pending`/`rejected` ou visibilidade bloqueada →
+ *   sem página e fora do índice.
+ * - Limite operacional não é capacidade ambiental: o teto aparece como
+ *   "limite de visitação" (`docs/contracts/public-place-content.md` §1-3).
+ * - Coordenada exata só vira link de mapa para atrativo da lista curada do
+ *   mapa público (`map-public-places.ts`); os demais recebem busca textual
+ *   por nome + município (contrato §3: geo não é campo público por padrão).
+ * - Texto convidativo vem de `data/place-copy.json` (curado; ver README).
+ */
+
+import media from '../data/place-media.json';
+import municipios from '../data/place-municipio.json';
+import copy from '../data/place-copy.json';
+import { passesPublicGovernanceFilter } from './nearby-places';
+import { resolveCanonicalRoadSlug, isValidJalapaoCoordinate } from './jalapao-roads';
+import { JALAPAO_PLACE_CLUSTER_ENTRIES, type VisitWindowHint } from './jalapao-clusters';
+import { isCuratedMapPlace } from './map-public-places';
+import { placeIconUrl, placePhotoCredit, placePhotoUrl } from './place-media';
+import { PLACE_TYPE_CONFIG, type PlaceType, type PlaceVisit, type PlaceWithStats } from './types';
+import {
+  PUBLIC_ATTRACTION_TYPES,
+  attractionPageHref,
+  isPublicAttractionType,
+  type PublicAttractionType,
+} from './public-attraction-types';
+
+// ── Tipos de visita publicados nesta entrega ───────────────────────────────
+
+export { PUBLIC_ATTRACTION_TYPES, attractionPageHref, isPublicAttractionType };
+export type { PublicAttractionType };
+
+/** Tipo de visita + filtro de governança pública (CLPI, status, visibilidade). */
+export function isPublicAttraction(place: PlaceWithStats): boolean {
+  return isPublicAttractionType(place.type) && passesPublicGovernanceFilter(place);
+}
+
+// ── Conteúdo estático ───────────────────────────────────────────────────────
+
+interface MediaEntry {
+  titulo?: string | null;
+  subtitulo?: string | null;
+  descricao?: string | null;
+  foto?: { autor?: string | null; fonte_nome?: string | null; licenca?: string | null } | null;
+}
+
+export interface PlaceCopy {
+  chamada: string;
+  proposta_valor: string;
+  experiencias: string[];
+  para_quem: string;
+  convite: string;
+  revisar?: boolean;
+  nota_revisao?: string;
+}
+
+const MEDIA = media as Record<string, MediaEntry>;
+const MUNICIPIOS = municipios as Record<string, { municipio?: string | null }>;
+const COPY = copy as Record<string, PlaceCopy>;
+
+export function placeCopyFor(placeId: string): PlaceCopy | null {
+  const c = COPY[placeId];
+  if (!c || !c.chamada || !c.convite) return null;
+  return c;
+}
+
+export function allPlaceCopyIds(): string[] {
+  return Object.keys(COPY);
+}
+
+export function municipioFor(placeId: string): string | null {
+  return MUNICIPIOS[placeId]?.municipio ?? null;
+}
+
+export function attractionTitle(place: { id: string; name: string }): string {
+  return MEDIA[place.id]?.titulo?.trim() || place.name;
+}
+
+export function attractionDescription(placeId: string): string | null {
+  return MEDIA[placeId]?.descricao?.trim() || null;
+}
+
+export function photoLicense(placeId: string): string | null {
+  return MEDIA[placeId]?.foto?.licenca ?? null;
+}
+
+export function typeLabel(type: PlaceType): string {
+  return PLACE_TYPE_CONFIG[type]?.singular ?? type;
+}
+
+export function typePluralLabel(type: PlaceType): string {
+  return PLACE_TYPE_CONFIG[type]?.label ?? type;
+}
+
+// ── Visual: foto, ícone ou gradiente ───────────────────────────────────────
+
+export type AttractionVisual =
+  | { kind: 'photo'; url: string; credit: string | null }
+  | { kind: 'icon'; url: string }
+  | { kind: 'gradient' };
+
+/** Foto quando há; senão o ícone do pacote; senão gradiente por tipo. */
+export function pickAttractionVisual(
+  place: { id: string; image?: string | null },
+  thumb?: string,
+): AttractionVisual {
+  const url = placePhotoUrl(place, thumb);
+  if (url) return { kind: 'photo', url, credit: placePhotoCredit(place.id) };
+  const icon = placeIconUrl(place.id);
+  if (icon) return { kind: 'icon', url: icon };
+  return { kind: 'gradient' };
+}
+
+// ── Situação agora ─────────────────────────────────────────────────────────
+
+export type SituationLevel = 'livre' | 'movimentado' | 'lotado' | 'sem_registro';
+
+export interface AttractionSituation {
+  level: SituationLevel;
+  label: string;
+  /** Pessoas no local agora (agregado). */
+  occupancy: number;
+  /** Limite de visitação simultânea; null quando não há teto vigente. */
+  limit: number | null;
+  queueGroups: number;
+  queuePax: number;
+  /** Cota do dia esgotada (limite diário normativo). */
+  dailyQuotaReached: boolean;
+}
+
+export const SITUATION_LABEL: Record<SituationLevel, string> = {
+  livre: 'Livre',
+  movimentado: 'Movimentado',
+  lotado: 'Lotado',
+  sem_registro: 'Sem registro agora',
+};
+
+/** Ocupação a partir da qual o local deixa de ser "Livre" (faixa 50% do contrato §5). */
+export const BUSY_RATIO = 0.5;
+
+export interface QueueSummary {
+  groups: number;
+  pax: number;
+}
+
+/** Fila agregada por atrativo (place_visits `queued` + legado `fila` convertido). */
+export function queueByPlace(visits: readonly PlaceVisit[]): Map<string, QueueSummary> {
+  const out = new Map<string, QueueSummary>();
+  for (const v of visits) {
+    if (v.status !== 'queued') continue;
+    const cur = out.get(v.place_id) ?? { groups: 0, pax: 0 };
+    cur.groups += 1;
+    cur.pax += Number.isFinite(v.pax_qty) ? v.pax_qty : 0;
+    out.set(v.place_id, cur);
+  }
+  return out;
+}
+
+export function computeSituation(
+  place: PlaceWithStats,
+  queue: QueueSummary = { groups: 0, pax: 0 },
+): AttractionSituation {
+  const limit = place.capacity_total > 0 ? place.capacity_total : null;
+  const occupancy = Math.max(0, place.currentOccupancy);
+  const dailyQuotaReached = place.dailyQuotaRatio !== null && place.dailyQuotaRatio >= 1;
+  const base = { occupancy, limit, queueGroups: queue.groups, queuePax: queue.pax, dailyQuotaReached };
+
+  let level: SituationLevel;
+  if ((limit !== null && occupancy >= limit) || dailyQuotaReached) {
+    level = 'lotado';
+  } else if (place.todayVisitsCount === 0 && occupancy === 0 && queue.groups === 0) {
+    // Sem nenhum registro hoje não dá para afirmar "Livre": o local pode
+    // estar sem monitor ou fechado. Omissão honesta.
+    level = 'sem_registro';
+  } else if (queue.groups > 0 || (limit !== null && occupancy / limit >= BUSY_RATIO)) {
+    level = 'movimentado';
+  } else {
+    level = 'livre';
+  }
+  return { ...base, level, label: SITUATION_LABEL[level] };
+}
+
+// ── Índice ─────────────────────────────────────────────────────────────────
+
+export interface AttractionCard {
+  id: string;
+  name: string;
+  title: string;
+  subtitle: string | null;
+  type: PublicAttractionType;
+  typeLabel: string;
+  municipio: string | null;
+  visual: AttractionVisual;
+  situation: AttractionSituation;
+}
+
+export const CARD_PHOTO_THUMB = '600x400';
+export const HERO_PHOTO_THUMB = '1200x0';
+
+export function buildAttractionCard(
+  place: PlaceWithStats,
+  queue?: QueueSummary,
+): AttractionCard {
+  return {
+    id: place.id,
+    name: place.name,
+    title: attractionTitle(place),
+    subtitle: MEDIA[place.id]?.subtitulo?.trim() || null,
+    type: place.type as PublicAttractionType,
+    typeLabel: typeLabel(place.type),
+    municipio: municipioFor(place.id),
+    visual: pickAttractionVisual(place, CARD_PHOTO_THUMB),
+    situation: computeSituation(place, queue),
+  };
+}
+
+/** Lista pública do índice: só tipos de visita que passam na governança, em ordem alfabética. */
+export function buildAttractionIndex(
+  places: readonly PlaceWithStats[],
+  visits: readonly PlaceVisit[] = [],
+): AttractionCard[] {
+  const queues = queueByPlace(visits);
+  return places
+    .filter(isPublicAttraction)
+    .map((p) => buildAttractionCard(p, queues.get(p.id)))
+    .sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
+}
+
+/** id → situação, só para atrativos publicáveis (payload do polling ao vivo). */
+export function buildSituationMap(
+  places: readonly PlaceWithStats[],
+  visits: readonly PlaceVisit[] = [],
+): Record<string, AttractionSituation> {
+  const queues = queueByPlace(visits);
+  const out: Record<string, AttractionSituation> = {};
+  for (const p of places) {
+    if (isPublicAttraction(p)) out[p.id] = computeSituation(p, queues.get(p.id));
+  }
+  return out;
+}
+
+export interface IndexFilters {
+  tipo: PublicAttractionType | null;
+  municipio: string | null;
+}
+
+/** Lê `?tipo=` e `?municipio=` aceitando só valores conhecidos. */
+export function parseIndexFilters(
+  params: Record<string, string | string[] | undefined>,
+  knownMunicipios: readonly string[],
+): IndexFilters {
+  const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;
+  const tipo = first(params.tipo);
+  const municipio = first(params.municipio);
+  return {
+    tipo: isPublicAttractionType(tipo) ? tipo : null,
+    municipio: municipio && knownMunicipios.includes(municipio) ? municipio : null,
+  };
+}
+
+export function filterAttractionCards(
+  cards: readonly AttractionCard[],
+  filters: IndexFilters,
+): AttractionCard[] {
+  return cards.filter(
+    (c) =>
+      (!filters.tipo || c.type === filters.tipo) &&
+      (!filters.municipio || c.municipio === filters.municipio),
+  );
+}
+
+export interface FacetOption {
+  value: string;
+  label: string;
+  count: number;
+}
+
+export function attractionFacets(cards: readonly AttractionCard[]): {
+  tipos: FacetOption[];
+  municipios: FacetOption[];
+} {
+  const tipos = new Map<string, number>();
+  const muns = new Map<string, number>();
+  for (const c of cards) {
+    tipos.set(c.type, (tipos.get(c.type) ?? 0) + 1);
+    if (c.municipio) muns.set(c.municipio, (muns.get(c.municipio) ?? 0) + 1);
+  }
+  return {
+    tipos: PUBLIC_ATTRACTION_TYPES.filter((t) => tipos.has(t)).map((t) => ({
+      value: t,
+      label: typePluralLabel(t),
+      count: tipos.get(t) ?? 0,
+    })),
+    municipios: Array.from(muns.entries())
+      .sort((a, b) => a[0].localeCompare(b[0], 'pt-BR'))
+      .map(([m, n]) => ({ value: m, label: m, count: n })),
+  };
+}
+
+// ── Página do atrativo ─────────────────────────────────────────────────────
+
+/** Encontra o atrativo publicável pelo id; null = 404 neutro. */
+export function findPublicAttraction(
+  places: readonly PlaceWithStats[],
+  id: string,
+): PlaceWithStats | null {
+  const p = places.find((x) => x.id === id);
+  return p && isPublicAttraction(p) ? p : null;
+}
+
+export const VISIT_WINDOW_LABEL: Record<VisitWindowHint, string> = {
+  early_morning: 'Início da manhã',
+  morning: 'Manhã',
+  afternoon: 'Tarde',
+  sunset: 'Fim de tarde, perto do pôr do sol',
+  night_exclusive: 'Banho noturno, exclusivo para hóspedes',
+  all_day: 'Bom em qualquer horário de funcionamento',
+};
+
+export function visitWindowFor(
+  placeName: string,
+): { hint: VisitWindowHint; label: string } | null {
+  const slug = resolveCanonicalRoadSlug(placeName);
+  const entry = JALAPAO_PLACE_CLUSTER_ENTRIES.find((e) => e.place_slug === slug);
+  if (!entry) return null;
+  return { hint: entry.visit_window_hint, label: VISIT_WINDOW_LABEL[entry.visit_window_hint] };
+}
+
+const COMMON_TIPS = [
+  'Respeite o limite de visitação e a ordem da fila.',
+  'Siga a orientação do monitor ou do condutor do local.',
+  'Leve todo o seu lixo de volta.',
+  'Fique nas trilhas e áreas indicadas; não retire plantas, pedras ou areia.',
+  'Respeite moradores e comunidades: peça licença antes de fotografar pessoas e casas.',
+];
+
+const TYPE_TIPS: Partial<Record<PublicAttractionType, string[]>> = {
+  fervedouro: [
+    'Não use protetor solar, repelente ou cremes antes de entrar no fervedouro.',
+    'Respeite o tempo de permanência na água definido pelo local.',
+  ],
+  cachoeira: [
+    'Prefira não usar protetor solar ou repelente antes de entrar na água.',
+    'Observe a correnteza e as orientações de segurança antes do banho.',
+  ],
+  praia_fluvial: [
+    'Prefira não usar protetor solar ou repelente antes de entrar na água.',
+    'Observe a correnteza e as orientações de segurança antes do banho.',
+  ],
+  atrativo_cultural: ['Valorize o trabalho de quem vive no território, como condutores e comunidades locais.'],
+  fazenda: ['Respeite as regras da propriedade e as áreas de uso privado.'],
+  chacaras: ['Respeite as regras da propriedade e as áreas de uso privado.'],
+};
+
+/** Regras genéricas e verdadeiras para o tipo — nunca regra específica inventada. */
+export function responsibleVisitTips(type: PlaceType): string[] {
+  const specific = isPublicAttractionType(type) ? TYPE_TIPS[type] ?? [] : [];
+  return [...specific, ...COMMON_TIPS];
+}
+
+export interface MapLink {
+  url: string;
+  /** true = ponto exato (atrativo da lista curada do mapa público). */
+  exact: boolean;
+}
+
+export function mapLinkFor(place: {
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+}): MapLink {
+  const slug = resolveCanonicalRoadSlug(place.name);
+  if (isCuratedMapPlace(slug) && isValidJalapaoCoordinate(place.latitude, place.longitude)) {
+    return {
+      url: `https://www.google.com/maps/search/?api=1&query=${place.latitude},${place.longitude}`,
+      exact: true,
+    };
+  }
+  const mun = municipioFor(place.id);
+  const q = [attractionTitle(place), mun ? `${mun} - TO` : 'Jalapão - TO'].join(', ');
+  return {
+    url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`,
+    exact: false,
+  };
+}
+
+/** Texto curto para `<meta name="description">`. */
+export function attractionMetaDescription(place: { id: string; name: string; type: PlaceType }): string {
+  const c = placeCopyFor(place.id);
+  const mun = municipioFor(place.id);
+  const lead = c?.proposta_valor ?? attractionDescription(place.id) ?? MEDIA[place.id]?.subtitulo ?? '';
+  const where = `${typeLabel(place.type)}${mun ? ` em ${mun}` : ''}, Território do Jalapão (TO).`;
+  return `${lead} ${where}`.trim().slice(0, 300);
+}

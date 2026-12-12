@@ -14,6 +14,8 @@ from .. import crypto, models, tickets as tlib
 from ..config import get_settings
 from ..db import get_session
 
+from ..auth import require_device_key
+
 router = APIRouter(prefix="/tickets", tags=["tickets"])
 
 
@@ -54,7 +56,7 @@ async def _ensure_place_keys(place_id: str, session: AsyncSession) -> tuple[str,
     return priv, pub
 
 
-@router.post("/places/{place_id}/keys")
+@router.post("/places/{place_id}/keys", dependencies=[Depends(require_device_key)])
 async def ensure_keys(place_id: str, session: AsyncSession = Depends(get_session)):
     """Provisiona (idempotente) par Ed25519 para sincronizar places.ticket_pubkey."""
     _priv, pub = await _ensure_place_keys(place_id, session)
@@ -93,7 +95,7 @@ class IssueIn(BaseModel):
     valid_hours: int | None = Field(default=None, ge=1, le=720)
 
 
-@router.post("/issue", status_code=201)
+@router.post("/issue", status_code=201, dependencies=[Depends(require_device_key)])
 async def issue_ticket(body: IssueIn, session: AsyncSession = Depends(get_session)):
     priv, pub = await _ensure_place_keys(body.place_id, session)
 
@@ -136,7 +138,7 @@ async def issue_ticket(body: IssueIn, session: AsyncSession = Depends(get_sessio
     return _ticket_out(row, pub)
 
 
-@router.get("")
+@router.get("", dependencies=[Depends(require_device_key)])
 async def list_tickets(
     place_id: str = Query(min_length=1, max_length=64),
     order_ref: str | None = Query(default=None),
@@ -176,7 +178,7 @@ class VerifyIn(BaseModel):
     mark_used: bool = False
 
 
-@router.post("/verify")
+@router.post("/verify", dependencies=[Depends(require_device_key)])
 async def verify_ticket(body: VerifyIn, session: AsyncSession = Depends(get_session)):
     payload, signature = body.payload, body.signature
     if body.qr_text and not payload:

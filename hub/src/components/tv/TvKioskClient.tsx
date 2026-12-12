@@ -35,6 +35,8 @@ import { TvTerritoryView } from './TvTerritoryView';
 import { TvPlaceView } from './TvPlaceView';
 import { TvControls } from './TvControls';
 import { parseTvFilters } from '@/lib/tv-filters';
+import { TV_HISTORY_REFRESH_MS, fetchArrivalHistory } from '@/lib/tv-history';
+import type { ArrivalRecord } from '@/lib/tv-insights';
 
 const REALTIME_COLLECTIONS = ['places', 'place_visits', 'visits', 'reservations'] as const;
 
@@ -98,6 +100,7 @@ export function TvKioskClient() {
   const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
   const [clockNow, setClockNow] = useState<Date>(() => new Date());
 
+  const [arrivals, setArrivals] = useState<ArrivalRecord[]>([]);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mountedRef = useRef(true);
 
@@ -198,6 +201,29 @@ export function TvKioskClient() {
       }
     };
   }, [fetchData]);
+
+  // Histórico de 30 dias para as cenas de origem e fluxo: leve, a cada 5 min.
+  const haveRawPlaces = rawPlaces.length > 0;
+  useEffect(() => {
+    if (!haveRawPlaces) return;
+    let alive = true;
+    const load = () =>
+      fetchArrivalHistory(rawPlaces)
+        .then((a) => {
+          if (alive) setArrivals(a);
+        })
+        .catch(() => {
+          // Sem histórico: as cenas mostram o estado vazio; o quadro segue ao vivo.
+        });
+    load();
+    const t = setInterval(load, TV_HISTORY_REFRESH_MS);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+    // rawPlaces muda a cada poll; o histórico só precisa dos nomes, recarrega no próprio ritmo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [haveRawPlaces]);
 
   const snapshot = useMemo(
     () =>
@@ -360,6 +386,8 @@ export function TvKioskClient() {
           filters={filters}
           mapMarkers={mapMarkers}
           markerPhotos={markerPhotos}
+          arrivals={arrivals}
+          nowMs={clockNow.getTime()}
         />
       )}
       {hasPlaceParam && (

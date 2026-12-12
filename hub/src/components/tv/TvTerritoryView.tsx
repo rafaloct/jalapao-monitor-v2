@@ -17,6 +17,7 @@ import type { TvPlaceSummary, TvTerritorySnapshot } from '@/lib/tv-metrics';
 import type { MapMarkerProjection } from '@/lib/map-projection';
 import {
   OUTRAS_REGIOES,
+  TV_SCENES,
   applyTvFilters,
   placeRegion,
   regionShortLabel,
@@ -26,6 +27,8 @@ import TerritoryMap from '@/components/mapa/TerritoryMap';
 import { TvPlaceGlyph } from './TvPlaceGlyph';
 import { FlapDigits, FlapWord } from './TvFlap';
 import { TvControls } from './TvControls';
+import { TvFlowScene, TvNumbersScene, TvOriginScene, TvPressureScene } from './TvScenes';
+import type { ArrivalRecord } from '@/lib/tv-insights';
 
 interface TvTerritoryViewProps {
   snapshot: TvTerritorySnapshot;
@@ -33,7 +36,13 @@ interface TvTerritoryViewProps {
   mapMarkers?: MapMarkerProjection[];
   /** placeId → miniatura da foto, para o marcador do mapa e a linha do quadro. */
   markerPhotos?: Record<string, string>;
+  /** Chegadas dos últimos 30 dias (origem, fluxo comparado). */
+  arrivals?: ArrivalRecord[];
+  nowMs: number;
 }
+
+/** Tempo de cada cena que não é o quadro. */
+const SCENE_MS = 18_000;
 
 export const LEVEL_TONE: Record<
   CapacityLevel,
@@ -175,6 +184,20 @@ function BoardRow({
   );
 }
 
+/** Em que cena o telão está, entre as escolhidas. */
+function SceneDots({ scenes, active }: { scenes: readonly string[]; active: number }) {
+  return (
+    <span className="flex items-center gap-2 shrink-0" aria-hidden="true">
+      {scenes.map((c, i) => (
+        <span
+          key={c}
+          className={`h-2.5 rounded-sm transition-all ${i === active ? 'w-10 bg-[#FFC83D]' : 'w-4 bg-[#33343A]'}`}
+        />
+      ))}
+    </span>
+  );
+}
+
 function BoardHeader({ wide }: { wide: boolean }) {
   const cell = 'text-[15px] font-bold uppercase tracking-[0.22em] text-[#FFC83D]';
   return (
@@ -211,28 +234,61 @@ function Total({ label, value, unit, tone }: { label: string; value: number; uni
   );
 }
 
-export function TvTerritoryView({ snapshot, filters, mapMarkers = [], markerPhotos }: TvTerritoryViewProps) {
+export function TvTerritoryView({
+  snapshot,
+  filters,
+  mapMarkers = [],
+  markerPhotos,
+  arrivals = [],
+  nowMs,
+}: TvTerritoryViewProps) {
   const wide = filters.layout === 'quadro';
 
   const rows = useMemo(() => applyTvFilters(snapshot.places, filters), [snapshot.places, filters]);
   const pages = Math.max(1, Math.ceil(rows.length / ROWS_PER_PAGE));
   const [page, setPage] = useState(0);
 
-  // Filtro novo volta para a primeira página.
-  useEffect(() => setPage(0), [filters]);
+  const scenes = filters.cenas;
+  const [sceneIdx, setSceneIdx] = useState(0);
+  const scene = scenes[sceneIdx % scenes.length];
 
-  // Reinicia o relógio da página a cada troca (manual ou automática).
+  // Filtro novo volta para o começo.
   useEffect(() => {
-    if (pages <= 1) return;
-    const t = setTimeout(() => setPage((p) => (p + 1) % pages), filters.ritmo * 1000);
-    return () => clearTimeout(t);
-  }, [pages, filters.ritmo, page]);
+    setPage(0);
+    setSceneIdx(0);
+  }, [filters]);
 
   const current = page % pages;
   const visible = rows.slice(current * ROWS_PER_PAGE, (current + 1) * ROWS_PER_PAGE);
 
-  const next = useCallback(() => setPage((p) => (p + 1) % pages), [pages]);
-  const prev = useCallback(() => setPage((p) => (p - 1 + pages) % pages), [pages]);
+  /**
+   * Avança: no quadro, página por página; depois da última, a próxima cena.
+   * Demais cenas: direto para a próxima.
+   */
+  const next = useCallback(() => {
+    if (scene === 'quadro' && current + 1 < pages) {
+      setPage(current + 1);
+      return;
+    }
+    setPage(0);
+    setSceneIdx((i) => (i + 1) % scenes.length);
+  }, [scene, current, pages, scenes.length]);
+
+  const prev = useCallback(() => {
+    if (scene === 'quadro' && current > 0) {
+      setPage(current - 1);
+      return;
+    }
+    setPage(0);
+    setSceneIdx((i) => (i - 1 + scenes.length) % scenes.length);
+  }, [scene, current, scenes.length]);
+
+  // Relógio da cena: reinicia a cada troca (manual ou automática).
+  useEffect(() => {
+    if (scenes.length <= 1 && (scene !== 'quadro' || pages <= 1)) return;
+    const t = setTimeout(next, scene === 'quadro' ? filters.ritmo * 1000 : SCENE_MS);
+    return () => clearTimeout(t);
+  }, [next, scene, scenes.length, pages, filters.ritmo, page, sceneIdx]);
 
   // Totais do recorte filtrado (é o que a TV está mostrando).
   const totals = useMemo(() => {
@@ -272,6 +328,8 @@ export function TvTerritoryView({ snapshot, filters, mapMarkers = [], markerPhot
   }, [rows]);
 
   const visibleIds = useMemo(() => new Set(rows.map((r) => r.place.id)), [rows]);
+  const scopedArrivals = useMemo(() => arrivals.filter((a) => visibleIds.has(a.placeId)), [arrivals, visibleIds]);
+  const sceneLabel = TV_SCENES.find((c) => c.id === scene)?.label ?? '';
   const filteredMarkers = useMemo(
     () => mapMarkers.filter((m) => visibleIds.has(m.placeId)),
     [mapMarkers, visibleIds],
@@ -286,6 +344,32 @@ export function TvTerritoryView({ snapshot, filters, mapMarkers = [], markerPhot
     <main id="conteudo-tv" className="flex-1 min-h-0 flex flex-col bg-[#08090A]">
       <h1 className="sr-only">Situação dos atrativos do Território do Jalapão</h1>
 
+      {scene !== 'quadro' && (
+        <div className="shrink-0 flex items-center justify-between gap-6 px-8 pt-6">
+          <p className="text-[26px] font-bold text-[#ECEAE6] truncate">
+            <span className="text-[#FFC83D] uppercase tracking-[0.12em]">{sceneLabel}</span>
+            <span className="ml-4 text-[22px] font-semibold text-[#8B8A86]">{describeFilters(filters)}</span>
+          </p>
+          <SceneDots scenes={scenes} active={sceneIdx % scenes.length} />
+        </div>
+      )}
+      {scene === 'pressao' ? (
+        <div key="pressao" className="flex-1 min-h-0 px-8 pt-5 motion-safe:animate-[tvfade_.5s_ease-out]">
+          <TvPressureScene rows={rows} />
+        </div>
+      ) : scene === 'numeros' ? (
+        <div key="numeros" className="flex-1 min-h-0 px-8 pt-5 motion-safe:animate-[tvfade_.5s_ease-out]">
+          <TvNumbersScene rows={rows} />
+        </div>
+      ) : scene === 'origem' ? (
+        <div key="origem" className="flex-1 min-h-0 px-8 pt-5 motion-safe:animate-[tvfade_.5s_ease-out]">
+          <TvOriginScene arrivals={scopedArrivals} nowMs={nowMs} />
+        </div>
+      ) : scene === 'fluxo' ? (
+        <div key="fluxo" className="flex-1 min-h-0 px-8 pt-5 motion-safe:animate-[tvfade_.5s_ease-out]">
+          <TvFlowScene arrivals={scopedArrivals} nowMs={nowMs} />
+        </div>
+      ) : (
       <div className="flex-1 min-h-0 flex gap-6 px-8 pt-6">
         {/* Quadro */}
         <section
@@ -299,6 +383,7 @@ export function TvTerritoryView({ snapshot, filters, mapMarkers = [], markerPhot
               <span className="text-[#FFC83D]">▸</span> {describeFilters(filters)}
               <span className="ml-3 text-[#6E6C68] tabular-nums">{rows.length} locais</span>
             </p>
+            {scenes.length > 1 && <SceneDots scenes={scenes} active={sceneIdx % scenes.length} />}
             {pages > 1 && (
               <div className="flex items-center gap-3 shrink-0">
                 <span className="text-[20px] font-semibold text-[#8B8A86] tabular-nums tracking-wider">
@@ -370,6 +455,8 @@ export function TvTerritoryView({ snapshot, filters, mapMarkers = [], markerPhot
           </section>
         )}
       </div>
+
+      )}
 
       {/* Totais + avisos */}
       <footer className="shrink-0 mt-5 border-t border-[#24262B] bg-[#0B0B0C]">

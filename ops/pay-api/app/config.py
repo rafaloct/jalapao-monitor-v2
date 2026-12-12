@@ -39,6 +39,9 @@ class Settings(BaseSettings):
     # dispara fallback automatico sem fee — o sistema se auto-cura.
     mp_split_enabled: bool = True
     ticket_valid_hours_default: int = 24
+    # Chave compartilhada exigida em X-Device-Key nas rotas operacionais
+    # (ver app/auth.py). Vazia = checagem desligada (transição).
+    device_key: str = ""
 
 
 @lru_cache
