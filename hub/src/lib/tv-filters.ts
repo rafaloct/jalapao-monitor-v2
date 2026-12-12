@@ -7,8 +7,7 @@
  *
  * Puro: sem React, sem IO — testável em tests/tv-filters.test.ts.
  */
-import { JALAPAO_CLUSTERS, JALAPAO_PLACE_CLUSTER_ENTRIES } from './jalapao-clusters';
-import { resolveCanonicalRoadSlug } from './jalapao-roads';
+import placeMunicipios from '../data/place-municipio.json';
 
 export type TvLevel = 'ok' | 'warn' | 'critical';
 export type TvSort = 'situacao' | 'nome' | 'pessoas';
@@ -17,7 +16,7 @@ export type TvLayout = 'quadro-mapa' | 'quadro';
 export interface TvFilters {
   /** Tipos de local. Vazio = atrativos de visita + qualquer local com movimento. */
   tipos: string[];
-  /** Regiões (cluster_id) e/ou OUTRAS_REGIOES. Vazio = todas. */
+  /** Municípios (slug, ver placeRegion) e/ou OUTRAS_REGIOES. Vazio = todos. */
   regioes: string[];
   /** Situação de lotação. Vazio = todas. */
   situacoes: TvLevel[];
@@ -106,36 +105,55 @@ export function activeFilterCount(f: TvFilters): number {
   return f.tipos.length + f.regioes.length + f.situacoes.length + (f.soMovimento ? 1 : 0);
 }
 
-const SLUG_TO_CLUSTER = new Map(JALAPAO_PLACE_CLUSTER_ENTRIES.map((e) => [e.place_slug, e.cluster_id]));
-
-/** Região (cluster_id) do local pelo nome canônico; OUTRAS_REGIOES quando não mapeado. */
-export function placeRegion(placeName: string): string {
-  return SLUG_TO_CLUSTER.get(resolveCanonicalRoadSlug(placeName)) ?? OUTRAS_REGIOES;
+interface MunicipioEntry {
+  municipio: string | null;
 }
 
-/** Rótulo curto da região, para coluna do quadro e chips. */
+const MUNICIPIOS = placeMunicipios as Record<string, MunicipioEntry>;
+
+function slugify(s: string): string {
+  return s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+/** slug → nome oficial do município (IBGE), a partir de data/place-municipio.json. */
+const MUNICIPIO_NAMES = new Map<string, string>();
+for (const e of Object.values(MUNICIPIOS)) {
+  if (e.municipio) MUNICIPIO_NAMES.set(slugify(e.municipio), e.municipio);
+}
+
+/**
+ * Região do local no telão = município IBGE (ops/geo/build_place_municipios.py:
+ * malha IBGE sobre a coordenada, corrigida por OpenStreetMap e Cadastur).
+ * Local fora da tabela (cadastrado depois da geração) → OUTRAS_REGIOES.
+ */
+export function placeRegion(placeId: string): string {
+  const m = MUNICIPIOS[placeId]?.municipio;
+  return m ? slugify(m) : OUTRAS_REGIOES;
+}
+
+/** Rótulo curto do município, para coluna do quadro e chips. */
 export function regionShortLabel(regionId: string): string {
-  const SHORT: Record<string, string> = {
-    mateiros_fervedouros: 'Mateiros',
-    mateiros_dunas_pej: 'Dunas · PEJ',
-    sao_felix: 'São Félix',
-    lizarda_norte: 'Lizarda · Rio Novo',
-    ponte_alta: 'Ponte Alta',
-    novo_acordo_retorno: 'Novo Acordo',
-    taquarucu_pre: 'Taquaruçu',
-    [OUTRAS_REGIOES]: 'Outras',
-  };
-  return SHORT[regionId] ?? JALAPAO_CLUSTERS.find((c) => c.cluster_id === regionId)?.label ?? regionId;
+  if (regionId === OUTRAS_REGIOES) return 'Outros';
+  const full = MUNICIPIO_NAMES.get(regionId) ?? regionId;
+  return full.replace(/ do Tocantins$/, '');
 }
 
+/** Municípios conhecidos, em ordem alfabética, + OUTRAS_REGIOES no fim. */
 export const TV_REGION_IDS: readonly string[] = [
-  ...JALAPAO_CLUSTERS.map((c) => c.cluster_id),
+  ...Array.from(MUNICIPIO_NAMES.keys()).sort((a, b) =>
+    (MUNICIPIO_NAMES.get(a) ?? a).localeCompare(MUNICIPIO_NAMES.get(b) ?? b, 'pt-BR'),
+  ),
   OUTRAS_REGIOES,
 ];
 
 /** O mínimo que o filtro precisa de um item do quadro (TvPlaceSummary cumpre). */
 export interface TvFilterable {
-  place: { name: string; type: string; capacityLevel: TvLevel; occupancyRatio: number };
+  place: { id: string; name: string; type: string; capacityLevel: TvLevel; occupancyRatio: number };
   insidePax: number;
   queuePax: number;
 }
@@ -151,7 +169,7 @@ export function applyTvFilters<T extends TvFilterable>(items: readonly T[], f: T
     if (tipos.size > 0 ? !tipos.has(it.place.type) : !(TV_VISIT_TYPES.has(it.place.type) || moving)) {
       return false;
     }
-    if (regioes.size > 0 && !regioes.has(placeRegion(it.place.name))) return false;
+    if (regioes.size > 0 && !regioes.has(placeRegion(it.place.id))) return false;
     if (situacoes.size > 0 && !situacoes.has(it.place.capacityLevel)) return false;
     if (f.soMovimento && !moving) return false;
     return true;

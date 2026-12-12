@@ -122,7 +122,7 @@ function BoardRow({
   const tone = LEVEL_TONE[place.capacityLevel];
   const pct = Math.min(999, Math.round(place.occupancyRatio * 100));
   const delay = index * 55;
-  const regionId = placeRegion(place.name);
+  const regionId = placeRegion(place.id);
   const region = regionId === OUTRAS_REGIOES ? null : regionShortLabel(regionId);
   return (
     <li
@@ -186,7 +186,7 @@ function BoardHeader({ wide }: { wide: boolean }) {
       <span />
       <span className={cell}>Atrativo</span>
       {wide && <span className={cell}>Tipo</span>}
-      {wide && <span className={cell}>Região</span>}
+      {wide && <span className={cell}>Município</span>}
       <span className={`${cell} text-right`}>Agora</span>
       <span className={cell}>Ocupação</span>
       <span className={`${cell} text-right`}>Fila</span>

@@ -206,7 +206,7 @@ export function TvControls({ filters, places, focusedPlaceId, page }: TvControls
   const regionCounts = useMemo(() => {
     const m = new Map<string, number>();
     for (const p of places) {
-      const r = placeRegion(p.name);
+      const r = placeRegion(p.id);
       m.set(r, (m.get(r) ?? 0) + 1);
     }
     return TV_REGION_IDS.filter((r) => m.has(r)).map((r) => [r, m.get(r) ?? 0] as const);
@@ -372,7 +372,7 @@ export function TvControls({ filters, places, focusedPlaceId, page }: TvControls
                 )}
               </Section>
 
-              <Section title="Região">
+              <Section title="Município">
                 <div className="flex flex-wrap gap-2">
                   {regionCounts.map(([r, n]) => (
                     <Chip

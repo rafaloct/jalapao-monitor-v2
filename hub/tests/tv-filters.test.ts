@@ -8,12 +8,15 @@ import {
   applyTvFilters,
   parseTvFilters,
   placeRegion,
+  regionShortLabel,
+  TV_REGION_IDS,
   writeTvFilters,
   type TvFilterable,
   type TvLevel,
 } from '../src/lib/tv-filters';
 
 function item(
+  id: string,
   name: string,
   type: string,
   level: TvLevel = 'ok',
@@ -21,15 +24,15 @@ function item(
   queuePax = 0,
   occupancyRatio = 0,
 ): TvFilterable {
-  return { place: { name, type, capacityLevel: level, occupancyRatio }, insidePax, queuePax };
+  return { place: { id, name, type, capacityLevel: level, occupancyRatio }, insidePax, queuePax };
 }
 
 const ITEMS = [
-  item('Fervedouro dos Buritis', 'fervedouro', 'ok', 4, 0, 0.4),
-  item('Fervedouro Bela Vista', 'fervedouro', 'critical', 10, 6, 1),
-  item('Cachoeira da Velha', 'cachoeira', 'warn', 20, 0, 0.8),
-  item('Restaurante do Zé', 'restaurante', 'ok', 0, 0, 0),
-  item('Pousada Sol', 'pousada', 'ok', 3, 0, 0.1),
+  item('dn4cdnff5xm60mw', 'Fervedouro dos Buritis', 'fervedouro', 'ok', 4, 0, 0.4),
+  item('bxpng36vci1bfso', 'Fervedouro Bela Vista', 'fervedouro', 'critical', 10, 6, 1),
+  item('szmnj01fymt9rxn', 'Cachoeira da Velha', 'cachoeira', 'warn', 20, 0, 0.8),
+  item('fora-da-tabela-1', 'Restaurante do Zé', 'restaurante', 'ok', 0, 0, 0),
+  item('fora-da-tabela-2', 'Pousada Sol', 'pousada', 'ok', 3, 0, 0.1),
 ];
 
 describe('parse/write — a configuração da TV vira link', () => {
@@ -105,10 +108,17 @@ describe('applyTvFilters', () => {
     ]);
   });
 
-  it('região pelo nome canônico; não mapeado vai para "outras"', () => {
-    assert.equal(placeRegion('Fervedouro Bela Vista'), 'sao_felix');
-    assert.equal(placeRegion('Pousada Sol'), OUTRAS_REGIOES);
-    const r = applyTvFilters(ITEMS, { ...DEFAULT_TV_FILTERS, regioes: ['sao_felix'] });
+  it('região = município IBGE do local; fora da tabela vai para "outras"', () => {
+    assert.equal(placeRegion('bxpng36vci1bfso'), 'sao-felix-do-tocantins');
+    assert.equal(regionShortLabel('sao-felix-do-tocantins'), 'São Félix');
+    assert.equal(placeRegion('fora-da-tabela-2'), OUTRAS_REGIOES);
+    const r = applyTvFilters(ITEMS, { ...DEFAULT_TV_FILTERS, regioes: ['sao-felix-do-tocantins'] });
     assert.deepEqual(r.map((i) => i.place.name), ['Fervedouro Bela Vista']);
+  });
+
+  it('correção por fonte pública: Cachoeira Buritis fica em Ponte Alta (OSM)', () => {
+    assert.equal(placeRegion('o4ogm29gi082dhg'), 'ponte-alta-do-tocantins');
+    assert.ok(TV_REGION_IDS.includes('mateiros'));
+    assert.equal(TV_REGION_IDS[TV_REGION_IDS.length - 1], OUTRAS_REGIOES);
   });
 });
