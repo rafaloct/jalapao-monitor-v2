@@ -63,6 +63,8 @@ services:
       PAYAPI_PUBLIC_BASE_URL: https://${PAY_HOST}
       PAYAPI_MP_OAUTH_REDIRECT_URI: https://${PAY_HOST}/oauth/callback
       PAYAPI_MP_SPLIT_ENABLED: ${PAYAPI_MP_SPLIT_ENABLED:-false}
+      # X-Device-Key das rotas operacionais (app/auth.py). Vazia = transição.
+      PAYAPI_DEVICE_KEY: ${PAYAPI_DEVICE_KEY:-}
     depends_on:
       payapi-db:
         condition: service_healthy
