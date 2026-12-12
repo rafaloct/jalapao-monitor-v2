@@ -146,6 +146,10 @@ class PayApiClient {
   /// Cria ordem de cobranca (`POST /orders`) — PAY-5 cardapio / PAY-6
   /// diaria. `method=mp_link` gera PIX com split; `external` fica
   /// `awaiting` ate [confirmExternalOrder].
+  ///
+  /// [items] (PAY-9): itens por categoria `{product, category, unit_cents,
+  /// qty}` — o servidor recalcula o total a partir deles; [amountCents]
+  /// segue no corpo so como conferencia.
   Future<PayOrder> createOrder({
     required String placeId,
     required String module,
@@ -153,6 +157,7 @@ class PayApiClient {
     String method = 'mp_link',
     String product = 'entrada',
     String description = '',
+    List<Map<String, dynamic>>? items,
   }) async {
     final json = await _post('/orders', {
       'place_id': placeId,
@@ -161,6 +166,7 @@ class PayApiClient {
       'amount_cents': amountCents,
       'product': product,
       'description': description,
+      if (items != null && items.isNotEmpty) 'items': items,
     });
     return PayOrder.fromJson(json);
   }
@@ -260,6 +266,44 @@ class PayApiClient {
   }
 }
 
+/// Item de pedido por categoria de ingresso (PAY-9). Preco congelado no
+/// pedido pelo pay-api. Pedidos antigos nao tem itens.
+class PayOrderItem {
+  final String product;
+  final String category;
+  final int unitCents;
+  final int qty;
+  final int subtotalCents;
+
+  const PayOrderItem({
+    required this.product,
+    required this.category,
+    required this.unitCents,
+    required this.qty,
+    required this.subtotalCents,
+  });
+
+  factory PayOrderItem.fromJson(Map<String, dynamic> json) {
+    final unit = (json['unit_cents'] as num?)?.toInt() ?? 0;
+    final qty = (json['qty'] as num?)?.toInt() ?? 0;
+    return PayOrderItem(
+      product: json['product'] as String? ?? '',
+      category: json['category'] as String? ?? 'inteira',
+      unitCents: unit,
+      qty: qty,
+      subtotalCents: (json['subtotal_cents'] as num?)?.toInt() ?? unit * qty,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'product': product,
+    'category': category,
+    'unit_cents': unitCents,
+    'qty': qty,
+    'subtotal_cents': subtotalCents,
+  };
+}
+
 /// Ordem de cobranca (`POST /orders`) — cardapio, diaria, ticket, generico.
 /// `pixQrCode` e o copia-e-cola EMV; `pixQrBase64` a imagem PNG do QR.
 class PayOrder {
@@ -271,6 +315,13 @@ class PayOrder {
   final String description;
   final int amountCents;
   final int feeCents;
+
+  /// Taxa da plataforma devida pelo uso do checkout (mp_link), alem da taxa
+  /// do Mercado Pago. Zero no caminho externo e em pedidos antigos.
+  final int platformFeeCents;
+
+  /// Itens por categoria (PAY-9); vazio em pedidos no formato antigo.
+  final List<PayOrderItem> items;
   final String status;
   final String? mpPaymentId;
   final String? pixQrCode;
@@ -290,6 +341,8 @@ class PayOrder {
     required this.description,
     required this.amountCents,
     required this.feeCents,
+    this.platformFeeCents = 0,
+    this.items = const [],
     required this.status,
     this.mpPaymentId,
     this.pixQrCode,
@@ -310,6 +363,11 @@ class PayOrder {
     description: json['description'] as String? ?? '',
     amountCents: (json['amount_cents'] as num?)?.toInt() ?? 0,
     feeCents: (json['fee_cents'] as num?)?.toInt() ?? 0,
+    platformFeeCents: (json['platform_fee_cents'] as num?)?.toInt() ?? 0,
+    items: (json['items'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => PayOrderItem.fromJson(Map<String, dynamic>.from(e)))
+        .toList(),
     status: json['status'] as String? ?? '',
     mpPaymentId: json['mp_payment_id'] as String?,
     pixQrCode: json['pix_qr_code'] as String?,

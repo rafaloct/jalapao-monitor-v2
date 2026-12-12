@@ -36,6 +36,7 @@ class _FakeApi extends PayApiClient {
     String method = 'mp_link',
     String product = 'entrada',
     String description = '',
+    List<Map<String, dynamic>>? items,
   }) async {
     if (method == 'mp_link') {
       mpCalls++;
@@ -139,6 +140,7 @@ class _SelectiveApi extends _FakeApi {
     String method = 'mp_link',
     String product = 'entrada',
     String description = '',
+    List<Map<String, dynamic>>? items,
   }) {
     if (method == 'mp_link' && mpError != null) {
       mpCalls++;
@@ -151,6 +153,7 @@ class _SelectiveApi extends _FakeApi {
       method: method,
       product: product,
       description: description,
+      items: items,
     );
   }
 }

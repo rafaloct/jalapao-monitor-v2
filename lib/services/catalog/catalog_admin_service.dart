@@ -232,6 +232,10 @@ class CatalogAdminService {
   /// Cria (sem [pbId]) ou atualiza produto de entrada cobrável.
   /// `priceCents=0` é válido aqui (schema min 0 — cortesia simbólica);
   /// `validHours` nulo = sem expiração explícita.
+  ///
+  /// PAY-9: [category] é uma de [TicketCategory.values]; `isento` exige
+  /// `priceCents = 0` e aceita um [exemptionReason] curto opcional (definido
+  /// pelo local — idades e critérios não são fixos no código).
   Future<Map<String, dynamic>> saveTicketProduct({
     String? pbId,
     required String placeId,
@@ -240,7 +244,32 @@ class CatalogAdminService {
     int? validHours,
     bool active = true,
     int sortOrder = 0,
+    String category = TicketCategory.inteira,
+    String exemptionReason = '',
   }) async {
+    if (!TicketCategory.values.contains(category)) {
+      throw ArgumentError.value(
+        category,
+        'category',
+        'use ${TicketCategory.values.join('|')}',
+      );
+    }
+    final isExempt = category == TicketCategory.isento;
+    if (isExempt && priceCents != 0) {
+      throw ArgumentError.value(
+        priceCents,
+        'priceCents',
+        'categoria isento exige preço 0',
+      );
+    }
+    final reason = isExempt ? exemptionReason.trim() : '';
+    if (reason.length > 120) {
+      throw ArgumentError.value(
+        reason.length,
+        'exemptionReason',
+        'máx 120 chars',
+      );
+    }
     final trimmedName = name.trim();
     if (trimmedName.isEmpty || trimmedName.length > 120) {
       throw ArgumentError.value(
@@ -266,6 +295,8 @@ class CatalogAdminService {
       'active': active,
       'sort_order': sortOrder,
       if (validHours != null) 'valid_hours': validHours,
+      'category': category,
+      'exemption_reason': reason,
     };
     if (pbId != null) {
       await gateway.update('ticket_products', pbId, body);

@@ -185,6 +185,7 @@ class _ChargesTodayScreenState extends State<ChargesTodayScreen> {
     final openable = canShowTicket(o);
     final busy = _openingOrderRef == o.orderRef;
     final hora = o.createdAt == null ? '--:--' : _hhmmBrt(o.createdAt!);
+    final breakdown = chargeCategoryBreakdown(o);
     return Card(
       color: JalapaoTheme.surface,
       shape: RoundedRectangleBorder(
@@ -203,7 +204,8 @@ class _ChargesTodayScreenState extends State<ChargesTodayScreen> {
         ),
         subtitle: Text(
           '$hora · ${chargeStatusLabel(o.status)}'
-          '${openable ? '' : (o.isAwaiting ? ' · sem ticket ainda' : '')}',
+          '${openable ? '' : (o.isAwaiting ? ' · sem ticket ainda' : '')}'
+          '${breakdown.isEmpty ? '' : '\n${breakdown.join(' · ')}'}',
           style: const TextStyle(fontSize: 15, color: JalapaoTheme.textMuted),
         ),
         trailing: openable

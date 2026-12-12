@@ -242,6 +242,59 @@ void main() {
       );
     });
 
+    test('categoria padrão inteira; motivo só vale para isento', () async {
+      final row = await svc.saveTicketProduct(
+        placeId: 'p1',
+        name: 'Entrada',
+        priceCents: 2000,
+        exemptionReason: 'ignorado',
+      );
+      expect(row['category'], 'inteira');
+      expect(row['exemption_reason'], '');
+    });
+
+    test('isento exige preço 0 e guarda o motivo do local', () async {
+      final row = await svc.saveTicketProduct(
+        placeId: 'p1',
+        name: 'Condutor',
+        priceCents: 0,
+        category: 'isento',
+        exemptionReason: '  condutor credenciado ',
+      );
+      expect(row['category'], 'isento');
+      expect(row['exemption_reason'], 'condutor credenciado');
+      expect(
+        () => svc.saveTicketProduct(
+          placeId: 'p1',
+          name: 'Morador',
+          priceCents: 500,
+          category: 'isento',
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('categoria fora da lista é rejeitada', () async {
+      expect(
+        () => svc.saveTicketProduct(
+          placeId: 'p1',
+          name: 'VIP',
+          priceCents: 100,
+          category: 'vip',
+        ),
+        throwsArgumentError,
+      );
+      for (final c in ['meia', 'pacote']) {
+        final row = await svc.saveTicketProduct(
+          placeId: 'p1',
+          name: c,
+          priceCents: 100,
+          category: c,
+        );
+        expect(row['category'], c);
+      }
+    });
+
     test('desativar produto é active=false, nunca delete', () async {
       gw.store['ticket_products']!.add({
         'id': 'pb0002',

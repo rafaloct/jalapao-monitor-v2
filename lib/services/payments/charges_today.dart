@@ -5,6 +5,7 @@
 /// pay-api é idempotente por ordem e não cria nem altera cobrança.
 library;
 
+import '../../models/ticket_product.dart';
 import '../../utils/brt.dart';
 import 'pay_api_client.dart';
 
@@ -33,3 +34,33 @@ String chargeStatusLabel(String status) => switch (status) {
 /// Só ingresso pago oferece reexibir o ticket. Comanda e ordens não pagas
 /// não têm ticket para mostrar.
 bool canShowTicket(PayOrder order) => order.module == 'ticket' && order.isPaid;
+
+/// Detalhamento por categoria de ingresso (PAY-9), na ordem
+/// inteira → meia → isento → pacote → outras. Vazio para pedidos antigos
+/// (sem itens) — a tela mostra só o resumo do produto.
+///
+/// Ex.: `['Inteira 2× R$ 100,00', 'Meia 1× R$ 25,00', 'Isento 2×']`.
+List<String> chargeCategoryBreakdown(PayOrder order) {
+  if (order.items.isEmpty) return const [];
+  final qty = <String, int>{};
+  final cents = <String, int>{};
+  for (final it in order.items) {
+    qty[it.category] = (qty[it.category] ?? 0) + it.qty;
+    cents[it.category] = (cents[it.category] ?? 0) + it.subtotalCents;
+  }
+  final order0 = [...TicketCategory.values];
+  final keys = qty.keys.toList()
+    ..sort((a, b) {
+      final ia = order0.indexOf(a), ib = order0.indexOf(b);
+      return (ia < 0 ? 99 : ia).compareTo(ib < 0 ? 99 : ib);
+    });
+  return [
+    for (final k in keys)
+      cents[k] == 0
+          ? '${TicketCategory.label(k)} ${qty[k]}×'
+          : '${TicketCategory.label(k)} ${qty[k]}× ${_brlCents(cents[k]!)}',
+  ];
+}
+
+String _brlCents(int cents) =>
+    'R\$ ${(cents / 100).toStringAsFixed(2).replaceAll('.', ',')}';

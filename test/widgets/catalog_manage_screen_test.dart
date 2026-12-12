@@ -87,7 +87,7 @@ void main() {
       'Entrada adulto',
     );
     await tester.enterText(
-      find.widgetWithText(TextField, 'Preço (R\$)'),
+      find.widgetWithText(TextField, 'Preço por pessoa (R\$)'),
       'abc',
     );
     await tester.tap(find.text('SALVAR'));
@@ -97,7 +97,7 @@ void main() {
 
     // Preço válido → cria e volta para a lista.
     await tester.enterText(
-      find.widgetWithText(TextField, 'Preço (R\$)'),
+      find.widgetWithText(TextField, 'Preço por pessoa (R\$)'),
       '20,00',
     );
     await tester.tap(find.text('SALVAR'));
@@ -105,6 +105,67 @@ void main() {
     expect(gw.store['ticket_products']!, hasLength(1));
     expect(gw.store['ticket_products']!.single['price_cents'], 2000);
     expect(find.text('Entrada adulto'), findsOneWidget);
+  });
+
+  testWidgets('categoria isento salva preço 0 e motivo do local', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildScreen());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('NOVO PRODUTO'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Nome (ex.: Entrada adulto)'),
+      'Criança',
+    );
+    await tester.tap(find.byKey(const Key('catalog_category_isento')));
+    await tester.pumpAndSettle();
+    // Isento esconde o preço e pede o motivo (texto livre do local).
+    expect(
+      find.widgetWithText(TextField, 'Preço por pessoa (R\$)'),
+      findsNothing,
+    );
+    await tester.enterText(
+      find.widgetWithText(
+        TextField,
+        'Motivo (opcional, ex.: criança até 6 anos, morador)',
+      ),
+      'criança até 5 anos',
+    );
+    await tester.tap(find.text('SALVAR'));
+    await tester.pumpAndSettle();
+
+    final row = gw.store['ticket_products']!.single;
+    expect(row['category'], 'isento');
+    expect(row['price_cents'], 0);
+    expect(row['exemption_reason'], 'criança até 5 anos');
+    expect(find.textContaining('Isento (criança até 5 anos)'), findsOneWidget);
+  });
+
+  testWidgets('área Naturatins mostra aviso de que não há venda', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(splashFactory: NoSplash.splashFactory),
+        home: CatalogManageScreen(
+          placeId: 'p1',
+          placeName: 'Dunas do Jalapão',
+          service: CatalogAdminService(gateway: gw),
+          naturatinsManaged: true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('catalog_naturatins_notice')), findsOneWidget);
+    expect(find.textContaining('gestão Naturatins'), findsOneWidget);
+  });
+
+  testWidgets('local comum não mostra aviso Naturatins', (tester) async {
+    await tester.pumpWidget(buildScreen());
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('catalog_naturatins_notice')), findsNothing);
   });
 
   testWidgets('desativar item de balcão usa toggle, nunca delete', (

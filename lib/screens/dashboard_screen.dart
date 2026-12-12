@@ -101,7 +101,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final pp = context.read<PlaceProvider>();
     final placeId = pp.activeSessionPlaceId;
     final place = placeId == null ? null : pp.getPlace(placeId);
-    if (!EntranceChargeService.shouldOffer(place) || !mounted) return;
+    if (!EntranceChargeService.shouldOffer(
+          place,
+          normativeEntries: pp.normativeCapacities,
+        ) ||
+        !mounted) {
+      return;
+    }
     final chargePlace = place!;
     final chargePlaceId = placeId!;
     // Post-frame: mesmo motivo do counter — evita lookup de

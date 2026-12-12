@@ -172,6 +172,7 @@ class EffectiveCapacity {
     this.version,
     this.effectiveFrom,
     required this.isFromNormativeTable,
+    this.managingAuthority,
   });
 
   final int instantaneousLimit;
@@ -183,6 +184,10 @@ class EffectiveCapacity {
   final int? version;
   final DateTime? effectiveFrom;
   final bool isFromNormativeTable;
+
+  /// Órgão gestor do registro normativo (`pej_naturatins`, `apa_jalapao`,
+  /// `privado`…). Nulo sem registro na tabela.
+  final String? managingAuthority;
 
   String get statusLabel {
     switch (capacityStatus) {
@@ -612,6 +617,7 @@ class NormativeCapacityCatalog {
       version: match.version,
       effectiveFrom: match.effectiveFrom,
       isFromNormativeTable: true,
+      managingAuthority: match.managingAuthority,
     );
   }
 }

@@ -14,6 +14,7 @@ import 'package:flutter/services.dart';
 
 import 'package:provider/provider.dart';
 
+import '../models/ticket_product.dart';
 import '../services/auth_service.dart';
 import '../services/catalog/catalog_admin_service.dart';
 import '../theme/jalapao_theme.dart';
@@ -25,11 +26,16 @@ class CatalogManageScreen extends StatefulWidget {
   /// Injetável em testes; produção usa o gateway PocketBase padrão.
   final CatalogAdminService? service;
 
+  /// Área pública sob gestão Naturatins (`pej_naturatins`): o app não
+  /// oferece venda ali mesmo com `payments_mode` ligado — a tela avisa.
+  final bool naturatinsManaged;
+
   const CatalogManageScreen({
     super.key,
     required this.placeId,
     required this.placeName,
     this.service,
+    this.naturatinsManaged = false,
   });
 
   @override
@@ -112,6 +118,8 @@ class _CatalogManageScreenState extends State<CatalogManageScreen>
         validHours: result.validHours,
         active: existing?.product.active ?? true,
         sortOrder: result.sortOrder,
+        category: result.category,
+        exemptionReason: result.exemptionReason,
       );
       _toast(existing == null ? 'Produto cadastrado.' : 'Produto atualizado.');
       await _load();
@@ -266,29 +274,44 @@ class _CatalogManageScreenState extends State<CatalogManageScreen>
   }
 
   Widget _buildProductList(List<ManagedTicketProduct> products) {
-    if (products.isEmpty) {
-      return const _EmptyCatalog(
-        icon: Icons.confirmation_number_outlined,
-        title: 'Nenhum produto de entrada',
-        subtitle:
-            'Cadastre o que o atrativo cobra na entrada (ex.: "Entrada '
-            'adulto R\$ 20"). Sem produtos ativos a cobrança não é oferecida '
-            'no controle de fluxo.',
-      );
-    }
+    final list = products.isEmpty
+        ? const _EmptyCatalog(
+            icon: Icons.confirmation_number_outlined,
+            title: 'Nenhum produto de entrada',
+            subtitle:
+                'Cadastre o que o atrativo vende pelo app, por categoria '
+                '(ex.: "Inteira adulto R\$ 20", "Meia estudante R\$ 10", '
+                '"Isento — criança até 6 anos"). Sem produtos ativos a venda '
+                'não é oferecida no controle de fluxo.',
+          )
+        : _buildProductCards(products);
+    if (!widget.naturatinsManaged) return list;
+    return Column(
+      children: [
+        const _NaturatinsNotice(),
+        Expanded(child: list),
+      ],
+    );
+  }
+
+  Widget _buildProductCards(List<ManagedTicketProduct> products) {
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
       itemCount: products.length,
       itemBuilder: (context, index) {
         final managed = products[index];
         final p = managed.product;
+        final validity = p.validHours != null
+            ? 'Validade: ${p.validHours}h após emissão'
+            : 'Sem validade explícita';
+        final reason = p.isExempt && p.exemptionReason.isNotEmpty
+            ? ' (${p.exemptionReason})'
+            : '';
         return _CatalogCard(
           active: p.active,
           title: p.name,
           priceLabel: p.priceLabel,
-          subtitle: p.validHours != null
-              ? 'Validade: ${p.validHours}h após emissão'
-              : 'Sem validade explícita',
+          subtitle: '${p.categoryLabel}$reason · $validity',
           inactiveLabel: 'DESATIVADO — não aparece na cobrança de entrada',
           onEdit: () => _editProduct(managed),
           onToggle: () => _toggleProduct(managed),
@@ -491,6 +514,43 @@ class _EmptyCatalog extends StatelessWidget {
   }
 }
 
+// ── Aviso: área pública Naturatins ─────────────────────
+
+class _NaturatinsNotice extends StatelessWidget {
+  const _NaturatinsNotice();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('catalog_naturatins_notice'),
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: JalapaoTheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: JalapaoTheme.warn, width: 1.5),
+      ),
+      child: const Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.info_outline, color: JalapaoTheme.warn),
+          SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Área pública sob gestão Naturatins: o app não presume '
+              'bilheteria e NÃO oferece venda de ingresso aqui, mesmo com '
+              'modo de pagamento ligado. Produtos cadastrados ficam só '
+              'como referência.',
+              style: TextStyle(fontSize: 13),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 // ── Formulário: produto de entrada ─────────────────────
 
 class _ProductFormResult {
@@ -498,12 +558,16 @@ class _ProductFormResult {
   final int priceCents;
   final int? validHours;
   final int sortOrder;
+  final String category;
+  final String exemptionReason;
 
   const _ProductFormResult({
     required this.name,
     required this.priceCents,
     this.validHours,
     required this.sortOrder,
+    required this.category,
+    this.exemptionReason = '',
   });
 }
 
@@ -533,7 +597,14 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
   late final TextEditingController _sort = TextEditingController(
     text: '${widget.existing?.product.sortOrder ?? 0}',
   );
+  late final TextEditingController _reason = TextEditingController(
+    text: widget.existing?.product.exemptionReason ?? '',
+  );
+  late String _category =
+      widget.existing?.product.category ?? TicketCategory.inteira;
   String? _error;
+
+  bool get _isExempt => _category == TicketCategory.isento;
 
   @override
   void dispose() {
@@ -541,17 +612,32 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
     _price.dispose();
     _validHours.dispose();
     _sort.dispose();
+    _reason.dispose();
     super.dispose();
   }
 
+  void _pickCategory(String category) {
+    setState(() {
+      _category = category;
+      // Isento é sempre R$ 0 — preenche para o gestor não precisar digitar.
+      if (_isExempt) _price.text = '0,00';
+    });
+  }
+
   void _submit() {
-    final price = CatalogAdminService.parsePriceToCents(_price.text);
+    final price = _isExempt
+        ? 0
+        : CatalogAdminService.parsePriceToCents(_price.text);
     if (_name.text.trim().isEmpty) {
       setState(() => _error = 'Informe o nome do produto.');
       return;
     }
     if (price == null) {
       setState(() => _error = 'Preço inválido — use formato 12,50.');
+      return;
+    }
+    if (_reason.text.trim().length > 120) {
+      setState(() => _error = 'Motivo da isenção: máximo 120 caracteres.');
       return;
     }
     final hoursText = _validHours.text.trim();
@@ -567,6 +653,8 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
         priceCents: price,
         validHours: hours,
         sortOrder: int.tryParse(_sort.text.trim()) ?? 0,
+        category: _category,
+        exemptionReason: _isExempt ? _reason.text.trim() : '',
       ),
     );
   }
@@ -585,12 +673,36 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
           children: [
             _field(_name, 'Nome (ex.: Entrada adulto)', Icons.label_outline),
             const SizedBox(height: 10),
-            _field(
-              _price,
-              'Preço (R\$)',
-              Icons.payments_outlined,
-              numeric: true,
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  for (final c in TicketCategory.values)
+                    ChoiceChip(
+                      key: Key('catalog_category_$c'),
+                      label: Text(TicketCategory.label(c)),
+                      selected: _category == c,
+                      onSelected: (_) => _pickCategory(c),
+                    ),
+                ],
+              ),
             ),
+            const SizedBox(height: 10),
+            if (_isExempt)
+              _field(
+                _reason,
+                'Motivo (opcional, ex.: criança até 6 anos, morador)',
+                Icons.info_outline,
+              )
+            else
+              _field(
+                _price,
+                'Preço por pessoa (R\$)',
+                Icons.payments_outlined,
+                numeric: true,
+              ),
             const SizedBox(height: 10),
             _field(
               _validHours,
