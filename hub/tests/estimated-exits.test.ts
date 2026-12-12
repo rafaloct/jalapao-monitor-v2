@@ -7,7 +7,12 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { enrichPlacesWithStats, estimatedExitVisitIds } from '../src/lib/places-service';
+import {
+  convertLegacyVisits,
+  enrichPlacesWithStats,
+  estimatedExitVisitIds,
+  type LegacyVisit,
+} from '../src/lib/places-service';
 import type { Place, Reservation } from '../src/lib/types';
 
 const pousada = {
@@ -62,5 +67,26 @@ describe('médias ignoram saídas estimadas', () => {
       { reason_category: 'recontagem_fisica', target_visit_id: 'v2' },
     ]);
     assert.deepEqual(Array.from(ids), ['v1']);
+  });
+});
+
+describe('permanência do fervedouro começa na água, não na fila (#206)', () => {
+  it('fila 13:00 → água 13:05 → saída 13:25 = 20 min', () => {
+    const ferv = { ...pousada, id: 'ferv', name: 'Fervedouro X', type: 'fervedouro', capacity_total: 10 } as Place;
+    const legacy: LegacyVisit = {
+      id: 'g1',
+      group_id: 'g1',
+      atrativo: 'Fervedouro X',
+      tablet_id: 'TAB-T',
+      pax_qty: 4,
+      status: 'concluido',
+      arrival_time: '2026-12-12 13:00:00.000Z',
+      entry_time: '2026-12-12 13:05:00.000Z',
+      exit_time: '2026-12-12 13:25:00.000Z',
+      capacity_limit: 10,
+    };
+    const today = convertLegacyVisits([legacy], [ferv]);
+    const [p] = enrichPlacesWithStats([ferv], today, []);
+    assert.equal(p.avgDurationMinutes, 20);
   });
 });

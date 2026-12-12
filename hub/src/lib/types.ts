@@ -197,6 +197,8 @@ export interface PlaceVisit {
   place_id: string;
   pax_qty: number;
   arrival_time: string;
+  /** Entrada efetiva no recurso (fervedouro: na água); ausente = arrival_time. */
+  entry_time?: string | null;
   exit_time: string | null;
   status: "visiting" | "exited" | "queued";
   tablet_id: string;

@@ -182,6 +182,7 @@ export function convertLegacyVisits(
         place_id: placeId,
         pax_qty: v.pax_qty,
         arrival_time: v.arrival_time,
+        entry_time: v.entry_time,
         exit_time: v.exit_time,
         status: v.status === 'agua' ? 'visiting' : v.status === 'fila' ? 'queued' : 'exited',
         tablet_id: v.tablet_id,
@@ -540,8 +541,13 @@ export function enrichPlacesWithStats(
       (r) => r.arrival_time && r.exit_time && !r.is_estimated,
     );
     const durations: number[] = [
+      // Permanência no recurso: da entrada efetiva (fervedouro: na água)
+      // até a saída — a espera na fila não é permanência.
       ...completed.map(
-        (v) => (parsePbDate(v.exit_time!).getTime() - parsePbDate(v.arrival_time).getTime()) / 60000,
+        (v) =>
+          (parsePbDate(v.exit_time!).getTime() -
+            parsePbDate(v.entry_time || v.arrival_time).getTime()) /
+          60000,
       ),
       ...completedRes.map(
         (r) => (parsePbDate(r.exit_time!).getTime() - parsePbDate(r.arrival_time!).getTime()) / 60000,
