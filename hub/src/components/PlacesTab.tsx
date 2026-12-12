@@ -1,5 +1,6 @@
 'use client';
 
+import { attractionTotals } from '@/lib/territory-totals';
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { MapPin, RefreshCw } from 'lucide-react';
 import {
@@ -173,22 +174,15 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
     });
   }, []);
 
-  const totalCapacity = useMemo(
-    () => places.reduce((s, p) => s + (p.capacity_total || 0), 0),
-    [places],
-  );
+  // Indicador oficial: lotação dos ATRATIVOS (pousada/restaurante são
+  // segmentos independentes e não entram no total — ver territory-totals.ts).
+  const attractionsTotals = useMemo(() => attractionTotals(places), [places]);
+  const totalCapacity = attractionsTotals.capacity;
   const visitorsNow = useMemo(
-    () =>
-      activeVisits.reduce((s, v) => s + v.pax_qty, 0) +
-      activeReservations.reduce((s, r) => s + r.pax_qty, 0),
-    [activeVisits, activeReservations],
+    () => attractionsTotals.now,
+    [attractionsTotals],
   );
-  const visitsToday = useMemo(
-    () =>
-      todayVisits.reduce((s, v) => s + v.pax_qty, 0) +
-      todayReservations.filter((r) => r.status !== 'cancelada').reduce((s, r) => s + r.pax_qty, 0),
-    [todayVisits, todayReservations],
-  );
+  const visitsToday = attractionsTotals.today;
 
   const avgCompletedStayMin = useMemo(() => {
     const withAvg = places.filter((p) => p.avgDurationMinutes !== null);

@@ -54,6 +54,7 @@ function makePlace(overrides: Partial<PlaceWithStats> = {}): PlaceWithStats {
     requires_community_approval: overrides.requires_community_approval,
     public_layer_visibility: overrides.public_layer_visibility,
     currentOccupancy,
+    peopleOnSite: currentOccupancy,
     occupancyRatio,
     todayPax,
     todayVisitsCount: overrides.todayVisitsCount ?? 5,

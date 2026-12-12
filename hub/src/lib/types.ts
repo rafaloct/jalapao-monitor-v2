@@ -222,7 +222,14 @@ export interface Reservation {
 }
 
 export interface PlaceWithStats extends Place {
+  /** Pessoas usando o recurso agora (na água, no atrativo) — base da capacidade. */
   currentOccupancy: number;
+  /**
+   * LOTAÇÃO do local (indicador oficial, decisão 12/12): quem está no recurso
+   * + quem espera na fila do local. Pessoas distintas; revisita conta como
+   * novo uso nesta versão.
+   */
+  peopleOnSite: number;
   occupancyRatio: number;
   todayPax: number;
   todayVisitsCount: number;

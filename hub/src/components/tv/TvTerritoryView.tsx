@@ -27,6 +27,7 @@ import TerritoryMap from '@/components/mapa/TerritoryMap';
 import { TvPlaceGlyph } from './TvPlaceGlyph';
 import { FlapDigits, FlapWord } from './TvFlap';
 import { TvControls } from './TvControls';
+import { isAttraction } from '@/lib/territory-totals';
 import { TvFlowScene, TvNumbersScene, TvOriginScene, TvPressureScene } from './TvScenes';
 import type { ArrivalRecord } from '@/lib/tv-insights';
 
@@ -296,14 +297,18 @@ export function TvTerritoryView({
     let queue = 0;
     let today = 0;
     let full = 0;
-    for (const r of rows) {
-      inside += r.insidePax;
+    // Sem tipo escolhido, o total é só de atrativos (pousada/restaurante são
+    // segmentos à parte); com tipo escolhido, soma o que a TV está mostrando.
+    const counted = filters.tipos.length ? rows : rows.filter((r) => isAttraction(r.place.type));
+    for (const r of counted) {
+      // Lotação = no recurso + na fila do local (decisão 12/12).
+      inside += r.insidePax + r.queuePax;
       queue += r.queuePax;
       today += r.place.todayPax;
       if (r.place.capacityLevel === 'critical') full += 1;
     }
     return { inside, queue, today, full };
-  }, [rows]);
+  }, [rows, filters.tipos]);
 
   const ticker = useMemo(() => {
     const items: { id: string; text: string }[] = [];

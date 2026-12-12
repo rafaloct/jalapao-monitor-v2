@@ -5,6 +5,7 @@ import type {
   PlaceWithStats,
   Reservation,
 } from './types';
+import { isAttraction } from './territory-totals';
 import { PLACE_TYPE_CONFIG } from './types';
 import {
   getOperationalDirective,
@@ -427,13 +428,15 @@ export function buildTvTerritorySnapshot(
     return a.place.name.localeCompare(b.place.name, 'pt-BR');
   });
 
-  const totalOccupancy = summaries.reduce((s, item) => s + item.insidePax, 0);
-  const totalCapacity = summaries.reduce((s, item) => s + (item.place.capacity_total || 0), 0);
+  // Totais = só atrativos (decisão 12/12: pousada/restaurante são segmentos à parte).
+  const attractionSummaries = summaries.filter((item) => isAttraction(item.place.type));
+  const totalOccupancy = attractionSummaries.reduce((s, item) => s + item.insidePax, 0);
+  const totalCapacity = attractionSummaries.reduce((s, item) => s + (item.place.capacity_total || 0), 0);
   const occupancyPct =
     totalCapacity > 0 ? Math.round((totalOccupancy / totalCapacity) * 100) : 0;
-  const totalTodayPax = summaries.reduce((s, item) => s + item.place.todayPax, 0);
-  const totalQueuePax = summaries.reduce((s, item) => s + item.queuePax, 0);
-  const totalQueueGroups = summaries.reduce((s, item) => s + item.queueGroupsCount, 0);
+  const totalTodayPax = attractionSummaries.reduce((s, item) => s + item.place.todayPax, 0);
+  const totalQueuePax = attractionSummaries.reduce((s, item) => s + item.queuePax, 0);
+  const totalQueueGroups = attractionSummaries.reduce((s, item) => s + item.queueGroupsCount, 0);
 
   const entriesLastHour = summaries.reduce((s, item) => s + item.flow.entriesLastHour, 0);
   const exitsLastHour = summaries.reduce((s, item) => s + item.flow.exitsLastHour, 0);

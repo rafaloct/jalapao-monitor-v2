@@ -490,6 +490,9 @@ export function enrichPlacesWithStats(
       reservationsForPlace.reduce((s, r) => s + r.pax_qty, 0);
 
     const todayForPlace = allTodayVisits.filter((v) => v.place_id === place.id);
+    const queuedPax = todayForPlace
+      .filter((v) => v.status === 'queued')
+      .reduce((s, v) => s + v.pax_qty, 0);
     const todayResForPlace = todayReservations.filter(
       (r) => r.place_id === place.id && r.status !== 'cancelada',
     );
@@ -527,6 +530,7 @@ export function enrichPlacesWithStats(
       ...place,
       capacity_total: effectiveCapacity,
       currentOccupancy,
+      peopleOnSite: currentOccupancy + queuedPax,
       occupancyRatio,
       todayPax,
       todayVisitsCount: todayForPlace.length + todayResForPlace.length,
