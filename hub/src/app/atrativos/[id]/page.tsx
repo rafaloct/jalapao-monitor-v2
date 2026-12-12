@@ -8,6 +8,7 @@ import {
   SituationBadge,
   SituationPanel,
 } from '@/components/atrativos/LiveSituation';
+import { buildTouristAttractionJsonLd, serializeJsonLd } from '@/lib/attraction-seo';
 import { resolveNearbyPlaces } from '@/lib/nearby-places';
 import {
   HERO_PHOTO_THUMB,
@@ -28,6 +29,7 @@ import {
 } from '@/lib/public-attractions';
 import { loadPublicAttractionsSnapshot } from '@/lib/public-attractions-data';
 import { placeSubtitle } from '@/lib/place-media';
+import { requestSiteUrl } from '@/lib/site-url';
 import { PLACE_TYPE_CONFIG } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -91,12 +93,21 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
     [place.id, ...nearby.map((n) => n.placeId)].map((id) => [id, situations[id]]),
   );
   const unit = PLACE_TYPE_CONFIG[place.type]?.unit ?? 'pessoas';
+  // Dados estruturados (schema.org TouristAttraction) — mesma foto do hero;
+  // ícone/gradiente de fallback não viram `image`.
+  const jsonLd = buildTouristAttractionJsonLd(place, { visual, siteUrl: requestSiteUrl() });
 
   return (
     <LiveSituationProvider
       initial={initial}
       initialUpdatedAt={snap.generatedAt.toISOString()}
     >
+      {jsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+        />
+      )}
       <article>
         {/* Hero */}
         <header className="relative isolate">

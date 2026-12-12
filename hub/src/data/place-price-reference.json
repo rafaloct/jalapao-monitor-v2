@@ -1,0 +1,99 @@
+{
+  "y3gm05apdmeluh7": {
+    "status": "referencia",
+    "inteira_centavos": 7500,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "confianca": "media",
+    "consultado_em": "2026-12-12"
+  },
+  "dn4cdnff5xm60mw": {
+    "status": "faixa",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": [
+      2000,
+      2500
+    ],
+    "confianca": "baixa",
+    "consultado_em": "2026-12-12"
+  },
+  "o9c3l4869ag7byh": {
+    "status": "referencia",
+    "inteira_centavos": 2000,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "confianca": "baixa",
+    "consultado_em": "2026-12-12"
+  },
+  "gc8g1v2cvo6kj82": {
+    "status": "referencia",
+    "inteira_centavos": 2000,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "confianca": "baixa",
+    "consultado_em": "2026-12-12"
+  },
+  "ccfw1emfau01e2f": {
+    "status": "referencia",
+    "inteira_centavos": 2000,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "confianca": "baixa",
+    "consultado_em": "2026-12-12"
+  },
+  "i7ced0tv7tad3vq": {
+    "status": "referencia",
+    "inteira_centavos": 1500,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "confianca": "baixa",
+    "consultado_em": "2026-12-12"
+  },
+  "87juxig5kufs5t0": {
+    "status": "referencia",
+    "inteira_centavos": 1500,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "confianca": "baixa",
+    "consultado_em": "2026-12-12"
+  },
+  "bxpng36vci1bfso": {
+    "status": "faixa",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": [
+      1500,
+      3000
+    ],
+    "confianca": "baixa",
+    "consultado_em": "2026-12-12"
+  },
+  "uj9www95lzyld58": {
+    "status": "referencia",
+    "inteira_centavos": 1000,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "confianca": "baixa",
+    "consultado_em": "2026-12-12"
+  },
+  "5kmy7ikf5sl8id3": {
+    "status": "faixa",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": [
+      2000,
+      3000
+    ],
+    "confianca": "baixa",
+    "consultado_em": "2026-12-12"
+  },
+  "nr6fau03thq7j53": {
+    "status": "referencia",
+    "inteira_centavos": 2500,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "confianca": "baixa",
+    "consultado_em": "2026-12-12"
+  }
+}
