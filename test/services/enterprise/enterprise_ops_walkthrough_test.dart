@@ -23,6 +23,7 @@ import 'package:jalapao_monitor/services/payments/menu_service.dart';
 import 'package:jalapao_monitor/services/payments/order_charge_service.dart';
 import 'package:jalapao_monitor/services/payments/pay_api_client.dart';
 import 'package:jalapao_monitor/services/sync_service.dart';
+import 'package:jalapao_monitor/utils/brt.dart';
 import 'package:jalapao_monitor/models/menu_item.dart' as mi;
 import 'package:pocketbase/pocketbase.dart';
 
@@ -206,7 +207,7 @@ void main() {
     expect(jobRows.single.read<String>('state'), PrintJobStore.stateDone);
 
     // ── 4. Fechamento diário derivado — sem divergência ─────────────
-    final close = await ent.computeClose(place.id, DateTime.now());
+    final close = await ent.computeClose(place.id, brtToday());
     expect(close.state, 'computed');
     expect(close.divergences, isEmpty);
     expect(close.hasFailFinding, isFalse);
@@ -568,7 +569,7 @@ void main() {
       itemQty: 1,
     );
 
-    final close = await ent.computeClose(place.id, DateTime.now());
+    final close = await ent.computeClose(place.id, brtToday());
     final totals = close.totals;
 
     expect(totals['payments']['total_settled_cents'], 3800);
@@ -584,7 +585,7 @@ void main() {
       paymentMethodRef: 'pm_pix',
       itemQty: 3,
     );
-    final close2 = await ent.computeClose(place.id, DateTime.now());
+    final close2 = await ent.computeClose(place.id, brtToday());
     final totals2 = close2.totals;
     expect(totals2['payments']['total_settled_cents'], 3800);
   });
@@ -641,7 +642,7 @@ void main() {
       paymentMethodRef: 'pm_dinheiro',
       itemQty: 2,
     );
-    final close = await ent.computeClose(place.id, DateTime.now());
+    final close = await ent.computeClose(place.id, brtToday());
     final totals = close.totals;
     expect(totals['payments']['by_method']['pm_dinheiro']['cents'], 2400);
 

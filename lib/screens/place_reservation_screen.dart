@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pocketbase/pocketbase.dart';
 import 'package:provider/provider.dart';
 
+import '../models/tourist_origin.dart';
+import '../widgets/origin_picker.dart';
 import '../config/app_config.dart';
 import '../models/daily_close.dart';
 import '../models/enterprise_receipt.dart';
@@ -23,8 +25,10 @@ import '../widgets/ephemeral_code_badge.dart';
 import '../widgets/field_status_widgets.dart';
 import '../widgets/pax_selector.dart';
 import '../widgets/screen_header.dart';
+import 'daily_close_history_screen.dart';
 import 'gestor_login_screen.dart';
 import 'menu_comanda_screen.dart';
+import '../utils/brt.dart';
 
 class PlaceReservationScreen extends StatefulWidget {
   const PlaceReservationScreen({super.key});
@@ -35,7 +39,7 @@ class PlaceReservationScreen extends StatefulWidget {
 
 class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
   Place? _selectedPlace;
-  DateTime _selectedDate = DateTime.now();
+  DateTime _selectedDate = brtToday();
 
   /// Ticker de 30s isolado — evita rebuild completo da tela a cada tick.
   final ValueNotifier<DateTime> _clock = ValueNotifier<DateTime>(
@@ -115,7 +119,10 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
     int paxCount = 1;
     // Valores via onChanged; TextField gerencia o controller internamente.
     final nextCode = provider.nextGroupCode;
-    String originCity = '';
+    var origins = <OriginShare>[];
+    final originSuggestions = context.read<PlaceProvider>().frequentOrigins(
+      _selectedPlace!.id,
+    );
     String tableLabel = '';
     final isRestaurant = _selectedPlace!.type == 'restaurante';
 
@@ -172,12 +179,11 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                   const SizedBox(height: 16),
                   EphemeralCodeBadge(code: nextCode),
                   const SizedBox(height: 10),
-                  TextField(
-                    decoration: const InputDecoration(
-                      labelText: 'Cidade de origem (opcional)',
-                      hintText: 'Ex: Palmas, Brasília...',
-                    ),
-                    onChanged: (v) => originCity = v,
+                  OriginField(
+                    totalPax: paxCount,
+                    value: origins,
+                    suggestions: originSuggestions,
+                    onChanged: (v) => setDialogState(() => origins = v),
                   ),
                   if (isRestaurant) ...[
                     const SizedBox(height: 10),
@@ -219,7 +225,12 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                                     provider.quickEntry(
                                       placeId: _selectedPlace!.id,
                                       paxQty: paxCount,
-                                      originCity: originCity,
+                                      originCity: TouristOrigins.summary(
+                                        TouristOrigins.scale(origins, paxCount),
+                                      ),
+                                      originsJson: TouristOrigins.encode(
+                                        TouristOrigins.scale(origins, paxCount),
+                                      ),
                                       tableLabel: tableLabel,
                                     );
                                     Navigator.pop(ctx);
@@ -257,7 +268,10 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
     String guestName = '';
     String phone = '';
     String notes = '';
-    String originCity = '';
+    var origins = <OriginShare>[];
+    final originSuggestions = context.read<PlaceProvider>().frequentOrigins(
+      _selectedPlace!.id,
+    );
     String tableLabel = '';
     int paxCount = 1;
     bool isAnonymous = true;
@@ -448,13 +462,11 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                     onChanged: (v) => notes = v,
                   ),
                   const SizedBox(height: 12),
-                  TextField(
-                    decoration: const InputDecoration(
-                      labelText: 'Cidade de origem (opcional)',
-                      prefixIcon: Icon(Icons.location_city_outlined),
-                      hintText: 'Ex: Palmas, Brasília...',
-                    ),
-                    onChanged: (v) => originCity = v,
+                  OriginField(
+                    totalPax: paxCount,
+                    value: origins,
+                    suggestions: originSuggestions,
+                    onChanged: (v) => setDialogState(() => origins = v),
                   ),
                   if (isRestaurant) ...[
                     const SizedBox(height: 12),
@@ -514,9 +526,12 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                                           ? null
                                           : phone,
                                       notes: notes.isEmpty ? null : notes,
-                                      originCity: originCity.isEmpty
-                                          ? null
-                                          : originCity,
+                                      originCity: TouristOrigins.summary(
+                                        TouristOrigins.scale(origins, paxCount),
+                                      ),
+                                      originsJson: TouristOrigins.encode(
+                                        TouristOrigins.scale(origins, paxCount),
+                                      ),
                                       tableLabel: tableLabel.isEmpty
                                           ? null
                                           : tableLabel,
@@ -971,6 +986,11 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
     String dvgObserved = '';
     String dvgNote = '';
     String busyOp = '';
+    // Rascunho salvo fica desatualizado a cada check-out/recibo: sem
+    // recomputar ao abrir, os totais contradiziam a lista de recibos ao
+    // vivo logo abaixo (visto no T835) e a divergência era declarada
+    // contra números velhos. Atestado permanece congelado.
+    var refreshedDraft = false;
 
     showDialog<void>(
       context: context,
@@ -994,12 +1014,21 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
             }
           }
 
+          if (!refreshedDraft && close?.state == 'computed') {
+            refreshedDraft = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (ctx.mounted && busyOp.isEmpty) {
+                run('compute', () => ent.computeClose(place.id, closeDate));
+              }
+            });
+          }
+
           final totals = close?.totals;
           final findings = close?.findings ?? const [];
           final divergences = close?.divergences ?? const [];
+          // Dia ainda não encerrado em Brasília (hoje ou futuro).
           final isPast =
-              DateUtils.isSameDay(closeDate, DateTime.now()) ||
-              closeDate.isAfter(DateTime.now());
+              civilDayKey(closeDate).compareTo(brtDayKey(DateTime.now())) >= 0;
           final canAttest =
               close?.state == 'computed' &&
               !isPast &&
@@ -1054,10 +1083,13 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                                 final picked = await showDatePicker(
                                   context: ctx,
                                   initialDate: closeDate,
-                                  firstDate: DateTime.now().subtract(
+                                  // Limites em datas civis BRT: com o
+                                  // aparelho em outro fuso, initialDate
+                                  // (hoje BRT) poderia passar de lastDate.
+                                  firstDate: brtToday().subtract(
                                     const Duration(days: 90),
                                   ),
-                                  lastDate: DateTime.now(),
+                                  lastDate: brtToday(),
                                 );
                                 if (picked != null) {
                                   setDialogState(() {
@@ -1066,6 +1098,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                                       place.id,
                                       closeDate,
                                     );
+                                    refreshedDraft = false;
                                   });
                                 }
                               },
@@ -1717,7 +1750,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
               },
               icon: const Icon(Icons.calendar_today, size: 18),
               label: Text(
-                DateUtils.isSameDay(_selectedDate, DateTime.now())
+                isBrtToday(_selectedDate)
                     ? 'Hoje'
                     : DateFormat('dd/MM').format(_selectedDate),
                 style: const TextStyle(
@@ -1763,6 +1796,24 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
               ),
               iconSize: 26,
               tooltip: 'Fechamento diário',
+            ),
+            // Histórico de fechamentos: ver, imprimir e compartilhar.
+            IconButton(
+              onPressed: () {
+                final place = _selectedPlace;
+                if (place == null) return;
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => DailyCloseHistoryScreen(place: place),
+                  ),
+                );
+              },
+              icon: const Icon(
+                Icons.history_edu,
+                color: JalapaoTheme.primaryDeep,
+              ),
+              iconSize: 26,
+              tooltip: 'Histórico de fechamentos',
             ),
           ],
           const SizedBox(width: 8),
@@ -1812,7 +1863,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
               ),
               const SizedBox(width: 6),
               Text(
-                DateUtils.isSameDay(_selectedDate, DateTime.now())
+                isBrtToday(_selectedDate)
                     ? '(Hoje)'
                     : DateFormat('dd/MM').format(_selectedDate),
                 style: const TextStyle(

@@ -124,7 +124,7 @@ export async function fetchTodayLegacyVisits(dateFilter?: string): Promise<Legac
   try {
     const [start, end] = dateBRTRange(dateFilter ?? todayBRT());
     return await pb.collection('visits').getFullList<LegacyVisit>({
-      filter: `arrival_time >= "${start}" && arrival_time <= "${end}"`,
+      filter: `arrival_time >= "${start}" && arrival_time <= "${end}" && status != "removido"`,
       sort: '-arrival_time',
     });
   } catch {
@@ -135,7 +135,7 @@ export async function fetchTodayLegacyVisits(dateFilter?: string): Promise<Legac
 export async function fetchWeeklyLegacyVisits(): Promise<LegacyVisit[]> {
   try {
     return await pb.collection('visits').getFullList<LegacyVisit>({
-      filter: weekRangeFilter('arrival_time'),
+      filter: `${weekRangeFilter('arrival_time')} && status != "removido"`,
       sort: 'arrival_time',
     });
   } catch {
@@ -154,6 +154,8 @@ export function convertLegacyVisits(
   const nameToId = new Map(places.map((p) => [p.name.toLowerCase().trim(), p.id]));
   return legacyVisits
     .map((v): PlaceVisit | null => {
+      // MULTI-01: grupo retirado da fila não é visitante.
+      if ((v.status as string) === 'removido') return null;
       const placeId = nameToId.get(v.atrativo.toLowerCase().trim());
       if (!placeId) return null;
       return {

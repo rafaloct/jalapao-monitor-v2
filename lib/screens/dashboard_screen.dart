@@ -29,6 +29,9 @@ import '../widgets/screen_header.dart';
 import 'gestor_login_screen.dart';
 import 'gestor_screen.dart';
 import 'history_screen.dart';
+import 'records_screen.dart';
+import '../models/tourist_origin.dart';
+import '../widgets/origin_picker.dart';
 import 'place_reservation_screen.dart';
 import 'ticket_verify_screen.dart';
 import 'place_visits_screen.dart';
@@ -244,9 +247,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     int convoyGroups = 1;
     // Valores capturados via onChanged; TextField gerencia o controller
     // internamente, evitando dispose prematuro durante a animação de saída.
-    String originCity = '';
+    var origins = <OriginShare>[];
     final visitProvider = context.read<VisitProvider>();
     final nextCode = visitProvider.nextGroupCode;
+    final originSuggestions = visitProvider.frequentOrigins;
     final placeProvider = context.read<PlaceProvider>();
     final activePlaceId = placeProvider.activeSessionPlaceId;
     final activePlace = activePlaceId != null
@@ -290,17 +294,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     selectedCount: selected,
                     activeColor: JalapaoTheme.primaryDeep,
                     label: 'Quantas Pessoas?',
-                    onChanged: (v) => setDialogState(() => selected = v),
+                    onChanged: (v) => setDialogState(() {
+                      selected = v;
+                      origins = TouristOrigins.scale(origins, v);
+                    }),
                   ),
                   const SizedBox(height: 18),
                   EphemeralCodeBadge(code: nextCode),
                   const SizedBox(height: 12),
-                  TextField(
-                    decoration: const InputDecoration(
-                      labelText: 'Cidade de origem (opcional)',
-                      hintText: 'Ex: Palmas, Brasília...',
-                    ),
-                    onChanged: (v) => originCity = v,
+                  // Grupo misto: origens com quantas pessoas de cada lugar.
+                  // No comboio, vale para cada grupo.
+                  OriginField(
+                    totalPax: selected,
+                    value: origins,
+                    suggestions: originSuggestions,
+                    onChanged: (v) => setDialogState(() => origins = v),
                   ),
                   const SizedBox(height: 18),
                   // Síntese #5 — chegada de comboio: N grupos do mesmo
@@ -403,16 +411,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               ? () async {
                                   HapticFeedback.mediumImpact();
                                   final vp = context.read<VisitProvider>();
+                                  final fixed = TouristOrigins.scale(
+                                    origins,
+                                    selected,
+                                  );
+                                  final originCity = TouristOrigins.summary(
+                                    fixed,
+                                  );
+                                  final originsJson = TouristOrigins.encode(
+                                    fixed,
+                                  );
                                   final visits = convoyGroups > 1
                                       ? await vp.addConvoyToQueue(
                                           groups: convoyGroups,
                                           paxPerGroup: selected,
                                           originCity: originCity,
+                                          originsJson: originsJson,
                                         )
                                       : [
                                           await vp.addToQueue(
                                             selected,
                                             originCity: originCity,
+                                            originsJson: originsJson,
                                           ),
                                         ];
                                   if (ctx.mounted) Navigator.pop(ctx);
@@ -546,6 +566,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                       entryTime: entryNow,
                                       groupName: visit.groupName,
                                       originCity: visit.originCity,
+                                      originsJson: visit.originsJson,
                                     );
                                   }
                                   Navigator.pop(ctx);
@@ -781,6 +802,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     placeId: placeProvider.activeSessionPlaceId!,
                   ),
                 _buildDirectiveStrip(provider, water),
+                _buildStaleGroupsBanner(provider),
                 _buildSyncErrorBanner(provider, placeProvider),
                 Expanded(
                   child: Row(
@@ -840,6 +862,88 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   /// 1.4: Banner de sync crítico só após 5 min de erro contínuo.
+  /// Grupos esquecidos abertos de um dia anterior (decisão 2026-12-11):
+  /// avisa e oferece encerrar como *estimado*, com ajuste auditável.
+  Widget _buildStaleGroupsBanner(VisitProvider vp) {
+    final stale = vp.staleVisits;
+    if (stale.isEmpty) return const SizedBox.shrink();
+    final pax = stale.fold<int>(0, (s, v) => s + v.paxQty);
+    final n = stale.length;
+    return Container(
+      color: JalapaoTheme.warn,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Row(
+        children: [
+          const Icon(Icons.history, color: JalapaoTheme.onPrimary, size: 20),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              n == 1
+                  ? '1 grupo ($pax pessoas) aberto desde um dia anterior'
+                  : '$n grupos ($pax pessoas) abertos desde dias anteriores',
+              style: const TextStyle(
+                color: JalapaoTheme.onPrimary,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          SizedBox(
+            height: JalapaoTheme.minTouch,
+            child: TextButton(
+              onPressed: () => _confirmCloseStale(vp, n, pax),
+              style: TextButton.styleFrom(
+                foregroundColor: JalapaoTheme.onPrimary,
+              ),
+              child: const Text(
+                'ENCERRAR COMO ESTIMADO',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _confirmCloseStale(VisitProvider vp, int n, int pax) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Encerrar grupos antigos?'),
+        content: Text(
+          '$n grupo(s), $pax pessoa(s), ficaram abertos de um dia anterior.\n\n'
+          '• Quem estava na água sai com horário ESTIMADO '
+          '(entrada + ciclo de banho de ${vp.effectiveCycleMinutes} min).\n'
+          '• Quem estava na fila é retirado.\n\n'
+          'Cada encerramento fica registrado como ajuste manual '
+          '"saída não registrada".',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('CANCELAR'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('ENCERRAR'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final actor = _resolveActor(vp);
+    final closed = await vp.closeStaleVisitsAudited(
+      actorId: actor.actorId,
+      actorRole: actor.actorRole,
+      placeId: context.read<PlaceProvider>().activeSessionPlaceId,
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('$closed grupo(s) encerrado(s) como estimado.')),
+    );
+  }
+
   Widget _buildSyncErrorBanner(VisitProvider vp, PlaceProvider pp) {
     final error = vp.lastSyncError ?? pp.lastSyncError;
 
@@ -991,6 +1095,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
               .push(MaterialPageRoute(builder: (_) => const HistoryScreen())),
           icon: const Icon(Icons.history, color: JalapaoTheme.primaryDeep),
           tooltip: 'Histórico',
+        ),
+        // Registros do dia: corrigir pessoas / excluir lançamento errado.
+        IconButton(
+          onPressed: () {
+            final id = placeProvider.activeSessionPlaceId;
+            final place = id == null ? null : placeProvider.getPlace(id);
+            if (place == null) return;
+            Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => RecordsScreen(place: place)),
+            );
+          },
+          icon: const Icon(Icons.fact_check, color: JalapaoTheme.primaryDeep),
+          tooltip: 'Registros (corrigir / excluir)',
         ),
         IconButton(
           onPressed: () => _confirmChangeSession(placeProvider),

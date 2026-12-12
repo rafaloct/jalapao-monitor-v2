@@ -8,6 +8,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../services/payments/jlpay1.dart';
 import '../theme/jalapao_theme.dart';
+import '../utils/brt.dart';
 
 class TicketQrCard extends StatelessWidget {
   /// Conteudo integral do QR (`<payload>|<sig>`).
@@ -28,7 +29,7 @@ class TicketQrCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final local = validUntil.toLocal();
+    final local = brtWall(validUntil); // Brasília
     String two(int v) => v.toString().padLeft(2, '0');
     final validade =
         'Válido até ${two(local.day)}/${two(local.month)} '

@@ -261,7 +261,15 @@ export function TvKioskClient() {
   const pollIntervalSeconds = Math.round(TV_POLL_INTERVAL_MS / 1000);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#0D0B0A] text-[#FAF6F3]">
+    <div
+      className={`flex flex-col bg-[#0D0B0A] text-[#FAF6F3] ${
+        // Telão: exatamente uma tela, nunca rola. Página de configuração
+        // (place inválido / sem dados) rola normalmente.
+        snapshot.places.length > 0 && (!hasPlaceParam || focusedSummary)
+          ? 'h-screen overflow-hidden'
+          : 'min-h-screen'
+      }`}
+    >
       <TvHeader
         mode={hasPlaceParam ? 'place' : 'territory'}
         clockNow={clockNow}

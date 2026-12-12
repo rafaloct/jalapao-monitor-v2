@@ -8,6 +8,8 @@ import '../../db/print_job_store.dart';
 import '../../models/daily_close.dart';
 import '../../models/enterprise_receipt.dart';
 import '../../models/reservation.dart';
+import '../../utils/brt.dart';
+import 'daily_close_report.dart';
 import '../../utils/secure_id.dart';
 
 /// `DailyCloseService` — fechamento diário com conciliação por
@@ -17,9 +19,9 @@ import '../../utils/secure_id.dart';
 /// O fechamento é **artefato derivado** das collections locais do tablet
 /// (reservations + receipts + fila física de impressão) — nenhum total é
 /// digitado; números informados pela operação entram como
-/// `close_divergence` declarada. O dispositivo roda em BRT, logo a janela
-/// civil `close_date` é o dia local 00:00→23:59:59.999 — equivalente à
-/// janela `America/Sao_Paulo` da spec (princípio 3).
+/// `close_divergence` declarada. A janela civil `close_date` é o dia de
+/// Brasília 00:00→23:59:59.999 calculado por `utils/brt.dart`, sem depender
+/// do fuso do aparelho (spec princípio 3).
 ///
 /// `input_mode=legacy` sempre nesta fase (spec §11): as collections não
 /// têm envelope canônico nem `server_timestamp` — degradação declarada
@@ -76,10 +78,9 @@ class DailyCloseService {
     'declared_error',
   };
 
-  static String closeDateOf(DateTime d) =>
-      '${d.year.toString().padLeft(4, '0')}-'
-      '${d.month.toString().padLeft(2, '0')}-'
-      '${d.day.toString().padLeft(2, '0')}';
+  /// `close_date` de uma **data civil** (ver `utils/brt.dart`). Para "hoje"
+  /// use `brtToday()`, nunca `DateTime.now()`.
+  static String closeDateOf(DateTime civil) => civilDayKey(civil);
 
   /// Revisão **vigente** (não `superseded`) do par `(place_id, close_date)`.
   DailyClose? currentFor(String placeId, String closeDate) {
@@ -92,6 +93,11 @@ class DailyCloseService {
     }
     return null;
   }
+
+  /// Histórico do atrativo: um fechamento por dia (vigente ou, se só
+  /// houver substituídos, o último), mais recente primeiro.
+  List<DailyClose> historyFor(String placeId) =>
+      closeHistory(_closesBox.values, placeId);
 
   /// Cadeia completa de revisões do par — a trilha de reabertura
   /// consultável (aceite GH-88: snapshots `superseded` preservados).
@@ -117,8 +123,8 @@ class DailyCloseService {
       throw StateError('CLOSE_ALREADY_ATTESTED');
     }
 
-    final day = DateTime.parse(closeDate);
-    final windowStart = DateTime(day.year, day.month, day.day);
+    // Janela do dia civil em Brasília, independente do fuso do aparelho.
+    final windowStart = brtDayStart(DateTime.parse(closeDate));
     final windowEnd = windowStart.add(const Duration(days: 1));
     bool inWindow(DateTime? d) =>
         d != null && !d.isBefore(windowStart) && d.isBefore(windowEnd);
@@ -140,13 +146,15 @@ class DailyCloseService {
         .toList();
 
     // ── Fonte: recibos emitidos na janela ─────────────────────────────
-    final receipts = _receiptsBox.values
-        .where((r) => r.placeId == placeId && inWindow(r.issuedAt))
+    // Só a série R (`document_kind=receipt`): a senha de fila (série S)
+    // divide a caixa mas não é documento de venda — misturá-las infla
+    // "emitidos" e embaralha a numeração das duas séries independentes.
+    final placeReceipts = _receiptsBox.values
+        .where((r) => r.placeId == placeId && r.documentKind == 'receipt')
         .toList();
+    final receipts = placeReceipts.where((r) => inWindow(r.issuedAt)).toList();
     final issued = receipts.where((r) => r.state == 'issued').toList();
-    final voided = _receiptsBox.values
-        .where((r) => r.placeId == placeId && inWindow(r.voidedAt))
-        .toList();
+    final voided = placeReceipts.where((r) => inWindow(r.voidedAt)).toList();
     final courtesy = receipts.where((r) => r.channel == 'courtesy').toList();
 
     final payments = <String, Map<String, dynamic>>{};
@@ -185,13 +193,14 @@ class DailyCloseService {
     // Numeração: primeiro/último + buracos da série (evidência — spec §3).
     final seqs = receipts.map((r) => r.seriesSeq).whereType<int>().toList()
       ..sort();
+    // Sem recibo no dia não há série a verificar (antes o laço rodava com
+    // s=0 e acusava o número 0 como buraco em todo dia vazio).
     final gaps = <int>[];
-    for (
-      var s = seqs.isEmpty ? 0 : seqs.first;
-      s <= (seqs.isEmpty ? 0 : seqs.last);
-      s++
-    ) {
-      if (!seqs.contains(s)) gaps.add(s);
+    if (seqs.isNotEmpty) {
+      final used = seqs.toSet();
+      for (var s = seqs.first; s <= seqs.last; s++) {
+        if (!used.contains(s)) gaps.add(s);
+      }
     }
 
     // ── Fonte: fila física de impressão na janela ─────────────────────
@@ -328,9 +337,7 @@ class DailyCloseService {
           .toUtc()
           .toIso8601String(),
       'reservations_scanned': res.length,
-      'receipts_scanned': _receiptsBox.values
-          .where((r) => r.placeId == placeId)
-          .length,
+      'receipts_scanned': placeReceipts.length,
     };
 
     final previousReopens = _closesBox.values
@@ -458,8 +465,8 @@ class DailyCloseService {
     if (close == null) throw StateError('CLOSE_NOT_FOUND');
     if (close.state == 'attested') throw StateError('CLOSE_ALREADY_ATTESTED');
     if (close.state != 'computed') throw StateError('CLOSE_NOT_COMPUTED');
-    if (closeDateOf(DateTime.now()) == close.closeDate ||
-        DateTime.parse(close.closeDate).isAfter(DateTime.now())) {
+    // Chaves YYYY-MM-DD comparam em ordem cronológica.
+    if (close.closeDate.compareTo(brtDayKey(DateTime.now())) >= 0) {
       throw StateError('CLOSE_DATE_NOT_ENDED');
     }
     if (close.hasFailFinding) throw StateError('CLOSE_INTEGRITY_FAIL');
@@ -504,9 +511,16 @@ class DailyCloseService {
     return updated;
   }
 
+  /// Recibo de venda (série R) da reserva. Senha de fila não quita
+  /// check-out: sem este filtro, um grupo só com senha sumia de
+  /// `open_payment`.
   EnterpriseReceipt? _receiptFor(String reservationId) {
     for (final r in _receiptsBox.values) {
-      if (r.linkedRef == reservationId && r.state == 'issued') return r;
+      if (r.linkedRef == reservationId &&
+          r.state == 'issued' &&
+          r.documentKind == 'receipt') {
+        return r;
+      }
     }
     return null;
   }

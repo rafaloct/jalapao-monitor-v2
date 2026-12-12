@@ -181,9 +181,10 @@ class PayApiClient {
   Future<List<PayOrder>> listOrders({
     required String placeId,
     String? module,
+    int limit = 50,
   }) async {
     final q = module == null ? '' : '&module=$module';
-    final json = await _get('/orders?place_id=$placeId$q');
+    final json = await _get('/orders?place_id=$placeId$q&limit=$limit');
     final items = json['items'] as List? ?? const [];
     return items
         .map((e) => PayOrder.fromJson(e as Map<String, dynamic>))
@@ -235,7 +236,9 @@ class PayApiClient {
 
   Future<Map<String, dynamic>> _read(HttpClientRequest req) async {
     final res = await req.close().timeout(timeout);
-    final body = await utf8.decoder.bind(res).join();
+    // Timeout também no corpo: sem ele, uma resposta que trava após o status
+    // deixa a cobrança pendurada indefinidamente no tablet.
+    final body = await utf8.decoder.bind(res).join().timeout(timeout);
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw PayApiException(res.statusCode, body);
     }
@@ -260,6 +263,10 @@ class PayOrder {
   final String? pixQrBase64;
   final String? externalReference;
 
+  /// Instante de criação em UTC (`created_at` do pay-api). Nulo quando o
+  /// servidor não informa — tais ordens ficam fora de "cobranças do dia".
+  final DateTime? createdAt;
+
   const PayOrder({
     required this.orderRef,
     required this.placeId,
@@ -274,6 +281,7 @@ class PayOrder {
     this.pixQrCode,
     this.pixQrBase64,
     this.externalReference,
+    this.createdAt,
   });
 
   bool get isPaid => status == 'paid' || status == 'external_confirmed';
@@ -293,7 +301,16 @@ class PayOrder {
     pixQrCode: json['pix_qr_code'] as String?,
     pixQrBase64: json['pix_qr_base64'] as String?,
     externalReference: json['external_reference'] as String?,
+    createdAt: parseOrderCreatedAt(json['created_at'] as String?),
   );
+}
+
+/// `created_at` do pay-api é ISO-8601 em UTC (TIMEZONE_POLICY). Sem offset,
+/// trata como UTC — nunca como horário local do tablet.
+DateTime? parseOrderCreatedAt(String? raw) {
+  if (raw == null || raw.isEmpty) return null;
+  final hasOffset = RegExp(r'(Z|[+-]\d{2}:?\d{2})$').hasMatch(raw);
+  return DateTime.tryParse(hasOffset ? raw : '${raw}Z')?.toUtc();
 }
 
 /// Erro HTTP do pay-api (4xx/5xx com corpo) — falha de negocio, nao de

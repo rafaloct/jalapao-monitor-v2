@@ -20,36 +20,25 @@ export function TvHeader({
   syncError,
   pollIntervalSeconds,
 }: TvHeaderProps) {
-  const modeLabel =
-    mode === 'place'
-      ? 'Telão no atrativo · Kiosk'
-      : 'Telão territorial · Bilheteria';
+  const modeLabel = mode === 'place' ? 'Agora neste atrativo' : 'Território do Jalapão agora';
 
   return (
-    <header className="w-full border-b border-[#2E2723] bg-[#13100E]">
-      <div className="w-full max-w-[1840px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <header className="w-full shrink-0 border-b border-[#2E2723] bg-[#13100E]">
+      <div className="w-full px-8 py-4 flex items-center justify-between gap-6">
         {/* Marca e modo */}
         <div className="flex items-center gap-3 min-w-0">
           <span
-            className="w-11 h-11 rounded-xl bg-[#241B16] border border-[#E8925C]/40 text-[#E8925C] flex items-center justify-center shrink-0"
+            className="w-14 h-14 rounded-2xl bg-[#241B16] border border-[#E8925C]/40 text-[#E8925C] flex items-center justify-center shrink-0"
             aria-hidden="true"
           >
-            <Compass className="w-6 h-6" />
+            <Compass className="w-8 h-8" />
           </span>
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#FAF6F3] leading-none">
-                Jalapão Monitor
-              </span>
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-[#1E1A17] border border-[#3B322C] text-xs font-semibold uppercase tracking-wider text-[#E8925C]">
-                {modeLabel}
-              </span>
-            </div>
-            <p className="text-xs sm:text-sm text-[#CFC3BC] mt-1">
-              <span className="sm:hidden">Capacidade e fluxo · horário oficial BRT</span>
-              <span className="hidden sm:inline">
-                Capacidade de carga e fluxo em tempo real · horário oficial de Brasília (BRT)
-              </span>
+            <p className="font-display text-3xl font-bold tracking-tight text-[#FAF6F3] leading-none">
+              {modeLabel}
+            </p>
+            <p className="text-lg text-[#CFC3BC] mt-1.5">
+              Jalapão Monitor · lotação ao vivo · horário de Brasília
             </p>
           </div>
         </div>
@@ -59,7 +48,7 @@ export function TvHeader({
           <div
             role="status"
             aria-live="polite"
-            className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs sm:text-sm font-semibold tabular-nums ${
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl border text-lg font-semibold tabular-nums ${
               syncError
                 ? 'bg-[#331414] border-[#F87171]/50 text-[#FCA5A5]'
                 : 'bg-[#13291B] border-[#4ADE80]/35 text-[#86EFAC]'
@@ -69,7 +58,7 @@ export function TvHeader({
               <>
                 <WifiOff className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>
-                  Offline · última coleta {fmtTimeBRT(lastUpdate)} BRT
+                  Sem conexão · dados de {fmtTimeBRT(lastUpdate)}
                 </span>
               </>
             ) : (
@@ -80,9 +69,7 @@ export function TvHeader({
                 />
                 <Radio className="w-3.5 h-3.5 shrink-0 hidden sm:inline" aria-hidden="true" />
                 <span>
-                  {realtimeConnected
-                    ? `Ao vivo · ${pollIntervalSeconds}s`
-                    : `Auto ${pollIntervalSeconds}s`}
+                  {realtimeConnected ? 'Ao vivo' : `Atualiza a cada ${pollIntervalSeconds}s`}
                   {lastUpdate ? ` · ${fmtTimeBRT(lastUpdate)}` : ''}
                 </span>
               </>
@@ -90,13 +77,10 @@ export function TvHeader({
           </div>
 
           <div className="text-right tabular-nums leading-none">
-            <div className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#FAF6F3]">
+            <div className="font-display text-5xl font-bold tracking-tight text-[#FAF6F3]">
               {fmtTimeBRT(clockNow)}
-              <span className="ml-1.5 text-sm sm:text-base font-semibold text-[#A89990]">
-                BRT
-              </span>
             </div>
-            <div className="text-xs sm:text-sm font-medium text-[#CFC3BC] mt-1 capitalize">
+            <div className="text-lg font-medium text-[#CFC3BC] mt-1.5 capitalize">
               {dayLabelBRT(clockNow)}
             </div>
           </div>

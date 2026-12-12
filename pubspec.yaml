@@ -63,6 +63,9 @@ dependencies:
   print_bluetooth_thermal: ^1.2.5
   pinenacl: ^0.6.0
   qr_flutter: ^4.1.0
+  pdf: ^3.13.1
+  printing: ^5.15.1
+  mobile_scanner: ^7.5.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -89,6 +92,8 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - assets/icons/
+    - assets/atrativos/
+    - assets/geo/
     - assets/fonts/
 
   fonts:

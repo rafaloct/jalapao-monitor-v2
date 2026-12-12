@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -8,6 +7,7 @@ import '../models/visit.dart';
 import '../providers/visit_provider.dart';
 import '../theme/jalapao_theme.dart';
 import '../widgets/field_status_widgets.dart';
+import '../utils/brt.dart';
 
 class HistoryScreen extends StatelessWidget {
   const HistoryScreen({super.key});
@@ -174,7 +174,6 @@ class HistoryScreen extends StatelessWidget {
   }
 
   Widget _buildHistoryCard(Visit visit) {
-    final timeFormat = DateFormat('HH:mm');
     final duration = visit.entryTime != null && visit.exitTime != null
         ? visit.exitTime!.difference(visit.entryTime!)
         : null;
@@ -240,7 +239,7 @@ class HistoryScreen extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                '$groupCode · Chegada ${timeFormat.format(visit.arrivalTime)}',
+                '$groupCode · Chegada ${brtHm(visit.arrivalTime)}',
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: JalapaoTheme.textPrimary,
@@ -284,18 +283,14 @@ class HistoryScreen extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _buildDetail('Chegada', timeFormat.format(visit.arrivalTime)),
+              _buildDetail('Chegada', brtHm(visit.arrivalTime)),
               _buildDetail(
                 'Entrada',
-                visit.entryTime != null
-                    ? timeFormat.format(visit.entryTime!)
-                    : '--:--',
+                visit.entryTime != null ? brtHm(visit.entryTime!) : '--:--',
               ),
               _buildDetail(
                 'Saída',
-                visit.exitTime != null
-                    ? timeFormat.format(visit.exitTime!)
-                    : '--:--',
+                visit.exitTime != null ? brtHm(visit.exitTime!) : '--:--',
               ),
               _buildDetail(
                 'Permanência',
@@ -314,7 +309,6 @@ class HistoryScreen extends StatelessWidget {
   }
 
   Widget _buildAdjustmentCard(ManualAdjustmentEvent adj) {
-    final timeFormat = DateFormat('HH:mm');
     final deltaStr = adj.delta > 0 ? '+${adj.delta}' : '${adj.delta}';
     return Card(
       color: JalapaoTheme.surfaceMuted,
@@ -367,7 +361,7 @@ class HistoryScreen extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              '${timeFormat.format(adj.occurredAt.toLocal())} · Ator: ${adj.actorId} · Dispositivo: ${adj.deviceId}${adj.targetGroupCode != null ? ' · Grupo ${adj.targetGroupCode}' : ''}',
+              '${brtHm(adj.occurredAt)} · Ator: ${adj.actorId} · Dispositivo: ${adj.deviceId}${adj.targetGroupCode != null ? ' · Grupo ${adj.targetGroupCode}' : ''}',
               style: const TextStyle(
                 color: JalapaoTheme.textMuted,
                 fontSize: 12,

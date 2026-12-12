@@ -105,3 +105,9 @@
 .leaflet-tooltip.territory-label::before {
   display: none;
 }
+
+/* Telão: troca de página suave (desligada por prefers-reduced-motion acima). */
+@keyframes tvfade {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}

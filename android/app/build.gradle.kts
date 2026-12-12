@@ -8,7 +8,8 @@ plugins {
 android {
     namespace = "br.gov.to.jalapao.jalapao_monitor"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = "27.0.12077973"
+    // integration_test exige NDK 28; o NDK 28 é retrocompatível com os demais plugins.
+    ndkVersion = "28.2.13676358"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

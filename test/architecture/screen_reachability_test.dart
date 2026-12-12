@@ -24,7 +24,30 @@ String _classNameOf(String fileName) {
       .join();
 }
 
+/// Remove comentários de linha e de bloco antes de casar nomes de classe.
+/// Uma menção só em comentário não é aresta de navegação: sem isso, uma tela
+/// esquecida mas citada num comentário passaria pelo guard. O `//` só conta
+/// no início de linha ou após espaço, para não cortar URLs dentro de strings.
+String _stripComments(String src) {
+  return src
+      .replaceAll(RegExp(r'/\*[\s\S]*?\*/'), ' ')
+      .replaceAll(RegExp(r'(^|\s)//[^\n]*', multiLine: true), r'$1');
+}
+
 void main() {
+  test('comentário não cria aresta de navegação (self-test do guard)', () {
+    final src = _stripComments(
+      "// const OrphanScreen()\n"
+      "/* MenuComandaScreen */\n"
+      "final url = 'https://exemplo.org/a';\n"
+      "Navigator.push(c, MaterialPageRoute(builder: (_) => const LiveScreen()));\n",
+    );
+    expect(RegExp(r'\bOrphanScreen\b').hasMatch(src), isFalse);
+    expect(RegExp(r'\bMenuComandaScreen\b').hasMatch(src), isFalse);
+    expect(RegExp(r'\bLiveScreen\b').hasMatch(src), isTrue);
+    expect(src, contains('https://exemplo.org/a'));
+  });
+
   test('toda tela de lib/screens é alcançável a partir do HomeRouter', () {
     final screensDir = Directory('lib/screens');
     final files = screensDir
@@ -47,10 +70,12 @@ void main() {
         .whereType<File>()
         .where((f) => f.path.endsWith('.dart'))
         .toList();
-    final sources = {for (final f in libFiles) f.path: f.readAsStringSync()};
+    final sources = {
+      for (final f in libFiles) f.path: _stripComments(f.readAsStringSync()),
+    };
 
     // raízes: telas referenciadas diretamente por main.dart (HomeRouter)
-    final mainSrc = File('lib/main.dart').readAsStringSync();
+    final mainSrc = _stripComments(File('lib/main.dart').readAsStringSync());
     final reachable = <String>{};
     final queue = <String>[];
     for (final cls in classToFile.keys) {

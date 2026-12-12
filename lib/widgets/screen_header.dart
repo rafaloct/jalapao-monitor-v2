@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/place.dart';
 import '../theme/jalapao_theme.dart';
-import '../theme/place_type_style.dart';
+import 'place_icon.dart';
 
 /// Cabeçalho operacional (64dp) compartilhado pelas telas de campo.
 ///
@@ -292,10 +292,7 @@ class PlaceSelectorButton extends StatelessWidget {
                 height: JalapaoTheme.minTouch,
                 child: Row(
                   children: [
-                    Icon(
-                      PlaceTypeStyle.icon(p.type),
-                      color: PlaceTypeStyle.color(p.type),
-                    ),
+                    PlaceIcon(place: p, size: 28),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
@@ -321,11 +318,7 @@ class PlaceSelectorButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (current != null) ...[
-                Icon(
-                  PlaceTypeStyle.icon(current.type),
-                  color: PlaceTypeStyle.color(current.type),
-                  size: 22,
-                ),
+                PlaceIcon(place: current, size: 26),
                 const SizedBox(width: 8),
               ],
               Flexible(

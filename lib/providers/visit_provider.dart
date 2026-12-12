@@ -7,6 +7,8 @@ import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../services/visits/stale_visits.dart';
+import '../utils/brt.dart';
 import '../db/outbox_store.dart';
 import '../models/ephemeral_group_code.dart';
 import '../models/manual_adjustment_event.dart';
@@ -14,6 +16,7 @@ import '../models/place.dart';
 import '../models/place_visit.dart';
 import '../models/reservation.dart';
 import '../models/visit.dart';
+import '../models/tourist_origin.dart';
 import '../services/sync_service.dart';
 import '../utils/secure_id.dart';
 
@@ -125,26 +128,39 @@ class VisitProvider extends ChangeNotifier {
   }
 
   // ── Visit Lists ──────────────────────────────────────
+
+  /// A caixa de visitas é do tablet, não do local: ao trocar de fervedouro
+  /// ("dados locais são mantidos") os grupos abertos do local anterior
+  /// apareciam na fila/água e na lotação do novo (visto no T835: grupos do
+  /// Ceiça ocupando 4/10 vagas nos Buritis). Visita legada sem `atrativo`
+  /// segue visível para não virar órfã invisível.
+  bool _isHere(Visit v) =>
+      atrativo.isEmpty || v.atrativo.isEmpty || v.atrativo == atrativo;
+
   List<Visit> get queueVisits {
-    return _visitsBox.values.where((v) => v.status == 'fila').toList()
+    return _visitsBox.values
+        .where((v) => v.status == 'fila' && _isHere(v))
+        .toList()
       ..sort((a, b) => a.arrivalTime.compareTo(b.arrivalTime));
   }
 
   List<Visit> get waterVisits {
-    return _visitsBox.values.where((v) => v.status == 'agua').toList()..sort(
-      (a, b) => (a.entryTime ?? a.arrivalTime).compareTo(
-        b.entryTime ?? b.arrivalTime,
-      ),
-    );
+    return _visitsBox.values
+        .where((v) => v.status == 'agua' && _isHere(v))
+        .toList()
+      ..sort(
+        (a, b) => (a.entryTime ?? a.arrivalTime).compareTo(
+          b.entryTime ?? b.arrivalTime,
+        ),
+      );
   }
 
   /// Returns visits created today (local time), sorted by arrival time (descending)
   List<Visit> get historyVisits {
-    final now = DateTime.now();
-    final todayStart = DateTime(now.year, now.month, now.day);
+    final todayStart = brtDayStart(brtToday());
 
     return _visitsBox.values
-        .where((v) => v.arrivalTime.isAfter(todayStart))
+        .where((v) => v.arrivalTime.isAfter(todayStart) && _isHere(v))
         .toList()
       ..sort((a, b) => b.arrivalTime.compareTo(a.arrivalTime));
   }
@@ -223,6 +239,20 @@ class VisitProvider extends ChangeNotifier {
     return payload;
   }
 
+  /// Retira um grupo da fila em todos os tablets e no Hub (MULTI-01):
+  /// descarta envios pendentes, apaga localmente e envia `status=removido`
+  /// — antes o registro ficava `fila` para sempre no servidor.
+  Future<void> _retireQueued(Visit visit) async {
+    await _syncService.discardPending(OutboxStore.entityVisit, visit.id);
+    final payload = _visitPayload(visit)
+      ..['status'] = 'removido'
+      ..['exit_time'] = DateTime.now().toUtc().toIso8601String();
+    await _visitsBox.delete(visit.id);
+    await _syncService.recordMutation(
+      SyncMutation.upsert(OutboxStore.entityVisit, visit.id, payload),
+    );
+  }
+
   // ── Actions ──────────────────────────────────────────
 
   /// Constrói e persiste um registro de fila (`fila`) com código efêmero
@@ -233,6 +263,7 @@ class VisitProvider extends ChangeNotifier {
     int paxQty, {
     String? groupName,
     String? originCity,
+    String? originsJson,
     DateTime? arrivalTime,
     String? groupId,
     String? queueToken,
@@ -262,6 +293,7 @@ class VisitProvider extends ChangeNotifier {
       originCity: originCity?.trim().isEmpty ?? true
           ? null
           : originCity!.trim(),
+      originsJson: originsJson,
     );
     await _visitsBox.put(visit.id, visit);
     return visit;
@@ -271,11 +303,13 @@ class VisitProvider extends ChangeNotifier {
     int paxQty, {
     String? groupName,
     String? originCity,
+    String? originsJson,
   }) async {
     final visit = await _buildQueueVisit(
       paxQty,
       groupName: groupName,
       originCity: originCity,
+      originsJson: originsJson,
     );
     await _syncService.recordMutation(
       SyncMutation.upsert(
@@ -297,10 +331,17 @@ class VisitProvider extends ChangeNotifier {
     required int groups,
     required int paxPerGroup,
     String? originCity,
+    String? originsJson,
   }) async {
     if (groups < 1) return const [];
     if (groups == 1) {
-      return [await addToQueue(paxPerGroup, originCity: originCity)];
+      return [
+        await addToQueue(
+          paxPerGroup,
+          originCity: originCity,
+          originsJson: originsJson,
+        ),
+      ];
     }
     final base = DateTime.now();
     final visits = <Visit>[];
@@ -309,6 +350,7 @@ class VisitProvider extends ChangeNotifier {
         await _buildQueueVisit(
           paxPerGroup,
           originCity: originCity,
+          originsJson: originsJson,
           arrivalTime: base.add(Duration(milliseconds: i)),
         ),
       );
@@ -335,6 +377,7 @@ class VisitProvider extends ChangeNotifier {
       count,
       groupName: visit.groupName,
       originCity: visit.originCity,
+      originsJson: visit.originsJson,
       groupId: visit.groupId.isNotEmpty ? visit.groupId : visit.id,
       queueToken: queueTokenFor(visit.id),
     );
@@ -382,6 +425,7 @@ class VisitProvider extends ChangeNotifier {
         capacityLimit: poolCapacity,
         groupName: visit.groupName,
         originCity: visit.originCity,
+        originsJson: visit.originsJson,
       );
       // QUEUE-01 §6: o token é do GRUPO, não do registro — propaga para
       // que `returnToQueue` a partir da água preserve o QR do ticket.
@@ -467,6 +511,7 @@ class VisitProvider extends ChangeNotifier {
         capacityLimit: poolCapacity,
         groupName: visit.groupName,
         originCity: visit.originCity,
+        originsJson: visit.originsJson,
       );
       // QUEUE-01 §6: token é do grupo — registros derivados carregam o
       // mesmo `queue_token` (lookup público acha todos os registros).
@@ -500,8 +545,7 @@ class VisitProvider extends ChangeNotifier {
 
   /// Remove a group from the queue entirely (mantido p/ compat; UI usa [removeFromQueueAudited]).
   Future<void> removeFromQueue(Visit visit) async {
-    await _visitsBox.delete(visit.id);
-    await _syncService.discardPending(OutboxStore.entityVisit, visit.id);
+    await _retireQueued(visit);
     notifyListeners();
   }
 
@@ -533,7 +577,6 @@ class VisitProvider extends ChangeNotifier {
       deviceId: tabletId.isNotEmpty ? tabletId : 'tablet-sem-id',
     );
     await ManualAdjustmentStore.append(_configBox, event);
-    await _visitsBox.delete(visit.id);
     await _syncService.recordMutation(
       SyncMutation.create(
         OutboxStore.entityManualAdjustment,
@@ -541,10 +584,206 @@ class VisitProvider extends ChangeNotifier {
         event.toJson(),
       ),
     );
-    await _syncService.discardPending(OutboxStore.entityVisit, visit.id);
+    await _retireQueued(visit);
     notifyListeners();
     _syncService.syncAll();
     return event;
+  }
+
+  /// Origens mais comuns deste fervedouro (atalhos no seletor).
+  List<OriginShare> get frequentOrigins => TouristOrigins.frequent([
+    for (final v in _visitsBox.values)
+      if (_isHere(v)) v.originsJson,
+  ]);
+
+  /// Todos os grupos deste fervedouro chegados no dia civil BRT [day]
+  /// (tela Registros), mais recentes primeiro.
+  List<Visit> visitsOnDay(DateTime day) =>
+      _visitsBox.values
+          .where((v) => _isHere(v) && inBrtDay(v.arrivalTime, day))
+          .toList()
+        ..sort((a, b) => b.arrivalTime.compareTo(a.arrivalTime));
+
+  /// Corrige o nº de pessoas de um grupo (erro de digitação), com ajuste
+  /// auditável `occupancy_recount` N→M.
+  Future<void> correctPaxAudited(
+    Visit visit,
+    int newPax, {
+    required String reason,
+    required String actorId,
+    String actorRole = 'operador',
+    String? placeId,
+  }) async {
+    if (newPax < 1 || newPax == visit.paxQty) return;
+    final event = ManualAdjustmentEvent.create(
+      adjustmentType: ManualAdjustmentType.occupancyRecount,
+      placeId: placeId,
+      placeName: atrativo.isNotEmpty ? atrativo : 'Fervedouro',
+      targetVisitId: visit.id,
+      targetGroupCode: EphemeralGroupCode.displayLabel(
+        visit.groupName,
+        fallbackId: visit.groupId.isNotEmpty ? visit.groupId : visit.id,
+      ),
+      previousValue: visit.paxQty,
+      newValue: newPax,
+      reasonCategory: ManualAdjustmentReasonCategory.physicalRecount,
+      reason: reason,
+      actorId: actorId,
+      actorRole: actorRole,
+      deviceId: tabletId.isNotEmpty ? tabletId : 'tablet-sem-id',
+    );
+    await ManualAdjustmentStore.append(_configBox, event);
+    visit.paxQty = newPax;
+    visit.isSynced = false;
+    await visit.save();
+    await _syncService.recordMutations([
+      SyncMutation.create(
+        OutboxStore.entityManualAdjustment,
+        event.id,
+        event.toJson(),
+      ),
+      SyncMutation.upsert(
+        OutboxStore.entityVisit,
+        visit.id,
+        _visitPayload(visit),
+      ),
+    ]);
+    notifyListeners();
+  }
+
+  /// Exclui um registro lançado por engano (duplicado, grupo errado), em
+  /// qualquer estágio. Na fila usa a remoção auditada; na água/concluído
+  /// registra `occupancy_recount` N→0. Nunca apaga do servidor: envia
+  /// `status=removido`, que tablets e Hub ignoram.
+  Future<void> deleteVisitAudited(
+    Visit visit, {
+    required String reasonCategory,
+    required String reason,
+    required String actorId,
+    String actorRole = 'operador',
+    String? placeId,
+  }) async {
+    if (visit.status == 'fila') {
+      await removeFromQueueAudited(
+        visit,
+        reasonCategory: reasonCategory,
+        reason: reason,
+        actorId: actorId,
+        actorRole: actorRole,
+        placeId: placeId,
+      );
+      return;
+    }
+    final event = ManualAdjustmentEvent.create(
+      adjustmentType: ManualAdjustmentType.occupancyRecount,
+      placeId: placeId,
+      placeName: atrativo.isNotEmpty ? atrativo : 'Fervedouro',
+      targetVisitId: visit.id,
+      targetGroupCode: EphemeralGroupCode.displayLabel(
+        visit.groupName,
+        fallbackId: visit.groupId.isNotEmpty ? visit.groupId : visit.id,
+      ),
+      previousValue: visit.paxQty,
+      newValue: 0,
+      reasonCategory: reasonCategory,
+      reason: 'Registro excluído: $reason',
+      actorId: actorId,
+      actorRole: actorRole,
+      deviceId: tabletId.isNotEmpty ? tabletId : 'tablet-sem-id',
+    );
+    await ManualAdjustmentStore.append(_configBox, event);
+    await _syncService.recordMutation(
+      SyncMutation.create(
+        OutboxStore.entityManualAdjustment,
+        event.id,
+        event.toJson(),
+      ),
+    );
+    await _retireQueued(visit);
+    notifyListeners();
+    _syncService.syncAll();
+  }
+
+  /// Grupos deste fervedouro abertos (fila/água) desde um dia anterior.
+  List<Visit> get staleVisits {
+    final now = DateTime.now();
+    return _visitsBox.values
+        .where((v) => _isHere(v) && isStaleVisit(v, now))
+        .toList()
+      ..sort((a, b) => a.arrivalTime.compareTo(b.arrivalTime));
+  }
+
+  /// Encerra os grupos esquecidos de dias anteriores como **estimado**
+  /// (decisão 2026-12-11). Cada um gera um ajuste manual imutável com
+  /// categoria `saida_nao_registrada`, sem tipo novo no servidor:
+  /// - na água → `occupancy_recount` N→0; `exit_time` = entrada + ciclo de
+  ///   banho, limitado ao fim do dia BRT da entrada;
+  /// - na fila → `queue_removal` (nunca entrou na água).
+  /// Retorna quantos grupos foram encerrados.
+  Future<int> closeStaleVisitsAudited({
+    required String actorId,
+    String actorRole = 'operador',
+    String? placeId,
+  }) async {
+    final stale = staleVisits;
+    if (stale.isEmpty) return 0;
+    final cycle = Duration(minutes: effectiveCycleMinutes);
+    final mutations = <SyncMutation>[];
+    for (final visit in stale) {
+      final inWater = visit.status == 'agua';
+      final groupCode = EphemeralGroupCode.displayLabel(
+        visit.groupName,
+        fallbackId: visit.groupId.isNotEmpty ? visit.groupId : visit.id,
+      );
+      final exit = inWater ? estimatedExit(visit, cycle) : null;
+      final event = ManualAdjustmentEvent.create(
+        adjustmentType: inWater
+            ? ManualAdjustmentType.occupancyRecount
+            : ManualAdjustmentType.queueRemoval,
+        placeId: placeId,
+        placeName: atrativo.isNotEmpty ? atrativo : 'Fervedouro',
+        targetVisitId: visit.id,
+        targetGroupCode: groupCode,
+        previousValue: visit.paxQty,
+        newValue: 0,
+        reasonCategory: ManualAdjustmentReasonCategory.missedExit,
+        reason: inWater
+            ? 'Encerramento estimado: grupo aberto desde dia anterior; '
+                  'saída estimada ${brtStamp(exit!)} (entrada + ciclo).'
+            : 'Encerramento estimado: grupo na fila desde dia anterior '
+                  'sem entrada registrada.',
+        actorId: actorId,
+        actorRole: actorRole,
+        deviceId: tabletId.isNotEmpty ? tabletId : 'tablet-sem-id',
+      );
+      await ManualAdjustmentStore.append(_configBox, event);
+      mutations.add(
+        SyncMutation.create(
+          OutboxStore.entityManualAdjustment,
+          event.id,
+          event.toJson(),
+        ),
+      );
+      if (inWater) {
+        visit.status = 'concluido';
+        visit.exitTime = exit;
+        visit.isSynced = false;
+        await visit.save();
+        mutations.add(
+          SyncMutation.upsert(
+            OutboxStore.entityVisit,
+            visit.id,
+            _visitPayload(visit),
+          ),
+        );
+      } else {
+        await _retireQueued(visit);
+      }
+    }
+    await _syncService.recordMutations(mutations);
+    notifyListeners();
+    _syncService.syncAll();
+    return stale.length;
   }
 
   /// Ajusta a capacidade simultânea do fervedouro gerando evento imutável
@@ -696,8 +935,8 @@ class VisitProvider extends ChangeNotifier {
     final salt = await EphemeralGroupCode.dailyPublicSalt(_configBox);
 
     String publicTime(DateTime dt, bool lowCapacity) => lowCapacity
-        ? EphemeralGroupCode.publicTimeBucket(dt)
-        : timeFormat.format(dt);
+        ? EphemeralGroupCode.publicTimeBucket(brtWall(dt))
+        : timeFormat.format(brtWall(dt));
 
     for (final visit in historyVisits) {
       int? durationMin;
@@ -718,7 +957,7 @@ class VisitProvider extends ChangeNotifier {
           visit.groupId.isNotEmpty ? visit.groupId : visit.id,
           salt: salt,
         ),
-        dateFormat.format(visit.arrivalTime),
+        dateFormat.format(brtWall(visit.arrivalTime)),
         visit.atrativo,
         visit.tabletId,
         visit.paxQty,
@@ -734,7 +973,7 @@ class VisitProvider extends ChangeNotifier {
     }
 
     final String csvData = const ListToCsvConverter().convert(rows);
-    final String dateStr = dateFormat.format(DateTime.now());
+    final String dateStr = brtDayKey(DateTime.now());
     final String fileName = 'relatorio_jalapao_$dateStr.csv';
 
     // Save and Share

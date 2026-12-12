@@ -22,7 +22,9 @@ import '../services/payments/ticket_check_service.dart';
 import '../services/payments/ticket_local_store.dart';
 import '../services/payments/ticket_verifier.dart';
 import '../theme/jalapao_theme.dart';
+import '../widgets/qr_scan_page.dart';
 import '../widgets/screen_header.dart';
+import '../utils/brt.dart';
 
 class TicketVerifyScreen extends StatefulWidget {
   final TicketCheckService service;
@@ -88,6 +90,13 @@ class _TicketVerifyScreenState extends State<TicketVerifyScreen> {
     }
   }
 
+  Future<void> _scan() async {
+    final value = await scanQr(context, title: 'Ler QR do comprovante');
+    if (value == null || !mounted) return;
+    _controller.text = value;
+    await _verify(value);
+  }
+
   Future<void> _paste() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text ?? '';
@@ -101,12 +110,29 @@ class _TicketVerifyScreenState extends State<TicketVerifyScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: JalapaoTheme.background,
-      appBar: ScreenHeader(
-        title: const Text('Verificar ticket'),
-        subtitle: Text(
-          widget.placeName.isEmpty ? 'Comprovante comercial' : widget.placeName,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+      // ScreenHeader não reserva a barra de status: SafeArea aqui, como nas
+      // telas que o usam dentro do body.
+      appBar: PreferredSize(
+        preferredSize: Size.fromHeight(
+          ScreenHeader.height + MediaQuery.paddingOf(context).top,
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: ScreenHeader(
+            leading: IconButton(
+              tooltip: 'Voltar',
+              icon: const Icon(Icons.arrow_back),
+              onPressed: () => Navigator.of(context).maybePop(),
+            ),
+            title: const Text('Verificar ticket'),
+            subtitle: Text(
+              widget.placeName.isEmpty
+                  ? 'Comprovante comercial'
+                  : widget.placeName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ),
       ),
       body: ListView(
@@ -134,8 +160,23 @@ class _TicketVerifyScreenState extends State<TicketVerifyScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            SizedBox(
+              height: 64,
+              child: FilledButton.icon(
+                onPressed: _checking ? null : _scan,
+                icon: const Icon(Icons.qr_code_scanner, size: 28),
+                label: const Text(
+                  'LER QR COM A CÂMERA',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                ),
+                style: FilledButton.styleFrom(
+                  backgroundColor: JalapaoTheme.primaryDeep,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
             const Text(
-              'Conteúdo do QR do comprovante',
+              'Ou cole o conteúdo do QR',
               style: TextStyle(
                 fontFamily: JalapaoTheme.fontFamily,
                 fontSize: 16,
@@ -287,7 +328,7 @@ class _TicketVerifyScreenState extends State<TicketVerifyScreen> {
   }
 
   String _fmt(DateTime t) {
-    final local = t.toLocal();
+    final local = brtWall(t); // Brasília
     String two(int v) => v.toString().padLeft(2, '0');
     return '${two(local.day)}/${two(local.month)}/${local.year} '
         '${two(local.hour)}:${two(local.minute)}';

@@ -97,6 +97,7 @@ Registros do DashboardScreen. Status segue fluxo próprio de fervedouro.
 | `capacity_limit` | number | não | Capacidade configurada no momento |
 | `group_name` | string \| null | não | Código efêmero de grupo (`G-###`, LGPD art. 6º, III — AUD-3; rótulos legados mascarados na projeção) |
 | `origin_city` | string \| null | não | Cidade de origem |
+| `origins` | json \| null | não | Parcelas de origem do grupo (grupo misto) — ver "Origem do turista" |
 | `queue_token` | string \| null | não | Token opaco `/fila/<token>` emitido no check-in (QUEUE-01; regex `^[a-z0-9]{20,40}$`, `Random.secure()`; índice `idx_visits_queue_token`) |
 
 **Mapeamento de status para Hub:**
@@ -125,7 +126,8 @@ Registros do CounterScreen e PlaceReservationScreen (sistema v2).
 | `tablet_id` | string | não | |
 | `notes` | string \| null | não | |
 | `group_name` | string \| null | não | Código efêmero de grupo (`G-###`, LGPD art. 6º, III — AUD-3) |
-| `origin_city` | string \| null | não | Cidade de origem — dado primário da pesquisa |
+| `origin_city` | string \| null | não | Resumo legível da origem (ex.: `Palmas – TO (7) · Japão (3)`); texto livre em registros antigos |
+| `origins` | json \| null | não | Parcelas de origem do grupo (grupo misto) — ver "Origem do turista" |
 
 ---
 
@@ -150,6 +152,7 @@ Reservas e check-ins de pousadas/restaurantes.
 | `tablet_id` | string \| null | não | |
 | `is_estimated` | boolean | não | true = horário aproximado |
 | `origin_city` | string \| null | não | |
+| `origins` | json \| null | não | Parcelas de origem do grupo (grupo misto) — ver "Origem do turista" |
 | `table_label` | string \| null | não | Mesa/comanda de restaurante (RES-01) — ex.: `Mesa 4` |
 | `channel` | select \| null | não | `walk_in \| agency \| online \| courtesy` — canal da transação para o recibo (RES-01) |
 
@@ -484,3 +487,24 @@ Esses timestamps medem escrita/recebimento no PocketBase; `created_at_v2` em
 Todos os campos `datetime` são armazenados em UTC pelo PocketBase.
 O PocketBase normaliza internamente qualquer offset recebido.
 Filtros de "hoje" no Hub usam `dateBRTRange()` — ver `docs/TIMEZONE_POLICY.md`.
+
+## Origem do turista (`origins`, migration `1796900000_org1_origins_json`)
+
+Presente em `visits`, `place_visits` e `reservations`. Lista de parcelas, porque
+um grupo pode dividir pacote entre pessoas de lugares diferentes:
+
+```json
+[
+  {"kind": "municipio", "code": "1721000", "label": "Palmas – TO", "pax": 7},
+  {"kind": "pais", "code": "JP", "label": "Japão", "pax": 3}
+]
+```
+
+- `kind`: `municipio` (código IBGE de 7 dígitos), `uf` (sigla), `pais`
+  (ISO 3166-1 alfa-2) ou `nao_informado` (`code` vazio).
+- A soma de `pax` é sempre igual a `pax_qty` do registro: o app redistribui
+  proporcionalmente ao dividir grupo ou corrigir quantidade, e a diferença vira
+  `nao_informado` (nunca origem inventada).
+- Catálogo no app: `assets/geo/` (IBGE localidades + países), gerado por
+  `ops/geo/build_gazetteer.py`.
+- Registros anteriores à migration têm `origins = null` e só `origin_city` em texto livre.
