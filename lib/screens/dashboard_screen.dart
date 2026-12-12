@@ -485,85 +485,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
   // ── Move to Water Dialog ─────────────────────────────
   /// Fluxo com portaria: o cobrador registra a chegada e gera o `G-###`;
   /// o operador da água pergunta o número ao turista e abre o grupo aqui.
-  void _showLocateGroupDialog(VisitProvider provider) {
-    final controller = TextEditingController();
-    List<Visit>? matches;
-    showDialog<void>(
+  ///
+  /// O diálogo só devolve o grupo escolhido; o de "entrar na água" abre
+  /// depois que este saiu da tela (abrir um sobre o outro, com o campo de
+  /// texto ainda animando, quebrava a árvore de widgets no tablet).
+  Future<void> _showLocateGroupDialog(VisitProvider provider) async {
+    final chosen = await showDialog<Visit>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocal) {
-          void search() {
-            final found = matchQueueByNumber(
-              provider.queueVisits,
-              controller.text,
-            );
-            if (found.length == 1) {
-              Navigator.pop(ctx);
-              _showMoveToWaterDialog(found.single);
-              return;
-            }
-            setLocal(() => matches = found);
-          }
-
-          return AlertDialog(
-            title: const Text('Localizar grupo pelo número'),
-            content: SizedBox(
-              width: 420,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TextField(
-                    controller: controller,
-                    autofocus: true,
-                    keyboardType: TextInputType.number,
-                    textInputAction: TextInputAction.search,
-                    style: const TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.w700,
-                    ),
-                    decoration: const InputDecoration(
-                      prefixText: 'G-',
-                      hintText: '012',
-                      helperText: 'Pergunte o número do grupo ao turista.',
-                    ),
-                    onSubmitted: (_) => search(),
-                  ),
-                  if (matches != null && matches!.isEmpty) ...[
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Esse grupo não está na fila deste tablet. Se acabou de '
-                      'pagar na portaria, aguarde alguns segundos (os tablets '
-                      'sincronizam a cada 30 s) e tente de novo. Se já entrou '
-                      'na água, ele está na coluna ao lado.',
-                      style: TextStyle(fontSize: 15),
-                    ),
-                  ],
-                  if (matches != null && matches!.length > 1) ...[
-                    const SizedBox(height: 12),
-                    for (final v in matches!)
-                      ListTile(
-                        title: Text('${v.groupName} · ${v.paxQty} pessoas'),
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          _showMoveToWaterDialog(v);
-                        },
-                      ),
-                  ],
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('FECHAR'),
-              ),
-              ElevatedButton(onPressed: search, child: const Text('LOCALIZAR')),
-            ],
-          );
-        },
-      ),
-    ).whenComplete(controller.dispose);
+      builder: (_) => _LocateGroupDialog(provider: provider),
+    );
+    if (chosen == null || !mounted) return;
+    _showMoveToWaterDialog(chosen);
   }
 
   void _showMoveToWaterDialog(Visit visit) {
@@ -2378,6 +2310,95 @@ class _CycleStepper extends StatelessWidget {
           icon: const Icon(Icons.add_circle_outline),
           color: color,
         ),
+      ],
+    );
+  }
+}
+
+/// Diálogo "Localizar grupo pelo número" — dono do próprio campo de texto
+/// (descartado em [dispose], depois que a rota saiu da tela).
+class _LocateGroupDialog extends StatefulWidget {
+  final VisitProvider provider;
+
+  const _LocateGroupDialog({required this.provider});
+
+  @override
+  State<_LocateGroupDialog> createState() => _LocateGroupDialogState();
+}
+
+class _LocateGroupDialogState extends State<_LocateGroupDialog> {
+  final _controller = TextEditingController();
+  List<Visit>? _matches;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _search() {
+    final found = matchQueueByNumber(
+      widget.provider.queueVisits,
+      _controller.text,
+    );
+    if (found.length == 1) {
+      Navigator.of(context).pop(found.single);
+      return;
+    }
+    setState(() => _matches = found);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final matches = _matches;
+    return AlertDialog(
+      title: const Text('Localizar grupo pelo número'),
+      content: SizedBox(
+        width: 420,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: _controller,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.search,
+              style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w700),
+              decoration: const InputDecoration(
+                prefixText: 'G-',
+                hintText: '012',
+                helperText: 'Pergunte o número do grupo ao turista.',
+              ),
+              onSubmitted: (_) => _search(),
+            ),
+            if (matches != null && matches.isEmpty) ...[
+              const SizedBox(height: 16),
+              const Text(
+                'Esse grupo não está na fila deste tablet. Se acabou de '
+                'pagar na portaria, aguarde alguns segundos (os tablets '
+                'sincronizam a cada 30 s) e tente de novo. Se já entrou '
+                'na água, ele está na coluna ao lado.',
+                style: TextStyle(fontSize: 15),
+              ),
+            ],
+            if (matches != null && matches.length > 1) ...[
+              const SizedBox(height: 12),
+              for (final v in matches)
+                ListTile(
+                  title: Text('${v.groupName} · ${v.paxQty} pessoas'),
+                  onTap: () => Navigator.of(context).pop(v),
+                ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('FECHAR'),
+        ),
+        ElevatedButton(onPressed: _search, child: const Text('LOCALIZAR')),
       ],
     );
   }
