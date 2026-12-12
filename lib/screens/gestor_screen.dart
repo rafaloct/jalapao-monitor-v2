@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/place.dart';
 import '../providers/place_provider.dart';
 import '../services/auth_service.dart';
+import '../services/payments/entrance_charge_service.dart';
 import '../theme/jalapao_theme.dart';
 import '../theme/place_type_style.dart';
 import '../widgets/place_events_dialog.dart';
@@ -768,6 +769,13 @@ class _ActivePlaceCard extends StatelessWidget {
                     builder: (_) => CatalogManageScreen(
                       placeId: place.id,
                       placeName: place.name,
+                      naturatinsManaged:
+                          EntranceChargeService.isNaturatinsManaged(
+                            place,
+                            normativeEntries: context
+                                .read<PlaceProvider>()
+                                .normativeCapacities,
+                          ),
                     ),
                   ),
                 ),

@@ -2,7 +2,18 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 import { AUTH_COOKIE } from '../../lib/auth';
-import { PAY_API_TIMEOUT_MS, buildLedgerQuery, buildOrdersQuery, buildTicketsQuery, isValidPlaceKey, payApiBaseUrl } from '../../lib/pay-api';
+import {
+  PAY_API_TIMEOUT_MS,
+  buildLedgerQuery,
+  buildOrdersQuery,
+  buildTicketsQuery,
+  categoryLabel,
+  groupItemsByCategory,
+  isValidPlaceKey,
+  payApiBaseUrl,
+  summarizeOrderItems,
+} from '../../lib/pay-api';
+import type { OrderItem } from '../../lib/pay-api';
 import { canAccessPlace, hasFullAccess } from '../../lib/payments-rbac';
 import { verifySessionWithPB } from '../../lib/payments-proxy';
 import { todayBRTRange } from '../../lib/tz';
@@ -24,6 +35,8 @@ interface OrderRow {
   status: string;
   module: string;
   created_at: string;
+  /** PAY-9 — ausente/vazio em pedidos antigos. */
+  items?: OrderItem[];
 }
 
 interface LedgerModule {
@@ -115,10 +128,21 @@ export default async function PagamentosPage({
     by_module?: Record<string, LedgerModule>;
     total_gross_cents?: number;
     fee_cents_total?: number;
+    platform_fee_cents_total?: number;
+    platform_fee_pending_cents?: number;
     paid_count?: number;
     external_confirmed_count?: number;
+    by_category?: Record<string, { qty: number; gross_cents: number }>;
   };
   const byModule = ledger.by_module ?? {};
+  const byCategory = groupItemsByCategory(
+    Object.entries(ledger.by_category ?? {}).map(([category, v]) => ({
+      category,
+      qty: v.qty,
+      subtotal_cents: v.gross_cents,
+    })),
+  );
+  const platformFeePending = ledger.platform_fee_pending_cents ?? 0;
   const totals = {
     gross_cents: ledger.total_gross_cents ?? 0,
     fee_cents: ledger.fee_cents_total ?? 0,
@@ -184,7 +208,10 @@ export default async function PagamentosPage({
           <div className="rounded-xl border-2 border-stone-900 bg-white p-4">
             <p className="text-[11px] font-bold uppercase tracking-wide text-stone-500">Taxa gestão</p>
             <p className="mt-1 text-lg font-bold">{brl(totals.fee_cents ?? 0)}</p>
-            <p className="text-xs text-stone-500">split MP no dia</p>
+            <p className="text-xs text-stone-500">
+              split MP no dia (1% só no checkout do app)
+              {platformFeePending > 0 && <> · a reconciliar {brl(platformFeePending)}</>}
+            </p>
           </div>
           <div className="rounded-xl border-2 border-stone-900 bg-white p-4">
             <p className="text-[11px] font-bold uppercase tracking-wide text-stone-500">Tickets emitidos</p>
@@ -209,6 +236,24 @@ export default async function PagamentosPage({
           </section>
         )}
 
+        {byCategory.length > 0 && (
+          <section className="rounded-xl border-2 border-stone-900 bg-white p-4">
+            <h2 className="text-sm font-bold uppercase tracking-wide text-stone-700">
+              Ingressos por categoria (hoje)
+            </h2>
+            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {byCategory.map((c) => (
+                <div key={c.category} className="rounded-lg bg-stone-100 p-3 text-sm">
+                  <p className="font-bold">{categoryLabel(c.category)}</p>
+                  <p className="text-stone-700">
+                    {c.qty}× · {brl(c.gross_cents)}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
         <section className="rounded-xl border-2 border-stone-900 bg-white p-4">
           <h2 className="text-sm font-bold uppercase tracking-wide text-stone-700">Cobranças recentes</h2>
           {orders.length === 0 ? (
@@ -221,6 +266,7 @@ export default async function PagamentosPage({
                     <th className="py-2 pr-3">Ref</th>
                     <th className="py-2 pr-3">Módulo</th>
                     <th className="py-2 pr-3">Método</th>
+                    <th className="py-2 pr-3">Itens</th>
                     <th className="py-2 pr-3 text-right">Valor</th>
                     <th className="py-2 pr-3">Status</th>
                     <th className="py-2">Data</th>
@@ -232,6 +278,9 @@ export default async function PagamentosPage({
                       <td className="py-2 pr-3 font-mono text-xs">{o.order_ref.slice(0, 18)}…</td>
                       <td className="py-2 pr-3 capitalize">{o.module}</td>
                       <td className="py-2 pr-3">{o.method}</td>
+                      <td className="py-2 pr-3 text-xs text-stone-600">
+                        {summarizeOrderItems(o.items) || '—'}
+                      </td>
                       <td className="py-2 pr-3 text-right font-medium">{brl(o.amount_cents)}</td>
                       <td className={`py-2 pr-3 font-medium ${STATUS_COLOR[o.status] ?? ''}`}>
                         {STATUS_LABEL[o.status] ?? o.status}

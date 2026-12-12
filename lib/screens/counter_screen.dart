@@ -80,7 +80,11 @@ class _CounterScreenState extends State<CounterScreen> {
     // PAY-8: cobranca de entrada opt-in — oferecida DEPOIS do registro,
     // nunca condicao nem bloqueio (Dec. 099/2026 art. 11 §2).
     final place = pp.getPlace(placeId);
-    if (EntranceChargeService.shouldOffer(place) && mounted) {
+    if (EntranceChargeService.shouldOffer(
+          place,
+          normativeEntries: pp.normativeCapacities,
+        ) &&
+        mounted) {
       // Post-frame: no frame do pop do dialogo de confirmacao o lookup de
       // MaterialLocalizations falha (elemento em transicao) — agendar para
       // o frame seguinte garante arvore estavel.

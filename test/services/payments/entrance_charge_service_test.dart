@@ -1,12 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jalapao_monitor/models/place.dart';
 import 'package:jalapao_monitor/models/ticket_product.dart';
+import 'package:jalapao_monitor/services/payments/entrance_cart.dart';
 import 'package:jalapao_monitor/services/payments/entrance_charge_service.dart';
 import 'package:jalapao_monitor/services/payments/pay_api_client.dart';
 
-Place _place({String? mode}) => Place(
+Place _place({String? mode, String name = 'Fervedouro Teste'}) => Place(
   id: 'p1',
-  name: 'Fervedouro Teste',
+  name: name,
   type: 'fervedouro',
   latitude: -11,
   longitude: -47,
@@ -32,6 +33,7 @@ class _FakeApi extends PayApiClient {
   String? lastModule;
   int? lastAmount;
   String? lastProduct;
+  List<Map<String, dynamic>>? lastItems;
   String? lastIssueOrderRef;
 
   /// Statuses devolvidos em sequencia pelo getOrder (polling).
@@ -45,11 +47,13 @@ class _FakeApi extends PayApiClient {
     String method = 'mp_link',
     String product = 'entrada',
     String description = '',
+    List<Map<String, dynamic>>? items,
   }) async {
     createCalls++;
     lastModule = module;
     lastAmount = amountCents;
     lastProduct = product;
+    lastItems = items;
     return PayOrder(
       orderRef: 'ord_e1',
       placeId: placeId,
@@ -142,19 +146,68 @@ void main() {
     });
   });
 
-  group('chargeEntrance', () {
-    test('valor = preco unitario x pax, modulo ticket', () async {
+  group('shouldOffer — guarda Naturatins (areas publicas)', () {
+    test('Dunas/Serra (pej_naturatins) nunca oferecem, mesmo com mp_link', () {
+      for (final name in ['Dunas do Jalapão', 'Serra do Espírito Santo']) {
+        final place = _place(mode: 'mp_link', name: name);
+        expect(EntranceChargeService.isNaturatinsManaged(place), isTrue);
+        expect(EntranceChargeService.shouldOffer(place), isFalse);
+      }
+    });
+
+    test('local privado/APA segue a regra do payments_mode', () {
+      final place = _place(mode: 'external', name: 'Cachoeira da Velha');
+      expect(EntranceChargeService.isNaturatinsManaged(place), isFalse);
+      expect(EntranceChargeService.shouldOffer(place), isTrue);
+    });
+  });
+
+  group('chargeCart', () {
+    test('itens por categoria seguem ao pay-api, modulo ticket', () async {
       final api = _FakeApi();
       final svc = EntranceChargeService(api: api, pb: null);
-      final res = await svc.chargeEntrance(
+      const meia = TicketProduct(
+        id: 'tp2',
         placeId: 'p1',
-        product: _product,
-        paxQty: 4,
+        name: 'Meia',
+        priceCents: 1000,
+        category: TicketCategory.meia,
       );
+      final cart = EntranceCart(products: const [_product, meia], paxLimit: 4)
+        ..increment(_product)
+        ..increment(_product)
+        ..increment(meia);
+      final res = await svc.chargeCart(placeId: 'p1', cart: cart);
       expect(api.lastModule, 'ticket');
-      expect(api.lastAmount, 8000);
-      expect(api.lastProduct, 'Entrada adulto');
+      expect(api.lastAmount, 5000);
+      expect(api.lastProduct, '2x Entrada adulto + 1x Meia');
+      expect(api.lastItems, [
+        {
+          'product': 'Entrada adulto',
+          'category': 'inteira',
+          'unit_cents': 2000,
+          'qty': 2,
+        },
+        {'product': 'Meia', 'category': 'meia', 'unit_cents': 1000, 'qty': 1},
+      ]);
       expect(res.needsPixDisplay, isTrue);
+    });
+
+    test('total zero (so isentos) nao cria pedido', () async {
+      final api = _FakeApi();
+      final svc = EntranceChargeService(api: api, pb: null);
+      const isento = TicketProduct(
+        id: 'tp3',
+        placeId: 'p1',
+        name: 'Crianca',
+        priceCents: 0,
+        category: TicketCategory.isento,
+      );
+      final cart = EntranceCart(products: const [isento], paxLimit: 2)
+        ..increment(isento);
+      expect(cart.isZeroTotal, isTrue);
+      expect(() => svc.chargeCart(placeId: 'p1', cart: cart), throwsStateError);
+      expect(api.createCalls, 0);
     });
   });
 

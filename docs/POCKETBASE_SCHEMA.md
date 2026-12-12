@@ -514,3 +514,34 @@ um grupo pode dividir pacote entre pessoas de lugares diferentes:
 - Catálogo no app: `assets/geo/` (IBGE localidades + países), gerado por
   `ops/geo/build_gazetteer.py`.
 - Registros anteriores à migration têm `origins = null` e só `origin_city` em texto livre.
+
+## Collection: `ticket_products` (PAY-8 · categorias PAY-9)
+
+Catálogo de ingressos que um atrativo **pode** vender pelo checkout do app
+(`payments_mode` = `external` ou `mp_link`). Lido online pela tela de venda e
+editado pela tela CATÁLOGO do Painel do Gestor; sem cópia Hive.
+Migrations: `1796300000_pay8_ticket_products`, `1796400000_pay8b_repair_pay5_ticket_products`,
+`1797050000_sec1_catalogo_so_gestor` (escrita só gestor/coordenador/admin), `1797100000_pay9_ticket_categories`.
+
+| Campo | Tipo | Obrigatório | Notas |
+|---|---|---|---|
+| `place_id` | text (máx 64) | sim | ID do local |
+| `name` | text (máx 120) | sim | Ex.: "Entrada adulto", "Meia estudante" |
+| `price_cents` | number (min 0) | sim | Preço por pessoa em centavos |
+| `valid_hours` | number (1..720) | não | Validade do ticket TLP1 |
+| `active` | bool | não | Desativar em vez de apagar (`deleteRule = null`) |
+| `sort_order` | number | não | Ordem de exibição |
+| `category` | select | não | `inteira` \| `meia` \| `isento` \| `pacote`. Vazio = `inteira` (backfill da PAY-9) |
+| `exemption_reason` | text (máx 120) | não | Motivo curto da isenção, definido pelo local ("criança até 6 anos", "morador", "condutor credenciado") |
+
+Regras:
+
+- `isento` exige `price_cents = 0` (validado no app). Isentos entram na contagem
+  da venda, mas não geram valor nem pedido no pay-api.
+- A venda é **por pessoa**: o operador escolhe quantas pessoas de cada
+  categoria compram pelo app; a soma é limitada ao pax do grupo e pode ser
+  menor (quem paga na maquininha própria ou não compra fica de fora).
+- Ingresso ≠ visitante: o pax já foi registrado antes da venda e não muda.
+- Venda nunca condiciona entrada (Dec. 099/2026 art. 11 §2). Locais de gestão
+  `pej_naturatins` (tabela normativa) não recebem oferta de venda mesmo com
+  `payments_mode` ligado.
