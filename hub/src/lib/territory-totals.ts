@@ -20,7 +20,7 @@ export function isAttraction(type: string): boolean {
 }
 
 export interface AttractionTotals {
-  /** Pessoas agora nos atrativos. */
+  /** Lotação agora nos atrativos (recurso + fila do local). */
   now: number;
   /** Soma da capacidade simultânea dos atrativos. */
   capacity: number;
@@ -30,7 +30,13 @@ export interface AttractionTotals {
 }
 
 export function attractionTotals(
-  places: ReadonlyArray<{ type: string; capacity_total: number; currentOccupancy: number; todayPax: number }>,
+  places: ReadonlyArray<{
+    type: string;
+    capacity_total: number;
+    currentOccupancy: number;
+    peopleOnSite?: number;
+    todayPax: number;
+  }>,
 ): AttractionTotals {
   let now = 0;
   let capacity = 0;
@@ -38,7 +44,8 @@ export function attractionTotals(
   let attractions = 0;
   for (const p of places) {
     if (!isAttraction(p.type)) continue;
-    now += p.currentOccupancy;
+    // Lotação = recurso + fila do local (decisão 12/12).
+    now += p.peopleOnSite ?? p.currentOccupancy;
     capacity += p.capacity_total || 0;
     today += p.todayPax;
     attractions += 1;

@@ -21,6 +21,11 @@ valer quando a lacuna for resolvida).
    grupo. São dois tablets no mesmo local operando o mesmo registro
    (sincronização entre tablets já existente; numeração por tablet já evita
    colisão: tablet 2 usa `G-2001…`). O app ganhou **LOCALIZAR Nº** na fila.
+4. **A lotação inclui quem espera na fila do local.** `peopleOnSite` = no recurso +
+   na fila; a capacidade da água continua comparada só com quem está nela
+   (`currentOccupancy`), porque é esse o limite da norma.
+5. **Revisita no mesmo dia conta como novo uso nesta versão** (visitas do dia =
+   usos; lotação agora = quem está no local).
 
 ## 1. O problema
 
@@ -64,10 +69,10 @@ três vezes.
 | G1 | Hóspede na água contava 2× no território | **Resolvido** (decisão 2: total = só atrativos) | teste D "hóspede na água" |
 | G2 | Portaria + água no mesmo local | **Suportado** (mesmo registro, 2 tablets) + LOCALIZAR Nº | teste D "portaria e água" |
 | G3 | Perfil do visitante (day use, hóspede, agência, morador, condutor) | **Lacuna** | não há campo; só `pax` e origem |
-| G4 | Reentrada: visitantes únicos × usos do recurso | **Lacuna** | teste `todo` G4 |
+| G4 | Reentrada no mesmo dia | **Decidido: novo uso nesta versão** | teste E "revisita" |
 | G5 | Pernoite / política de encerramento por tipo | **Lacuna** | encerramento estimado é igual para todos |
 | G6 | Capacidade por unidade e por propriedade | **Lacuna** | só `capacity_total` + norma por local |
-| G7 | Grupo dividido (parte na água, parte esperando) | **Depende da decisão 5.1** | teste `todo` G7 |
+| G7 | Grupo dividido (parte na água, parte esperando) | **Suportado** (lotação inclui fila) | teste D "grupo dividido" |
 | G8 | Área pública contada na barreira (Naturatins) e atribuída ao atrativo | **Lacuna** | `barreira_controle` existe, sem vínculo com Dunas/Serra |
 | G9 | Atrativo fechado/pausado declarado pelo operador | **A verificar** | o mapa tem `operatingState`; confirmar o fluxo no app |
 | G10 | Cadastro: duplicatas, coordenadas genéricas, dono "a confirmar" | **Lacuna de dados** | Beija-Flor duplicado; 20 locais com coordenada aproximada |
@@ -94,13 +99,9 @@ três vezes.
 
 ## 5. Decisões ainda abertas
 
-1. **A lotação do fervedouro inclui quem está esperando na fila do local?** (Hoje a
-   lotação conta só quem está na água; a fila aparece à parte.) Define G7.
-2. **Reentrada no mesmo dia** (sai para almoçar e volta): conta como o mesmo
-   visitante (pessoas distintas) e como novo uso do recurso? Define G4.
-3. **Perfis de visitante** (day use, hóspede, agência, morador, condutor): bastam?
+1. **Perfis de visitante** (day use, hóspede, agência, morador, condutor): bastam?
    Padrão por tipo de local?
-4. **Atrativos sem operador** (passarela, prainhas públicas): contagem por
+2. **Atrativos sem operador** (passarela, prainhas públicas): contagem por
    amostragem em horários fixos ou só na barreira?
 
 ## 6. Ordem de implementação sugerida

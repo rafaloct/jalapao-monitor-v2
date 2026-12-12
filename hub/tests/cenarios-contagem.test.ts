@@ -195,18 +195,16 @@ describe('D · fervedouro com pousada e restaurante no mesmo lugar', () => {
     assert.equal(depois.todayPax, 6);
   });
 
-  it(
-    'G7 · grupo dividido (2 na água, 4 esperando) mantém 6 pessoas no local',
-    { todo: 'G7: aguarda decisão — a lotação do fervedouro inclui quem está na fila do local?' },
-    () => {
-      const { by } = stats(
-        [ferv],
-        [],
-        [legacy('g20a', 'Fervedouro Bela', 2, 'agua', 'g20'), legacy('g20b', 'Fervedouro Bela', 4, 'fila', 'g20')],
-      );
-      assert.equal(by('ferv').currentOccupancy, 6);
-    },
-  );
+  it('G7 · grupo dividido (2 na água, 4 esperando): lotação 6, recurso 2 (decisão 12/12)', () => {
+    const { by, territoryNow } = stats(
+      [ferv],
+      [],
+      [legacy('g20a', 'Fervedouro Bela', 2, 'agua', 'g20'), legacy('g20b', 'Fervedouro Bela', 4, 'fila', 'g20')],
+    );
+    assert.equal(by('ferv').peopleOnSite, 6); // lotação inclui a fila do local
+    assert.equal(by('ferv').currentOccupancy, 2); // capacidade da água compara só quem está nela
+    assert.equal(territoryNow, 6);
+  });
 });
 
 // ── E. Reentrada no mesmo dia ────────────────────────────────────────────────
@@ -214,15 +212,11 @@ describe('D · fervedouro com pousada e restaurante no mesmo lugar', () => {
 describe('E · reentrada', () => {
   const cach = place('cach', 'Cachoeira X', 'cachoeira', 25);
 
-  it(
-    'G4 · grupo que sai para almoçar e volta: 1 visitante único, 2 usos do recurso',
-    { todo: 'G4: não há id de grupo persistente nem distinção visitantes únicos × usos' },
-    () => {
-      const first = { ...pv('cach', 5, 'exited'), group_name: 'G-010' };
-      const again = { ...pv('cach', 5, 'visiting'), group_name: 'G-010' };
-      const { by } = stats([cach], [first, again]);
-      // Pressão no recurso (usos) pode ser 10; visitantes únicos do dia devem ser 5.
-      assert.equal(by('cach').todayPax, 5);
-    },
-  );
+  it('G4 · revisita no mesmo dia conta como novo uso nesta versão (decisão 12/12)', () => {
+    const first = { ...pv('cach', 5, 'exited'), group_name: 'G-010' };
+    const again = { ...pv('cach', 5, 'visiting'), group_name: 'G-010' };
+    const { by } = stats([cach], [first, again]);
+    assert.equal(by('cach').todayPax, 10); // usos do dia
+    assert.equal(by('cach').peopleOnSite, 5); // lotação agora: só quem está lá
+  });
 });

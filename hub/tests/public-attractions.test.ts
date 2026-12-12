@@ -51,6 +51,7 @@ function makePlace(o: Partial<PlaceWithStats> = {}): PlaceWithStats {
     public_layer_visibility: o.public_layer_visibility,
     community_association_id: o.community_association_id,
     currentOccupancy: occ,
+    peopleOnSite: occ,
     occupancyRatio: o.occupancyRatio ?? (capacity > 0 ? occ / capacity : 0),
     todayPax: o.todayPax ?? 0,
     todayVisitsCount: o.todayVisitsCount ?? 0,

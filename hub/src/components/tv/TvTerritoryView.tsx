@@ -301,7 +301,8 @@ export function TvTerritoryView({
     // segmentos à parte); com tipo escolhido, soma o que a TV está mostrando.
     const counted = filters.tipos.length ? rows : rows.filter((r) => isAttraction(r.place.type));
     for (const r of counted) {
-      inside += r.insidePax;
+      // Lotação = no recurso + na fila do local (decisão 12/12).
+      inside += r.insidePax + r.queuePax;
       queue += r.queuePax;
       today += r.place.todayPax;
       if (r.place.capacityLevel === 'critical') full += 1;
