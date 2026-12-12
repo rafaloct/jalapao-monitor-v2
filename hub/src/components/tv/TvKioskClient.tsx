@@ -32,13 +32,15 @@ import { TvStage } from './TvStage';
 import { markerPhotoIndex } from '@/lib/place-media';
 import { TvTerritoryView } from './TvTerritoryView';
 import { TvPlaceView } from './TvPlaceView';
+import { TvControls } from './TvControls';
+import { parseTvFilters } from '@/lib/tv-filters';
 
 const REALTIME_COLLECTIONS = ['places', 'place_visits', 'visits', 'reservations'] as const;
 
 export function TvKioskSkeleton() {
   return (
     <div
-      className="min-h-screen bg-[#0D0B0A] text-[#FAF6F3]"
+      className="min-h-screen bg-[#08090A] text-[#F4F1EA]"
       aria-busy="true"
       aria-label="Carregando painel TV Kiosk"
     >
@@ -78,6 +80,9 @@ export function TvKioskClient() {
   const searchParams = useSearchParams();
   const placeParam = searchParams.get('place');
   const hasPlaceParam = Boolean(placeParam && placeParam.trim().length > 0);
+  const filtersKey = searchParams.toString();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- recalcula só quando a URL muda
+  const filters = useMemo(() => parseTvFilters(searchParams), [filtersKey]);
 
   const [rawPlaces, setRawPlaces] = useState<Place[]>([]);
   const [places, setPlaces] = useState<PlaceWithStats[]>([]);
@@ -242,6 +247,10 @@ export function TvKioskClient() {
   // MAP-01 §4.2 — marcadores públicos derivados localmente do mesmo snapshot
   // (motor puro, zero fetch extra); faixas de fluxo ao vivo por construção.
   const markerPhotos = useMemo(() => markerPhotoIndex(places), [places]);
+  const controlPlaces = useMemo(
+    () => places.map((p) => ({ id: p.id, name: p.name, type: p.type })),
+    [places],
+  );
 
   const mapMarkers = useMemo(
     () => projectMapMarkers(places, { now: clockNow }),
@@ -270,7 +279,7 @@ export function TvKioskClient() {
 
   const page = (
     <div
-      className={`flex flex-col bg-[#0D0B0A] text-[#FAF6F3] ${
+      className={`flex flex-col bg-[#08090A] text-[#F4F1EA] ${
         isScreen ? 'h-full overflow-hidden' : 'min-h-screen'
       }`}
     >
@@ -344,7 +353,19 @@ export function TvKioskClient() {
           anchorClusterId={anchorClusterId}
         />
       ) : (
-        <TvTerritoryView snapshot={snapshot} mapMarkers={mapMarkers} markerPhotos={markerPhotos} />
+        <TvTerritoryView
+          snapshot={snapshot}
+          filters={filters}
+          mapMarkers={mapMarkers}
+          markerPhotos={markerPhotos}
+        />
+      )}
+      {hasPlaceParam && (
+        <TvControls
+          filters={filters}
+          places={controlPlaces}
+          focusedPlaceId={focusedSummary?.place.id ?? null}
+        />
       )}
     </div>
   );
