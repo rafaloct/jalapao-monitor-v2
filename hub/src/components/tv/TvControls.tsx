@@ -29,6 +29,7 @@ import {
   DEFAULT_TV_FILTERS,
   TV_REGION_IDS,
   TV_RITMOS,
+  TV_SCENES,
   activeFilterCount,
   placeRegion,
   regionShortLabel,
@@ -415,6 +416,27 @@ export function TvControls({ filters, places, focusedPlaceId, page }: TvControls
                     </Chip>
                   ))}
                 </div>
+              </Section>
+
+              <Section title="Cenas que alternam">
+                <div className="flex flex-wrap gap-2">
+                  {TV_SCENES.map((c) => (
+                    <Chip
+                      key={c.id}
+                      active={filters.cenas.includes(c.id)}
+                      onClick={() => {
+                        const nextScenes = toggle(filters.cenas, c.id);
+                        // Nunca deixa o telão sem cena.
+                        if (nextScenes.length > 0) setFilters({ cenas: nextScenes });
+                      }}
+                    >
+                      {c.label}
+                    </Chip>
+                  ))}
+                </div>
+                <p className="text-sm text-[#8B8A86]">
+                  O quadro passa por todas as páginas; cada outra cena fica 18 s. Filtros valem para todas.
+                </p>
               </Section>
 
               <Section title="Layout e ritmo">

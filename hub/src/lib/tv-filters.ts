@@ -12,6 +12,17 @@ import placeMunicipios from '../data/place-municipio.json';
 export type TvLevel = 'ok' | 'warn' | 'critical';
 export type TvSort = 'situacao' | 'nome' | 'pessoas';
 export type TvLayout = 'quadro-mapa' | 'quadro';
+export type TvScene = 'quadro' | 'pressao' | 'numeros' | 'origem' | 'fluxo';
+
+/** Cenas do telão, na ordem em que alternam. */
+export const TV_SCENES: readonly { id: TvScene; label: string }[] = [
+  { id: 'quadro', label: 'Quadro de atrativos' },
+  { id: 'pressao', label: 'Pressão e capacidade' },
+  { id: 'numeros', label: 'Território em números' },
+  { id: 'origem', label: 'Origem dos visitantes' },
+  { id: 'fluxo', label: 'Fluxo do dia' },
+];
+const SCENE_IDS = TV_SCENES.map((c) => c.id);
 
 export interface TvFilters {
   /** Tipos de local. Vazio = atrativos de visita + qualquer local com movimento. */
@@ -26,6 +37,8 @@ export interface TvFilters {
   layout: TvLayout;
   /** Segundos por página do quadro. */
   ritmo: number;
+  /** Cenas que alternam, na ordem de TV_SCENES. Nunca vazio. */
+  cenas: TvScene[];
 }
 
 export const OUTRAS_REGIOES = 'outras';
@@ -39,6 +52,7 @@ export const DEFAULT_TV_FILTERS: TvFilters = {
   ordem: 'situacao',
   layout: 'quadro-mapa',
   ritmo: 12,
+  cenas: [...SCENE_IDS],
 };
 
 /** Tipos que o turista visita: entram no quadro mesmo sem movimento. */
@@ -80,7 +94,14 @@ export function parseTvFilters(params: ParamSource): TvFilters {
       ? (layout as TvLayout)
       : DEFAULT_TV_FILTERS.layout,
     ritmo: (TV_RITMOS as readonly number[]).includes(ritmo) ? ritmo : DEFAULT_TV_FILTERS.ritmo,
+    cenas: parseScenes(params.get('cenas')),
   };
+}
+
+function parseScenes(v: string | null): TvScene[] {
+  const wanted = new Set(list(v));
+  const picked = SCENE_IDS.filter((id) => wanted.has(id));
+  return picked.length ? picked : [...SCENE_IDS];
 }
 
 /**
@@ -97,6 +118,8 @@ export function writeTvFilters(f: TvFilters, base?: ParamSource & { toString(): 
   set('ordem', f.ordem !== DEFAULT_TV_FILTERS.ordem ? f.ordem : null);
   set('layout', f.layout !== DEFAULT_TV_FILTERS.layout ? f.layout : null);
   set('ritmo', f.ritmo !== DEFAULT_TV_FILTERS.ritmo ? String(f.ritmo) : null);
+  const cenas = SCENE_IDS.filter((id) => f.cenas.includes(id));
+  set('cenas', cenas.length && cenas.length < SCENE_IDS.length ? cenas.join(',') : null);
   return out;
 }
 
