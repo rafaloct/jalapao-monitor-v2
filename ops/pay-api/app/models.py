@@ -1,7 +1,7 @@
 import datetime as dt
 
 from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
 def utcnow() -> dt.datetime:
@@ -65,7 +65,16 @@ class PaymentOrder(Base):
     product: Mapped[str] = mapped_column(String(80), default="entrada")
     description: Mapped[str] = mapped_column(String(160), default="")
     amount_cents: Mapped[int] = mapped_column(Integer)
+    # Split na fonte efetivamente enviado ao MP (application_fee). Zero no
+    # modo degradado (conta sem marketplace) e no metodo external.
     fee_cents: Mapped[int] = mapped_column(Integer, default=0)
+    # Taxa da plataforma devida pelo uso do checkout (mp_link), registrada
+    # sempre — mesmo quando o split na fonte nao acontece (reconciliacao a
+    # parte). Nao inclui a taxa do proprio Mercado Pago. Colunas adicionadas
+    # depois do create_all original: db.upgrade_schema garante em bancos
+    # existentes.
+    platform_fee_bps: Mapped[int] = mapped_column(Integer, default=0)
+    platform_fee_cents: Mapped[int] = mapped_column(Integer, default=0)
     status: Mapped[str] = mapped_column(
         String(24), default="awaiting", index=True
     )  # awaiting|paid|external_confirmed|cancelled|refunded
@@ -81,6 +90,34 @@ class PaymentOrder(Base):
     updated_at: Mapped[dt.datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow
     )
+    items: Mapped[list["PaymentOrderItem"]] = relationship(
+        back_populates="order",
+        lazy="selectin",
+        cascade="all, delete-orphan",
+        order_by="PaymentOrderItem.id",
+    )
+
+
+class PaymentOrderItem(Base):
+    """Itens do pedido por categoria de ingresso (PAY-9).
+
+    Preco unitario congelado no momento da venda: mudancas posteriores no
+    catalogo (PocketBase `ticket_products`) nao alteram pedidos ja criados.
+    Pedidos antigos (formato so `amount_cents`) nao tem itens.
+    """
+
+    __tablename__ = "payment_order_items"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_id: Mapped[int] = mapped_column(
+        ForeignKey("payment_orders.id"), index=True
+    )
+    product: Mapped[str] = mapped_column(String(80))
+    category: Mapped[str] = mapped_column(String(16), default="inteira")
+    unit_cents: Mapped[int] = mapped_column(Integer)
+    qty: Mapped[int] = mapped_column(Integer)
+    subtotal_cents: Mapped[int] = mapped_column(Integer)
+    order: Mapped[PaymentOrder] = relationship(back_populates="items")
 
 
 class PaymentEvent(Base):

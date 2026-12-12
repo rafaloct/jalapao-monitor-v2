@@ -14,7 +14,7 @@ async def client(monkeypatch):
     monkeypatch.setenv("PAYAPI_MP_CLIENT_ID", "client_test_123")
     monkeypatch.setenv("PAYAPI_MP_CLIENT_SECRET", "secret_test_456")
     monkeypatch.setenv("PAYAPI_MP_WEBHOOK_SECRET", "wh_secret_789")
-    monkeypatch.setenv("PAYAPI_FEE_PERCENT", "0.01")
+    monkeypatch.setenv("PAYAPI_PLATFORM_FEE_BPS", "100")
     get_settings.cache_clear()
 
     eng = db.configure_engine("sqlite+aiosqlite:///:memory:")

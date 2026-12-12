@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -30,7 +31,11 @@ class Settings(BaseSettings):
     )
     public_base_url: str = "https://jalapao-pay.ipexdesenvolvimento.cloud"
 
-    fee_percent: float = 0.01  # 1% taxa de gestao monetaria
+    # Taxa da plataforma para quem usa o checkout do app (mp_link), em
+    # basis points: 100 = 1%. Cobrada ALEM da taxa do Mercado Pago (que o MP
+    # desconta do vendedor por conta propria). Env: PAYAPI_PLATFORM_FEE_BPS.
+    # Substitui o antigo PAYAPI_FEE_PERCENT (0.01), agora ignorado.
+    platform_fee_bps: int = Field(default=100, ge=0, le=1000)
     # Split na fonte via application_fee exige app com modelo Marketplace
     # (conta MP empresarial verificada). Enquanto a conta integradora for PF,
     # rodar com PAYAPI_MP_SPLIT_ENABLED=false: orders mp_link sao criados sem

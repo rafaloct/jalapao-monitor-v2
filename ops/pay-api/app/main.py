@@ -18,6 +18,7 @@ async def lifespan(_: FastAPI) -> AsyncGenerator[None, None]:
     try:
         async with db.engine.begin() as conn:
             await conn.run_sync(models.Base.metadata.create_all)
+            await conn.run_sync(db.upgrade_schema)
     except Exception:
         logger.warning("create_all falhou no boot; /health reportara db=down", exc_info=True)
     yield

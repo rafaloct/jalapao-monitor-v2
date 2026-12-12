@@ -1,10 +1,15 @@
-"""Orders de pagamento (PAY-3) — PIX com application_fee + modo external + ledger."""
+"""Orders de pagamento (PAY-3/PAY-9) — PIX com application_fee + modo external + ledger.
+
+Itens por categoria de ingresso (PAY-9): o servidor calcula o total a partir
+dos itens e congela o preco unitario no pedido. Pagamento nunca condiciona a
+entrada (Dec. 099/2026 art. 11 §2) — este servico so registra cobrancas.
+"""
 import datetime as dt
 import logging
 import secrets
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -17,15 +22,67 @@ log = logging.getLogger("payapi.orders")
 
 ALLOWED_MODULES = {"cardapio", "diaria", "ticket", "generico"}
 ALLOWED_METHODS = {"mp_link", "external"}
+TICKET_CATEGORIES = ("inteira", "meia", "isento", "pacote")
+MAX_ITEMS = 20
+
+
+class OrderItemIn(BaseModel):
+    """Item por categoria de ingresso (PAY-9). Preco por pessoa em centavos."""
+
+    product: str = Field(min_length=1, max_length=80)
+    category: str = Field(
+        default="inteira", pattern="^(inteira|meia|isento|pacote)$"
+    )
+    unit_cents: int = Field(ge=0, le=10_000_000)
+    qty: int = Field(ge=1, le=500)
+
+    @model_validator(mode="after")
+    def _isento_sem_valor(self) -> "OrderItemIn":
+        if self.category == "isento" and self.unit_cents != 0:
+            raise ValueError("item isento deve ter unit_cents = 0")
+        return self
 
 
 class OrderIn(BaseModel):
+    """Pedido de cobranca.
+
+    Dois formatos aceitos:
+    - antigo (APKs ja instalados): `amount_cents` + `product`;
+    - por categoria (PAY-9): `items` — o servidor calcula `amount_cents`
+      a partir dos itens e ignora o total enviado pelo cliente.
+    """
+
     place_id: str = Field(min_length=1, max_length=64)
     module: str = Field(pattern="^(cardapio|diaria|ticket|generico)$")
     method: str = Field(pattern="^(mp_link|external)$", default="mp_link")
     description: str = Field(default="", max_length=160)
-    amount_cents: int = Field(gt=0)
+    amount_cents: int | None = Field(default=None, gt=0)
     product: str = Field(default="entrada", max_length=80)
+    items: list[OrderItemIn] | None = Field(default=None, max_length=MAX_ITEMS)
+
+    @model_validator(mode="after")
+    def _items_ou_valor(self) -> "OrderIn":
+        if self.items is None and self.amount_cents is None:
+            raise ValueError("informe items ou amount_cents")
+        if self.items is not None and not self.items:
+            raise ValueError("items vazio")
+        return self
+
+
+def _safe_label(text: str) -> str:
+    """Produto entra no payload TLP1 (`:` separa campos, `|` a assinatura)."""
+    return text.replace(":", "-").replace("|", "/").strip()
+
+
+def summarize_items(items: list[OrderItemIn], limit: int = 80) -> str:
+    """Resumo legivel e seguro para o payload do ticket: `2x Inteira + 1x Meia`."""
+    text = " + ".join(f"{i.qty}x {_safe_label(i.product)}" for i in items)
+    return text if len(text) <= limit else text[: limit - 3] + "..."
+
+
+def platform_fee_cents(amount_cents: int, bps: int) -> int:
+    """Taxa da plataforma em centavos — aritmetica inteira, half-up."""
+    return (amount_cents * bps + 5_000) // 10_000
 
 
 def _out(o: models.PaymentOrder) -> dict:
@@ -38,6 +95,19 @@ def _out(o: models.PaymentOrder) -> dict:
         "description": o.description,
         "amount_cents": o.amount_cents,
         "fee_cents": o.fee_cents,
+        "platform_fee_bps": o.platform_fee_bps or 0,
+        "platform_fee_cents": o.platform_fee_cents or 0,
+        # Pedidos antigos (so amount_cents) devolvem lista vazia.
+        "items": [
+            {
+                "product": it.product,
+                "category": it.category,
+                "unit_cents": it.unit_cents,
+                "qty": it.qty,
+                "subtotal_cents": it.subtotal_cents,
+            }
+            for it in o.items
+        ],
         "status": o.status,
         "mp_payment_id": o.mp_payment_id,
         "pix_qr_code": o.pix_qr_code,
@@ -54,22 +124,63 @@ async def create_order(
 ):
     ref = f"ord_{secrets.token_hex(8)}"
     s = get_settings()
-    fee = (
-        round(body.amount_cents * s.fee_percent)
-        if body.method == "mp_link" and s.mp_split_enabled
-        else 0
-    )
+
+    items: list[models.PaymentOrderItem] = []
+    product = body.product
+    description = body.description
+    if body.items is not None:
+        # Total calculado no servidor a partir dos itens; preco congelado.
+        amount = sum(i.unit_cents * i.qty for i in body.items)
+        if amount <= 0:
+            raise HTTPException(
+                422,
+                "itens sem valor (so isentos/gratuitos) — nenhum pedido e "
+                "criado; a entrada ja esta registrada",
+            )
+        if body.amount_cents is not None and body.amount_cents != amount:
+            log.warning(
+                "order %s: amount_cents do cliente (%s) difere dos itens (%s) "
+                "— vale o calculo do servidor",
+                ref,
+                body.amount_cents,
+                amount,
+            )
+        items = [
+            models.PaymentOrderItem(
+                product=i.product,
+                category=i.category,
+                unit_cents=i.unit_cents,
+                qty=i.qty,
+                subtotal_cents=i.unit_cents * i.qty,
+            )
+            for i in body.items
+        ]
+        product = summarize_items(body.items)
+        description = description or summarize_items(body.items, limit=160)
+    else:
+        amount = body.amount_cents or 0
+
+    # Taxa da plataforma (PAYAPI_PLATFORM_FEE_BPS, 100 = 1%) so para quem usa
+    # o checkout do app (mp_link), alem da taxa do proprio Mercado Pago.
+    # `external` = dinheiro/PIX manual/maquininha do operador: taxa zero.
+    bps = s.platform_fee_bps if body.method == "mp_link" else 0
+    platform_fee = platform_fee_cents(amount, bps)
+    # Split na fonte (application_fee) so quando a conta integradora permite.
+    fee = platform_fee if s.mp_split_enabled else 0
 
     order = models.PaymentOrder(
         order_ref=ref,
         place_id=body.place_id,
         module=body.module,
         method=body.method,
-        product=body.product,
-        description=body.description or body.product,
-        amount_cents=body.amount_cents,
+        product=product,
+        description=description or product,
+        amount_cents=amount,
         fee_cents=fee,
+        platform_fee_bps=bps,
+        platform_fee_cents=platform_fee,
         external_reference=ref,
+        items=items,
     )
 
     if body.method == "external":
@@ -97,8 +208,8 @@ async def create_order(
     try:
         payment = await mp.create_pix_payment(
             seller_access_token=seller_token,
-            amount_cents=body.amount_cents,
-            description=body.description or body.product,
+            amount_cents=amount,
+            description=order.description,
             external_reference=ref,
             fee_cents=fee,
         )
@@ -109,6 +220,7 @@ async def create_order(
         # Modo degradado (conta sem marketplace): retenta sem split na fonte.
         # A rejeicao 400 nao cria pagamento; idempotency-key distinta evita
         # colisao com a tentativa original no cache de idempotencia do MP.
+        # A taxa da plataforma segue registrada em platform_fee_cents.
         log.warning(
             "application_fee rejeitado pelo MP (conta sem marketplace?) — "
             "order %s criada sem split; fee reconciliado a parte",
@@ -119,8 +231,8 @@ async def create_order(
         try:
             payment = await mp.create_pix_payment(
                 seller_access_token=seller_token,
-                amount_cents=body.amount_cents,
-                description=body.description or body.product,
+                amount_cents=amount,
+                description=order.description,
                 external_reference=ref,
                 fee_cents=0,
                 idempotency_key=f"{ref}-nf",
@@ -182,10 +294,12 @@ async def ledger(
     mp_gross = 0
     external_gross = 0
     fee_total = 0
+    platform_fee_total = 0
     paid_count = 0
     ext_count = 0
     refunded_count = 0
     by_module: dict[str, dict[str, int]] = {}
+    by_category: dict[str, dict[str, int]] = {}
 
     for o in rows:
         bucket = by_module.setdefault(
@@ -195,6 +309,7 @@ async def ledger(
             paid_count += 1
             mp_gross += o.amount_cents
             fee_total += o.fee_cents
+            platform_fee_total += o.platform_fee_cents or 0
             bucket["count"] += 1
             bucket["gross_cents"] += o.amount_cents
             bucket["fee_cents"] += o.fee_cents
@@ -205,6 +320,13 @@ async def ledger(
             bucket["gross_cents"] += o.amount_cents
         elif o.status == "refunded":
             refunded_count += 1
+        if o.status in ("paid", "external_confirmed"):
+            for it in o.items:
+                cat = by_category.setdefault(
+                    it.category, {"qty": 0, "gross_cents": 0}
+                )
+                cat["qty"] += it.qty
+                cat["gross_cents"] += it.subtotal_cents
 
     return {
         "place_id": place_id,
@@ -216,7 +338,12 @@ async def ledger(
         "external_gross_cents": external_gross,
         "total_gross_cents": mp_gross + external_gross,
         "fee_cents_total": fee_total,
+        # Taxa da plataforma devida (mp_link pago), com ou sem split na
+        # fonte; a diferenca para fee_cents_total e o que falta reconciliar.
+        "platform_fee_cents_total": platform_fee_total,
+        "platform_fee_pending_cents": max(platform_fee_total - fee_total, 0),
         "by_module": by_module,
+        "by_category": by_category,
     }
 
 
