@@ -1,5 +1,6 @@
 'use client';
 
+import { markerPhotoIndex } from '@/lib/place-media';
 import {
   Activity,
   AlertTriangle,
@@ -77,6 +78,7 @@ export function TerritoryOverview({
     () => projectMapMarkers(places, { now: lastUpdate }),
     [places, lastUpdate],
   );
+  const markerPhotos = useMemo(() => markerPhotoIndex(places), [places]);
 
   return (
     <section aria-labelledby="titulo-territorio" className="space-y-5">
@@ -269,7 +271,13 @@ export function TerritoryOverview({
             </p>
           </div>
           <div className="panel overflow-hidden p-0">
-            <TerritoryMap markers={mapMarkers} height={440} variant="kiosk" tiles="voyager" />
+            <TerritoryMap
+              markers={mapMarkers}
+              markerPhotos={markerPhotos}
+              height={440}
+              variant="kiosk"
+              tiles="voyager"
+            />
           </div>
         </section>
       )}

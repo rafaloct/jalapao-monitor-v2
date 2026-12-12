@@ -40,3 +40,21 @@ export function placePhotoCredit(placeId: string): string | null {
   const f = MEDIA[placeId]?.foto;
   return f?.autor || f?.fonte_nome || null;
 }
+
+/** Miniatura quadrada da foto para marcador de mapa (PocketBase gera e cacheia). */
+export const MARKER_PHOTO_THUMB = '120x120';
+
+/**
+ * Índice placeId → miniatura da foto, para o mapa mostrar a foto do lugar
+ * no marcador. Locais sem foto ficam fora — o mapa cai para o ícone.
+ */
+export function markerPhotoIndex(
+  places: ReadonlyArray<{ id: string; image?: string | null }>,
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const p of places) {
+    const url = placePhotoUrl(p, MARKER_PHOTO_THUMB);
+    if (url) out[p.id] = url;
+  }
+  return out;
+}

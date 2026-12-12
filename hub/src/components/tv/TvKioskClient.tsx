@@ -28,6 +28,8 @@ import {
   resolveTvPlace,
 } from '@/lib/tv-metrics';
 import { TvHeader } from './TvHeader';
+import { TvStage } from './TvStage';
+import { markerPhotoIndex } from '@/lib/place-media';
 import { TvTerritoryView } from './TvTerritoryView';
 import { TvPlaceView } from './TvPlaceView';
 
@@ -239,6 +241,8 @@ export function TvKioskClient() {
 
   // MAP-01 §4.2 — marcadores públicos derivados localmente do mesmo snapshot
   // (motor puro, zero fetch extra); faixas de fluxo ao vivo por construção.
+  const markerPhotos = useMemo(() => markerPhotoIndex(places), [places]);
+
   const mapMarkers = useMemo(
     () => projectMapMarkers(places, { now: clockNow }),
     [places, clockNow],
@@ -260,14 +264,14 @@ export function TvKioskClient() {
 
   const pollIntervalSeconds = Math.round(TV_POLL_INTERVAL_MS / 1000);
 
-  return (
+  // Telão: palco fixo 1920×1080 escalado para a tela, nunca rola nem corta.
+  // Página de configuração (place inválido / sem dados) rola normalmente.
+  const isScreen = snapshot.places.length > 0 && (!hasPlaceParam || focusedSummary);
+
+  const page = (
     <div
       className={`flex flex-col bg-[#0D0B0A] text-[#FAF6F3] ${
-        // Telão: exatamente uma tela, nunca rola. Página de configuração
-        // (place inválido / sem dados) rola normalmente.
-        snapshot.places.length > 0 && (!hasPlaceParam || focusedSummary)
-          ? 'h-screen overflow-hidden'
-          : 'min-h-screen'
+        isScreen ? 'h-full overflow-hidden' : 'min-h-screen'
       }`}
     >
       <TvHeader
@@ -340,8 +344,10 @@ export function TvKioskClient() {
           anchorClusterId={anchorClusterId}
         />
       ) : (
-        <TvTerritoryView snapshot={snapshot} mapMarkers={mapMarkers} />
+        <TvTerritoryView snapshot={snapshot} mapMarkers={mapMarkers} markerPhotos={markerPhotos} />
       )}
     </div>
   );
+
+  return isScreen ? <TvStage>{page}</TvStage> : page;
 }
