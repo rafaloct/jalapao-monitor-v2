@@ -436,6 +436,38 @@ export async function fetchManualAdjustmentEvents(
   }
 }
 
+/**
+ * Ids de visitas encerradas como *estimado*: ajustes `saida_nao_registrada`
+ * com `target_visit_id`. O ajuste é gravado no dia do encerramento, depois
+ * da chegada do grupo, por isso o filtro é "a partir de" [sinceDate] (BRT).
+ */
+export function estimatedExitVisitIds(
+  events: Pick<ManualAdjustmentEvent, 'reason_category' | 'target_visit_id'>[],
+): Set<string> {
+  const ids = new Set<string>();
+  for (const e of events) {
+    if (e.reason_category === 'saida_nao_registrada' && e.target_visit_id) {
+      ids.add(e.target_visit_id);
+    }
+  }
+  return ids;
+}
+
+export async function fetchEstimatedExitVisitIds(sinceDate: string): Promise<Set<string>> {
+  try {
+    const [start] = dateBRTRange(sinceDate);
+    const events = await pb
+      .collection('manual_adjustment_events')
+      .getFullList<ManualAdjustmentEvent>({
+        filter: `reason_category = "saida_nao_registrada" && occurred_at >= "${start}"`,
+        fields: 'reason_category,target_visit_id',
+      });
+    return estimatedExitVisitIds(events);
+  } catch {
+    return new Set();
+  }
+}
+
 // ── Reservations (pousadas / restaurantes) ───────────────────────────────────
 
 /** Reservas com check-in feito e grupo ainda no local (status = no_local). */
@@ -500,8 +532,13 @@ export function enrichPlacesWithStats(
       todayForPlace.reduce((s, v) => s + v.pax_qty, 0) +
       todayResForPlace.reduce((s, r) => s + r.pax_qty, 0);
 
+    // Reserva com horário estimado tem a saída presumida, não medida:
+    // contá-la faria a média confirmar a própria premissa. (Visitas
+    // encerradas como estimado são de dias anteriores e não chegam aqui.)
     const completed = todayForPlace.filter((v) => v.exit_time);
-    const completedRes = todayResForPlace.filter((r) => r.arrival_time && r.exit_time);
+    const completedRes = todayResForPlace.filter(
+      (r) => r.arrival_time && r.exit_time && !r.is_estimated,
+    );
     const durations: number[] = [
       ...completed.map(
         (v) => (parsePbDate(v.exit_time!).getTime() - parsePbDate(v.arrival_time).getTime()) / 60000,

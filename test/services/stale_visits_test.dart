@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jalapao_monitor/models/manual_adjustment_event.dart';
 import 'package:jalapao_monitor/models/place_visit.dart';
 import 'package:jalapao_monitor/models/visit.dart';
 import 'package:jalapao_monitor/services/visits/stale_visits.dart';
@@ -87,6 +88,59 @@ void main() {
         typicalStay(hist([30, 40, 50, 60, 70, 900, 2])),
         const Duration(minutes: 50),
         reason: '900 e 2 min são descartados; mediana de 30..70',
+      );
+    });
+
+    test('encerramentos estimados não realimentam a mediana', () {
+      // 5 visitas reais de 30 min e 6 grupos esquecidos encerrados como
+      // estimado com o fallback de 2 h. Contar os estimados faria a mediana
+      // virar 2 h, o próprio valor usado para estimá-los.
+      final base = DateTime.utc(2026, 12, 1, 13);
+      PlaceVisit done(String id, int m) => PlaceVisit(
+        id: id,
+        placeId: 'p',
+        paxQty: 2,
+        arrivalTime: base,
+        exitTime: base.add(Duration(minutes: m)),
+        status: 'exited',
+      );
+      final history = [
+        for (var i = 0; i < 5; i++) done('real$i', 30),
+        for (var i = 0; i < 6; i++) done('est$i', 120),
+      ];
+      final events = [
+        for (var i = 0; i < 6; i++)
+          ManualAdjustmentEvent.create(
+            adjustmentType: ManualAdjustmentType.occupancyRecount,
+            placeName: 'Cachoeira',
+            targetVisitId: 'est$i',
+            previousValue: 2,
+            newValue: 0,
+            reasonCategory: ManualAdjustmentReasonCategory.missedExit,
+            reason: 'Encerramento estimado',
+            actorId: 'op',
+            actorRole: 'operador',
+            deviceId: 'tab',
+          ),
+        ManualAdjustmentEvent.create(
+          adjustmentType: ManualAdjustmentType.occupancyRecount,
+          placeName: 'Cachoeira',
+          targetVisitId: 'real0',
+          previousValue: 3,
+          newValue: 2,
+          reasonCategory: ManualAdjustmentReasonCategory.physicalRecount,
+          reason: 'Recontagem física',
+          actorId: 'op',
+          actorRole: 'operador',
+          deviceId: 'tab',
+        ),
+      ];
+      final ids = estimatedExitVisitIds(events);
+      expect(ids, {for (var i = 0; i < 6; i++) 'est$i'});
+      expect(typicalStay(history), const Duration(hours: 2));
+      expect(
+        typicalStay(history, estimatedIds: ids),
+        const Duration(minutes: 30),
       );
     });
 
