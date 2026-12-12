@@ -727,7 +727,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                 'nights': nights,
                 'payment_ref_diaria': payRef,
                 'payment_method_diaria': payMethod,
-                'diaria_paid_at': paidAt.toIso8601String(),
+                'diaria_paid_at': paidAt.toUtc().toIso8601String(),
               },
             );
       } catch (_) {}

@@ -117,9 +117,9 @@ void main() {
       expect(json['id'], 'abc123def456789');
       expect(json['place_id'], 'place001abc1234');
       expect(json['pax_qty'], 4);
-      expect(json['arrival_time'], arrival.toIso8601String());
-      expect(json['entry_time'], entry.toIso8601String());
-      expect(json['exit_time'], exit.toIso8601String());
+      expect(json['arrival_time'], arrival.toUtc().toIso8601String());
+      expect(json['entry_time'], entry.toUtc().toIso8601String());
+      expect(json['exit_time'], exit.toUtc().toIso8601String());
       expect(json['status'], 'exited');
       expect(json['tablet_id'], 'tablet-02');
       expect(json['notes'], 'Grupo familiar');

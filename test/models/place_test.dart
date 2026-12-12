@@ -88,7 +88,7 @@ void main() {
       expect(json['status'], 'active');
       expect(json['photo_ids'], ['photo1', 'photo2']);
       expect(json['description'], 'Linda cachoeira no cerrado');
-      expect(json['approved_at'], approvedAt.toIso8601String());
+      expect(json['approved_at'], approvedAt.toUtc().toIso8601String());
       expect(json['approved_by_user_id'], 'gestor_001');
       expect(json['operating_hours'], '08:00-17:00');
     });

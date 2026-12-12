@@ -14,6 +14,7 @@ import {
   resolveQueuePosition,
   type QueueDataSource,
   type QueueVisitRecord,
+  cycleFromSamples,
 } from '../src/lib/queue-position';
 
 /**
@@ -343,5 +344,22 @@ describe('QUEUE-01 · lookup por código G-### (aceite)', () => {
     );
     assert.equal(view.cycleFromFallback, false);
     assert.notEqual(view.cycleMinutes, CYCLE_FALLBACK_MINUTES);
+  });
+});
+
+describe('QUEUE-01 · ciclo descarta registros implausíveis (teste em produção 12/12)', () => {
+  it('ciclos de segundos (entrar/sair no mesmo toque) não viram a estimativa', () => {
+    const r = cycleFromSamples([0.04, 0.05, 0.03, 22]);
+    assert.equal(r.cycleMinutes, CYCLE_FALLBACK_MINUTES);
+    assert.equal(r.fromFallback, true);
+  });
+
+  it('grupo esquecido aberto por horas também é descartado', () => {
+    const r = cycleFromSamples([18, 20, 22, 600]);
+    assert.equal(r.cycleMinutes, 20);
+  });
+
+  it('com 3+ ciclos plausíveis usa a mediana real', () => {
+    assert.equal(cycleFromSamples([15, 25, 19]).cycleMinutes, 19);
   });
 });

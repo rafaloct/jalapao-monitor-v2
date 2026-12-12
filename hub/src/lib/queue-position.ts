@@ -36,6 +36,27 @@ export const CYCLE_SAMPLE_SIZE = 10;
 /** Fallback do ciclo local quando a amostra é insuficiente (piloto ≈21 min). */
 export const CYCLE_FALLBACK_MINUTES = 21;
 
+/**
+ * Faixa plausível de um ciclo real na água (min). Fora dela é registro de
+ * teste (entrar/sair no mesmo minuto) ou grupo esquecido aberto — não entra
+ * na mediana. Com menos de CYCLE_MIN_VALID_SAMPLES ciclos válidos, usa o
+ * fallback: uma ou duas amostras não são base para prometer espera.
+ */
+export const CYCLE_PLAUSIBLE_MIN = 3;
+export const CYCLE_PLAUSIBLE_MAX = 180;
+export const CYCLE_MIN_VALID_SAMPLES = 3;
+
+/** Ciclo a usar na estimativa a partir dos ciclos recentes concluídos. */
+export function cycleFromSamples(samples: number[]): { cycleMinutes: number; fromFallback: boolean } {
+  const valid = samples.filter(
+    (n) => Number.isFinite(n) && n >= CYCLE_PLAUSIBLE_MIN && n <= CYCLE_PLAUSIBLE_MAX,
+  );
+  if (valid.length < CYCLE_MIN_VALID_SAMPLES) {
+    return { cycleMinutes: CYCLE_FALLBACK_MINUTES, fromFallback: true };
+  }
+  return { cycleMinutes: movingMedian(valid, CYCLE_FALLBACK_MINUTES), fromFallback: valid.length < CYCLE_SAMPLE_SIZE };
+}
+
 /** Faixa de incerteza da estimativa: −20% / +25% sobre a mediana móvel. */
 export const ESTIMATE_LOW_FACTOR = 0.8;
 export const ESTIMATE_HIGH_FACTOR = 1.25;
@@ -477,8 +498,7 @@ export async function resolveQueuePosition(
   const samples = recent
     .map(cycleDurationMinutes)
     .filter((n): n is number => n !== null);
-  const cycleFromFallback = samples.length < CYCLE_SAMPLE_SIZE;
-  const cycleMinutes = movingMedian(samples, CYCLE_FALLBACK_MINUTES);
+  const { cycleMinutes, fromFallback: cycleFromFallback } = cycleFromSamples(samples);
 
   // 4) Estimativa somente enquanto há fila à frente do grupo.
   const est =

@@ -18,6 +18,7 @@ import {
   fetchTodayReservations,
   fetchTodayLegacyVisits,
   convertLegacyVisits,
+  dropMirroredPlaceVisits,
   filterActiveVisits,
   enrichPlacesWithStats,
   fetchNormativeCapacities,
@@ -30,7 +31,7 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
 
 export async function GET() {
   try {
-    const [rawP, normativeCaps, todayPv, activeRes, todayRes, legacy] = await Promise.all([
+    const [rawP, normativeCaps, todayPvRaw, activeRes, todayRes, legacy] = await Promise.all([
       fetchActivePlaces(),
       fetchNormativeCapacities(),
       fetchAllPlaceVisits(true),
@@ -38,6 +39,7 @@ export async function GET() {
       fetchTodayReservations(),
       fetchTodayLegacyVisits(),
     ]);
+    const todayPv = dropMirroredPlaceVisits(todayPvRaw, legacy);
 
     const legacyAsVisits = convertLegacyVisits(legacy, rawP);
     const mergedToday = [...todayPv, ...legacyAsVisits];

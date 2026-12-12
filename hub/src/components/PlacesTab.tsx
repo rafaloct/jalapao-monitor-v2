@@ -18,6 +18,7 @@ import {
   fetchTodayLegacyVisits,
   fetchWeeklyLegacyVisits,
   convertLegacyVisits,
+  dropMirroredPlaceVisits,
   buildOriginCityData,
   parsePbDate,
   toPublicGroupCode,
@@ -91,7 +92,7 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
   const fetchData = useCallback(async () => {
     onRefreshingChange?.(true);
     try {
-      const [rawP, normativeCaps, todayPv, activeRes, todayRes, legacy, adjustments] = await Promise.all([
+      const [rawP, normativeCaps, todayPvRaw, activeRes, todayRes, legacy, adjustments] = await Promise.all([
         fetchActivePlaces(),
         fetchNormativeCapacities(),
         fetchAllPlaceVisits(true),
@@ -100,6 +101,7 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
         fetchTodayLegacyVisits(),
         fetchManualAdjustmentEvents(),
       ]);
+      const todayPv = dropMirroredPlaceVisits(todayPvRaw, legacy);
 
       const active = filterActiveVisits(todayPv);
       const legacyAsVisits = convertLegacyVisits(legacy, rawP);
@@ -140,7 +142,7 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
         fetchManualAdjustmentEvents(date),
       ]);
       const legacyConverted = convertLegacyVisits(legacy, rawPlaces);
-      setOtherDateVisits([...visits, ...legacyConverted]);
+      setOtherDateVisits([...dropMirroredPlaceVisits(visits, legacy), ...legacyConverted]);
       setOtherDateReservations(reservations);
       setOtherDateAdjustments(adjustments);
     },
@@ -271,7 +273,7 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
   const heatmap = useMemo(() => {
     const mergedWeekly =
       rawPlaces.length > 0
-        ? [...weeklyVisits, ...convertLegacyVisits(legacyWeekly, rawPlaces)]
+        ? [...dropMirroredPlaceVisits(weeklyVisits, legacyWeekly), ...convertLegacyVisits(legacyWeekly, rawPlaces)]
         : weeklyVisits;
     return buildWeeklyHeatmap(
       mergedWeekly,
