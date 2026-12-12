@@ -21,6 +21,12 @@ import { placeIconUrl, placeSubtitle } from '@/lib/place-media';
 
 export interface TerritoryMapProps {
   markers: MapMarkerProjection[];
+  /**
+   * placeId → miniatura da foto do lugar (ver markerPhotoIndex). Com foto,
+   * o marcador mostra a foto; sem, o ícone; sem ícone, o círculo. Fica fora
+   * de MapMarkerProjection para não mudar o contrato público do mapa.
+   */
+  markerPhotos?: Record<string, string>;
   /** Slug canônico da âncora ("você está aqui") — destaque, nunca GPS do turista. */
   anchorSlug?: string;
   /** Se presente, enquadra somente os marcadores do cluster + âncora. */
@@ -122,21 +128,23 @@ function roadStyleDark(feature?: GeoJSON.Feature): L.PathOptions {
 }
 
 /**
- * Mapa ilustrado: atrativos com ícone próprio (pacote de mídia) viram um
- * "selo" com o desenho do lugar e contorno na cor do fluxo; sem ícone, o
- * círculo colorido de sempre. Cache por combinação — o refresh periódico
+ * Mapa ilustrado: o marcador mostra a foto do lugar; sem foto, o ícone
+ * próprio do pacote de mídia; sem nenhum dos dois, o círculo colorido de
+ * sempre. O contorno leva a cor do fluxo. Se a foto falhar ao carregar,
+ * o <img> troca para o ícone (ou some, deixando o fundo neutro). Cache por combinação — o refresh periódico
  * recria os marcadores e não deve recriar DOM de ícone à toa.
  */
 const ICON_CACHE = new Map<string, L.DivIcon>();
 
 function illustratedIcon(
   url: string,
+  fallbackUrl: string | null,
   color: string,
   size: number,
   anchor: boolean,
   dimmed: boolean,
 ): L.DivIcon {
-  const key = `${url}|${color}|${size}|${anchor}|${dimmed}`;
+  const key = `${url}|${fallbackUrl}|${color}|${size}|${anchor}|${dimmed}`;
   const hit = ICON_CACHE.get(key);
   if (hit) return hit;
   const ring = anchor ? '#1d4ed8' : color;
@@ -148,8 +156,13 @@ function illustratedIcon(
     html:
       `<div style="width:${size}px;height:${size}px;border-radius:${Math.round(size * 0.28)}px;` +
       `box-shadow:0 0 0 ${anchor ? 4 : 3}px ${ring},0 2px 6px rgba(0,0,0,.35);overflow:hidden;` +
-      `background:#fff;opacity:${dimmed ? 0.55 : 1}">` +
-      `<img src="${url}" alt="" style="width:100%;height:100%;display:block;object-fit:cover"/></div>`,
+      `background:#e7e1dc;opacity:${dimmed ? 0.55 : 1}">` +
+      `<img src="${url}" alt="" loading="lazy" decoding="async" ` +
+      `onerror="${
+        fallbackUrl
+          ? `this.onerror=null;this.src='${fallbackUrl}'`
+          : `this.style.display='none'`
+      }" style="width:100%;height:100%;display:block;object-fit:cover"/></div>`,
   });
   ICON_CACHE.set(key, icon);
   return icon;
@@ -262,6 +275,7 @@ export default function TerritoryMapInner({
   tiles = 'osm',
   onMarkerClick,
   tapToExplore = false,
+  markerPhotos,
 }: TerritoryMapProps) {
   const [pej, setPej] = useState<GeoJsonData | null>(null);
   const [roads, setRoads] = useState<GeoJsonData | null>(null);
@@ -337,6 +351,7 @@ export default function TerritoryMapInner({
           const isAnchor = m.slug === anchorSlug;
           const dimmed = m.operatingState === 'closed' || m.operatingState === 'full';
           const iconUrl = placeIconUrl(m.placeId);
+          const photoUrl = markerPhotos?.[m.placeId] ?? null;
           const subtitle = placeSubtitle(m.placeId);
           const color = FLOW_COLOR[m.flowBand] ?? '#6b7280';
           const label = (
@@ -362,13 +377,22 @@ export default function TerritoryMapInner({
                 </span>
               </Tooltip>
           );
-          if (iconUrl) {
-            const size = variant === 'kiosk' ? (isAnchor ? 56 : 40) : isAnchor ? 40 : 30;
+          if (photoUrl || iconUrl) {
+            // Foto precisa de um pouco mais de área para ser reconhecível.
+            const bump = photoUrl ? (variant === 'kiosk' ? 8 : 6) : 0;
+            const size = (variant === 'kiosk' ? (isAnchor ? 56 : 40) : isAnchor ? 40 : 30) + bump;
             return (
               <Marker
                 key={m.placeId}
                 position={[m.lat, m.lon]}
-                icon={illustratedIcon(iconUrl, color, size, isAnchor, dimmed)}
+                icon={illustratedIcon(
+                  (photoUrl ?? iconUrl) as string,
+                  photoUrl ? iconUrl : null,
+                  color,
+                  size,
+                  isAnchor,
+                  dimmed,
+                )}
                 zIndexOffset={isAnchor ? 1000 : m.flowBand === 'at_limit' ? 500 : 0}
                 eventHandlers={{ click: () => onMarkerClick?.(m.slug) }}
               >

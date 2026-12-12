@@ -20,6 +20,8 @@ import { TvPlaceGlyph } from './TvPlaceGlyph';
 interface TvTerritoryViewProps {
   snapshot: TvTerritorySnapshot;
   mapMarkers?: MapMarkerProjection[];
+  /** placeId → miniatura da foto, para o marcador do mapa. */
+  markerPhotos?: Record<string, string>;
 }
 
 /** Tipos que o turista visita (restaurantes, pousadas e postos de controle só entram com movimento). */
@@ -129,7 +131,7 @@ function PlaceRow({ item }: { item: TvPlaceSummary }) {
   );
 }
 
-export function TvTerritoryView({ snapshot, mapMarkers = [] }: TvTerritoryViewProps) {
+export function TvTerritoryView({ snapshot, mapMarkers = [], markerPhotos }: TvTerritoryViewProps) {
   const rows = useMemo(
     () =>
       snapshot.places.filter(
@@ -167,7 +169,13 @@ export function TvTerritoryView({ snapshot, mapMarkers = [] }: TvTerritoryViewPr
       <section aria-label="Mapa do território" className="col-span-7 min-h-0 flex flex-col gap-3">
         <div className="flex-1 min-h-0 rounded-3xl overflow-hidden ring-1 ring-[#2E2723]">
           {mapMarkers.length > 0 ? (
-            <TerritoryMap markers={mapMarkers} height="100%" variant="kiosk" tiles="voyager" />
+            <TerritoryMap
+              markers={mapMarkers}
+              markerPhotos={markerPhotos}
+              height="100%"
+              variant="kiosk"
+              tiles="voyager"
+            />
           ) : (
             <div className="h-full grid place-items-center bg-[#1A1613] text-2xl text-[#A89990]">
               Mapa indisponível no momento
