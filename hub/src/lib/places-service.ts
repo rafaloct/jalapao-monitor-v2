@@ -256,6 +256,20 @@ export function getOperationalDirective(
     place.dailyQuotaRatio > MAX_REDIRECT_DAILY_QUOTA_RATIO;
   const instantaneousFull = place.occupancyRatio >= 1.0;
 
+  // Sem capacidade cadastrada a razão de ocupação é 0 por construção, não
+  // por estar vazio: dizer "fluxo livre" seria afirmar o que não se mediu.
+  if (place.capacity_total <= 0 && !dailyQuotaExhausted && !dailyQuotaHigh) {
+    return {
+      level: 'warn',
+      badge: 'Sem capacidade cadastrada',
+      action: 'Cadastrar a capacidade do local — sem ela não há limite para orientar entradas',
+      ruleLabel: 'Regra: sem capacidade cadastrada, a lotação não é avaliada',
+      redirect: null,
+      blockedAlternativesCount: 0,
+      guardSummary: null,
+    };
+  }
+
   if (instantaneousFull || dailyQuotaExhausted) {
     const selection = selectEcologicalRedirect(place, candidates, options);
     const sameTypeBlocked = selection.blocked.filter(
@@ -578,8 +592,14 @@ export function enrichPlacesWithStats(
       todayPax,
       todayVisitsCount: todayForPlace.length + todayResForPlace.length,
       avgDurationMinutes,
+      avgDurationSamples: durations.length,
       dailyTurnover,
-      capacityLevel: getCapacityLevel(occupancyRatio, dailyQuotaRatio),
+      capacityLevel:
+        effectiveCapacity > 0
+          ? getCapacityLevel(occupancyRatio, dailyQuotaRatio)
+          : getCapacityLevel(0, dailyQuotaRatio) === 'critical'
+            ? 'critical'
+            : 'warn',
       capacityDaily: effective.dailyQuota,
       dailyQuotaRatio,
       capacityShifts: effective.shifts,

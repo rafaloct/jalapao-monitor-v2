@@ -56,6 +56,7 @@ function makePlace(o: Partial<PlaceWithStats> = {}): PlaceWithStats {
     todayPax: o.todayPax ?? 0,
     todayVisitsCount: o.todayVisitsCount ?? 0,
     avgDurationMinutes: null,
+    avgDurationSamples: 0,
     dailyTurnover: 0,
     capacityLevel: o.capacityLevel ?? 'ok',
     capacityDaily: o.capacityDaily ?? null,

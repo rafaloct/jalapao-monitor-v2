@@ -11,6 +11,7 @@ import {
   convertLegacyVisits,
   enrichPlacesWithStats,
   estimatedExitVisitIds,
+  getOperationalDirective,
   type LegacyVisit,
 } from '../src/lib/places-service';
 import type { Place, Reservation } from '../src/lib/types';
@@ -88,5 +89,23 @@ describe('permanência do fervedouro começa na água, não na fila (#206)', () 
     const today = convertLegacyVisits([legacy], [ferv]);
     const [p] = enrichPlacesWithStats([ferv], today, []);
     assert.equal(p.avgDurationMinutes, 20);
+  });
+});
+
+describe('capacidade ausente não vira "fluxo livre" (#206)', () => {
+  it('sem capacidade: aviso de cadastro, não entrada liberada', () => {
+    const semCap = { ...pousada, id: 'x', name: 'Atrativo sem cap', type: 'cachoeira', capacity_total: 0 } as Place;
+    const [p] = enrichPlacesWithStats([semCap], [], []);
+    assert.equal(p.occupancyRatio, 0);
+    assert.equal(p.capacityLevel, 'warn');
+    const d = getOperationalDirective(p);
+    assert.equal(d.level, 'warn');
+    assert.equal(d.badge, 'Sem capacidade cadastrada');
+  });
+
+  it('com capacidade e vazio continua fluxo livre', () => {
+    const comCap = { ...pousada, id: 'y', name: 'Atrativo com cap', type: 'cachoeira', capacity_total: 20 } as Place;
+    const [p] = enrichPlacesWithStats([comCap], [], []);
+    assert.equal(getOperationalDirective(p).badge, 'Fluxo livre');
   });
 });

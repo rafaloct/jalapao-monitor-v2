@@ -236,6 +236,8 @@ export interface PlaceWithStats extends Place {
   todayPax: number;
   todayVisitsCount: number;
   avgDurationMinutes: number | null;
+  /** Quantas permanências medidas entraram em avgDurationMinutes. */
+  avgDurationSamples: number;
   /** Razão de pressão ambiental diária: visitantes acumulados hoje / capacidade física (Sarigiannidis 2024/2025). */
   dailyTurnover: number;
   /** Estado semáforo de capacidade dinâmica (Putjorn 2025 SAFER). */
