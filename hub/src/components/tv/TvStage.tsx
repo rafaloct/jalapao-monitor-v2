@@ -21,7 +21,10 @@ export function TvStage({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <div className="fixed inset-0 overflow-hidden bg-[#0D0B0A] flex items-center justify-center">
+    <div
+      className="fixed inset-0 overflow-hidden bg-[#08090A] flex items-center justify-center"
+      style={{ fontFamily: 'var(--font-sans, Inter), "Segoe UI", Roboto, Arial, sans-serif' }}
+    >
       <div
         style={{
           width: TV_STAGE_W,

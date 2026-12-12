@@ -111,3 +111,28 @@
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
+
+/* Telão — plaqueta de painel de aeroporto virando (split-flap). */
+@keyframes tvflap {
+  0% { transform: perspective(400px) rotateX(-92deg); opacity: 0.2; filter: brightness(1.6); }
+  60% { transform: perspective(400px) rotateX(12deg); opacity: 1; }
+  100% { transform: perspective(400px) rotateX(0); filter: none; }
+}
+
+/* Telão — linha do quadro entrando ao trocar de página. */
+@keyframes tvrow {
+  0% { transform: perspective(900px) rotateX(-70deg); opacity: 0; transform-origin: top; }
+  100% { transform: none; opacity: 1; }
+}
+
+/* Telão — faixa de avisos correndo. Duas cópias do conteúdo: -50% fecha o laço. */
+@keyframes tvticker {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+/* Telão — alerta de lotado piscando devagar. */
+@keyframes tvblink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}

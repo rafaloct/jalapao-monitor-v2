@@ -63,19 +63,19 @@ function GroupList({
   const shown = groups.slice(0, 5);
   const rest = groups.length - shown.length;
   return (
-    <div className="min-h-0 rounded-3xl bg-[#1A1613] ring-1 ring-[#2E2723] flex flex-col overflow-hidden">
-      <h3 className={`px-6 pt-5 pb-3 border-b border-[#2E2723] font-display text-2xl font-bold ${accent}`}>
+    <div className="min-h-0 rounded-3xl bg-[#0D0E10] ring-1 ring-[#24262B] flex flex-col overflow-hidden">
+      <h3 className={`px-6 pt-5 pb-3 border-b border-[#24262B] font-display text-2xl font-bold ${accent}`}>
         {title}
       </h3>
       {shown.length === 0 ? (
-        <p className="m-auto px-6 text-xl text-[#A89990] text-center">{empty}</p>
+        <p className="m-auto px-6 text-xl text-[#8B8A86] text-center">{empty}</p>
       ) : (
-        <ul className="flex-1 min-h-0 divide-y divide-[#2E2723]">
+        <ul className="flex-1 min-h-0 divide-y divide-[#24262B]">
           {shown.map((g) => (
             <li key={g.id} className="flex items-center justify-between gap-4 px-6 py-3 tabular-nums">
               <div className="min-w-0">
-                <p className="font-display text-[1.75rem] leading-tight font-bold text-[#FAF6F3]">{g.code}</p>
-                <p className="text-lg text-[#A89990]">
+                <p className="font-display text-[1.75rem] leading-tight font-bold text-[#F4F1EA]">{g.code}</p>
+                <p className="text-lg text-[#8B8A86]">
                   {g.pax} {g.pax === 1 ? 'pessoa' : 'pessoas'}
                 </p>
               </div>
@@ -83,14 +83,14 @@ function GroupList({
                 <p className={`font-display text-[1.75rem] leading-tight font-bold ${GROUP_TIME[g.tone]}`}>
                   {g.minutes} min
                 </p>
-                <p className="text-lg text-[#A89990]">{caption}</p>
+                <p className="text-lg text-[#8B8A86]">{caption}</p>
               </div>
             </li>
           ))}
         </ul>
       )}
       {rest > 0 && (
-        <p className="px-6 py-2 text-lg text-[#A89990] border-t border-[#2E2723]">
+        <p className="px-6 py-2 text-lg text-[#8B8A86] border-t border-[#24262B]">
           + {rest} {rest === 1 ? 'grupo' : 'grupos'}
         </p>
       )}
@@ -129,18 +129,18 @@ export function TvPlaceView({ summary, hourlyFlow, nearby = [] }: TvPlaceViewPro
       {/* Foto + identidade + status */}
       <section
         aria-labelledby="titulo-tv-atrativo"
-        className="col-span-5 min-h-0 relative rounded-3xl overflow-hidden ring-1 ring-[#2E2723] bg-[#1A1613]"
+        className="col-span-5 min-h-0 relative rounded-3xl overflow-hidden ring-1 ring-[#24262B] bg-[#0D0E10]"
       >
         {photo ? (
           <img src={photo} alt="" className="absolute inset-0 w-full h-full object-cover" />
         ) : (
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,#3A2A1F,transparent_70%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,#2A2410,transparent_70%)]" />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0D0B0A] via-[#0D0B0A]/70 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#08090A] via-[#08090A]/70 to-transparent" />
         <div className="relative h-full flex flex-col justify-end gap-5 p-8">
           <div className="flex items-center gap-4">
             <TvPlaceGlyph place={place} size="lg" />
-            <p className="text-2xl font-semibold uppercase tracking-[0.12em] text-[#E8C9B4]">
+            <p className="text-2xl font-semibold uppercase tracking-[0.12em] text-[#FFC83D]">
               {meta?.singular ?? place.type}
             </p>
           </div>
@@ -151,7 +151,7 @@ export function TvPlaceView({ summary, hourlyFlow, nearby = [] }: TvPlaceViewPro
             >
               {place.name}
             </h1>
-            {subtitle && <p className="mt-3 text-2xl text-[#E5DAD3] [text-wrap:balance]">{subtitle}</p>}
+            {subtitle && <p className="mt-3 text-2xl text-[#D6D3CE] [text-wrap:balance]">{subtitle}</p>}
           </div>
           <div className="space-y-3">
             <span
@@ -184,42 +184,42 @@ export function TvPlaceView({ summary, hourlyFlow, nearby = [] }: TvPlaceViewPro
               <AlertTriangle className="w-8 h-8 shrink-0" aria-hidden="true" />
             )}
             <p className="text-2xl font-bold truncate">{alert.title}</p>
-            <p className="text-xl text-[#FAF6F3]/85 truncate">{alert.detail}</p>
+            <p className="text-xl text-[#F4F1EA]/85 truncate">{alert.detail}</p>
           </div>
         )}
 
         <div className="grid grid-cols-3 gap-4 tabular-nums">
-          <div className="rounded-3xl bg-[#1A1613] ring-1 ring-[#2E2723] px-6 py-5">
-            <p className="text-base font-semibold uppercase tracking-[0.14em] text-[#A89990]">
+          <div className="rounded-3xl bg-[#0D0E10] ring-1 ring-[#24262B] px-6 py-5">
+            <p className="text-base font-semibold uppercase tracking-[0.14em] text-[#8B8A86]">
               {isFervedouro ? 'Na água agora' : 'Dentro agora'}
             </p>
             <p className="mt-2 flex items-baseline gap-2">
               <span className={`font-display text-[4.75rem] leading-none font-bold ${tone.text}`}>
                 {insidePax}
               </span>
-              <span className="text-2xl text-[#CFC3BC]">/ {place.capacity_total}</span>
+              <span className="text-2xl text-[#BDBAB4]">/ {place.capacity_total}</span>
             </p>
-            <div className="mt-3 h-3 rounded-full bg-[#2A231F] overflow-hidden" aria-hidden="true">
+            <div className="mt-3 h-3 rounded-full bg-[#1E2024] overflow-hidden" aria-hidden="true">
               <div className={`h-full rounded-full ${tone.bar}`} style={{ width: `${occPct}%` }} />
             </div>
-            <p className="mt-2 text-lg text-[#CFC3BC]">
+            <p className="mt-2 text-lg text-[#BDBAB4]">
               {free > 0 ? `${free} ${free === 1 ? 'vaga livre' : 'vagas livres'}` : 'Sem vagas agora'}
             </p>
           </div>
 
-          <div className="rounded-3xl bg-[#1A1613] ring-1 ring-[#2E2723] px-6 py-5">
-            <p className="text-base font-semibold uppercase tracking-[0.14em] text-[#A89990]">Fila</p>
+          <div className="rounded-3xl bg-[#0D0E10] ring-1 ring-[#24262B] px-6 py-5">
+            <p className="text-base font-semibold uppercase tracking-[0.14em] text-[#8B8A86]">Fila</p>
             <p className="mt-2 flex items-baseline gap-2">
               <span
                 className={`font-display text-[4.75rem] leading-none font-bold ${
-                  queuePax > 0 ? 'text-[#FDE68A]' : 'text-[#FAF6F3]'
+                  queuePax > 0 ? 'text-[#FDE68A]' : 'text-[#F4F1EA]'
                 }`}
               >
                 {queuePax}
               </span>
-              <span className="text-2xl text-[#CFC3BC]">{queuePax === 1 ? 'pessoa' : 'pessoas'}</span>
+              <span className="text-2xl text-[#BDBAB4]">{queuePax === 1 ? 'pessoa' : 'pessoas'}</span>
             </p>
-            <p className="mt-3 text-lg text-[#CFC3BC]">
+            <p className="mt-3 text-lg text-[#BDBAB4]">
               {queuePax > 0
                 ? `${queueGroupsCount} ${queueGroupsCount === 1 ? 'grupo' : 'grupos'} · espera até ${maxQueueWaitMin} min`
                 : 'Sem espera'}
@@ -229,17 +229,17 @@ export function TvPlaceView({ summary, hourlyFlow, nearby = [] }: TvPlaceViewPro
             )}
           </div>
 
-          <div className="rounded-3xl bg-[#1A1613] ring-1 ring-[#2E2723] px-6 py-5">
-            <p className="text-base font-semibold uppercase tracking-[0.14em] text-[#A89990]">Hoje</p>
+          <div className="rounded-3xl bg-[#0D0E10] ring-1 ring-[#24262B] px-6 py-5">
+            <p className="text-base font-semibold uppercase tracking-[0.14em] text-[#8B8A86]">Hoje</p>
             <p className="mt-2 flex items-baseline gap-2">
-              <span className="font-display text-[4.75rem] leading-none font-bold text-[#FAF6F3]">
+              <span className="font-display text-[4.75rem] leading-none font-bold text-[#F4F1EA]">
                 {place.todayPax}
               </span>
-              <span className="text-2xl text-[#CFC3BC]">
+              <span className="text-2xl text-[#BDBAB4]">
                 {place.capacityDaily ? `/ ${place.capacityDaily}` : unit}
               </span>
             </p>
-            <p className="mt-3 text-lg text-[#CFC3BC]">
+            <p className="mt-3 text-lg text-[#BDBAB4]">
               {place.capacityDaily ? 'limite diário de visitas' : 'visitas desde 0h'}
             </p>
           </div>
@@ -263,8 +263,8 @@ export function TvPlaceView({ summary, hourlyFlow, nearby = [] }: TvPlaceViewPro
         </div>
 
         <div className="grid grid-cols-12 gap-4 h-44 shrink-0">
-          <div className="col-span-7 rounded-3xl bg-[#1A1613] ring-1 ring-[#2E2723] px-6 py-4 flex flex-col">
-            <p className="text-lg font-semibold text-[#CFC3BC]">Chegadas por hora hoje</p>
+          <div className="col-span-7 rounded-3xl bg-[#0D0E10] ring-1 ring-[#24262B] px-6 py-4 flex flex-col">
+            <p className="text-lg font-semibold text-[#BDBAB4]">Chegadas por hora hoje</p>
             <div
               className="flex-1 min-h-0 mt-2 grid items-end gap-1.5"
               style={{ gridTemplateColumns: `repeat(${Math.max(1, hourlyFlow.length)}, minmax(0,1fr))` }}
@@ -274,26 +274,26 @@ export function TvPlaceView({ summary, hourlyFlow, nearby = [] }: TvPlaceViewPro
               {hourlyFlow.map((h, i) => (
                 <div key={h.hour} className="h-full flex flex-col justify-end items-center gap-1 min-w-0">
                   <div
-                    className={`w-full rounded-t-md ${h.pax > 0 ? 'bg-[#E8925C]' : 'bg-[#2A231F]'}`}
+                    className={`w-full rounded-t-md ${h.pax > 0 ? 'bg-[#FFC83D]' : 'bg-[#1E2024]'}`}
                     style={{ height: `${h.pax > 0 ? Math.max(10, (h.pax / maxHourly) * 100) : 4}%` }}
                   />
-                  <span className="text-sm text-[#A89990] tabular-nums leading-none h-4">
+                  <span className="text-sm text-[#8B8A86] tabular-nums leading-none h-4">
                     {i % 2 === 0 ? h.hour.slice(0, 2) : ''}
                   </span>
                 </div>
               ))}
             </div>
           </div>
-          <div className="col-span-5 rounded-3xl bg-[#1A1613] ring-1 ring-[#2E2723] px-6 py-4 overflow-hidden">
-            <p className="text-lg font-semibold text-[#CFC3BC]">Perto daqui</p>
+          <div className="col-span-5 rounded-3xl bg-[#0D0E10] ring-1 ring-[#24262B] px-6 py-4 overflow-hidden">
+            <p className="text-lg font-semibold text-[#BDBAB4]">Perto daqui</p>
             {nearby.length === 0 ? (
-              <p className="mt-3 text-lg text-[#A89990]">Sem vizinhos com dados agora.</p>
+              <p className="mt-3 text-lg text-[#8B8A86]">Sem vizinhos com dados agora.</p>
             ) : (
               <ul className="mt-2 space-y-1.5">
                 {nearby.slice(0, 3).map((n) => (
                   <li key={n.placeId} className="flex items-baseline justify-between gap-3 text-lg">
-                    <span className="font-semibold text-[#FAF6F3] truncate">{n.name}</span>
-                    <span className="shrink-0 tabular-nums text-[#A89990]">
+                    <span className="font-semibold text-[#F4F1EA] truncate">{n.name}</span>
+                    <span className="shrink-0 tabular-nums text-[#8B8A86]">
                       {n.operatingState === 'closed'
                         ? 'fechado'
                         : n.flowBand === 'at_limit'
