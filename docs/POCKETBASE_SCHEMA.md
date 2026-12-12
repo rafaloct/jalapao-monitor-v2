@@ -521,7 +521,7 @@ Catálogo de ingressos que um atrativo **pode** vender pelo checkout do app
 (`payments_mode` = `external` ou `mp_link`). Lido online pela tela de venda e
 editado pela tela CATÁLOGO do Painel do Gestor; sem cópia Hive.
 Migrations: `1796300000_pay8_ticket_products`, `1796400000_pay8b_repair_pay5_ticket_products`,
-`1797000000_pay9_ticket_categories`.
+`1797050000_sec1_catalogo_so_gestor` (escrita só gestor/coordenador/admin), `1797100000_pay9_ticket_categories`.
 
 | Campo | Tipo | Obrigatório | Notas |
 |---|---|---|---|
