@@ -147,6 +147,25 @@ export async function fetchWeeklyLegacyVisits(): Promise<LegacyVisit[]> {
  * Converte LegacyVisit[] em PlaceVisit[] resolvendo place_id pelo nome.
  * Só inclui registros onde atrativo bate (case-insensitive) com um place ativo.
  */
+/**
+ * A tela de fervedouro (app) grava o grupo no legado `visits` e, ao entrar na
+ * água, um espelho em `place_visits` com o MESMO id do grupo. Somar as duas
+ * fontes contava o grupo duas vezes (e o espelho vinha com hora deslocada).
+ * Mantém o legado (hora certa + estado da fila) e descarta o espelho.
+ */
+export function dropMirroredPlaceVisits<T extends { id: string }>(
+  placeVisits: T[],
+  legacy: ReadonlyArray<{ id: string; group_id?: string | null }>,
+): T[] {
+  if (!legacy.length) return placeVisits;
+  const ids = new Set<string>();
+  for (const v of legacy) {
+    ids.add(v.id);
+    if (v.group_id) ids.add(v.group_id);
+  }
+  return placeVisits.filter((pv) => !ids.has(pv.id));
+}
+
 export function convertLegacyVisits(
   legacyVisits: LegacyVisit[],
   places: Place[],

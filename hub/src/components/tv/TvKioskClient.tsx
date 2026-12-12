@@ -10,6 +10,7 @@ import { resolveCanonicalRoadSlug } from '@/lib/jalapao-roads';
 import {
   buildHourlyFlowData,
   convertLegacyVisits,
+  dropMirroredPlaceVisits,
   enrichPlacesWithStats,
   fetchActivePlaces,
   fetchActiveReservations,
@@ -105,7 +106,7 @@ export function TvKioskClient() {
 
   const fetchData = useCallback(async () => {
     try {
-      const [rawP, normativeCaps, todayPv, activeRes, todayRes, legacy] =
+      const [rawP, normativeCaps, todayPvRaw, activeRes, todayRes, legacy] =
         await Promise.all([
           fetchActivePlaces(),
           fetchNormativeCapacities(),
@@ -114,6 +115,7 @@ export function TvKioskClient() {
           fetchTodayReservations(),
           fetchTodayLegacyVisits(),
         ]);
+      const todayPv = dropMirroredPlaceVisits(todayPvRaw, legacy);
 
       if (!mountedRef.current) return;
 

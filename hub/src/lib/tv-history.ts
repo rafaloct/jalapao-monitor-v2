@@ -4,13 +4,14 @@
  */
 import pb from './pb';
 import { dateBRTRange, dateBRTStr } from './tz';
-import { parsePbDate } from './places-service';
+import { dropMirroredPlaceVisits, parsePbDate } from './places-service';
 import type { ArrivalRecord, OriginShareRecord } from './tv-insights';
 
 export const TV_HISTORY_DAYS = 30;
 export const TV_HISTORY_REFRESH_MS = 5 * 60_000;
 
 interface PvRow {
+  id: string;
   place_id: string;
   pax_qty: number;
   arrival_time: string;
@@ -18,6 +19,8 @@ interface PvRow {
 }
 
 interface LegacyRow {
+  id: string;
+  group_id?: string | null;
   atrativo: string;
   pax_qty: number;
   arrival_time: string;
@@ -44,7 +47,7 @@ export async function fetchArrivalHistory(
       .collection('place_visits')
       .getFullList<PvRow>({
         filter: `arrival_time >= "${start}"`,
-        fields: 'place_id,pax_qty,arrival_time,origins',
+        fields: 'id,place_id,pax_qty,arrival_time,origins',
         sort: 'arrival_time',
       })
       .catch(() => [] as PvRow[]),
@@ -52,13 +55,14 @@ export async function fetchArrivalHistory(
       .collection('visits')
       .getFullList<LegacyRow>({
         filter: `arrival_time >= "${start}" && status != "removido"`,
-        fields: 'atrativo,pax_qty,arrival_time,origins',
+        fields: 'id,group_id,atrativo,pax_qty,arrival_time,origins',
         sort: 'arrival_time',
       })
       .catch(() => [] as LegacyRow[]),
   ]);
   const out: ArrivalRecord[] = [];
-  for (const r of pv) {
+  // Espelho do fervedouro em place_visits não conta duas vezes.
+  for (const r of dropMirroredPlaceVisits(pv, legacy)) {
     out.push({
       placeId: r.place_id,
       pax: r.pax_qty || 0,

@@ -195,7 +195,7 @@ class AuthService extends ChangeNotifier {
             placeId,
             body: {
               'status': 'active',
-              'approved_at': DateTime.now().toIso8601String(),
+              'approved_at': DateTime.now().toUtc().toIso8601String(),
             },
           );
       return true;
