@@ -80,16 +80,24 @@ class ServerVerification {
       );
 }
 
+/// Chave de dispositivo exigida pelo pay-api nas rotas operacionais
+/// (header `X-Device-Key`). Vem do build: `--dart-define=PAY_DEVICE_KEY=...`
+/// (em `env/*.local.json`, fora do git). Vazia = não envia.
+const String kPayDeviceKey = String.fromEnvironment('PAY_DEVICE_KEY');
+
 class PayApiClient {
   final String baseUrl;
+  final String deviceKey;
   final HttpClient Function() _clientFactory;
   final Duration timeout;
 
   PayApiClient({
     String? baseUrl,
+    String? deviceKey,
     HttpClient Function()? clientFactory,
     this.timeout = const Duration(seconds: 10),
   }) : baseUrl = baseUrl ?? kPayApiUrl,
+       deviceKey = deviceKey ?? kPayDeviceKey,
        _clientFactory = clientFactory ?? HttpClient.new;
 
   /// Emite ticket TLP1 para o place (auto-provisiona chave Ed25519 quando
@@ -203,6 +211,7 @@ class PayApiClient {
           .postUrl(Uri.parse('$baseUrl$path'))
           .timeout(timeout);
       req.headers.contentType = ContentType.json;
+      _authorize(req);
       req.write(jsonEncode(body));
       return await _read(req);
     } on TimeoutException catch (e) {
@@ -216,12 +225,17 @@ class PayApiClient {
     }
   }
 
+  void _authorize(HttpClientRequest req) {
+    if (deviceKey.isNotEmpty) req.headers.set('X-Device-Key', deviceKey);
+  }
+
   Future<Map<String, dynamic>> _get(String path) async {
     final client = _clientFactory();
     try {
       final req = await client
           .getUrl(Uri.parse('$baseUrl$path'))
           .timeout(timeout);
+      _authorize(req);
       return await _read(req);
     } on TimeoutException catch (e) {
       throw PayApiUnavailable(e);

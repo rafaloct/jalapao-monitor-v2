@@ -59,7 +59,13 @@ export async function fetchWithTimeout(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(url, { signal: controller.signal, cache: 'no-store' });
+    // Chave de dispositivo do pay-api (server-only; nunca NEXT_PUBLIC_).
+    const key = process.env.PAY_API_DEVICE_KEY;
+    return await fetch(url, {
+      signal: controller.signal,
+      cache: 'no-store',
+      headers: key ? { 'X-Device-Key': key } : undefined,
+    });
   } finally {
     clearTimeout(timer);
   }
