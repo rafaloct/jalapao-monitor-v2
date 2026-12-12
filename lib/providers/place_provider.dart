@@ -256,13 +256,9 @@ class PlaceProvider extends ChangeNotifier {
           await _placesBox.put(record.id, incoming);
           changed = true;
         } else if (existing.status != 'active' ||
-            (existing.isSynced &&
-                (existing.capacityTotal != incoming.capacityTotal ||
-                    existing.name != incoming.name ||
-                    existing.type != incoming.type ||
-                    existing.operatingHours != incoming.operatingHours ||
-                    existing.description != incoming.description))) {
-          // Atualiza mudanças remotas (aprovação, capacidade unificada, tipo, nome)
+            (existing.isSynced && remoteFieldsChanged(existing, incoming))) {
+          // Atualiza mudanças remotas (aprovação, capacidade, tipo, nome,
+          // modo de cobrança e chave de verificação de ingresso)
           await _placesBox.put(record.id, incoming);
           changed = true;
         }
@@ -276,6 +272,20 @@ class PlaceProvider extends ChangeNotifier {
 
     await syncDownNormativeCapacities();
   }
+
+  /// Campos que o servidor pode mudar num place já salvo no tablet.
+  ///
+  /// `paymentsMode` e `ticketPubkey` entram aqui: sem eles, ligar a cobrança
+  /// (payments_mode) ou provisionar a chave de ticket no servidor nunca
+  /// chegava a tablets que já tinham o place no Hive.
+  static bool remoteFieldsChanged(Place existing, Place incoming) =>
+      existing.capacityTotal != incoming.capacityTotal ||
+      existing.name != incoming.name ||
+      existing.type != incoming.type ||
+      existing.operatingHours != incoming.operatingHours ||
+      existing.description != incoming.description ||
+      existing.paymentsMode != incoming.paymentsMode ||
+      existing.ticketPubkey != incoming.ticketPubkey;
 
   /// Baixa registros vigentes de `normative_capacities` do PocketBase e persiste
   /// em cache local (`_configBox`) para operação offline-first.
