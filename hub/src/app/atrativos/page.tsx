@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { AttractionMedia } from '@/components/atrativos/AttractionMedia';
-import { LiveSituationProvider, SituationBadge, UpdatedAt } from '@/components/atrativos/LiveSituation';
+import { LiveRefreshNote, LiveSituationProvider, SituationBadge } from '@/components/atrativos/LiveSituation';
 import {
   attractionFacets,
   buildAttractionIndex,
@@ -157,7 +157,7 @@ export default async function AtrativosIndexPage({
           <p className="text-sm font-medium text-jalapao-text" aria-live="polite">
             {cards.length === 1 ? '1 atrativo' : `${cards.length} atrativos`}
           </p>
-          <UpdatedAt />
+          <LiveRefreshNote />
         </div>
 
         {cards.length === 0 ? (

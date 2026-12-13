@@ -27,6 +27,7 @@ import { JALAPAO_PLACE_CLUSTER_ENTRIES, type VisitWindowHint } from './jalapao-c
 import { isCuratedMapPlace } from './map-public-places';
 import { placeIconUrl, placePhotoCredit, placePhotoUrl } from './place-media';
 import { PLACE_TYPE_CONFIG, type PlaceType, type PlaceVisit, type PlaceWithStats } from './types';
+import { minutesSinceMidnightBRT } from './tz';
 import {
   PUBLIC_ATTRACTION_TYPES,
   attractionPageHref,
@@ -135,6 +136,10 @@ export interface AttractionSituation {
   queuePax: number;
   /** Cota do dia esgotada (limite diário normativo). */
   dailyQuotaReached: boolean;
+  /** Último movimento registrado, em ISO UTC, ou null quando não há registro. */
+  lastActivityAt: string | null;
+  /** Fora do horário cadastrado quando o cadastro contém uma faixa válida. */
+  closedNow: boolean;
 }
 
 export const SITUATION_LABEL: Record<SituationLevel, string> = {
@@ -161,6 +166,34 @@ export function lastActivityByPlace(visits: readonly PlaceVisit[]): Map<string, 
     }
   }
   return out;
+}
+
+function parseOperatingTime(value: string): number | null {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
+  if (!match) return null;
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  return hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59 ? hour * 60 + minute : null;
+}
+
+/** Retorna as faixas HH:MM-HH:MM válidas do cadastro de funcionamento. */
+export function operatingTimeRanges(operatingHours: string): [number, number][] {
+  const ranges: [number, number][] = [];
+  for (const raw of operatingHours.split(/[;,]/)) {
+    const match = /^(\d{1,2}:\d{2})\s*(?:-|–|às)\s*(\d{1,2}:\d{2})$/i.exec(raw.trim());
+    if (!match) continue;
+    const start = parseOperatingTime(match[1]);
+    const end = parseOperatingTime(match[2]);
+    if (start !== null && end !== null && start !== end) ranges.push([start, end]);
+  }
+  return ranges;
+}
+
+export function isOutsideOperatingHours(operatingHours: string, nowMs: number): boolean {
+  const ranges = operatingTimeRanges(operatingHours);
+  if (ranges.length === 0) return false;
+  const now = minutesSinceMidnightBRT(new Date(nowMs));
+  return !ranges.some(([start, end]) => (start < end ? now >= start && now < end : now >= start || now < end));
 }
 
 /** Ocupação a partir da qual o local deixa de ser "Livre" (faixa 50% do contrato §5). */
@@ -192,7 +225,19 @@ export function computeSituation(
   const limit = place.capacity_total > 0 ? place.capacity_total : null;
   const occupancy = Math.max(0, place.currentOccupancy);
   const dailyQuotaReached = place.dailyQuotaRatio !== null && place.dailyQuotaRatio >= 1;
-  const base = { occupancy, limit, queueGroups: queue.groups, queuePax: queue.pax, dailyQuotaReached };
+  const lastActivityAt =
+    activity?.lastMs !== undefined && Number.isFinite(activity.lastMs)
+      ? new Date(activity.lastMs).toISOString()
+      : null;
+  const base = {
+    occupancy,
+    limit,
+    queueGroups: queue.groups,
+    queuePax: queue.pax,
+    dailyQuotaReached,
+    lastActivityAt,
+    closedNow: isOutsideOperatingHours(place.operating_hours, activity?.nowMs ?? Date.now()),
+  };
 
   let level: SituationLevel;
   if ((limit !== null && occupancy >= limit) || dailyQuotaReached) {

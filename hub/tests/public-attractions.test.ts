@@ -10,6 +10,8 @@ import {
   buildSituationMap,
   computeSituation,
   lastActivityByPlace,
+  isOutsideOperatingHours,
+  operatingTimeRanges,
   filterAttractionCards,
   findPublicAttraction,
   isPublicAttraction,
@@ -42,7 +44,7 @@ function makePlace(o: Partial<PlaceWithStats> = {}): PlaceWithStats {
     contact_phone: '',
     status: o.status ?? 'active',
     description: '',
-    operating_hours: '',
+    operating_hours: o.operating_hours ?? '',
     image: o.image ?? null,
     created_at_v2: '',
     approved_at: '',
@@ -176,6 +178,26 @@ describe('situação agora', () => {
       { id: 'b', place_id: 'p', pax_qty: 2, arrival_time: '2026-12-12 12:30:00.000Z', entry_time: '2026-12-12 12:40:00.000Z', exit_time: null, status: 'visiting', tablet_id: 't', notes: null },
     ]);
     assert.equal(last.get('p'), Date.parse('2026-12-12T13:30:00Z'));
+  });
+
+  it('situação publica o último registro e não o horário da consulta', () => {
+    const now = Date.parse('2026-12-13T00:13:00Z'); // 21:13 BRT
+    const s = computeSituation(
+      makePlace({ currentOccupancy: 2, todayVisitsCount: 1, operating_hours: '08:00-22:00' }),
+      undefined,
+      { lastMs: Date.parse('2026-12-12T23:40:00Z'), nowMs: now },
+    );
+    assert.equal(s.lastActivityAt, '2026-12-12T23:40:00.000Z');
+    assert.equal(s.closedNow, false);
+  });
+
+  it('reconhece horário cadastrado em BRT e marca o local fechado fora dele', () => {
+    assert.deepEqual(operatingTimeRanges('08:00-12:00; 14:00 às 18:30'), [
+      [480, 720],
+      [840, 1110],
+    ]);
+    assert.equal(isOutsideOperatingHours('08:00-18:00', Date.parse('2026-12-13T00:13:00Z')), true);
+    assert.equal(isOutsideOperatingHours('08:00-22:00', Date.parse('2026-12-13T00:13:00Z')), false);
   });
 
   it('metade do limite ou fila → Movimentado', () => {

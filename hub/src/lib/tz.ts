@@ -60,6 +60,19 @@ export function hourBRT(d: Date): number {
   return Number(s);
 }
 
+/** Retorna os minutos desde meia-noite em BRT. */
+export function minutesSinceMidnightBRT(d: Date): number {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: TZ,
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(d);
+  const hour = Number(parts.find((p) => p.type === 'hour')?.value ?? 0) % 24;
+  const minute = Number(parts.find((p) => p.type === 'minute')?.value ?? 0);
+  return hour * 60 + minute;
+}
+
 /** Extrai a data BRT como YYYY-MM-DD de um Date. */
 export function dateBRTStr(d: Date): string {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: TZ }).format(d);

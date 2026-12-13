@@ -11,6 +11,7 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { AttractionSituation, SituationLevel } from '@/lib/public-attractions';
+import { fmtTimeBRT } from '@/lib/tz';
 
 const REFRESH_MS = 60_000;
 
@@ -98,30 +99,16 @@ export function SituationBadge({ id, fallback }: { id: string; fallback: Attract
       <span aria-hidden="true" className={`h-2 w-2 rounded-full ${DOT_CLASS[s.level]}`} />
       <span>
         <span className="sr-only">Situação agora: </span>
-        {s.label}
+        {s.closedNow ? 'Fechado agora' : s.label}
       </span>
     </span>
   );
 }
 
-function formatTimeBRT(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  return new Intl.DateTimeFormat('pt-BR', {
-    timeZone: 'America/Sao_Paulo',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(d);
-}
-
-export function UpdatedAt() {
-  const ctx = useContext(LiveContext);
-  if (!ctx) return null;
-  const t = formatTimeBRT(ctx.updatedAt);
-  if (!t) return null;
+export function LiveRefreshNote() {
   return (
     <p className="text-xs text-jalapao-textMuted" aria-live="polite">
-      Atualizado às {t} (horário de Brasília). Atualiza sozinho a cada minuto.
+      A situação é atualizada automaticamente a cada minuto.
     </p>
   );
 }
@@ -138,6 +125,7 @@ export function SituationPanel({
   isFervedouro: boolean;
 }) {
   const s = useSituation(id, fallback);
+  const lastActivity = s.lastActivityAt ? fmtTimeBRT(new Date(s.lastActivityAt)) : null;
   const levelText: Record<SituationLevel, string> = {
     livre: 'Há espaço agora.',
     movimentado: 'Local com movimento. Pode haver espera.',
@@ -153,7 +141,9 @@ export function SituationPanel({
         <h2 className="font-display text-xl font-bold text-jalapao-text">Situação agora</h2>
         <SituationBadge id={id} fallback={fallback} />
       </div>
-      <p className="mt-2 text-base text-jalapao-textMuted">{levelText[s.level]}</p>
+      <p className="mt-2 text-base text-jalapao-textMuted">
+        {s.closedNow ? 'O local está fora do horário cadastrado.' : levelText[s.level]}
+      </p>
       <dl className="mt-4 grid grid-cols-2 gap-3">
         <div className="rounded-xl bg-jalapao-ground p-3">
           <dt className="text-xs font-medium uppercase tracking-wide text-jalapao-textMuted">
@@ -187,7 +177,13 @@ export function SituationPanel({
         )}
       </dl>
       <div className="mt-3">
-        <UpdatedAt />
+        <p className="text-xs text-jalapao-textMuted" aria-live="polite">
+          {s.closedNow
+            ? 'Fechado agora.'
+            : lastActivity
+              ? `Último registro às ${lastActivity} (horário de Brasília).`
+              : 'Nenhum registro de movimento hoje.'}
+        </p>
       </div>
       <p className="mt-2 text-xs text-jalapao-textMuted">
         Dados registrados pelos monitores de campo. É uma estimativa operacional, não uma reserva.
