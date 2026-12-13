@@ -10,9 +10,11 @@ import { useMemo } from 'react';
 import TerritoryMap from '@/components/mapa/TerritoryMap';
 import type { MapMarkerProjection } from '@/lib/map-projection';
 import { useLiveSituations } from './LiveSituation';
+import { useAtrativosLang } from './AtrativosLang';
 
 export function RegiaoMapa({ markers, anchorSlug }: { markers: MapMarkerProjection[]; anchorSlug: string }) {
   const live = useLiveSituations();
+  const { t } = useAtrativosLang();
   const liveMarkers = useMemo(
     () => markers.map((m) => ({ ...m, situation: live?.situacoes[m.placeId]?.level ?? m.situation })),
     [markers, live],
@@ -22,7 +24,7 @@ export function RegiaoMapa({ markers, anchorSlug }: { markers: MapMarkerProjecti
     <TerritoryMap
       markers={liveMarkers}
       anchorSlug={anchorSlug}
-      anchorLabel="Este atrativo — "
+      anchorLabel={t.map.anchorLabel}
       height={300}
       tiles="voyager"
       tapToExplore

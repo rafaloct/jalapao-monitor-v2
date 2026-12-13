@@ -40,6 +40,7 @@
     "src/data/place-media.json",
     "src/data/place-copy.json",
     "src/lib/attraction-seo.ts",
+    "src/lib/atrativos-i18n.ts",
     "tests/**/*.ts"
   ],
   "exclude": ["node_modules", ".next"]
