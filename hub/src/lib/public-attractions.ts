@@ -232,7 +232,9 @@ export interface AttractionCard {
 }
 
 export const CARD_PHOTO_THUMB = '600x400';
-export const HERO_PHOTO_THUMB = '1200x0';
+// Precisa estar em places.image.thumbs (migration 1797200000): tamanho fora
+// da lista faz o PocketBase devolver a foto original inteira.
+export const HERO_PHOTO_THUMB = '800x0';
 
 export function buildAttractionCard(
   place: PlaceWithStats,
