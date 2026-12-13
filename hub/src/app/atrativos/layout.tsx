@@ -38,7 +38,12 @@ export default function AtrativosLayout({ children }: Readonly<{ children: React
             <span aria-hidden="true" className="inline-block h-3 w-3 rounded-full bg-jalapao-primary" />
             Atrativos do Jalapão
           </Link>
-          <span className="hidden text-sm text-jalapao-textMuted sm:inline">Território do Jalapão · Tocantins</span>
+          <Link
+            href="/fila"
+            className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-semibold text-jalapao-primaryDeep underline decoration-jalapao-primary/40 underline-offset-2"
+          >
+            Já está na fila? Ver sua posição
+          </Link>
         </div>
       </header>
       <main id="conteudo" className="flex-1">

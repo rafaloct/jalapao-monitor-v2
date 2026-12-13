@@ -10,6 +10,8 @@
 
 import { useCallback, useSyncExternalStore } from 'react';
 
+import type { SituationLevel } from './public-attractions';
+
 export type FilaLang = 'pt' | 'en' | 'es';
 
 export const FILA_LANGS: readonly FilaLang[] = ['pt', 'en', 'es'];
@@ -37,11 +39,14 @@ const ptDictionary = {
   groupLabel: 'Grupo {code}',
   brandFooter: 'Jalapão Monitor · Território do Jalapão',
   footerOwnerLink: 'É dono de atrativo? Conheça o sistema →',
+  footerAttractionsLink: 'Ver a situação dos atrativos agora →',
 
   // Status público do ticket
   statusQueued: 'Na fila',
   statusVisiting: 'Na água',
   statusExited: 'Concluído',
+  statusUnknown: 'Situação não confirmada',
+  statusUnknownBody: 'Não encontramos seu grupo na fila de hoje. Confirme na entrada do atrativo.',
 
   // Cartão de posição
   yourPosition: 'Sua posição',
@@ -57,7 +62,12 @@ const ptDictionary = {
   estimatedWait: 'Espera estimada',
   eventsToday: 'Hoje no atrativo',
   notifyMe: 'Avisar quando chegar minha vez',
-  notifyOn: 'Aviso ativado — pode sair da página, avisamos você.',
+  notifyOn: 'Aviso ativado. Mantenha esta página aberta para ser avisado.',
+  connectionErrorTitle: 'Não foi possível consultar agora',
+  connectionErrorBody: 'Sem conexão com o servidor. Verifique o sinal e tente de novo.',
+  retry: 'Tentar de novo',
+  offlineSince: 'Sem conexão desde {time}. Posição das {data}.',
+  lookupPlacesError: 'Não foi possível carregar a lista de atrativos.',
   autoRefresh: 'Atualiza automaticamente a cada 20 s',
 
   // Notificações da virada de estado
@@ -86,6 +96,14 @@ const ptDictionary = {
   flowModerate: 'moderado',
   flowBusy: 'movimentado',
   flowAtLimit: 'no limite',
+  situationLivre: 'Livre',
+  situationMovimentado: 'Movimentado',
+  situationLotado: 'Lotado',
+  situationSemRegistro: 'Sem registro recente',
+  situationFechado: 'Fechado agora',
+  straightLine: 'em linha reta',
+  byRoad: 'pela estrada — aprox.',
+  roadUnavailable: 'Tempo pela estrada indisponível',
   stateOpen: 'Aberto',
   stateFull: 'Lotado',
   stateClosed: 'Entrada encerrada',
@@ -127,10 +145,13 @@ export const FILA_I18N: Record<FilaLang, FilaDictionary> = {
     groupLabel: 'Group {code}',
     brandFooter: 'Jalapão Monitor · Território do Jalapão',
     footerOwnerLink: 'Own an attraction? See how it works →',
+    footerAttractionsLink: 'See how busy each attraction is now →',
 
     statusQueued: 'In line',
     statusVisiting: 'In the water',
     statusExited: 'All done',
+    statusUnknown: 'Status not confirmed',
+    statusUnknownBody: "We couldn't find your group in today's line. Please check at the attraction entrance.",
 
     yourPosition: 'Your place in line',
     next: "You're next!",
@@ -145,8 +166,12 @@ export const FILA_I18N: Record<FilaLang, FilaDictionary> = {
     estimatedWait: 'Estimated wait',
     eventsToday: 'Today at the attraction',
     notifyMe: "Let me know when it's my turn",
-    notifyOn:
-      "Notifications are on — you can leave this page; we'll let you know.",
+    notifyOn: 'Notifications are on. Keep this page open to be alerted.',
+    connectionErrorTitle: "Couldn't check right now",
+    connectionErrorBody: 'No connection to the server. Check your signal and try again.',
+    retry: 'Try again',
+    offlineSince: 'No connection since {time}. Position as of {data}.',
+    lookupPlacesError: "Couldn't load the list of attractions.",
     autoRefresh: 'Updates automatically every 20 s',
 
     notificationInWater: 'Your group is in the water. Enjoy your swim!',
@@ -173,6 +198,14 @@ export const FILA_I18N: Record<FilaLang, FilaDictionary> = {
     flowModerate: 'moderate',
     flowBusy: 'busy',
     flowAtLimit: 'at capacity',
+    situationLivre: 'Room available',
+    situationMovimentado: 'Busy',
+    situationLotado: 'Full',
+    situationSemRegistro: 'No recent record',
+    situationFechado: 'Closed now',
+    straightLine: 'in a straight line',
+    byRoad: 'by road — approx.',
+    roadUnavailable: 'Road time unavailable',
     stateOpen: 'Open',
     stateFull: 'Full',
     stateClosed: 'Entry closed',
@@ -206,10 +239,13 @@ export const FILA_I18N: Record<FilaLang, FilaDictionary> = {
     groupLabel: 'Grupo {code}',
     brandFooter: 'Jalapão Monitor · Território do Jalapão',
     footerOwnerLink: '¿Tienes un atractivo? Conoce el sistema →',
+    footerAttractionsLink: 'Ver la situación de los atractivos ahora →',
 
     statusQueued: 'En la fila',
     statusVisiting: 'En el agua',
     statusExited: 'Completado',
+    statusUnknown: 'Situación no confirmada',
+    statusUnknownBody: 'No encontramos tu grupo en la fila de hoy. Confírmalo en la entrada del atractivo.',
 
     yourPosition: 'Tu lugar en la fila',
     next: '¡Es tu turno!',
@@ -224,7 +260,12 @@ export const FILA_I18N: Record<FilaLang, FilaDictionary> = {
     estimatedWait: 'Espera estimada',
     eventsToday: 'Hoy en el atractivo',
     notifyMe: 'Avísame cuando llegue mi turno',
-    notifyOn: 'Aviso activado — puedes salir de la página; te avisaremos.',
+    notifyOn: 'Aviso activado. Mantén esta página abierta para recibir el aviso.',
+    connectionErrorTitle: 'No fue posible consultar ahora',
+    connectionErrorBody: 'Sin conexión con el servidor. Revisa la señal e inténtalo de nuevo.',
+    retry: 'Intentar de nuevo',
+    offlineSince: 'Sin conexión desde {time}. Posición de las {data}.',
+    lookupPlacesError: 'No fue posible cargar la lista de atractivos.',
     autoRefresh: 'Se actualiza automáticamente cada 20 s',
 
     notificationInWater: 'Tu grupo ya está en el agua. ¡Que lo disfrutes!',
@@ -251,6 +292,14 @@ export const FILA_I18N: Record<FilaLang, FilaDictionary> = {
     flowModerate: 'moderado',
     flowBusy: 'concurrido',
     flowAtLimit: 'en el límite',
+    situationLivre: 'Libre',
+    situationMovimentado: 'Concurrido',
+    situationLotado: 'Lleno',
+    situationSemRegistro: 'Sin registro reciente',
+    situationFechado: 'Cerrado ahora',
+    straightLine: 'en línea recta',
+    byRoad: 'por carretera — aprox.',
+    roadUnavailable: 'Tiempo por carretera no disponible',
     stateOpen: 'Abierto',
     stateFull: 'Lleno',
     stateClosed: 'Entrada cerrada',
@@ -301,8 +350,25 @@ export function queueStatusLabel(t: FilaDictionary, status: string): string {
       return t.statusVisiting;
     case 'exited':
       return t.statusExited;
+    case 'unknown':
+      return t.statusUnknown;
     default:
       return status;
+  }
+}
+
+export function nearbySituationLabel(t: FilaDictionary, level: SituationLevel): string {
+  switch (level) {
+    case 'livre':
+      return t.situationLivre;
+    case 'movimentado':
+      return t.situationMovimentado;
+    case 'lotado':
+      return t.situationLotado;
+    case 'fechado':
+      return t.situationFechado;
+    default:
+      return t.situationSemRegistro;
   }
 }
 

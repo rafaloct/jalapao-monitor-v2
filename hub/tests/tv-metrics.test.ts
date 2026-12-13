@@ -13,7 +13,9 @@ import {
   computeLastHourFlow,
   formatSignedFlow,
   resolveTvPlace,
+  QUEUE_STALE_MIN,
 } from '../src/lib/tv-metrics';
+import { computeSituation, queueByPlace } from '../src/lib/public-attractions';
 
 const NOW = new Date('2026-11-24T15:00:00.000Z').getTime(); // 12:00 BRT
 
@@ -218,5 +220,55 @@ describe('TV-1 · Métricas do modo TV Kiosk (fluxo 1h, fila, alertas, privacida
     assert.equal(resolveTvPlace(snapshot.places, 'inexistente'), null);
     assert.equal(resolveTvPlace(snapshot.places, ''), null);
     assert.equal(resolveTvPlace(snapshot.places, null), null);
+  });
+
+  it('grupo esquecido na fila não vira "espera de 556 min": sai da espera e vira alerta', () => {
+    const places: Place[] = [makePlace({ id: 'plc_encanto', name: 'Fervedouro do Encanto', capacity_total: 10 })];
+    const q = (id: string, min: number, pax: number): PlaceVisit => ({
+      id, place_id: 'plc_encanto', pax_qty: pax, arrival_time: isoMinutesAgo(min), exit_time: null,
+      status: 'queued', tablet_id: 'tab-1', notes: '', group_name: id,
+    } as PlaceVisit);
+    const visits = [q('G-001', 556, 8), q('G-002', 12, 3)];
+    const stats = enrichPlacesWithStats(places, visits, []);
+    const [encanto] = buildTvTerritorySnapshot(stats, visits, [], [], [], [], NOW).places;
+    assert.equal(encanto.maxQueueWaitMin, 12);
+    assert.equal(encanto.queuePax, 3);
+    assert.equal(encanto.queueGroupsCount, 1);
+    assert.equal(encanto.staleQueueGroupsCount, 1);
+    assert.ok(encanto.alerts.some((a) => a.id === 'queue-stale'));
+    assert.ok(QUEUE_STALE_MIN < 556);
+  });
+
+  it('situação do telão = situação da página pública (W05/W06)', () => {
+    const places: Place[] = [
+      makePlace({ id: 'plc_ceica', name: 'Fervedouro do Ceiça', capacity_total: 10 }),
+      makePlace({ id: 'plc_jalapinha', name: 'Cachoeira da Jalapinha', type: 'cachoeira', capacity_total: 25 }),
+      makePlace({ id: 'plc_manha', name: 'Cachoeira da Manhã', type: 'cachoeira', capacity_total: 25 }),
+    ];
+    const v = (id: string, place: string, status: PlaceVisit['status'], min: number, exitMin: number | null = null) => ({
+      id, place_id: place, pax_qty: 4, arrival_time: isoMinutesAgo(min),
+      exit_time: exitMin === null ? null : isoMinutesAgo(exitMin),
+      status, tablet_id: 'tab-1', notes: '', group_name: id,
+    } as PlaceVisit);
+    // Ceiça: 4 na água (40%) + 1 grupo na fila; Jalapinha: nada hoje;
+    // Manhã: um grupo saiu às 9h (3 h atrás) e ninguém depois.
+    const visits = [v('a', 'plc_ceica', 'visiting', 10), v('b', 'plc_ceica', 'queued', 5), v('c', 'plc_manha', 'exited', 240, 180)];
+    const active = filterActiveVisits(visits);
+    const stats = enrichPlacesWithStats(places, visits, active);
+    const snap = buildTvTerritorySnapshot(stats, visits, active, [], [], [], NOW);
+    const byId = new Map(snap.places.map((p) => [p.place.id, p]));
+    const queues = queueByPlace(visits);
+    for (const p of stats) {
+      const page = computeSituation(p, queues.get(p.id), {
+        lastMs: Math.max(...visits.filter((x) => x.place_id === p.id)
+          .flatMap((x) => [x.arrival_time, x.exit_time]).filter(Boolean)
+          .map((t) => new Date(String(t).replace(' ', 'T')).getTime()), -Infinity) || undefined,
+        nowMs: NOW,
+      });
+      assert.equal(byId.get(p.id)?.situation.level, page.level, p.name);
+    }
+    assert.equal(byId.get('plc_ceica')?.situation.level, 'movimentado');
+    assert.equal(byId.get('plc_jalapinha')?.situation.level, 'sem_registro');
+    assert.equal(byId.get('plc_manha')?.situation.level, 'sem_registro');
   });
 });

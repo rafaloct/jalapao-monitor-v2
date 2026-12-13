@@ -1,4 +1,6 @@
 import pb from './pb';
+import { rethrowIfUnavailable, type FetchOpts } from './fetch-opts';
+export { rethrowIfUnavailable, type FetchOpts } from './fetch-opts';
 import type {
   CapacityLevel,
   CommunityApprovalRecord,
@@ -120,14 +122,19 @@ export interface LegacyVisit {
   group_name?: string | null;
 }
 
-export async function fetchTodayLegacyVisits(dateFilter?: string): Promise<LegacyVisit[]> {
+
+export async function fetchTodayLegacyVisits(
+  dateFilter?: string,
+  opts: FetchOpts = {},
+): Promise<LegacyVisit[]> {
   try {
     const [start, end] = dateBRTRange(dateFilter ?? todayBRT());
     return await pb.collection('visits').getFullList<LegacyVisit>({
       filter: `arrival_time >= "${start}" && arrival_time <= "${end}" && status != "removido"`,
       sort: '-arrival_time',
     });
-  } catch {
+  } catch (err) {
+    rethrowIfUnavailable(err, opts);
     return [];
   }
 }
@@ -166,6 +173,25 @@ export function dropMirroredPlaceVisits<T extends { id: string }>(
   return placeVisits.filter((pv) => !ids.has(pv.id));
 }
 
+/**
+ * Visitas do dia prontas para as contas (painel, telão, mapa, fila e páginas
+ * públicas): `place_visits` sem o espelho do fervedouro + legado convertido.
+ * Única montagem — antes havia cinco cópias e a das páginas públicas não
+ * descartava o espelho, contando cada grupo do fervedouro duas vezes.
+ */
+export function mergeDayVisits(
+  placeVisits: PlaceVisit[],
+  legacy: LegacyVisit[],
+  places: Place[],
+): { today: PlaceVisit[]; active: PlaceVisit[] } {
+  const pv = dropMirroredPlaceVisits(placeVisits, legacy);
+  const legacyAsVisits = convertLegacyVisits(legacy, places);
+  return {
+    today: [...pv, ...legacyAsVisits],
+    active: [...filterActiveVisits(pv), ...legacyAsVisits.filter((v) => v.status === 'visiting')],
+  };
+}
+
 export function convertLegacyVisits(
   legacyVisits: LegacyVisit[],
   places: Place[],
@@ -182,6 +208,7 @@ export function convertLegacyVisits(
         place_id: placeId,
         pax_qty: v.pax_qty,
         arrival_time: v.arrival_time,
+        entry_time: v.entry_time,
         exit_time: v.exit_time,
         status: v.status === 'agua' ? 'visiting' : v.status === 'fila' ? 'queued' : 'exited',
         tablet_id: v.tablet_id,
@@ -255,6 +282,20 @@ export function getOperationalDirective(
     place.dailyQuotaRatio > MAX_REDIRECT_DAILY_QUOTA_RATIO;
   const instantaneousFull = place.occupancyRatio >= 1.0;
 
+  // Sem capacidade cadastrada a razão de ocupação é 0 por construção, não
+  // por estar vazio: dizer "fluxo livre" seria afirmar o que não se mediu.
+  if (place.capacity_total <= 0 && !dailyQuotaExhausted && !dailyQuotaHigh) {
+    return {
+      level: 'warn',
+      badge: 'Sem capacidade cadastrada',
+      action: 'Cadastrar a capacidade do local — sem ela não há limite para orientar entradas',
+      ruleLabel: 'Regra: sem capacidade cadastrada, a lotação não é avaliada',
+      redirect: null,
+      blockedAlternativesCount: 0,
+      guardSummary: null,
+    };
+  }
+
   if (instantaneousFull || dailyQuotaExhausted) {
     const selection = selectEcologicalRedirect(place, candidates, options);
     const sameTypeBlocked = selection.blocked.filter(
@@ -321,7 +362,12 @@ export function getOperationalDirective(
   };
 }
 
-export async function fetchActivePlaces(): Promise<Place[]> {
+/**
+ * Atrativos ativos. Por padrão, erro de rede vira lista vazia. Com
+ * `{ strict: true }` o erro sobe: quem mostra "sem conexão" (o telão)
+ * precisa distinguir "servidor fora" de "nenhum atrativo ativo".
+ */
+export async function fetchActivePlaces(opts: FetchOpts = {}): Promise<Place[]> {
   try {
     const records = await pb.collection('places').getFullList<Place>({
       filter: 'status = "active"',
@@ -330,7 +376,8 @@ export async function fetchActivePlaces(): Promise<Place[]> {
     // Defesa em profundidade (AUD-5 / CLPI): exclui residencias privadas,
     // pontos comunitarios restritos e registros sob veto comunitario.
     return filterPublicSafePlaces(records);
-  } catch {
+  } catch (err) {
+    rethrowIfUnavailable(err, opts);
     return [];
   }
 }
@@ -393,7 +440,11 @@ export async function approvePlaceWithClpi(
  * Os visitantes ativos são derivados filtrando status="visiting" no resultado —
  * assim evitamos duas queries concorrentes ao mesmo collection.
  */
-export async function fetchAllPlaceVisits(todayOnly = true, dateFilter?: string): Promise<PlaceVisit[]> {
+export async function fetchAllPlaceVisits(
+  todayOnly = true,
+  dateFilter?: string,
+  opts: FetchOpts = {},
+): Promise<PlaceVisit[]> {
   try {
     const options: Record<string, string> = { sort: '-arrival_time' };
     if (dateFilter) {
@@ -405,7 +456,8 @@ export async function fetchAllPlaceVisits(todayOnly = true, dateFilter?: string)
     }
     const records = await pb.collection('place_visits').getFullList<PlaceVisit>(options);
     return records;
-  } catch {
+  } catch (err) {
+    rethrowIfUnavailable(err, opts);
     return [];
   }
 }
@@ -436,23 +488,59 @@ export async function fetchManualAdjustmentEvents(
   }
 }
 
+/**
+ * Ids de visitas encerradas como *estimado*: ajustes `saida_nao_registrada`
+ * com `target_visit_id`. O ajuste é gravado no dia do encerramento, depois
+ * da chegada do grupo, por isso o filtro é "a partir de" [sinceDate] (BRT).
+ */
+export function estimatedExitVisitIds(
+  events: Pick<ManualAdjustmentEvent, 'reason_category' | 'target_visit_id'>[],
+): Set<string> {
+  const ids = new Set<string>();
+  for (const e of events) {
+    if (e.reason_category === 'saida_nao_registrada' && e.target_visit_id) {
+      ids.add(e.target_visit_id);
+    }
+  }
+  return ids;
+}
+
+export async function fetchEstimatedExitVisitIds(sinceDate: string): Promise<Set<string>> {
+  try {
+    const [start] = dateBRTRange(sinceDate);
+    const events = await pb
+      .collection('manual_adjustment_events')
+      .getFullList<ManualAdjustmentEvent>({
+        filter: `reason_category = "saida_nao_registrada" && occurred_at >= "${start}"`,
+        fields: 'reason_category,target_visit_id',
+      });
+    return estimatedExitVisitIds(events);
+  } catch {
+    return new Set();
+  }
+}
+
 // ── Reservations (pousadas / restaurantes) ───────────────────────────────────
 
 /** Reservas com check-in feito e grupo ainda no local (status = no_local). */
-export async function fetchActiveReservations(): Promise<Reservation[]> {
+export async function fetchActiveReservations(opts: FetchOpts = {}): Promise<Reservation[]> {
   try {
     const records = await pb.collection('reservations').getFullList<Reservation>({
       filter: 'status = "no_local"',
       sort: '-arrival_time',
     });
     return records;
-  } catch {
+  } catch (err) {
+    rethrowIfUnavailable(err, opts);
     return [];
   }
 }
 
 /** Todas as reservas do dia (por scheduled_time ou arrival_time). */
-export async function fetchTodayReservations(dateFilter?: string): Promise<Reservation[]> {
+export async function fetchTodayReservations(
+  dateFilter?: string,
+  opts: FetchOpts = {},
+): Promise<Reservation[]> {
   try {
     const [start, end] = dateBRTRange(dateFilter ?? todayBRT());
     const filter =
@@ -463,7 +551,8 @@ export async function fetchTodayReservations(dateFilter?: string): Promise<Reser
       sort: '-scheduled_time',
     });
     return records;
-  } catch {
+  } catch (err) {
+    rethrowIfUnavailable(err, opts);
     return [];
   }
 }
@@ -493,18 +582,33 @@ export function enrichPlacesWithStats(
     const queuedPax = todayForPlace
       .filter((v) => v.status === 'queued')
       .reduce((s, v) => s + v.pax_qty, 0);
+    // Reserva só vira visita com o check-in: agendada que não chegou
+    // (status "reserva") não entra em "hoje", na cota nem no giro.
     const todayResForPlace = todayReservations.filter(
-      (r) => r.place_id === place.id && r.status !== 'cancelada',
+      (r) =>
+        r.place_id === place.id &&
+        (r.status === 'no_local' || r.status === 'concluida') &&
+        !!r.arrival_time,
     );
     const todayPax =
       todayForPlace.reduce((s, v) => s + v.pax_qty, 0) +
       todayResForPlace.reduce((s, r) => s + r.pax_qty, 0);
 
+    // Reserva com horário estimado tem a saída presumida, não medida:
+    // contá-la faria a média confirmar a própria premissa. (Visitas
+    // encerradas como estimado são de dias anteriores e não chegam aqui.)
     const completed = todayForPlace.filter((v) => v.exit_time);
-    const completedRes = todayResForPlace.filter((r) => r.arrival_time && r.exit_time);
+    const completedRes = todayResForPlace.filter(
+      (r) => r.arrival_time && r.exit_time && !r.is_estimated,
+    );
     const durations: number[] = [
+      // Permanência no recurso: da entrada efetiva (fervedouro: na água)
+      // até a saída — a espera na fila não é permanência.
       ...completed.map(
-        (v) => (parsePbDate(v.exit_time!).getTime() - parsePbDate(v.arrival_time).getTime()) / 60000,
+        (v) =>
+          (parsePbDate(v.exit_time!).getTime() -
+            parsePbDate(v.entry_time || v.arrival_time).getTime()) /
+          60000,
       ),
       ...completedRes.map(
         (r) => (parsePbDate(r.exit_time!).getTime() - parsePbDate(r.arrival_time!).getTime()) / 60000,
@@ -535,8 +639,14 @@ export function enrichPlacesWithStats(
       todayPax,
       todayVisitsCount: todayForPlace.length + todayResForPlace.length,
       avgDurationMinutes,
+      avgDurationSamples: durations.length,
       dailyTurnover,
-      capacityLevel: getCapacityLevel(occupancyRatio, dailyQuotaRatio),
+      capacityLevel:
+        effectiveCapacity > 0
+          ? getCapacityLevel(occupancyRatio, dailyQuotaRatio)
+          : getCapacityLevel(0, dailyQuotaRatio) === 'critical'
+            ? 'critical'
+            : 'warn',
       capacityDaily: effective.dailyQuota,
       dailyQuotaRatio,
       capacityShifts: effective.shifts,

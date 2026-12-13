@@ -1,5 +1,6 @@
 'use client';
 
+import { buildSituationMap } from '@/lib/public-attractions';
 import { attractionTotals } from '@/lib/territory-totals';
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { MapPin, RefreshCw } from 'lucide-react';
@@ -7,13 +8,14 @@ import {
   fetchActivePlaces,
   fetchNormativeCapacities,
   fetchAllPlaceVisits,
-  filterActiveVisits,
+  mergeDayVisits,
   fetchActiveReservations,
   fetchTodayReservations,
   fetchManualAdjustmentEvents,
   enrichPlacesWithStats,
   buildHourlyFlowData,
   fetchWeeklyPlaceVisits,
+  fetchEstimatedExitVisitIds,
   fetchWeeklyReservations,
   buildWeeklyHeatmap,
   fetchTodayLegacyVisits,
@@ -80,6 +82,7 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
   const [otherDateVisits, setOtherDateVisits] = useState<PlaceVisit[]>([]);
   const [otherDateReservations, setOtherDateReservations] = useState<Reservation[]>([]);
   const [otherDateAdjustments, setOtherDateAdjustments] = useState<ManualAdjustmentEvent[]>([]);
+  const [otherDateEstimatedIds, setOtherDateEstimatedIds] = useState<Set<string>>(() => new Set());
   const [weeklyVisits, setWeeklyVisits] = useState<PlaceVisit[]>([]);
   const [weeklyReservations, setWeeklyReservations] = useState<Reservation[]>([]);
   const [legacyToday, setLegacyToday] = useState<LegacyVisit[]>([]);
@@ -102,14 +105,7 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
         fetchTodayLegacyVisits(),
         fetchManualAdjustmentEvents(),
       ]);
-      const todayPv = dropMirroredPlaceVisits(todayPvRaw, legacy);
-
-      const active = filterActiveVisits(todayPv);
-      const legacyAsVisits = convertLegacyVisits(legacy, rawP);
-      const legacyActiveVisits = legacyAsVisits.filter((v) => v.status === 'visiting');
-
-      const mergedToday = [...todayPv, ...legacyAsVisits];
-      const mergedActive = [...active, ...legacyActiveVisits];
+      const { today: mergedToday, active: mergedActive } = mergeDayVisits(todayPvRaw, legacy, rawP);
 
       setRawPlaces(rawP);
       setTodayVisits(mergedToday);
@@ -136,16 +132,19 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
   const fetchPastDateHistory = useCallback(
     async (date: string) => {
       if (date === todayBRT()) return;
-      const [visits, reservations, legacy, adjustments] = await Promise.all([
+      const [visits, reservations, legacy, adjustments, estimatedIds] = await Promise.all([
         fetchAllPlaceVisits(false, date),
         fetchTodayReservations(date),
         fetchTodayLegacyVisits(date),
         fetchManualAdjustmentEvents(date),
+        // O encerramento estimado é gravado em dia posterior ao da visita.
+        fetchEstimatedExitVisitIds(date),
       ]);
       const legacyConverted = convertLegacyVisits(legacy, rawPlaces);
       setOtherDateVisits([...dropMirroredPlaceVisits(visits, legacy), ...legacyConverted]);
       setOtherDateReservations(reservations);
       setOtherDateAdjustments(adjustments);
+      setOtherDateEstimatedIds(estimatedIds);
     },
     [rawPlaces],
   );
@@ -359,6 +358,7 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
         hourlyDelta={hourlyDelta}
         lastUpdate={lastUpdate}
         syncError={syncError}
+        situations={buildSituationMap(places, todayVisits, lastUpdate.getTime(), todayReservations)}
       />
 
       <OccupancyGrid places={places} />
@@ -386,6 +386,7 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
         historyVisits={historyVisits}
         historyReservations={historyReservations}
         manualAdjustments={historyAdjustments}
+        estimatedVisitIds={historyDate === today ? undefined : otherDateEstimatedIds}
       />
     </div>
   );
