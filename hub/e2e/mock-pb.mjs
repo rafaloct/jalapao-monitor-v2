@@ -25,14 +25,14 @@ function scenario() {
   const visits = [
     { id: 'e2eg8aaaaaaaaaa', group_id: 'e2eg8aaaaaaaaaa', atrativo: 'Fervedouro do Ceiça', tablet_id: 'TAB-E2E',
       pax_qty: 4, status: 'agua', arrival_time: pbDate(12 * min), entry_time: pbDate(10 * min), exit_time: '',
-      capacity_limit: 10, group_name: 'G-8' },
+      capacity_limit: 10, group_name: 'G-008' },
     { id: 'e2eg9aaaaaaaaaa', group_id: 'e2eg9aaaaaaaaaa', atrativo: 'Fervedouro do Ceiça', tablet_id: 'TAB-E2E',
       pax_qty: 4, status: 'fila', arrival_time: pbDate(5 * min), entry_time: '', exit_time: '',
-      capacity_limit: 10, group_name: 'G-9' },
+      capacity_limit: 10, group_name: 'G-009' },
   ];
   const place_visits = [
     { id: 'e2eg8aaaaaaaaaa', place_id: CEICA, pax_qty: 4, arrival_time: pbDate(12 * min), exit_time: '',
-      status: 'visiting', tablet_id: 'TAB-E2E', notes: '', group_name: 'G-8' },
+      status: 'visiting', tablet_id: 'TAB-E2E', notes: '', group_name: 'G-008' },
   ];
   return {
     places: [place(CEICA, 'Fervedouro do Ceiça', 'fervedouro', 10), place(VELHA, 'Cachoeira da Velha', 'cachoeira', 40)],
