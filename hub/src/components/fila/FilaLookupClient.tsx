@@ -113,16 +113,21 @@ export default function FilaLookupClient() {
               melhor que o alfanumérico. `enterKeyHint="go"` rotula a tecla
               de envio como "Ir"/"Go" e submete o form.
             */}
-            <input
-              id="fila-code"
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              placeholder="G-042"
-              autoComplete="off"
-              inputMode="numeric"
-              enterKeyHint="go"
-              className="w-full rounded-xl border-2 border-jalapao-border px-4 py-3 font-display text-2xl tracking-widest uppercase focus:border-jalapao-primaryDeep focus:outline-none"
-            />
+            <div className="flex items-center rounded-xl border-2 border-jalapao-border focus-within:border-jalapao-primaryDeep">
+              <span className="pl-4 font-display text-2xl tracking-widest text-jalapao-textMuted">
+                G-
+              </span>
+              <input
+                id="fila-code"
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/^G-/i, ''))}
+                placeholder="42"
+                autoComplete="off"
+                inputMode="numeric"
+                enterKeyHint="go"
+                className="w-full min-w-0 rounded-xl px-2 py-3 font-display text-2xl tracking-widest focus:outline-none"
+              />
+            </div>
           </div>
 
           <div>
@@ -138,7 +143,7 @@ export default function FilaLookupClient() {
                 <button
                   type="button"
                   onClick={() => setPlacesAttempt((n) => n + 1)}
-                  className="mt-2 min-h-[44px] rounded-lg border-2 border-jalapao-danger px-4 font-semibold"
+                  className="mt-2 min-h-[44px] rounded-lg border-2 border-jalapao-danger px-4 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jalapao-primaryDeep"
                 >
                   {t.retry}
                 </button>
@@ -148,7 +153,7 @@ export default function FilaLookupClient() {
                 id="fila-place"
                 value={place}
                 onChange={(e) => setPlace(e.target.value)}
-                className="w-full rounded-xl border-2 border-jalapao-border bg-white px-4 py-3 text-lg focus:border-jalapao-primaryDeep focus:outline-none"
+                className="w-full rounded-xl border-2 border-jalapao-border bg-white px-4 py-3 text-lg focus:border-jalapao-primaryDeep focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jalapao-primaryDeep"
               >
                 <option value="">{t.lookupSelectPlaceholder}</option>
                 {places.map((p) => (
@@ -169,7 +174,7 @@ export default function FilaLookupClient() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-xl bg-jalapao-primaryDeep py-4 font-display text-xl font-semibold text-white disabled:opacity-50"
+            className="w-full rounded-xl bg-jalapao-primaryDeep py-4 font-display text-xl font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jalapao-primaryDeep disabled:opacity-50"
           >
             {submitting ? t.lookupSubmitting : t.lookupSubmit}
           </button>
@@ -180,7 +185,7 @@ export default function FilaLookupClient() {
         <p>{t.brandFooter}</p>
         <a
           href="/atrativos"
-          className="mt-3 block font-semibold text-jalapao-primaryDeep underline decoration-jalapao-primary/40 underline-offset-2"
+          className="mt-3 block min-h-[24px] font-semibold text-jalapao-primaryDeep underline decoration-jalapao-primary/40 underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jalapao-primaryDeep"
         >
           {t.footerAttractionsLink}
         </a>
@@ -190,7 +195,7 @@ export default function FilaLookupClient() {
           href="https://triovia.org/jalapao/"
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-2 inline-block font-medium text-jalapao-primaryDeep underline decoration-jalapao-primary/40 underline-offset-2"
+          className="mt-2 inline-block min-h-[24px] font-medium text-jalapao-primaryDeep underline decoration-jalapao-primary/40 underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jalapao-primaryDeep"
         >
           {t.footerOwnerLink}
         </a>

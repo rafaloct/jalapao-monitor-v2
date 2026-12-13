@@ -376,7 +376,7 @@ export default function QueueStatusClient({ lookup }: Props) {
         <button
           type="button"
           onClick={() => void poll()}
-          className="min-h-[48px] rounded-xl bg-jalapao-primaryDeep px-6 py-3 font-display text-lg font-semibold text-white"
+          className="min-h-[48px] rounded-xl bg-jalapao-primaryDeep px-6 py-3 font-display text-lg font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jalapao-primaryDeep"
         >
           {t.retry}
         </button>
@@ -398,7 +398,7 @@ export default function QueueStatusClient({ lookup }: Props) {
         </p>
         <a
           href="/fila"
-          className="rounded-xl bg-jalapao-primaryDeep px-6 py-3 font-display text-lg font-semibold text-white"
+          className="rounded-xl bg-jalapao-primaryDeep px-6 py-3 font-display text-lg font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jalapao-primaryDeep"
         >
           {t.notFoundCta}
         </a>
@@ -576,7 +576,7 @@ export default function QueueStatusClient({ lookup }: Props) {
         <button
           type="button"
           onClick={() => void enableNotifications()}
-          className="mt-6 rounded-xl border-2 border-jalapao-primaryDeep px-6 py-3 font-display text-lg font-semibold text-jalapao-primaryDeep"
+          className="mt-6 min-h-[48px] rounded-xl border-2 border-jalapao-primaryDeep px-6 py-3 font-display text-lg font-semibold text-jalapao-primaryDeep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jalapao-primaryDeep"
         >
           {t.notifyMe}
         </button>
@@ -608,7 +608,7 @@ export default function QueueStatusClient({ lookup }: Props) {
         <p className="mt-1">{t.brandFooter}</p>
         <a
           href="/atrativos"
-          className="mt-3 block font-semibold text-jalapao-primaryDeep underline decoration-jalapao-primary/40 underline-offset-2"
+          className="mt-3 block min-h-[24px] font-semibold text-jalapao-primaryDeep underline decoration-jalapao-primary/40 underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jalapao-primaryDeep"
         >
           {t.footerAttractionsLink}
         </a>
@@ -620,7 +620,7 @@ export default function QueueStatusClient({ lookup }: Props) {
           href="https://triovia.org/jalapao/"
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-2 inline-block font-medium text-jalapao-primaryDeep underline decoration-jalapao-primary/40 underline-offset-2"
+          className="mt-2 inline-block min-h-[24px] font-medium text-jalapao-primaryDeep underline decoration-jalapao-primary/40 underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jalapao-primaryDeep"
         >
           {t.footerOwnerLink}
         </a>
