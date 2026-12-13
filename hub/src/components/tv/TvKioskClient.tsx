@@ -9,8 +9,7 @@ import { projectMapMarkers } from '@/lib/map-projection';
 import { resolveCanonicalRoadSlug } from '@/lib/jalapao-roads';
 import {
   buildHourlyFlowData,
-  convertLegacyVisits,
-  dropMirroredPlaceVisits,
+  mergeDayVisits,
   enrichPlacesWithStats,
   fetchActivePlaces,
   fetchActiveReservations,
@@ -18,7 +17,6 @@ import {
   fetchNormativeCapacities,
   fetchTodayLegacyVisits,
   fetchTodayReservations,
-  filterActiveVisits,
   type LegacyVisit,
 } from '@/lib/places-service';
 import type { Place, PlaceVisit, PlaceWithStats, Reservation } from '@/lib/types';
@@ -28,6 +26,7 @@ import {
   buildTvTerritorySnapshot,
   resolveTvPlace,
 } from '@/lib/tv-metrics';
+import { TvCredits } from './TvCredits';
 import { TvHeader } from './TvHeader';
 import { TvStage } from './TvStage';
 import { markerPhotoIndex } from '@/lib/place-media';
@@ -40,6 +39,8 @@ import type { ArrivalRecord } from '@/lib/tv-insights';
 
 const REALTIME_COLLECTIONS = ['places', 'place_visits', 'visits', 'reservations'] as const;
 
+/** Servidor fora = "Sem conexão", nunca zeros (ver FetchOpts). */
+const STRICT = { strict: true } as const;
 export function TvKioskSkeleton() {
   return (
     <div
@@ -108,23 +109,16 @@ export function TvKioskClient() {
     try {
       const [rawP, normativeCaps, todayPvRaw, activeRes, todayRes, legacy] =
         await Promise.all([
-          fetchActivePlaces(),
+          fetchActivePlaces(STRICT),
           fetchNormativeCapacities(),
-          fetchAllPlaceVisits(true),
-          fetchActiveReservations(),
-          fetchTodayReservations(),
-          fetchTodayLegacyVisits(),
+          fetchAllPlaceVisits(true, undefined, STRICT),
+          fetchActiveReservations(STRICT),
+          fetchTodayReservations(undefined, STRICT),
+          fetchTodayLegacyVisits(undefined, STRICT),
         ]);
-      const todayPv = dropMirroredPlaceVisits(todayPvRaw, legacy);
-
       if (!mountedRef.current) return;
 
-      const active = filterActiveVisits(todayPv);
-      const legacyAsVisits = convertLegacyVisits(legacy, rawP);
-      const legacyActiveVisits = legacyAsVisits.filter((v) => v.status === 'visiting');
-
-      const mergedToday = [...todayPv, ...legacyAsVisits];
-      const mergedActive = [...active, ...legacyActiveVisits];
+      const { today: mergedToday, active: mergedActive } = mergeDayVisits(todayPvRaw, legacy, rawP);
 
       setRawPlaces(rawP);
       setTodayVisits(mergedToday);
@@ -247,6 +241,12 @@ export function TvKioskClient() {
     ],
   );
 
+  // Mesma situação do quadro (TvPlaceSummary.situation) — marcador e linha nunca divergem.
+  const situations = useMemo(
+    () => Object.fromEntries(snapshot.places.map((s) => [s.place.id, s.situation])),
+    [snapshot.places],
+  );
+
   const focusedSummary = useMemo(
     () => (hasPlaceParam ? resolveTvPlace(snapshot.places, placeParam) : null),
     [hasPlaceParam, snapshot.places, placeParam],
@@ -258,8 +258,8 @@ export function TvKioskClient() {
     if (!focusedSummary) return [];
     const anchorStats = places.find((p) => p.id === focusedSummary.place.id);
     if (!anchorStats) return [];
-    return resolveNearbyPlaces(anchorStats, places, { mode: 'discovery', now: clockNow });
-  }, [focusedSummary, places, clockNow]);
+    return resolveNearbyPlaces(anchorStats, places, { mode: 'discovery', now: clockNow, situations });
+  }, [focusedSummary, places, clockNow, situations]);
 
   const focusedHourlyFlow = useMemo(() => {
     if (!focusedSummary) return [];
@@ -281,8 +281,8 @@ export function TvKioskClient() {
   );
 
   const mapMarkers = useMemo(
-    () => projectMapMarkers(places, { now: clockNow }),
-    [places, clockNow],
+    () => projectMapMarkers(places, { now: clockNow, situations }),
+    [places, clockNow, situations],
   );
 
   const anchorSlug = useMemo(
@@ -329,10 +329,12 @@ export function TvKioskClient() {
             <Tv className="w-8 h-8" />
           </span>
           <h1 className="font-display text-3xl font-bold text-[#FAF6F3]">
-            Nenhum atrativo ativo sincronizado
+            {syncError ? 'Sem conexão com o servidor' : 'Nenhum atrativo ativo no momento'}
           </h1>
           <p className="text-base text-[#CFC3BC] max-w-xl">
-            Este painel atualiza automaticamente a cada {pollIntervalSeconds}&nbsp;s assim que houver atrativos ativos disponíveis no servidor PocketBase.
+            {syncError
+              ? `Tentando de novo a cada ${pollIntervalSeconds} s. Os dados aparecem assim que a conexão voltar.`
+              : `Este painel atualiza sozinho a cada ${pollIntervalSeconds} s.`}
           </p>
         </main>
       ) : hasPlaceParam && !focusedSummary ? (
@@ -390,6 +392,7 @@ export function TvKioskClient() {
           nowMs={clockNow.getTime()}
         />
       )}
+      <TvCredits />
       {hasPlaceParam && (
         <TvControls
           filters={filters}

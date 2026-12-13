@@ -24,6 +24,7 @@ import type { MapMarkerProjection } from '@/lib/map-projection';
 import { placePhotoCredit, placePhotoUrl, placeSubtitle } from '@/lib/place-media';
 import { TvPlaceGlyph } from './TvPlaceGlyph';
 import { LEVEL_TONE } from './TvTerritoryView';
+import { SITUATION_LABEL } from '@/lib/public-attractions';
 
 interface TvPlaceViewProps {
   summary: TvPlaceSummary;
@@ -137,7 +138,7 @@ export function TvPlaceView({ summary, hourlyFlow, nearby = [] }: TvPlaceViewPro
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,#2A2410,transparent_70%)]" />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-[#08090A] via-[#08090A]/70 to-transparent" />
-        <div className="relative h-full flex flex-col justify-end gap-5 p-8">
+        <div className="relative h-full flex flex-col justify-end gap-5 p-8 pb-28">
           <div className="flex items-center gap-4">
             <TvPlaceGlyph place={place} size="lg" />
             <p className="text-2xl font-semibold uppercase tracking-[0.12em] text-[#FFC83D]">
@@ -294,13 +295,8 @@ export function TvPlaceView({ summary, hourlyFlow, nearby = [] }: TvPlaceViewPro
                   <li key={n.placeId} className="flex items-baseline justify-between gap-3 text-lg">
                     <span className="font-semibold text-[#F4F1EA] truncate">{n.name}</span>
                     <span className="shrink-0 tabular-nums text-[#8B8A86]">
-                      {n.operatingState === 'closed'
-                        ? 'fechado'
-                        : n.flowBand === 'at_limit'
-                          ? 'lotado'
-                          : n.flowBand === 'busy'
-                            ? 'movimentado'
-                            : `~${n.travelTimeMin} min`}
+                      {SITUATION_LABEL[n.situation]}
+                      {n.roadReliable ? ` · ~${n.travelTimeMin} min` : ''}
                     </span>
                   </li>
                 ))}

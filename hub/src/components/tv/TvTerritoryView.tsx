@@ -10,8 +10,9 @@
  * e são trocados pelos controles do operador (TvControls).
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CapacityLevel } from '@/lib/types';
+import type { SituationLevel } from '@/lib/public-attractions';
 import { PLACE_TYPE_CONFIG, type PlaceType } from '@/lib/types';
 import type { TvPlaceSummary, TvTerritorySnapshot } from '@/lib/tv-metrics';
 import type { MapMarkerProjection } from '@/lib/map-projection';
@@ -24,9 +25,12 @@ import {
   type TvFilters,
 } from '@/lib/tv-filters';
 import TerritoryMap from '@/components/mapa/TerritoryMap';
+import { SITUATION_MARKER } from '@/lib/situation-colors';
+import { SITUATION_LABEL } from '@/lib/public-attractions';
 import { TvPlaceGlyph } from './TvPlaceGlyph';
 import { FlapDigits, FlapWord } from './TvFlap';
 import { TvControls } from './TvControls';
+import { placeIdForSlug, takeLastFocusedPlace, useTvFocus } from './tv-focus';
 import { isAttraction } from '@/lib/territory-totals';
 import { TvFlowScene, TvNumbersScene, TvOriginScene, TvPressureScene } from './TvScenes';
 import type { ArrivalRecord } from '@/lib/tv-insights';
@@ -75,6 +79,35 @@ export const LEVEL_TONE: Record<
   },
 };
 
+/**
+ * Situação do quadro = mesma régua da página pública (computeSituation), para
+ * o mesmo atrativo não aparecer "Movimentado" no celular e "Livre" no telão.
+ */
+const SITUATION_LEVEL: Record<SituationLevel, CapacityLevel | null> = {
+  livre: 'ok',
+  movimentado: 'warn',
+  lotado: 'critical',
+  sem_registro: null,
+  fechado: null,
+};
+
+const NO_RECORD_TONE = {
+  chip: 'bg-[#232428] text-[#D6D3CE] ring-[#8B8A86]/40',
+  bar: 'bg-[#8B8A86]',
+  text: 'text-[#BDBAB4]',
+  label: 'Sem registro',
+  flap: 'text-[#BDBAB4]',
+  seg: 'bg-[#8B8A86]',
+};
+
+const CLOSED_TONE = { ...NO_RECORD_TONE, label: 'Fechado' };
+
+function situationTone(level: SituationLevel) {
+  if (level === 'fechado') return CLOSED_TONE;
+  const lv = SITUATION_LEVEL[level];
+  return lv ? LEVEL_TONE[lv] : NO_RECORD_TONE;
+}
+
 const SEGMENTS = 10;
 const ROWS_PER_PAGE = 9;
 
@@ -122,25 +155,34 @@ function BoardRow({
   index,
   photo,
   wide,
+  onSelect,
 }: {
   item: TvPlaceSummary;
   index: number;
   photo?: string;
   wide: boolean;
+  onSelect: (placeId: string) => void;
 }) {
-  const { place, insidePax, queuePax } = item;
-  const tone = LEVEL_TONE[place.capacityLevel];
+  const { place, insidePax, queuePax, situation } = item;
+  const tone = situationTone(situation.level);
+  const noRecord = (situation.level === 'sem_registro' || situation.level === 'fechado') && insidePax === 0;
   const pct = Math.min(999, Math.round(place.occupancyRatio * 100));
   const delay = index * 55;
   const regionId = placeRegion(place.id);
   const region = regionId === OUTRAS_REGIOES ? null : regionShortLabel(regionId);
   return (
-    <li
-      className={`grid items-center gap-5 px-6 h-[76px] ${index % 2 ? 'bg-[#111214]' : 'bg-[#0D0E10]'} ${
-        wide ? GRID_WIDE : GRID_NARROW
-      } motion-safe:animate-[tvrow_.5s_cubic-bezier(.2,.7,.3,1)_both]`}
-      style={{ animationDelay: `${delay}ms` }}
-    >
+    <li data-board-row={place.id}>
+      {/* A linha inteira é o alvo: toque, clique, Enter ou OK do controle abrem o foco. */}
+      <button
+        type="button"
+        data-row-button={place.id}
+        onClick={() => onSelect(place.id)}
+        aria-label={`${place.name} — ${tone.label}. Ver de perto`}
+        className={`w-full text-left grid items-center gap-5 px-6 h-[66px] ${index % 2 ? 'bg-[#111214]' : 'bg-[#0D0E10]'} ${
+          wide ? GRID_WIDE : GRID_NARROW
+        } hover:bg-[#1A1B1E] focus-visible:outline-none focus-visible:ring-[5px] focus-visible:ring-inset focus-visible:ring-[#FFC83D] motion-safe:animate-[tvrow_.5s_cubic-bezier(.2,.7,.3,1)_both]`}
+        style={{ animationDelay: `${delay}ms` }}
+      >
       <TvPlaceGlyph place={place} size="sm" photo={photo} />
       <div className="min-w-0">
         <p className="text-[29px] leading-[1.1] font-bold text-[#F4F1EA] truncate" title={place.name}>
@@ -156,11 +198,16 @@ function BoardRow({
       {wide && <p className="text-[22px] text-[#BDBAB4] truncate">{typeLabel(place.type)}</p>}
       {wide && <p className="text-[22px] text-[#BDBAB4] truncate">{region ?? '—'}</p>}
       <div className="flex items-baseline justify-end gap-2 tabular-nums">
-        <FlapDigits key={insidePax} value={insidePax} size="sm" tone={tone.text} delayMs={delay} />
-        <span className="text-[20px] font-semibold text-[#6E6C68] tabular-nums">/{place.capacity_total}</span>
+        {noRecord ? (
+          // Zero sem medição não é dado: traço, como na fila vazia.
+          <span className="text-[24px] text-[#8B8A86]">—</span>
+        ) : (
+          <FlapDigits key={insidePax} value={insidePax} size="sm" tone={tone.text} delayMs={delay} />
+        )}
+        <span className="text-[20px] font-semibold text-[#8B8A86] tabular-nums">/{place.capacity_total}</span>
       </div>
       <div className="flex items-center gap-3">
-        <Segments ratio={place.occupancyRatio} level={place.capacityLevel} />
+        <Segments ratio={place.occupancyRatio} level={SITUATION_LEVEL[situation.level] ?? 'ok'} />
         {wide && (
           <span className="w-[56px] text-right text-[20px] font-semibold text-[#BDBAB4] tabular-nums">{pct}%</span>
         )}
@@ -169,11 +216,11 @@ function BoardRow({
         {queuePax > 0 ? (
           <FlapDigits key={queuePax} value={queuePax} size="sm" tone="text-[#FFC83D]" delayMs={delay} />
         ) : (
-          <span className="text-[24px] text-[#4A4945]">—</span>
+          <span className="text-[24px] text-[#8B8A86]">—</span>
         )}
       </div>
       <div className="flex justify-end items-center gap-2.5">
-        {place.capacityLevel === 'critical' && (
+        {situation.level === 'lotado' && (
           <span
             className="w-3 h-3 rounded-full bg-[#FF5A4E] motion-safe:animate-[tvblink_1.6s_ease-in-out_infinite]"
             aria-hidden="true"
@@ -181,6 +228,7 @@ function BoardRow({
         )}
         <FlapWord text={tone.label} tone={tone.flap} delayMs={delay + 120} className="w-[196px]" />
       </div>
+      </button>
     </li>
   );
 }
@@ -284,16 +332,23 @@ export function TvTerritoryView({
     setSceneIdx((i) => (i - 1 + scenes.length) % scenes.length);
   }, [scene, current, scenes.length]);
 
+  // Com alguém escolhendo um atrativo (foco de teclado/controle no quadro),
+  // a página não vira debaixo do dedo.
+  const [choosing, setChoosing] = useState(false);
+  const focusPlace = useTvFocus();
+  const boardRef = useRef<HTMLUListElement | null>(null);
+
   // Relógio da cena: reinicia a cada troca (manual ou automática).
   useEffect(() => {
+    if (choosing) return;
     if (scenes.length <= 1 && (scene !== 'quadro' || pages <= 1)) return;
     const t = setTimeout(next, scene === 'quadro' ? filters.ritmo * 1000 : SCENE_MS);
     return () => clearTimeout(t);
-  }, [next, scene, scenes.length, pages, filters.ritmo, page, sceneIdx]);
+  }, [next, scene, scenes.length, pages, filters.ritmo, page, sceneIdx, choosing]);
 
   // Totais do recorte filtrado (é o que a TV está mostrando).
   const totals = useMemo(() => {
-    let inside = 0;
+    let onSite = 0;
     let queue = 0;
     let today = 0;
     let full = 0;
@@ -302,31 +357,39 @@ export function TvTerritoryView({
     const counted = filters.tipos.length ? rows : rows.filter((r) => isAttraction(r.place.type));
     for (const r of counted) {
       // Lotação = no recurso + na fila do local (decisão 12/12).
-      inside += r.insidePax + r.queuePax;
+      onSite += r.insidePax + r.queuePax;
       queue += r.queuePax;
       today += r.place.todayPax;
-      if (r.place.capacityLevel === 'critical') full += 1;
+      if (r.situation.level === 'lotado') full += 1;
     }
-    return { inside, queue, today, full };
+    return { onSite, queue, today, full };
   }, [rows, filters.tipos]);
 
   const ticker = useMemo(() => {
     const items: { id: string; text: string }[] = [];
     for (const r of rows) {
-      if (r.place.capacityLevel === 'critical') {
+      if (r.situation.level === 'lotado') {
         items.push({ id: `f-${r.place.id}`, text: `${r.place.name}: lotado agora` });
       }
       if (r.queuePax > 0) {
         items.push({
           id: `q-${r.place.id}`,
           text: `${r.place.name}: fila de ${r.queuePax} ${r.queuePax === 1 ? 'pessoa' : 'pessoas'}${
-            r.maxQueueWaitMin > 0 ? ` · espera de até ${r.maxQueueWaitMin} min` : ''
+            // Tempo já esperado pelo grupo mais antigo, não previsão.
+            r.maxQueueWaitMin > 0 ? ` · aguardando há até ${r.maxQueueWaitMin} min` : ''
           }`,
         });
       }
     }
     if (items.length === 0) {
-      items.push({ id: 'calm', text: 'Todos os locais exibidos estão livres agora · boa visita!' });
+      // "Livres" só quando todos foram medidos há pouco; senão, sem afirmar.
+      const allFree = rows.length > 0 && rows.every((r) => r.situation.level === 'livre');
+      items.push({
+        id: 'calm',
+        text: allFree
+          ? 'Todos os locais exibidos estão livres agora · boa visita!'
+          : 'Sem fila nem lotação registradas agora · boa visita!',
+      });
     }
     items.push({ id: 'src', text: 'Lotação ao vivo registrada pelos monitores de campo do Jalapão Monitor' });
     return items;
@@ -339,6 +402,39 @@ export function TvTerritoryView({
     () => mapMarkers.filter((m) => visibleIds.has(m.placeId)),
     [mapMarkers, visibleIds],
   );
+
+  // Voltando do foco ("Ver território inteiro"/Esc): o foco de teclado volta à
+  // linha de onde a pessoa saiu, na página certa — o controle remoto não se perde.
+  const [restoreId] = useState(() => takeLastFocusedPlace());
+  useEffect(() => {
+    if (!restoreId) return;
+    const idx = rows.findIndex((r) => r.place.id === restoreId);
+    if (idx >= 0) setPage(Math.floor(idx / ROWS_PER_PAGE));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só na montagem
+  }, []);
+  useEffect(() => {
+    if (!restoreId) return;
+    const el = boardRef.current?.querySelector<HTMLButtonElement>(`[data-row-button="${restoreId}"]`);
+    el?.focus();
+  }, [restoreId, current]);
+
+  const onMarkerClick = useCallback(
+    (slug: string) => {
+      const id = placeIdForSlug(mapMarkers, slug);
+      if (id) focusPlace(id);
+    },
+    [mapMarkers, focusPlace],
+  );
+
+  /** Setas ↑/↓ andam entre as linhas (←/→ seguem virando a página). */
+  const onBoardKey = useCallback((e: React.KeyboardEvent<HTMLUListElement>) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const btns = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[data-row-button]'));
+    const at = btns.indexOf(document.activeElement as HTMLButtonElement);
+    const to = e.key === 'ArrowDown' ? Math.min(btns.length - 1, at + 1) : Math.max(0, at - 1);
+    btns[at < 0 ? 0 : to]?.focus();
+    e.preventDefault();
+  }, []);
 
   const controlPlaces = useMemo(
     () => snapshot.places.map(({ place }) => ({ id: place.id, name: place.name, type: place.type })),
@@ -379,14 +475,15 @@ export function TvTerritoryView({
         {/* Quadro */}
         <section
           aria-label="Quadro de atrativos"
-          className={`min-h-0 flex flex-col rounded-2xl overflow-hidden ring-1 ring-[#24262B] bg-[#0D0E10] ${
+          className={`min-h-0 flex flex-col overflow-hidden ring-1 ring-[#2C2E33] bg-[#0D0E10] ${
             wide ? 'flex-1' : 'w-[1290px] shrink-0'
           }`}
         >
-          <div className="flex items-center justify-between gap-6 px-6 h-[60px] bg-[#0B0B0C]">
+          <div className="flex items-center justify-between gap-6 px-6 h-[50px] bg-[#0B0B0C]">
             <p className="text-[22px] font-semibold text-[#ECEAE6] truncate">
               <span className="text-[#FFC83D]">▸</span> {describeFilters(filters)}
-              <span className="ml-3 text-[#6E6C68] tabular-nums">{rows.length} locais</span>
+              <span className="ml-3 text-[#8B8A86] tabular-nums">{rows.length} locais</span>
+              <span className="ml-3 text-[#FFC83D]/85 font-medium">· toque num atrativo para ver de perto</span>
             </p>
             {scenes.length > 1 && <SceneDots scenes={scenes} active={sceneIdx % scenes.length} />}
             {pages > 1 && (
@@ -417,7 +514,16 @@ export function TvTerritoryView({
               </div>
             </div>
           ) : (
-            <ul key={`${current}-${rows.length}`} className="flex-1 min-h-0">
+            <ul
+              key={`${current}-${rows.length}`}
+              ref={boardRef}
+              className="flex-1 min-h-0"
+              onKeyDown={onBoardKey}
+              onFocus={() => setChoosing(true)}
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setChoosing(false);
+              }}
+            >
               {visible.map((item, i) => (
                 <BoardRow
                   key={item.place.id}
@@ -425,6 +531,7 @@ export function TvTerritoryView({
                   index={i}
                   photo={markerPhotos?.[item.place.id]}
                   wide={wide}
+                  onSelect={focusPlace}
                 />
               ))}
             </ul>
@@ -434,7 +541,7 @@ export function TvTerritoryView({
         {/* Mapa */}
         {!wide && (
           <section aria-label="Mapa do território" className="flex-1 min-w-0 min-h-0 flex flex-col gap-3">
-            <div className="flex-1 min-h-0 rounded-2xl overflow-hidden ring-1 ring-[#24262B]">
+            <div className="flex-1 min-h-0 overflow-hidden ring-1 ring-[#2C2E33]">
               {filteredMarkers.length > 0 ? (
                 <TerritoryMap
                   markers={filteredMarkers}
@@ -442,6 +549,7 @@ export function TvTerritoryView({
                   height="100%"
                   variant="kiosk"
                   tiles="voyager"
+                  onMarkerClick={onMarkerClick}
                 />
               ) : (
                 <div className="h-full grid place-items-center bg-[#0D0E10] text-[22px] text-[#8B8A86] px-8 text-center">
@@ -449,11 +557,19 @@ export function TvTerritoryView({
                 </div>
               )}
             </div>
-            <div className="flex items-center gap-6 text-[18px] text-[#BDBAB4]">
-              {(['ok', 'warn', 'critical'] as CapacityLevel[]).map((lvl) => (
-                <span key={lvl} className="inline-flex items-center gap-2">
-                  <span className={`w-3.5 h-3.5 rounded-full ${LEVEL_TONE[lvl].bar}`} aria-hidden="true" />
-                  {LEVEL_TONE[lvl].label}
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[16px] text-[#BDBAB4]">
+              {/* Legenda = mesmas cores dos marcadores (situação da lista). */}
+              {(['livre', 'movimentado', 'lotado', 'sem_registro', 'fechado'] as SituationLevel[]).map((lvl) => (
+                <span key={lvl} className="inline-flex items-center gap-2 whitespace-nowrap">
+                  <span
+                    className="w-3.5 h-3.5 rounded-full"
+                    style={{
+                      background: SITUATION_MARKER[lvl].fill,
+                      border: `2px ${SITUATION_MARKER[lvl].dash ? 'dashed' : 'solid'} #FBF9F5`,
+                    }}
+                    aria-hidden="true"
+                  />
+                  {SITUATION_LABEL[lvl]}
                 </span>
               ))}
             </div>
@@ -464,11 +580,11 @@ export function TvTerritoryView({
       )}
 
       {/* Totais + avisos */}
-      <footer className="shrink-0 mt-5 border-t border-[#24262B] bg-[#0B0B0C]">
+      <footer className="shrink-0 mt-4 border-t border-[#24262B] bg-[#0B0B0C]">
         <div className="flex items-center gap-12 px-8 h-[74px]">
           <Total
-            label="Agora"
-            value={totals.inside}
+            label="No local (água + fila)"
+            value={totals.onSite}
             unit="pessoas"
             tone={totals.full > 0 ? 'text-[#FF8A80]' : 'text-[#34D399]'}
           />

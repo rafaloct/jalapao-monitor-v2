@@ -1,0 +1,339 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jalapao-monitor/schemas/ficha-adesao-atrativo.schema.json",
+  "title": "Ficha de adesão do atrativo — v0 (proposta)",
+  "description": "Modelo do formulário de adesão de atrativos do Jalapão Monitor. Especificação: docs/product/FICHA-ADESAO-ATRATIVO.md. Anotações próprias: x-site (onde o campo aparece no site público: card, detalhe, jsonld; lista vazia = nunca público) e x-hoje (onde o dado vive hoje, ou 'falta').",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "identificacao", "localizacao", "operacao", "midia", "termos"],
+  "properties": {
+    "schema_version": { "const": "0.1.0" },
+    "identificacao": { "$ref": "#/$defs/identificacao" },
+    "localizacao": { "$ref": "#/$defs/localizacao" },
+    "operacao": { "$ref": "#/$defs/operacao" },
+    "midia": { "$ref": "#/$defs/midia" },
+    "termos": { "$ref": "#/$defs/termos" },
+    "google_business": { "$ref": "#/$defs/google_business" }
+  },
+  "$defs": {
+    "textoCurto": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "horaHHMM": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" },
+    "estadoRecurso": { "enum": ["available", "partial", "unavailable", "unknown"] },
+
+    "identificacao": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nome_atrativo", "tipo", "documento", "razao_social_ou_nome", "responsavel", "contato", "requer_clpi"],
+      "properties": {
+        "nome_atrativo": { "$ref": "#/$defs/textoCurto", "x-site": ["card", "detalhe", "jsonld"], "x-hoje": "places.name" },
+        "tipo": {
+          "enum": ["fervedouro", "cachoeira", "praia_fluvial", "barreira_controle", "restaurante", "pousada", "fazenda", "chacaras", "loja", "atrativo_cultural"],
+          "x-site": ["card", "detalhe"], "x-hoje": "places.type"
+        },
+        "documento": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["tipo", "numero"],
+          "x-site": [], "x-hoje": "falta",
+          "properties": {
+            "tipo": { "enum": ["cpf", "cnpj"] },
+            "numero": { "type": "string", "pattern": "^[0-9]{11}$|^[0-9]{14}$", "description": "Só dígitos. Dado pessoal: nunca público." }
+          },
+          "allOf": [
+            { "if": { "properties": { "tipo": { "const": "cpf" } } }, "then": { "properties": { "numero": { "pattern": "^[0-9]{11}$" } } } },
+            { "if": { "properties": { "tipo": { "const": "cnpj" } } }, "then": { "properties": { "numero": { "pattern": "^[0-9]{14}$" } } } }
+          ]
+        },
+        "razao_social_ou_nome": { "type": "string", "minLength": 2, "maxLength": 160, "x-site": [], "x-hoje": "falta" },
+        "responsavel": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["nome"],
+          "x-site": [],
+          "properties": {
+            "nome": { "type": "string", "minLength": 2, "maxLength": 120, "x-hoje": "places.owner_name" },
+            "funcao": { "type": "string", "maxLength": 80, "x-hoje": "falta" }
+          }
+        },
+        "contato": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["telefone"],
+          "x-site": [],
+          "properties": {
+            "telefone": { "type": "string", "pattern": "^\\+[1-9][0-9]{7,14}$", "x-hoje": "places.contact_phone" },
+            "whatsapp": { "type": "boolean", "x-hoje": "falta" },
+            "email": { "type": "string", "format": "email", "maxLength": 254, "x-hoje": "falta" }
+          }
+        },
+        "cadastur": { "type": "string", "maxLength": 40, "description": "Opcional; nunca bloqueante (IN SECTUR-TO nº 002/2022, art. 2º, p.ú.).", "x-site": [], "x-hoje": "falta" },
+        "requer_clpi": { "type": "boolean", "x-site": [], "x-hoje": "places.requires_community_approval" },
+        "associacao_comunitaria": { "type": "string", "pattern": "^[a-z0-9_]{2,64}$", "description": "Slug de community_associations.", "x-site": [], "x-hoje": "places.community_association_id" }
+      },
+      "if": { "properties": { "requer_clpi": { "const": true } }, "required": ["requer_clpi"] },
+      "then": { "required": ["associacao_comunitaria"] }
+    },
+
+    "localizacao": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["municipio", "coordenadas", "residencia_privada_no_local"],
+      "properties": {
+        "municipio": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["nome", "codigo_ibge"],
+          "properties": {
+            "nome": { "type": "string", "minLength": 2, "maxLength": 80, "x-site": ["card", "detalhe", "jsonld"], "x-hoje": "hub/src/data/place-municipio.json" },
+            "codigo_ibge": { "type": "string", "pattern": "^[0-9]{7}$", "x-site": [], "x-hoje": "falta" }
+          }
+        },
+        "coordenadas": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["latitude", "longitude", "origem"],
+          "x-site": ["detalhe", "jsonld"],
+          "properties": {
+            "latitude": { "type": "number", "minimum": -30, "maximum": 10, "x-hoje": "places.latitude" },
+            "longitude": { "type": "number", "minimum": -60, "maximum": -40, "x-hoje": "places.longitude" },
+            "origem": { "enum": ["gps_no_local", "mapa", "informado"], "x-hoje": "falta" }
+          }
+        },
+        "referencia_acesso": { "type": "string", "maxLength": 300, "x-site": ["detalhe"], "x-hoje": "falta" },
+        "regiao_roteiro": { "type": "string", "maxLength": 80, "x-site": ["detalhe"], "x-hoje": "falta" },
+        "residencia_privada_no_local": { "type": "boolean", "x-site": [], "x-hoje": "places.public_layer_visibility" }
+      }
+    },
+
+    "operacao": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["horarios", "entrada_gratuita", "capacidade_simultanea", "exige_condutor", "orgao_gestor", "norma_naturatins"],
+      "properties": {
+        "horarios": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 14,
+          "description": "Hora de Brasília (docs/TIMEZONE_POLICY.md).",
+          "x-site": ["detalhe", "jsonld"], "x-hoje": "places.operating_hours (texto livre)",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["dia", "abre", "fecha"],
+            "properties": {
+              "dia": { "enum": ["seg", "ter", "qua", "qui", "sex", "sab", "dom", "feriado"] },
+              "abre": { "$ref": "#/$defs/horaHHMM" },
+              "fecha": { "$ref": "#/$defs/horaHHMM" }
+            }
+          }
+        },
+        "horario_observacao": { "type": "string", "maxLength": 200, "x-site": ["detalhe"], "x-hoje": "falta" },
+        "entrada_gratuita": { "type": "boolean", "x-site": ["detalhe", "jsonld"], "x-hoje": "falta" },
+        "ingressos": {
+          "type": "array",
+          "maxItems": 20,
+          "x-site": ["detalhe", "jsonld"], "x-hoje": "ticket_products (main); referência em ops/places-media/precos-referencia.json",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["nome", "categoria", "preco_centavos"],
+            "properties": {
+              "nome": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "categoria": { "enum": ["inteira", "meia", "isento", "pacote"] },
+              "preco_centavos": { "type": "integer", "minimum": 0 },
+              "motivo_isencao": { "type": "string", "maxLength": 120 }
+            },
+            "if": { "properties": { "categoria": { "const": "isento" } } },
+            "then": { "properties": { "preco_centavos": { "const": 0 } }, "required": ["motivo_isencao"] }
+          }
+        },
+        "taxas_externas_cientes": { "type": "boolean", "x-site": [], "x-hoje": "falta" },
+        "capacidade_simultanea": { "type": "integer", "minimum": 1, "description": "Exibido como 'limite de visitação', nunca como capacidade ambiental.", "x-site": ["detalhe"], "x-hoje": "places.capacity_total" },
+        "cota_diaria": { "type": "integer", "minimum": 1, "x-site": ["detalhe"], "x-hoje": "normative_capacities.capacity_daily" },
+        "turnos": {
+          "type": "array",
+          "maxItems": 6,
+          "x-site": ["detalhe"], "x-hoje": "normative_capacities.capacity_shifts",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["inicio", "fim", "limite"],
+            "properties": {
+              "inicio": { "$ref": "#/$defs/horaHHMM" },
+              "fim": { "$ref": "#/$defs/horaHHMM" },
+              "limite": { "type": "integer", "minimum": 1 }
+            }
+          }
+        },
+        "max_visitantes_por_condutor": { "type": "integer", "minimum": 1, "x-site": ["detalhe"], "x-hoje": "normative_capacities.max_pax_per_guide" },
+        "exige_condutor": { "type": "boolean", "x-site": ["detalhe"], "x-hoje": "falta" },
+        "tempo_permanencia_min": { "type": "integer", "minimum": 1, "maximum": 720, "x-site": ["detalhe"], "x-hoje": "falta" },
+        "orgao_gestor": {
+          "enum": ["pej_naturatins", "apa_jalapao", "municipio_mateiros", "municipio_sao_felix", "comunidade_ascofagaita", "privado"],
+          "x-site": [], "x-hoje": "normative_capacities.managing_authority"
+        },
+        "norma_naturatins": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["situacao"],
+          "x-site": [],
+          "properties": {
+            "situacao": { "enum": ["normativa_vigente", "licenca_ambiental", "estimativa_operacional", "nao_se_aplica"], "x-hoje": "normative_capacities.capacity_status (sem nao_se_aplica)" },
+            "referencia": { "type": "string", "minLength": 3, "maxLength": 200, "x-hoje": "normative_capacities.source_norm" },
+            "validade": { "type": "string", "format": "date", "x-hoje": "normative_capacities.effective_until" }
+          },
+          "if": { "properties": { "situacao": { "enum": ["normativa_vigente", "licenca_ambiental"] } } },
+          "then": { "required": ["referencia"] }
+        },
+        "regras_visita": {
+          "type": "array",
+          "maxItems": 20,
+          "x-site": ["detalhe"], "x-hoje": "falta",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["codigo", "texto"],
+            "properties": {
+              "codigo": { "enum": ["group_size_max", "cycle_minutes", "queue_max", "no_sunscreen", "no_pets", "guide_required", "no_drone", "quiet_zone", "custom"] },
+              "texto": { "type": "string", "minLength": 3, "maxLength": 200 }
+            }
+          }
+        },
+        "acessibilidade": {
+          "type": "array",
+          "x-site": ["detalhe"], "x-hoje": "falta",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["recurso", "estado"],
+            "properties": {
+              "recurso": { "enum": ["wheelchair_path", "accessible_restroom", "handrail", "ramp", "flat_trail", "steps", "uneven_trail", "water_entry_aid", "shaded_rest"] },
+              "estado": { "$ref": "#/$defs/estadoRecurso" }
+            }
+          }
+        },
+        "infraestrutura": {
+          "type": "array",
+          "x-site": ["detalhe"], "x-hoje": "falta",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["recurso", "estado"],
+            "properties": {
+              "recurso": { "enum": ["parking", "restroom", "food", "drinking_water", "shade", "first_aid", "locker", "viewpoint"] },
+              "estado": { "$ref": "#/$defs/estadoRecurso" }
+            }
+          }
+        }
+      },
+      "if": { "properties": { "entrada_gratuita": { "const": false } }, "required": ["entrada_gratuita"] },
+      "then": { "required": ["ingressos"], "properties": { "ingressos": { "minItems": 1 } } }
+    },
+
+    "midia": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["descricao_curta", "descricao", "camera", "internet"],
+      "properties": {
+        "descricao_curta": { "$ref": "#/$defs/textoCurto", "x-site": ["card"], "x-hoje": "hub/src/data/place-media.json subtitulo" },
+        "descricao": { "type": "string", "minLength": 20, "maxLength": 600, "x-site": ["detalhe", "jsonld"], "x-hoje": "places.description / place-media.json descricao" },
+        "fotos": {
+          "type": "array",
+          "maxItems": 10,
+          "description": "JSON-LD image só quando visual.kind === 'photo'. Sem foto, o site mantém o fallback por tipo.",
+          "x-site": ["card", "detalhe", "jsonld"], "x-hoje": "places.image (IMG-1) / places.photo_ids; crédito em place-media.json",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["arquivo", "principal", "autor", "licenca", "tem_pessoas_identificaveis"],
+            "properties": {
+              "arquivo": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["nome", "mime", "bytes"],
+                "properties": {
+                  "nome": { "type": "string", "maxLength": 120 },
+                  "mime": { "enum": ["image/jpeg", "image/png", "image/webp"] },
+                  "bytes": { "type": "integer", "minimum": 1, "maximum": 5242880 }
+                }
+              },
+              "principal": { "type": "boolean" },
+              "autor": { "type": "string", "minLength": 2, "maxLength": 120, "x-site": ["detalhe"] },
+              "fonte": { "type": "string", "maxLength": 200 },
+              "licenca": { "type": "string", "minLength": 2, "maxLength": 200, "x-site": ["detalhe"] },
+              "tem_pessoas_identificaveis": { "type": "boolean", "x-site": [] }
+            }
+          },
+          "contains": { "properties": { "principal": { "const": true } }, "required": ["principal"] },
+          "minContains": 0,
+          "maxContains": 1
+        },
+        "camera": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["tem_camera"],
+          "x-site": [], "x-hoje": "falta (ADR em elaboração prevê places.live_source)",
+          "properties": {
+            "tem_camera": { "type": "boolean" },
+            "tipo": { "enum": ["youtube", "snapshot", "rtsp", "outro"] },
+            "link": { "type": "string", "format": "uri", "pattern": "^https://", "maxLength": 500, "description": "Só para youtube ou snapshot. Endereço RTSP nunca entra na ficha." },
+            "enquadra_pessoas": { "type": "boolean" }
+          },
+          "allOf": [
+            { "if": { "properties": { "tem_camera": { "const": true } }, "required": ["tem_camera"] }, "then": { "required": ["tipo", "enquadra_pessoas"] } },
+            { "if": { "properties": { "tipo": { "enum": ["youtube", "snapshot"] } }, "required": ["tipo"] }, "then": { "required": ["link"] } },
+            { "if": { "properties": { "tipo": { "enum": ["rtsp", "outro"] } }, "required": ["tipo"] }, "then": { "not": { "required": ["link"] } } }
+          ]
+        },
+        "internet": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["disponivel"],
+          "x-site": [], "x-hoje": "falta",
+          "properties": {
+            "disponivel": { "type": "boolean" },
+            "tipo": { "enum": ["fibra", "radio", "satelite", "movel_4g", "movel_3g", "outro"] },
+            "qualidade": { "enum": ["estavel", "instavel", "so_em_parte_do_dia"] }
+          },
+          "if": { "properties": { "disponivel": { "const": true } }, "required": ["disponivel"] },
+          "then": { "required": ["tipo"] }
+        }
+      }
+    },
+
+    "termos": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["adesao_versao", "adesao_aceito_em", "publicacao_autorizada", "publicar_coordenadas", "declaracao_veracidade"],
+      "x-site": [], "x-hoje": "falta",
+      "properties": {
+        "adesao_versao": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+(\\.[0-9]+)?$" },
+        "adesao_aceito_em": { "type": "string", "format": "date-time", "pattern": "Z$", "description": "UTC." },
+        "publicacao_autorizada": { "type": "boolean" },
+        "publicar_coordenadas": { "type": "boolean", "description": "Sem consentimento, o JSON-LD omite geo." },
+        "lgpd_imagem_visitantes": { "type": "boolean" },
+        "lgpd_imagem_versao": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+(\\.[0-9]+)?$" },
+        "declaracao_veracidade": { "const": true, "description": "Marcada pelo próprio responsável." }
+      },
+      "if": { "properties": { "lgpd_imagem_visitantes": { "const": true } }, "required": ["lgpd_imagem_visitantes"] },
+      "then": { "required": ["lgpd_imagem_versao"] }
+    },
+
+    "google_business": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-site": ["jsonld"], "x-hoje": "falta",
+      "properties": {
+        "url": { "type": "string", "format": "uri", "pattern": "^https://([a-z0-9-]+\\.)*(google\\.com|google\\.com\\.br|goo\\.gl|g\\.page)/", "maxLength": 500 },
+        "usar_horarios": { "type": "boolean" }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "description": "Câmera que enquadra visitantes exige o termo de imagem.",
+      "if": { "properties": { "midia": { "properties": { "camera": { "properties": { "enquadra_pessoas": { "const": true } }, "required": ["enquadra_pessoas"] } } } } },
+      "then": { "properties": { "termos": { "properties": { "lgpd_imagem_visitantes": { "const": true } }, "required": ["lgpd_imagem_visitantes"] } } }
+    }
+  ]
+}

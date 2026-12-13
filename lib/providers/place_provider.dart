@@ -20,6 +20,7 @@ import '../services/auth_service.dart';
 import '../services/sync/peer_merge.dart' show correctionMark;
 import '../services/sync/peer_pull.dart';
 import '../services/visits/stale_visits.dart';
+import '../services/reservations/stale_reservations.dart';
 import '../services/sync_service.dart';
 import '../utils/secure_id.dart';
 
@@ -372,6 +373,35 @@ class PlaceProvider extends ChangeNotifier {
     }
   }
 
+  /// Reconciliação local após uma consolidação confirmada no PocketBase.
+  /// O cadastro antigo deixa de ser oferecido aos operadores, e os registros
+  /// locais já baixados passam a pertencer ao cadastro canônico.
+  Future<void> markPlaceMerged({
+    required String sourcePlaceId,
+    required String targetPlaceId,
+  }) async {
+    final source = _placesBox.get(sourcePlaceId);
+    if (source != null) {
+      await _placesBox.put(
+        sourcePlaceId,
+        source.copyWith(status: 'archived', isSynced: true),
+      );
+    }
+
+    for (final visit in _placeVisitsBox.values.toList()) {
+      if (visit.placeId == sourcePlaceId) {
+        visit.placeId = targetPlaceId;
+        visit.isSynced = true;
+        await visit.save();
+      }
+    }
+
+    if (activeSessionPlaceId == sourcePlaceId) {
+      await clearActiveSession();
+    }
+    notifyListeners();
+  }
+
   // ── Gestão de Aprovação (Gestor only) ─────────────────
 
   /// Aprova um place: confirma no PocketBase **antes** de mutar o status local.
@@ -716,6 +746,9 @@ class PlaceProvider extends ChangeNotifier {
     if (stale.isEmpty) return 0;
     final stay = typicalStay(
       _placeVisitsBox.values.where((v) => v.placeId == place.id),
+      estimatedIds: estimatedExitVisitIds(
+        ManualAdjustmentStore.readAll(_configBox),
+      ),
     );
     final deviceId = (_configBox.get('tabletId') as String? ?? '').trim();
     final mutations = <SyncMutation>[];
@@ -1010,12 +1043,13 @@ class PlaceProvider extends ChangeNotifier {
   Future<void> checkOut(
     String reservationId, {
     bool isEstimated = false,
+    DateTime? exitTime,
   }) async {
     final r = _reservationsBox.get(reservationId);
     if (r == null || r.status != 'no_local') return;
     final updated = r.copyWith(
       status: 'concluida',
-      exitTime: DateTime.now(),
+      exitTime: exitTime ?? DateTime.now(),
       isSynced: false,
       isEstimated: isEstimated,
     );
@@ -1077,36 +1111,57 @@ class PlaceProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Retorna check-ins sem check-out com mais de [maxHours] horas
-  /// Estes são candidatos ao encerramento automático (estimado)
+  /// Check-ins que já passaram da saída prevista sem check-out: candidatos
+  /// ao encerramento estimado. A régua depende do tipo do local
+  /// (`stale_reservations.dart`): hospedagem vai até o check-out previsto,
+  /// lazer diurno até o fim do dia, restaurante até [maxHours] horas.
   List<Reservation> staleCheckIns(String placeId, {int maxHours = 4}) {
-    final cutoff = DateTime.now().subtract(Duration(hours: maxHours));
+    final type = getPlace(placeId)?.type ?? '';
+    final now = DateTime.now();
     return _reservationsBox.values
         .where(
           (r) =>
               r.placeId == placeId &&
-              r.status == 'no_local' &&
-              (r.arrivalTime ?? r.scheduledTime).isBefore(cutoff),
+              isStaleReservation(
+                type,
+                r,
+                now,
+                shortStay: Duration(hours: maxHours),
+              ),
         )
         .toList();
+  }
+
+  /// Encerra como estimado os check-ins de [staleCheckIns], com a saída
+  /// prevista (hospedagem) ou a permanência típica do local, nunca o
+  /// instante do clique. Retorna quantos foram encerrados.
+  Future<int> closeStaleCheckInsEstimated(String placeId) async {
+    final stale = staleCheckIns(placeId);
+    if (stale.isEmpty) return 0;
+    final type = getPlace(placeId)?.type ?? '';
+    final typical = typicalReservationStay(
+      _reservationsBox.values.where((r) => r.placeId == placeId),
+    );
+    final now = DateTime.now();
+    for (final r in stale) {
+      await checkOut(
+        r.id,
+        isEstimated: true,
+        exitTime: estimatedReservationExit(type, r, now, typical: typical),
+      );
+    }
+    return stale.length;
   }
 
   /// Desfaz um check-out recente: concluida → no_local
   Future<void> undoCheckOut(String reservationId) async {
     final r = _reservationsBox.get(reservationId);
     if (r == null || r.status != 'concluida') return;
-    final restored = Reservation(
-      id: r.id,
-      placeId: r.placeId,
-      paxQty: r.paxQty,
-      guestName: r.guestName,
-      contactPhone: r.contactPhone,
-      scheduledTime: r.scheduledTime,
-      arrivalTime: r.arrivalTime,
-      exitTime: null, // limpa o exitTime
+    // copyWith preserva mesa/comanda, origem, canal e diária; só a saída
+    // é apagada.
+    final restored = r.copyWith(
       status: 'no_local',
-      notes: r.notes,
-      tabletId: r.tabletId,
+      clearExitTime: true,
       isSynced: false,
       isEstimated: false,
     );

@@ -23,7 +23,9 @@ trilha imutável do ciclo de vida dos jobs de impressão térmica — PRN-01) e
 RES-01: `reservations.table_label`/`channel` + collections `receipts`,
 `daily_closes` e `close_divergences`) e
 `1796500000_sync02_server_autodate_fields.js` (campos autodate de servidor
-`created`/`updated` nas collections de campo usadas pela outbox — SYNC-02).
+`created`/`updated` nas collections de campo usadas pela outbox — SYNC-02) e
+`1797300000_mgr1_place_merge_events.js` (trilha append-only de consolidação de
+cadastros duplicados pelo gestor — MGR-1).
 Última auditoria de drift: `docs/operations/POCKETBASE_MIGRATION_AUDIT.md`
 (2026-11-17) — este documento reflete o schema **observado** nas migrations.
 
@@ -47,6 +49,7 @@ Cadastro de atrativos. Escrito pelo app (GestorScreen) e lido por todos.
 | `description` | string | não | |
 | `operating_hours` | string | não | Ex: "08:00-18:00" |
 | `photo_ids` | json | não | IDs de fotos no PocketBase |
+| `image` | file | não | Foto principal (IMG-1, `1796700000`). Miniaturas liberadas (IMG-2, `1797200000`): `120x120`, `160x160`, `480x480`, `600x400`, `800x0`. Qualquer outro `?thumb=` devolve a original inteira. |
 | `created_by_tablet_id` | string | não | Existe no schema; app não envia |
 | `created_at_v2` | datetime | sim | Timestamp de criação preenchido pelo app; distinto dos autodates de escrita do servidor |
 | `approved_by_user_id` | string | não | ID do gestor que aprovou |
@@ -333,6 +336,34 @@ baseline para modelos preditivos futuros (Edital FAPT/SEPLAN nº 02/2024).
 
 ---
 
+## Collection: `place_merge_events` (MGR-1 — append-only)
+
+Trilha da consolidação de cadastros duplicados feita pelo painel do gestor. A
+operação preserva os registros de visita, altera apenas as referências de
+`place_visits`/`visits` e arquiva o `places` de origem.
+
+> **Imutabilidade:** cada etapa é um evento novo (`started`,
+> `records_moved`, `completed`, `failed`). `updateRule` e `deleteRule` são nulos.
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `operation_id` | string | sim | Correlaciona as etapas; único em conjunto com `stage` |
+| `stage` | select | sim | `started \| records_moved \| completed \| failed` |
+| `source_place_id` | string | sim | ID do cadastro arquivado |
+| `source_place_name` | string | sim | Nome observado antes da consolidação |
+| `target_place_id` | string | sim | ID do cadastro canônico mantido ativo |
+| `target_place_name` | string | sim | Nome observado antes da consolidação |
+| `counts` | json | sim | Totais por collection (`place_visits`, `visits`) |
+| `reason` | string | sim | Motivo escrito pelo gestor (mín. 10, máx. 500) |
+| `actor_id` | string | sim | Conta autenticada responsável |
+| `actor_role` | select | sim | `gestor \| coordenador \| admin` |
+| `device_id` | string | sim | Tablet do gestor |
+| `source` | select | sim | `app_tablet \| hub \| api` |
+| `error` | string | não | Erro sanitizado apenas quando `stage=failed` |
+| `occurred_at` | datetime | sim | Instante do evento — **UTC** |
+
+---
+
 ## Collection: `print_jobs` (PRN-01 — append-only)
 
 Trilha imutável do ciclo de vida dos jobs de impressão térmica do tablet
@@ -506,6 +537,7 @@ Regras propostas:
 | `places` | `pending` aberto; `active` exige auth + CLPI | oculta `blocked_private_residence` e `restricted_community` do público | `pending -> active` exige auth + registro CLPI + sem veto/residência privada | `@request.auth.id != ""` |
 | `normative_capacities` | gestor/coord/admin | `""` | gestor/coord/admin | `null` (só superuser) |
 | `manual_adjustment_events` | `""` (append-only) | `""` | `null` (imutável) | `null` (imutável) |
+| `place_merge_events` | auth gestor/coord/admin | auth | `null` (imutável) | `null` (imutável) |
 | `print_jobs` | `""` (append-only) | `""` | `null` (imutável) | `null` (imutável) |
 | `community_associations` | lideranca/coord/admin | `""` | lideranca/coord/admin | `null` (só superuser) |
 | `community_approvals` | lideranca/coord/gestor/admin | `""` (sem PII/TCLE) | `null` (imutável) | `null` (imutável) |

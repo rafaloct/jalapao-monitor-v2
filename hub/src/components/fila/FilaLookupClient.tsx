@@ -21,6 +21,8 @@ type LookupErrorKey =
 export default function FilaLookupClient() {
   const [lang, , t] = useFilaLang();
   const [places, setPlaces] = useState<string[]>([]);
+  const [placesFailed, setPlacesFailed] = useState(false);
+  const [placesAttempt, setPlacesAttempt] = useState(0);
   const [code, setCode] = useState('');
   const [place, setPlace] = useState('');
   const [error, setError] = useState<LookupErrorKey | null>(null);
@@ -32,15 +34,20 @@ export default function FilaLookupClient() {
   } | null>(null);
 
   useEffect(() => {
+    setPlacesFailed(false);
     void fetch('/api/fila/locais', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : { places: [] }))
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
       .then((d: { places?: string[] }) => {
         const list = d.places ?? [];
         setPlaces(list);
         if (list.length === 1) setPlace(list[0]);
       })
-      .catch(() => setPlaces([]));
-  }, []);
+      // Lista vazia por falha não pode virar "Escolha o atrativo".
+      .catch(() => setPlacesFailed(true));
+  }, [placesAttempt]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -51,7 +58,7 @@ export default function FilaLookupClient() {
       return;
     }
     if (!place) {
-      setError('lookupChoosePlace');
+      setError(placesFailed ? 'lookupConnectionError' : 'lookupChoosePlace');
       return;
     }
     setSubmitting(true);
@@ -125,19 +132,32 @@ export default function FilaLookupClient() {
             >
               {t.lookupPlaceLabel}
             </label>
-            <select
-              id="fila-place"
-              value={place}
-              onChange={(e) => setPlace(e.target.value)}
-              className="w-full rounded-xl border-2 border-jalapao-border bg-white px-4 py-3 text-lg focus:border-jalapao-primaryDeep focus:outline-none"
-            >
-              <option value="">{t.lookupSelectPlaceholder}</option>
-              {places.map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
-            </select>
+            {placesFailed ? (
+              <div role="alert" className="rounded-xl bg-jalapao-dangerBg px-4 py-3 text-sm text-jalapao-danger">
+                <p>{t.lookupPlacesError}</p>
+                <button
+                  type="button"
+                  onClick={() => setPlacesAttempt((n) => n + 1)}
+                  className="mt-2 min-h-[44px] rounded-lg border-2 border-jalapao-danger px-4 font-semibold"
+                >
+                  {t.retry}
+                </button>
+              </div>
+            ) : (
+              <select
+                id="fila-place"
+                value={place}
+                onChange={(e) => setPlace(e.target.value)}
+                className="w-full rounded-xl border-2 border-jalapao-border bg-white px-4 py-3 text-lg focus:border-jalapao-primaryDeep focus:outline-none"
+              >
+                <option value="">{t.lookupSelectPlaceholder}</option>
+                {places.map((p) => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
           {error && (
@@ -158,6 +178,12 @@ export default function FilaLookupClient() {
 
       <footer className="mt-8 text-center text-xs text-jalapao-textMuted">
         <p>{t.brandFooter}</p>
+        <a
+          href="/atrativos"
+          className="mt-3 block font-semibold text-jalapao-primaryDeep underline decoration-jalapao-primary/40 underline-offset-2"
+        >
+          {t.footerAttractionsLink}
+        </a>
         {/* Mesma aresta comercial da página de status — a lookup é a porta
             de entrada pública do sistema. */}
         <a

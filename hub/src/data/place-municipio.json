@@ -323,12 +323,11 @@
   "nome": "Fervedouro Beija Flor"
  },
  "exynsee33v7ghxu": {
-  "confianca": "conflito",
-  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Cachoeira da Jalapinha')",
-  "ibge": "1712702",
-  "municipio": "Mateiros",
-  "nome": "Cachoeira da Jalapinha",
-  "revisar": "Ponto do Google cai em Mateiros pela malha IBGE, mas o endereço do Google diz São Félix do Tocantins (divisa)."
+  "confianca": "fonte_publica",
+  "fonte": "Decisão do coordenador (12/12/2026): São Félix do Tocantins",
+  "ibge": "1720150",
+  "municipio": "São Félix do Tocantins",
+  "nome": "Cachoeira da Jalapinha"
  },
  "gc8g1v2cvo6kj82": {
   "confianca": "google_places",

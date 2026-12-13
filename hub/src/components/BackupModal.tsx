@@ -5,7 +5,12 @@ import { CheckCircle2, Download, X } from 'lucide-react';
 import pb from '@/lib/pb';
 import type { Place, PlaceVisit, Reservation } from '@/lib/types';
 import type { LegacyVisit } from '@/lib/places-service';
-import { filterPublicSafePlaces, parsePbDate, toPublicGroupCode } from '@/lib/places-service';
+import {
+  fetchEstimatedExitVisitIds,
+  filterPublicSafePlaces,
+  parsePbDate,
+  toPublicGroupCode,
+} from '@/lib/places-service';
 import {
   isLowCapacityAttraction,
   publicRecordId,
@@ -26,10 +31,11 @@ interface BackupRow {
   duracao_min: string;
   status: string;
   public_id: string;
+  saida_estimada: string;
 }
 
 function toCsv(rows: BackupRow[]): string {
-  const header = 'Data,Hora_Entrada,Local,Tipo,Colecao,Grupo,Origem,Pax,Hora_Saida,Duracao_min,Status,Public_Id';
+  const header = 'Data,Hora_Entrada,Local,Tipo,Colecao,Grupo,Origem,Pax,Hora_Saida,Duracao_min,Status,Public_Id,Saida_Estimada';
   const esc = (s: string) => `"${s.replace(/"/g, '""')}"`;
   const lines = rows.map((r) =>
     [
@@ -45,6 +51,7 @@ function toCsv(rows: BackupRow[]): string {
       r.duracao_min,
       r.status,
       r.public_id,
+      r.saida_estimada,
     ].join(','),
   );
   return [header, ...lines].join('\n');
@@ -55,11 +62,12 @@ async function fetchBackupData(startDate: string, endDate: string): Promise<Back
   const [, utcEnd] = dateBRTRange(endDate);
   const rangeFilter = (field: string) => `${field} >= "${utcStart}" && ${field} <= "${utcEnd}"`;
 
-  const [placeVisits, reservations, legacyVisits, rawPlaces] = await Promise.all([
+  const [placeVisits, reservations, legacyVisits, rawPlaces, estimatedIds] = await Promise.all([
     pb.collection('place_visits').getFullList<PlaceVisit>({ filter: rangeFilter('arrival_time'), sort: 'arrival_time' }).catch(() => [] as PlaceVisit[]),
     pb.collection('reservations').getFullList<Reservation>({ filter: `(${rangeFilter('scheduled_time')}) || (${rangeFilter('arrival_time')})`, sort: 'scheduled_time' }).catch(() => [] as Reservation[]),
     pb.collection('visits').getFullList<LegacyVisit>({ filter: rangeFilter('arrival_time'), sort: 'arrival_time' }).catch(() => [] as LegacyVisit[]),
     pb.collection('places').getFullList<Place>({ filter: 'status = "active"' }).catch(() => [] as Place[]),
+    fetchEstimatedExitVisitIds(startDate),
   ]);
 
   // Segregacao CLPI (AUD-5): nunca expor residencias privadas nem registros comunitarios restritos no CSV publico.
@@ -91,6 +99,7 @@ async function fetchBackupData(startDate: string, endDate: string): Promise<Back
       duracao_min: dur,
       status: v.status,
       public_id: publicRecordId(v.id),
+      saida_estimada: estimatedIds.has(v.id) ? 'sim' : '',
     });
   }
 
@@ -116,6 +125,7 @@ async function fetchBackupData(startDate: string, endDate: string): Promise<Back
       duracao_min: dur,
       status: r.status,
       public_id: publicRecordId(r.id),
+      saida_estimada: r.is_estimated ? 'sim' : '',
     });
   }
 
@@ -140,6 +150,7 @@ async function fetchBackupData(startDate: string, endDate: string): Promise<Back
       duracao_min: dur,
       status: v.status,
       public_id: publicRecordId(v.id),
+      saida_estimada: estimatedIds.has(v.id) ? 'sim' : '',
     });
   }
 
