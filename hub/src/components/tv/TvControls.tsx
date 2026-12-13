@@ -233,7 +233,7 @@ export function TvControls({ filters, places, focusedPlaceId, page }: TvControls
         <button
           type="button"
           onClick={() => focusPlace(null)}
-          className="fixed bottom-6 left-6 z-[1200] inline-flex items-center gap-3 rounded-2xl bg-[#FFC83D] px-7 py-4 text-2xl font-bold text-[#14110A] shadow-lg shadow-black/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white"
+          className="fixed bottom-[96px] left-6 z-[1200] inline-flex items-center gap-3 rounded-2xl bg-[#FFC83D] px-7 py-4 text-2xl font-bold text-[#14110A] shadow-lg shadow-black/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white"
           title="Ver território inteiro (Esc)"
         >
           <ArrowLeft className="w-7 h-7" aria-hidden="true" />

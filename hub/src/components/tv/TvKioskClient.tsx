@@ -26,6 +26,7 @@ import {
   buildTvTerritorySnapshot,
   resolveTvPlace,
 } from '@/lib/tv-metrics';
+import { TvCredits } from './TvCredits';
 import { TvHeader } from './TvHeader';
 import { TvStage } from './TvStage';
 import { markerPhotoIndex } from '@/lib/place-media';
@@ -391,6 +392,7 @@ export function TvKioskClient() {
           nowMs={clockNow.getTime()}
         />
       )}
+      <TvCredits />
       {hasPlaceParam && (
         <TvControls
           filters={filters}
