@@ -161,6 +161,7 @@ describe('MAP-01 projeção — shape do payload (M2)', () => {
       'name',
       'operatingState',
       'placeId',
+      'situation',
       'slug',
       'type',
     ]);

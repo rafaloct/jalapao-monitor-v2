@@ -240,6 +240,12 @@ export function TvKioskClient() {
     ],
   );
 
+  // Mesma situação do quadro (TvPlaceSummary.situation) — marcador e linha nunca divergem.
+  const situations = useMemo(
+    () => Object.fromEntries(snapshot.places.map((s) => [s.place.id, s.situation])),
+    [snapshot.places],
+  );
+
   const focusedSummary = useMemo(
     () => (hasPlaceParam ? resolveTvPlace(snapshot.places, placeParam) : null),
     [hasPlaceParam, snapshot.places, placeParam],
@@ -251,8 +257,8 @@ export function TvKioskClient() {
     if (!focusedSummary) return [];
     const anchorStats = places.find((p) => p.id === focusedSummary.place.id);
     if (!anchorStats) return [];
-    return resolveNearbyPlaces(anchorStats, places, { mode: 'discovery', now: clockNow });
-  }, [focusedSummary, places, clockNow]);
+    return resolveNearbyPlaces(anchorStats, places, { mode: 'discovery', now: clockNow, situations });
+  }, [focusedSummary, places, clockNow, situations]);
 
   const focusedHourlyFlow = useMemo(() => {
     if (!focusedSummary) return [];
@@ -274,8 +280,8 @@ export function TvKioskClient() {
   );
 
   const mapMarkers = useMemo(
-    () => projectMapMarkers(places, { now: clockNow }),
-    [places, clockNow],
+    () => projectMapMarkers(places, { now: clockNow, situations }),
+    [places, clockNow, situations],
   );
 
   const anchorSlug = useMemo(

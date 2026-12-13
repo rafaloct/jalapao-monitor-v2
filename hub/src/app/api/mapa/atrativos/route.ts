@@ -11,16 +11,8 @@
  */
 
 import { NextResponse } from 'next/server';
-import {
-  fetchActivePlaces,
-  fetchAllPlaceVisits,
-  fetchActiveReservations,
-  fetchTodayReservations,
-  fetchTodayLegacyVisits,
-  mergeDayVisits,
-  enrichPlacesWithStats,
-  fetchNormativeCapacities,
-} from '@/lib/places-service';
+import { loadPublicAttractionsSnapshot } from '@/lib/public-attractions-data';
+import { buildSituationMap } from '@/lib/public-attractions';
 import { buildMapProjectionEnvelope } from '@/lib/map-projection';
 
 export const dynamic = 'force-dynamic';
@@ -29,31 +21,18 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
 
 export async function GET() {
   try {
-    const [rawP, normativeCaps, todayPvRaw, activeRes, todayRes, legacy] = await Promise.all([
-      fetchActivePlaces(),
-      fetchNormativeCapacities(),
-      fetchAllPlaceVisits(true),
-      fetchActiveReservations(),
-      fetchTodayReservations(),
-      fetchTodayLegacyVisits(),
-    ]);
-    const { today: mergedToday, active: mergedActive } = mergeDayVisits(todayPvRaw, legacy, rawP);
-
-    const enriched = enrichPlacesWithStats(
-      rawP,
-      mergedToday,
-      mergedActive,
-      activeRes,
-      todayRes,
-      normativeCaps,
-    );
-
-    const envelope = buildMapProjectionEnvelope(enriched);
+    // Mesma carga e mesma situação da lista (/api/atrativos/situacao): o
+    // marcador nunca diz uma coisa e o cartão outra. Carga estrita: servidor
+    // fora → 503, nunca marcadores "sem registro" fabricados por falha.
+    const snap = await loadPublicAttractionsSnapshot();
+    const now = new Date();
+    const situations = buildSituationMap(snap.places, snap.todayVisits, now.getTime(), snap.todayReservations);
+    const envelope = buildMapProjectionEnvelope(snap.places, { now, situations });
     return NextResponse.json(envelope, { status: 200, headers: NO_STORE });
   } catch {
     return NextResponse.json(
       { error: 'projection_failed', markers: [] },
-      { status: 502, headers: NO_STORE },
+      { status: 503, headers: NO_STORE },
     );
   }
 }

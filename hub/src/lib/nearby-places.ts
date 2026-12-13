@@ -32,6 +32,7 @@ import {
 } from './jalapao-clusters';
 import { resolveCommunityApprovalStatus } from './ecological-redirect';
 import type { Place, PlaceWithStats } from './types';
+import type { SituationLevel } from './public-attractions';
 import { PB_URL } from './pb';
 
 // ── Constantes do contrato (§4 — nunca misturar modos) ─────────────────────
@@ -78,7 +79,21 @@ export interface NearbyPlaceView {
   surface: RoadTravelEstimate['surface'];
   routeSource: RoadTravelEstimate['routeSource'];
   operatingState: NearbyOperatingState;
+  /** Interno do modo suggest (gates AUD-4). A UI NÃO pinta por ele — usa `situation`. */
   flowBand: NearbyFlowBand;
+  /**
+   * Mesma situação da lista, do detalhe e do telão (computeSituation).
+   * Sem situação calculada pelo chamador → 'sem_registro' (nunca "livre" por omissão).
+   */
+  situation: SituationLevel;
+  /** Distância em linha reta (km, 1 casa). Calculada no servidor: a view nunca leva coordenadas (P4). */
+  straightKm: number | null;
+  /**
+   * A distância/tempo pela estrada só é mostrada quando vem da matriz curada e
+   * é coerente (estrada ≥ linha reta). Estimativa por coordenadas ou trecho
+   * incoerente → "tempo pela estrada indisponível".
+   */
+  roadReliable: boolean;
   window: string | null;
   nightExclusive: boolean;
   meta: {
@@ -98,6 +113,7 @@ export interface NearbyRegionEnvelope {
     name: string;
     operatingState: NearbyOperatingState;
     flowBand: NearbyFlowBand;
+    situation: SituationLevel;
   };
   places: NearbyPlaceView[];
   generatedAtIso: string;
@@ -109,6 +125,41 @@ export interface NearbyOptions {
   now?: Date;
   roadSegments?: RoadSegment[];
   clusterEntries?: PlaceClusterEntry[];
+  /** placeId → situação da lista (buildSituationMap). Sem entrada → 'sem_registro'. */
+  situations?: Readonly<Record<string, { level: SituationLevel }>>;
+}
+
+// ── Distância em linha reta ────────────────────────────────────────────────
+
+/** Haversine em km (1 casa). null sem coordenadas válidas. */
+export function straightLineKm(
+  a: { latitude?: number | null; longitude?: number | null },
+  b: { latitude?: number | null; longitude?: number | null },
+): number | null {
+  const ok = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+  if (!ok(a.latitude) || !ok(a.longitude) || !ok(b.latitude) || !ok(b.longitude)) return null;
+  const R = 6371;
+  const rad = (x: number) => (x * Math.PI) / 180;
+  const dLat = rad(b.latitude - a.latitude);
+  const dLon = rad(b.longitude - a.longitude);
+  const q =
+    Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.latitude)) * Math.cos(rad(b.latitude)) * Math.sin(dLon / 2) ** 2;
+  return Math.round(2 * R * Math.asin(Math.sqrt(q)) * 10) / 10;
+}
+
+/**
+ * Estrada só vale quando vem da matriz curada e não é menor que a linha reta
+ * (tolerância de 2% para arredondamento). Ex. real: Buritis→Macaúbas, 9,5 km
+ * pela matriz contra 12,1 km em linha reta — trecho em revisão, não exibir.
+ */
+export function isRoadReliable(
+  routeSource: RoadTravelEstimate['routeSource'],
+  roadKm: number,
+  straightKm: number | null,
+): boolean {
+  if (routeSource !== 'curated_matrix') return false;
+  if (straightKm === null) return true;
+  return roadKm >= straightKm * 0.98;
 }
 
 // ── Helpers BRT ────────────────────────────────────────────────────────────
@@ -303,6 +354,7 @@ export function resolveNearbyPlaces(
 
     const operatingState = deriveOperatingState(candidate, nowMinBRT, travel.travelTimeMin, lastEntryEndMin);
     const flowBand = deriveFlowBand(candidate);
+    const straightKm = straightLineKm(anchor, candidate);
 
     // Score anti-concentração da trava (0,4·cota + 0,35·tempo + 0,25·ocupação) — só no suggest.
     let score: number | null = null;
@@ -326,6 +378,9 @@ export function resolveNearbyPlaces(
         routeSource: travel.routeSource,
         operatingState,
         flowBand,
+        situation: options.situations?.[candidate.id]?.level ?? 'sem_registro',
+        straightKm,
+        roadReliable: isRoadReliable(travel.routeSource, travel.roadDistanceKm, straightKm),
         window: windowText,
         nightExclusive,
         meta: {
@@ -378,6 +433,7 @@ export function buildNearbyEnvelope(
       name: anchor.name,
       operatingState: deriveOperatingState(anchor, nowMinBRT, 0, lastEntryEndMin),
       flowBand: deriveFlowBand(anchor),
+      situation: options.situations?.[anchor.id]?.level ?? 'sem_registro',
     },
     places,
     generatedAtIso: iso,

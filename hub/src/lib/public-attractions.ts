@@ -187,11 +187,12 @@ export function lastActivityByPlace(
   return out;
 }
 
-function parseOperatingTime(value: string): number | null {
-  const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
-  if (!match) return null;
-  const hour = Number(match[1]);
-  const minute = Number(match[2]);
+const HOUR_TOKEN = String.raw`(\d{1,2})(?:[:h](\d{2}))?h?`;
+const RANGE_RE = new RegExp(`^${HOUR_TOKEN}\\s*(?:-|–|—|às|as|a|até|ate)\\s*${HOUR_TOKEN}$`, 'i');
+
+function toMinutes(h: string, m: string | undefined): number | null {
+  const hour = Number(h);
+  const minute = m === undefined ? 0 : Number(m);
   return hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59 ? hour * 60 + minute : null;
 }
 
@@ -206,13 +207,26 @@ export function operatingTimeRanges(operatingHours: string | null | undefined): 
   for (const raw of (operatingHours ?? '').split(/[;,]/)) {
     const part = raw.trim();
     if (!part) continue;
-    const match = /^(\d{1,2}:\d{2})\s*(?:-|–|às)\s*(\d{1,2}:\d{2})$/i.exec(part);
-    const start = match ? parseOperatingTime(match[1]) : null;
-    const end = match ? parseOperatingTime(match[2]) : null;
+    // "08:00-17:00", "8h às 17h", "08h-17h30", "06:00–18:30".
+    const match = RANGE_RE.exec(part);
+    const start = match ? toMinutes(match[1], match[2]) : null;
+    const end = match ? toMinutes(match[3], match[4]) : null;
     if (start === null || end === null || start === end) return [];
     ranges.push([start, end]);
   }
   return ranges;
+}
+
+/** "08:00" a partir de minutos desde a meia-noite. */
+export function hhmmFromMinutes(total: number): string {
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
+/** Horário legível para a página ("08:00–12:00 e 14:00–18:00"), ou null. */
+export function operatingHoursLabel(operatingHours: string | null | undefined): string | null {
+  const ranges = operatingTimeRanges(operatingHours);
+  if (ranges.length === 0) return null;
+  return ranges.map(([a, b]) => `${hhmmFromMinutes(a)}–${hhmmFromMinutes(b)}`).join(' e ');
 }
 
 export function isOutsideOperatingHours(operatingHours: string | null | undefined, nowMs: number): boolean {

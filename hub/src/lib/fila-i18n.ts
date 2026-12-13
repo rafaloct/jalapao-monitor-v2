@@ -10,6 +10,8 @@
 
 import { useCallback, useSyncExternalStore } from 'react';
 
+import type { SituationLevel } from './public-attractions';
+
 export type FilaLang = 'pt' | 'en' | 'es';
 
 export const FILA_LANGS: readonly FilaLang[] = ['pt', 'en', 'es'];
@@ -94,6 +96,14 @@ const ptDictionary = {
   flowModerate: 'moderado',
   flowBusy: 'movimentado',
   flowAtLimit: 'no limite',
+  situationLivre: 'Livre',
+  situationMovimentado: 'Movimentado',
+  situationLotado: 'Lotado',
+  situationSemRegistro: 'Sem registro recente',
+  situationFechado: 'Fechado agora',
+  straightLine: 'em linha reta',
+  byRoad: 'pela estrada — aprox.',
+  roadUnavailable: 'Tempo pela estrada indisponível',
   stateOpen: 'Aberto',
   stateFull: 'Lotado',
   stateClosed: 'Entrada encerrada',
@@ -188,6 +198,14 @@ export const FILA_I18N: Record<FilaLang, FilaDictionary> = {
     flowModerate: 'moderate',
     flowBusy: 'busy',
     flowAtLimit: 'at capacity',
+    situationLivre: 'Room available',
+    situationMovimentado: 'Busy',
+    situationLotado: 'Full',
+    situationSemRegistro: 'No recent record',
+    situationFechado: 'Closed now',
+    straightLine: 'in a straight line',
+    byRoad: 'by road — approx.',
+    roadUnavailable: 'Road time unavailable',
     stateOpen: 'Open',
     stateFull: 'Full',
     stateClosed: 'Entry closed',
@@ -274,6 +292,14 @@ export const FILA_I18N: Record<FilaLang, FilaDictionary> = {
     flowModerate: 'moderado',
     flowBusy: 'concurrido',
     flowAtLimit: 'en el límite',
+    situationLivre: 'Libre',
+    situationMovimentado: 'Concurrido',
+    situationLotado: 'Lleno',
+    situationSemRegistro: 'Sin registro reciente',
+    situationFechado: 'Cerrado ahora',
+    straightLine: 'en línea recta',
+    byRoad: 'por carretera — aprox.',
+    roadUnavailable: 'Tiempo por carretera no disponible',
     stateOpen: 'Abierto',
     stateFull: 'Lleno',
     stateClosed: 'Entrada cerrada',
@@ -328,6 +354,21 @@ export function queueStatusLabel(t: FilaDictionary, status: string): string {
       return t.statusUnknown;
     default:
       return status;
+  }
+}
+
+export function nearbySituationLabel(t: FilaDictionary, level: SituationLevel): string {
+  switch (level) {
+    case 'livre':
+      return t.situationLivre;
+    case 'movimentado':
+      return t.situationMovimentado;
+    case 'lotado':
+      return t.situationLotado;
+    case 'fechado':
+      return t.situationFechado;
+    default:
+      return t.situationSemRegistro;
   }
 }
 
