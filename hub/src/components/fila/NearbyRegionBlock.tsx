@@ -82,7 +82,7 @@ function NearbyRow({
           {pageHref ? (
             <a
               href={pageHref}
-              className="underline decoration-jalapao-borderStrong underline-offset-4 hover:decoration-jalapao-primaryDeep"
+              className="underline decoration-jalapao-borderStrong underline-offset-4 hover:decoration-jalapao-primaryDeep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jalapao-primaryDeep"
               title="Ver página do atrativo"
             >
               {place.name}
