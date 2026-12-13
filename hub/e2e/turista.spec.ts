@@ -89,6 +89,9 @@ test.describe('telão (1920×1080)', () => {
 
   test('mesma situação da página: Ceiça movimentado, Velha sem registro', async ({ page }) => {
     await page.goto('/tv');
+    await expect(
+      page.locator('footer').getByText('No local (água + fila)', { exact: true }),
+    ).toBeVisible();
     const ceica = page.locator(`li[data-board-row="${CEICA}"]`);
     await expect(ceica).toContainText(/movimentado/i, { timeout: 15_000 });
     await expect(ceica).not.toContainText(/livre/i);
