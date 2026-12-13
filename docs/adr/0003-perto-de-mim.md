@@ -1,7 +1,6 @@
 # ADR 0003 — "Perto de mim": localização do turista só no navegador
 
-- **Status:** `PROPOSED` — aguarda aprovação explícita de Rafael. Nenhuma
-  implementação está autorizada até lá.
+- **Status:** `ACCEPTED` — aprovada por Rafael em 2026-12-13 (PR #228).
 - **Data:** 2026-12-13
 - **Revisa:** salvaguarda P8 de [`nearby-attractions.md`](../contracts/nearby-attractions.md)
   e a regra "nenhuma posição do turista" de [`park-map.md`](../contracts/park-map.md).
