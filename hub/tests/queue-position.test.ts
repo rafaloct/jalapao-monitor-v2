@@ -95,6 +95,19 @@ describe('QUEUE-01 · posição por grupo distinto', () => {
     assert.equal(computeQueuePosition(day, 'X').status, 'exited');
     assert.equal(computeQueuePosition(day, 'Q').position, 1);
   });
+
+  it('grupo sem nenhum registro no dia → unknown, nunca "Concluído"', () => {
+    const day = [rec({ id: 'q1', group_id: 'Q', status: 'fila' })];
+    const p = computeQueuePosition(day, 'ONTEM');
+    assert.equal(p.status, 'unknown');
+    assert.equal(p.position, null);
+    assert.equal(p.positionsAdvanced, null);
+  });
+
+  it('grupo só "removido" no dia também não vira Concluído', () => {
+    const day = [rec({ id: 'r1', group_id: 'R', status: 'removido' })];
+    assert.equal(computeQueuePosition(day, 'R').status, 'unknown');
+  });
 });
 
 describe('QUEUE-01 · mediana móvel do ciclo e faixa de estimativa', () => {
@@ -225,6 +238,22 @@ describe('QUEUE-01 · movimento da fila (positionsAdvanced)', () => {
     );
     assert.equal(view.status, 'queued');
     assert.equal(view.positionsAdvanced, 3);
+  });
+
+  it('QR de ontem ainda "na fila" e sem registro hoje → unknown, não Concluído', async () => {
+    const token = 'a'.repeat(24);
+    const ontem = rec({ id: 'y1', group_id: 'Y', status: 'fila', queue_token: token, group_name: 'G-031' });
+    const source = { ...fakeSource([]), async findByToken() { return ontem; } };
+    const view = await resolveQueuePosition({ token }, source);
+    assert.equal(view.status, 'unknown');
+    assert.equal(view.estimateMinMinutes, null);
+  });
+
+  it('QR de ontem com registro concluído → exited (a conclusão está registrada)', async () => {
+    const token = 'b'.repeat(24);
+    const ontem = rec({ id: 'y2', group_id: 'Y2', status: 'concluido', queue_token: token, group_name: 'G-032' });
+    const source = { ...fakeSource([]), async findByToken() { return ontem; } };
+    assert.equal((await resolveQueuePosition({ token }, source)).status, 'exited');
   });
 
   it('(c) not_found → positionsAdvanced null na view', async () => {

@@ -81,7 +81,12 @@ export interface QueueVisitRecord {
   queue_token?: string | null;
 }
 
-export type QueueViewStatus = 'queued' | 'visiting' | 'exited' | 'not_found';
+/**
+ * `unknown`: o grupo existe (QR válido), mas não há registro dele hoje que
+ * diga onde está, como um grupo de ontem ainda "na fila" na virada do dia.
+ * Nunca se infere "Concluído" sem um registro de conclusão.
+ */
+export type QueueViewStatus = 'queued' | 'visiting' | 'exited' | 'unknown' | 'not_found';
 
 /**
  * Resposta pública do `/api/fila/posicao` — apenas o necessário para a
@@ -307,7 +312,14 @@ export function computeQueuePosition(
   const mine = dayVisits.filter((v) => groupKey(v) === groupId);
   const hasQueued = mine.some((v) => v.status === 'fila');
   const hasWater = mine.some((v) => v.status === 'agua');
+  const hasDone = mine.some((v) => v.status === 'concluido');
   const movement = computeQueueMovement(dayVisits, groupId);
+
+  if (!hasQueued && !hasWater && !hasDone) {
+    // Sem registro de fila, água ou conclusão hoje: não dá para dizer onde
+    // o grupo está. "Concluído" aqui seria inventado.
+    return { status: 'unknown', position: null, groupsAhead: 0, paxAhead: 0, positionsAdvanced: null };
+  }
 
   if (!hasQueued) {
     // visiting/exited: o grupo concluiu a travessia da fila — calcula-se
@@ -528,7 +540,12 @@ export async function resolveQueuePosition(
 
   // 2) Visitas do dia do atrativo + posição do grupo.
   const dayVisits = await source.fetchDayVisits(atrativo, range);
-  const pos = computeQueuePosition(dayVisits, targetGroupId);
+  let pos = computeQueuePosition(dayVisits, targetGroupId);
+  // QR de um registro fora do dia: só o próprio registro concluído autoriza
+  // "Concluído"; fila ou água de ontem continuam desconhecidos.
+  if (pos.status === 'unknown' && anchor.status === 'concluido') {
+    pos = { ...pos, status: 'exited' };
+  }
 
   // 3) Ciclo local: mediana móvel dos últimos N ciclos do atrativo.
   const recent = await source.fetchRecentCycles(atrativo, CYCLE_SAMPLE_SIZE);
