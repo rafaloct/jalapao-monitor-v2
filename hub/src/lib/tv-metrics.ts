@@ -332,15 +332,7 @@ export function buildTvTerritorySnapshot(
     legacyById.set(`legacy_${lv.id}`, lv);
   }
 
-  const activity = lastActivityByPlace(todayVisits);
-  for (const r of todayReservations) {
-    for (const t of [r.arrival_time, r.exit_time]) {
-      const ms = t ? parsePbDate(t)?.getTime() : undefined;
-      if (ms !== undefined && Number.isFinite(ms) && ms > (activity.get(r.place_id) ?? -Infinity)) {
-        activity.set(r.place_id, ms);
-      }
-    }
-  }
+  const activity = lastActivityByPlace(todayVisits, todayReservations);
 
   const summaries: TvPlaceSummary[] = places.map((place) => {
     const directive = getOperationalDirective(place, places);

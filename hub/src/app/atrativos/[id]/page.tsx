@@ -76,7 +76,7 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
   const visual = pickAttractionVisual(place, HERO_PHOTO_THUMB);
   const license = photoLicense(place.id);
   // Situação de todos os publicáveis: a da página + a de "Perto daqui" (mesma régua do índice).
-  const situations = buildSituationMap(snap.places, snap.todayVisits);
+  const situations = buildSituationMap(snap.places, snap.todayVisits, undefined, snap.todayReservations);
   const situation = situations[place.id];
   const window = visitWindowFor(place.name);
   const tips = responsibleVisitTips(place.type);
