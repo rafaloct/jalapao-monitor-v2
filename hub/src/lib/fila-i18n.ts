@@ -43,6 +43,8 @@ const ptDictionary = {
   statusQueued: 'Na fila',
   statusVisiting: 'Na água',
   statusExited: 'Concluído',
+  statusUnknown: 'Situação não confirmada',
+  statusUnknownBody: 'Não encontramos seu grupo na fila de hoje. Confirme na entrada do atrativo.',
 
   // Cartão de posição
   yourPosition: 'Sua posição',
@@ -138,6 +140,8 @@ export const FILA_I18N: Record<FilaLang, FilaDictionary> = {
     statusQueued: 'In line',
     statusVisiting: 'In the water',
     statusExited: 'All done',
+    statusUnknown: 'Status not confirmed',
+    statusUnknownBody: "We couldn't find your group in today's line. Please check at the attraction entrance.",
 
     yourPosition: 'Your place in line',
     next: "You're next!",
@@ -222,6 +226,8 @@ export const FILA_I18N: Record<FilaLang, FilaDictionary> = {
     statusQueued: 'En la fila',
     statusVisiting: 'En el agua',
     statusExited: 'Completado',
+    statusUnknown: 'Situación no confirmada',
+    statusUnknownBody: 'No encontramos tu grupo en la fila de hoy. Confírmalo en la entrada del atractivo.',
 
     yourPosition: 'Tu lugar en la fila',
     next: '¡Es tu turno!',
@@ -318,6 +324,8 @@ export function queueStatusLabel(t: FilaDictionary, status: string): string {
       return t.statusVisiting;
     case 'exited':
       return t.statusExited;
+    case 'unknown':
+      return t.statusUnknown;
     default:
       return status;
   }

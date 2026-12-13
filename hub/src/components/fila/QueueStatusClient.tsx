@@ -502,9 +502,14 @@ export default function QueueStatusClient({ lookup }: Props) {
             )}
           </>
         ) : (
-          <p className="font-display text-4xl font-bold text-jalapao-secondaryDeep">
-            {queueStatusLabel(t, view.status)}
-          </p>
+          <>
+            <p className="font-display text-4xl font-bold text-jalapao-secondaryDeep">
+              {queueStatusLabel(t, view.status)}
+            </p>
+            {view.status === 'unknown' && (
+              <p className="mt-3 max-w-xs text-center text-lg text-jalapao-textMuted">{t.statusUnknownBody}</p>
+            )}
+          </>
         )}
 
         {inQueue && range && (
