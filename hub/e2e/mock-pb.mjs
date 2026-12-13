@@ -46,6 +46,12 @@ http.createServer((req, res) => {
   const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
   const m = url.pathname.match(/^\/api\/collections\/([^/]+)\/records\/?$/);
   res.setHeader('Content-Type', 'application/json');
+  // O telão e o SDK no navegador chamam o PB direto (outra origem).
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Headers', '*');
+  if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }
+  // Realtime (SSE) não é simulado: o telão cai no polling.
+  if (url.pathname === '/api/realtime') { res.statusCode = 404; return res.end('{}'); }
   if (url.pathname === '/api/health') return res.end('{"code":200,"message":"ok"}');
   if (!m) { res.statusCode = 404; return res.end('{"code":404,"message":"not found","data":{}}'); }
   const items = scenario()[m[1]] ?? [];

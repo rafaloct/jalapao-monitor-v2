@@ -12,6 +12,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { CapacityLevel } from '@/lib/types';
+import type { SituationLevel } from '@/lib/public-attractions';
 import { PLACE_TYPE_CONFIG, type PlaceType } from '@/lib/types';
 import type { TvPlaceSummary, TvTerritorySnapshot } from '@/lib/tv-metrics';
 import type { MapMarkerProjection } from '@/lib/map-projection';
@@ -75,6 +76,31 @@ export const LEVEL_TONE: Record<
   },
 };
 
+/**
+ * Situação do quadro = mesma régua da página pública (computeSituation), para
+ * o mesmo atrativo não aparecer "Movimentado" no celular e "Livre" no telão.
+ */
+const SITUATION_LEVEL: Record<SituationLevel, CapacityLevel | null> = {
+  livre: 'ok',
+  movimentado: 'warn',
+  lotado: 'critical',
+  sem_registro: null,
+};
+
+const NO_RECORD_TONE = {
+  chip: 'bg-[#232428] text-[#D6D3CE] ring-[#8B8A86]/40',
+  bar: 'bg-[#8B8A86]',
+  text: 'text-[#BDBAB4]',
+  label: 'Sem registro',
+  flap: 'text-[#BDBAB4]',
+  seg: 'bg-[#8B8A86]',
+};
+
+function situationTone(level: SituationLevel) {
+  const lv = SITUATION_LEVEL[level];
+  return lv ? LEVEL_TONE[lv] : NO_RECORD_TONE;
+}
+
 const SEGMENTS = 10;
 const ROWS_PER_PAGE = 9;
 
@@ -128,14 +154,16 @@ function BoardRow({
   photo?: string;
   wide: boolean;
 }) {
-  const { place, insidePax, queuePax } = item;
-  const tone = LEVEL_TONE[place.capacityLevel];
+  const { place, insidePax, queuePax, situation } = item;
+  const tone = situationTone(situation.level);
+  const noRecord = situation.level === 'sem_registro' && insidePax === 0;
   const pct = Math.min(999, Math.round(place.occupancyRatio * 100));
   const delay = index * 55;
   const regionId = placeRegion(place.id);
   const region = regionId === OUTRAS_REGIOES ? null : regionShortLabel(regionId);
   return (
     <li
+      data-board-row={place.id}
       className={`grid items-center gap-5 px-6 h-[76px] ${index % 2 ? 'bg-[#111214]' : 'bg-[#0D0E10]'} ${
         wide ? GRID_WIDE : GRID_NARROW
       } motion-safe:animate-[tvrow_.5s_cubic-bezier(.2,.7,.3,1)_both]`}
@@ -156,11 +184,16 @@ function BoardRow({
       {wide && <p className="text-[22px] text-[#BDBAB4] truncate">{typeLabel(place.type)}</p>}
       {wide && <p className="text-[22px] text-[#BDBAB4] truncate">{region ?? '—'}</p>}
       <div className="flex items-baseline justify-end gap-2 tabular-nums">
-        <FlapDigits key={insidePax} value={insidePax} size="sm" tone={tone.text} delayMs={delay} />
+        {noRecord ? (
+          // Zero sem medição não é dado: traço, como na fila vazia.
+          <span className="text-[24px] text-[#8B8A86]">—</span>
+        ) : (
+          <FlapDigits key={insidePax} value={insidePax} size="sm" tone={tone.text} delayMs={delay} />
+        )}
         <span className="text-[20px] font-semibold text-[#6E6C68] tabular-nums">/{place.capacity_total}</span>
       </div>
       <div className="flex items-center gap-3">
-        <Segments ratio={place.occupancyRatio} level={place.capacityLevel} />
+        <Segments ratio={place.occupancyRatio} level={SITUATION_LEVEL[situation.level] ?? 'ok'} />
         {wide && (
           <span className="w-[56px] text-right text-[20px] font-semibold text-[#BDBAB4] tabular-nums">{pct}%</span>
         )}
@@ -173,7 +206,7 @@ function BoardRow({
         )}
       </div>
       <div className="flex justify-end items-center gap-2.5">
-        {place.capacityLevel === 'critical' && (
+        {situation.level === 'lotado' && (
           <span
             className="w-3 h-3 rounded-full bg-[#FF5A4E] motion-safe:animate-[tvblink_1.6s_ease-in-out_infinite]"
             aria-hidden="true"
@@ -305,7 +338,7 @@ export function TvTerritoryView({
       inside += r.insidePax + r.queuePax;
       queue += r.queuePax;
       today += r.place.todayPax;
-      if (r.place.capacityLevel === 'critical') full += 1;
+      if (r.situation.level === 'lotado') full += 1;
     }
     return { inside, queue, today, full };
   }, [rows, filters.tipos]);
@@ -313,20 +346,28 @@ export function TvTerritoryView({
   const ticker = useMemo(() => {
     const items: { id: string; text: string }[] = [];
     for (const r of rows) {
-      if (r.place.capacityLevel === 'critical') {
+      if (r.situation.level === 'lotado') {
         items.push({ id: `f-${r.place.id}`, text: `${r.place.name}: lotado agora` });
       }
       if (r.queuePax > 0) {
         items.push({
           id: `q-${r.place.id}`,
           text: `${r.place.name}: fila de ${r.queuePax} ${r.queuePax === 1 ? 'pessoa' : 'pessoas'}${
-            r.maxQueueWaitMin > 0 ? ` · espera de até ${r.maxQueueWaitMin} min` : ''
+            // Tempo já esperado pelo grupo mais antigo, não previsão.
+            r.maxQueueWaitMin > 0 ? ` · aguardando há até ${r.maxQueueWaitMin} min` : ''
           }`,
         });
       }
     }
     if (items.length === 0) {
-      items.push({ id: 'calm', text: 'Todos os locais exibidos estão livres agora · boa visita!' });
+      // "Livres" só quando todos foram medidos há pouco; senão, sem afirmar.
+      const allFree = rows.length > 0 && rows.every((r) => r.situation.level === 'livre');
+      items.push({
+        id: 'calm',
+        text: allFree
+          ? 'Todos os locais exibidos estão livres agora · boa visita!'
+          : 'Sem fila nem lotação registradas agora · boa visita!',
+      });
     }
     items.push({ id: 'src', text: 'Lotação ao vivo registrada pelos monitores de campo do Jalapão Monitor' });
     return items;
