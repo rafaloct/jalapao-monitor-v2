@@ -1,6 +1,6 @@
 'use client';
 
-import { Compass, Radio, WifiOff } from 'lucide-react';
+import { WifiOff } from 'lucide-react';
 import { dayLabelBRT, fmtTimeBRT } from '@/lib/tz';
 
 interface TvHeaderProps {
@@ -12,6 +12,35 @@ interface TvHeaderProps {
   pollIntervalSeconds: number;
 }
 
+/** Hora BRT em plaquetas grandes (HH:MM), como relógio de saguão. */
+function ClockFlaps({ time }: { time: string }) {
+  const tile =
+    'relative inline-flex items-center justify-center w-[54px] h-[76px] rounded-[7px] ' +
+    'bg-gradient-to-b from-[#232428] via-[#1A1B1E] to-[#121315] ' +
+    'shadow-[inset_0_1px_0_rgba(255,255,255,.06),0_2px_0_rgba(0,0,0,.6)] ' +
+    'text-[56px] font-bold tabular-nums leading-none text-[#F4F1EA]';
+  return (
+    <span className="inline-flex items-center gap-[5px]" aria-label={time} role="img">
+      {time.split('').map((ch, i) =>
+        ch === ':' ? (
+          <span key={i} className="px-1 text-[48px] font-bold text-[#FFC83D]" aria-hidden="true">
+            :
+          </span>
+        ) : (
+          <span
+            key={`${i}-${ch}`}
+            className={`${tile} motion-safe:animate-[tvflap_.45s_cubic-bezier(.2,.7,.3,1)_both]`}
+            aria-hidden="true"
+          >
+            {ch}
+            <span className="absolute inset-x-0 top-1/2 h-[2px] -translate-y-1/2 bg-black/70" />
+          </span>
+        ),
+      )}
+    </span>
+  );
+}
+
 export function TvHeader({
   mode,
   clockNow,
@@ -20,86 +49,54 @@ export function TvHeader({
   syncError,
   pollIntervalSeconds,
 }: TvHeaderProps) {
-  const modeLabel =
-    mode === 'place'
-      ? 'Telão no atrativo · Kiosk'
-      : 'Telão territorial · Bilheteria';
+  const title = mode === 'place' ? 'Atrativo agora' : 'Atrativos agora';
 
   return (
-    <header className="w-full border-b border-[#2E2723] bg-[#13100E]">
-      <div className="w-full max-w-[1840px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        {/* Marca e modo */}
-        <div className="flex items-center gap-3 min-w-0">
+    <header className="w-full shrink-0 bg-[#0B0B0C] border-b-4 border-[#FFC83D]">
+      <div className="w-full px-8 h-[118px] flex items-center justify-between gap-8">
+        <div className="flex items-center gap-5 min-w-0">
           <span
-            className="w-11 h-11 rounded-xl bg-[#241B16] border border-[#E8925C]/40 text-[#E8925C] flex items-center justify-center shrink-0"
+            className="w-[76px] h-[76px] bg-[#FFC83D] text-[#14110A] grid place-items-center shrink-0"
             aria-hidden="true"
           >
-            <Compass className="w-6 h-6" />
+            <svg viewBox="0 0 48 48" className="w-11 h-11" fill="none" stroke="currentColor" strokeWidth="3.2">
+              {/* Serra + sol: marca simples do Jalapão */}
+              <circle cx="31" cy="15" r="6" />
+              <path d="M4 40 L17 20 L25 31 L31 24 L44 40 Z" strokeLinejoin="round" />
+            </svg>
           </span>
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#FAF6F3] leading-none">
-                Jalapão Monitor
-              </span>
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-[#1E1A17] border border-[#3B322C] text-xs font-semibold uppercase tracking-wider text-[#E8925C]">
-                {modeLabel}
-              </span>
-            </div>
-            <p className="text-xs sm:text-sm text-[#CFC3BC] mt-1">
-              <span className="sm:hidden">Capacidade e fluxo · horário oficial BRT</span>
-              <span className="hidden sm:inline">
-                Capacidade de carga e fluxo em tempo real · horário oficial de Brasília (BRT)
-              </span>
+            <p className="text-[15px] font-bold uppercase tracking-[0.32em] text-[#FFC83D]">
+              Jalapão Monitor <span className="text-[#8B8A86]">·</span> Território do Jalapão · Tocantins
+            </p>
+            <p className="text-[52px] leading-none font-extrabold uppercase tracking-[0.04em] text-[#F4F1EA]">
+              {title}
             </p>
           </div>
         </div>
 
-        {/* Estado de sincronização + Relógio BRT */}
-        <div className="flex items-center justify-between sm:justify-end gap-4 sm:gap-6 shrink-0">
-          <div
-            role="status"
-            aria-live="polite"
-            className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs sm:text-sm font-semibold tabular-nums ${
-              syncError
-                ? 'bg-[#331414] border-[#F87171]/50 text-[#FCA5A5]'
-                : 'bg-[#13291B] border-[#4ADE80]/35 text-[#86EFAC]'
-            }`}
-          >
+        <div className="flex items-center gap-8 shrink-0">
+          <div role="status" aria-live="polite" className="text-right">
             {syncError ? (
-              <>
-                <WifiOff className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>
-                  Offline · última coleta {fmtTimeBRT(lastUpdate)} BRT
-                </span>
-              </>
+              <p className="inline-flex items-center gap-2 text-[20px] font-semibold text-[#FF8A80]">
+                <WifiOff className="w-5 h-5" aria-hidden="true" />
+                {lastUpdate ? `Sem conexão · dados de ${fmtTimeBRT(lastUpdate)}` : 'Sem conexão'}
+              </p>
             ) : (
-              <>
+              <p className="inline-flex items-center gap-2.5 text-[20px] font-semibold text-[#34D399]">
                 <span
-                  className="w-2.5 h-2.5 rounded-full bg-[#4ADE80] shrink-0 motion-safe:animate-pulse motion-reduce:animate-none"
+                  className="w-3 h-3 rounded-full bg-[#34D399] motion-safe:animate-pulse"
                   aria-hidden="true"
                 />
-                <Radio className="w-3.5 h-3.5 shrink-0 hidden sm:inline" aria-hidden="true" />
-                <span>
-                  {realtimeConnected
-                    ? `Ao vivo · ${pollIntervalSeconds}s`
-                    : `Auto ${pollIntervalSeconds}s`}
-                  {lastUpdate ? ` · ${fmtTimeBRT(lastUpdate)}` : ''}
-                </span>
-              </>
+                {realtimeConnected ? 'Ao vivo' : `Atualiza a cada ${pollIntervalSeconds}s`}
+              </p>
             )}
+            <p className="text-[18px] text-[#8B8A86] tabular-nums">
+              {lastUpdate ? `Atualizado às ${fmtTimeBRT(lastUpdate)}` : 'Sincronizando…'}
+            </p>
+            <p className="text-[18px] font-semibold text-[#BDBAB4] capitalize">{dayLabelBRT(clockNow)}</p>
           </div>
-
-          <div className="text-right tabular-nums leading-none">
-            <div className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#FAF6F3]">
-              {fmtTimeBRT(clockNow)}
-              <span className="ml-1.5 text-sm sm:text-base font-semibold text-[#A89990]">
-                BRT
-              </span>
-            </div>
-            <div className="text-xs sm:text-sm font-medium text-[#CFC3BC] mt-1 capitalize">
-              {dayLabelBRT(clockNow)}
-            </div>
-          </div>
+          <ClockFlaps time={fmtTimeBRT(clockNow)} />
         </div>
       </div>
     </header>

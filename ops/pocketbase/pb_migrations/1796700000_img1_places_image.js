@@ -25,17 +25,20 @@ migrate(
       places = null;
     }
     if (!places) return; // collection ausente — nada a fazer
-    const has = places.fields.some((f) => f.name === "image");
-    if (!has) {
-      places.fields.push({
-        name: "image",
-        type: "file",
-        required: false,
-        maxSelect: 1,
-        maxSize: 5242880,
-        mimeTypes: ["image/jpeg", "image/png", "image/webp"],
-        thumbs: ["160x160", "480x480"],
-      });
+    // fields é FieldsList (Go), não array JS: push/some de objeto literal
+    // falha num banco novo ("could not convert [object Object] to
+    // core.Field") — visto ao subir a VM GCP do zero em 2026-12-11.
+    if (!places.fields.getByName("image")) {
+      places.fields.add(
+        new FileField({
+          name: "image",
+          required: false,
+          maxSelect: 1,
+          maxSize: 5242880,
+          mimeTypes: ["image/jpeg", "image/png", "image/webp"],
+          thumbs: ["160x160", "480x480"],
+        }),
+      );
       app.save(places);
     }
   },
@@ -43,9 +46,8 @@ migrate(
     // rollback: remove o campo
     try {
       const places = app.findCollectionByNameOrId("places");
-      const idx = places.fields.findIndex((f) => f.name === "image");
-      if (idx >= 0) {
-        places.fields.splice(idx, 1);
+      if (places.fields.getByName("image")) {
+        places.fields.removeByName("image");
         app.save(places);
       }
     } catch (_) {}

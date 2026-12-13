@@ -364,6 +364,7 @@ Future<({String reasonCategory, String reason})?> showQueueRemovalReasonDialog({
   required String groupCode,
   required int paxQty,
   required String actorId,
+  String? title,
 }) {
   String? selectedCategory;
   String customDetail = '';
@@ -397,7 +398,7 @@ Future<({String reasonCategory, String reason})?> showQueueRemovalReasonDialog({
             side: const BorderSide(color: JalapaoTheme.outline, width: 1.5),
           ),
           title: Text(
-            'Remover $groupCode ($paxQty pax) da fila',
+            title ?? 'Remover $groupCode ($paxQty pax) da fila',
             style: const TextStyle(
               color: JalapaoTheme.danger,
               fontWeight: FontWeight.w700,

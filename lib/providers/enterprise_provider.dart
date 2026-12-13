@@ -74,12 +74,12 @@ class EnterpriseProvider extends ChangeNotifier {
 
   /// Recibo ativo da transação (chave natural `linked_ref`, §4.1).
   EnterpriseReceipt? receiptForReservation(String reservationId) =>
-      _issuer.receiptForLinkedRef(reservationId);
+      _issuer.receiptForLinkedRef(reservationId, documentKind: 'receipt');
 
-  /// Documento ativo por referência de origem — usado pela senha de fila
-  /// (`linked_ref = visit.id`) para idempotência e reimpressão.
+  /// Senha de fila ativa por referência de origem (`linked_ref = visit.id`)
+  /// — idempotência e reimpressão da senha.
   EnterpriseReceipt? receiptForLinkedRef(String linkedRef) =>
-      _issuer.receiptForLinkedRef(linkedRef);
+      _issuer.receiptForLinkedRef(linkedRef, documentKind: 'queue_ticket');
 
   /// Emissão durável da senha de fila (`document_kind=queue_ticket`).
   Future<EnterpriseReceipt> issueQueueTicket({
@@ -226,6 +226,9 @@ class EnterpriseProvider extends ChangeNotifier {
 
   DailyClose? currentClose(String placeId, DateTime date) =>
       _closeService.currentFor(placeId, DailyCloseService.closeDateOf(date));
+
+  List<DailyClose> closeHistory(String placeId) =>
+      _closeService.historyFor(placeId);
 
   List<DailyClose> closeChain(String placeId, DateTime date) =>
       _closeService.chainFor(placeId, DailyCloseService.closeDateOf(date));

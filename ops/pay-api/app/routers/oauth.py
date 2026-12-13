@@ -15,6 +15,8 @@ from .. import crypto, models, mp
 from ..config import get_settings
 from ..db import get_session
 
+from ..auth import require_device_key
+
 router = APIRouter(prefix="/oauth", tags=["oauth"])
 STATE_TTL_MIN = 15
 EXPIRING_WARN_DAYS = 30
@@ -113,7 +115,7 @@ async def callback(
     }
 
 
-@router.get("/status/{place_id}")
+@router.get("/status/{place_id}", dependencies=[Depends(require_device_key)])
 async def status(place_id: str, session: AsyncSession = Depends(get_session)):
     acct = (
         await session.execute(
@@ -153,7 +155,7 @@ async def status(place_id: str, session: AsyncSession = Depends(get_session)):
     }
 
 
-@router.post("/refresh/{place_id}")
+@router.post("/refresh/{place_id}", dependencies=[Depends(require_device_key)])
 async def refresh_place(place_id: str, session: AsyncSession = Depends(get_session)):
     acct = (
         await session.execute(
@@ -188,7 +190,7 @@ async def refresh_place(place_id: str, session: AsyncSession = Depends(get_sessi
     }
 
 
-@router.post("/refresh-expiring")
+@router.post("/refresh-expiring", dependencies=[Depends(require_device_key)])
 async def refresh_expiring(
     days_ahead: int = Query(default=EXPIRING_WARN_DAYS, ge=1, le=180),
     session: AsyncSession = Depends(get_session),
@@ -231,7 +233,7 @@ async def refresh_expiring(
     return {"checked": checked, "refreshed": refreshed, "failed": failed}
 
 
-@router.delete("/disconnect/{place_id}")
+@router.delete("/disconnect/{place_id}", dependencies=[Depends(require_device_key)])
 async def disconnect(place_id: str, session: AsyncSession = Depends(get_session)):
     """Opt-out MP (nao-exclusividade): limpa tokens, preserva chaves de ticket."""
     acct = (

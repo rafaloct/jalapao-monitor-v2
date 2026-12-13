@@ -1,3 +1,5 @@
+import 'tourist_origin.dart';
+
 import 'package:hive/hive.dart';
 
 part 'reservation.g.dart';
@@ -86,6 +88,10 @@ class Reservation extends HiveObject {
   @HiveField(20)
   DateTime? diariaPaidAt;
 
+  /// Origens do grupo (lista JSON de [OriginShare]) — grupos mistos.
+  @HiveField(21)
+  String? originsJson;
+
   Reservation({
     required this.id,
     required this.placeId,
@@ -108,6 +114,7 @@ class Reservation extends HiveObject {
     this.paymentRefDiaria,
     this.paymentMethodDiaria,
     this.diariaPaidAt,
+    this.originsJson,
   });
 
   int? getDurationMinutes() {
@@ -121,14 +128,15 @@ class Reservation extends HiveObject {
     'pax_qty': paxQty,
     'guest_name': guestName,
     'contact_phone': contactPhone,
-    'scheduled_time': scheduledTime.toIso8601String(),
-    'arrival_time': arrivalTime?.toIso8601String(),
-    'exit_time': exitTime?.toIso8601String(),
+    'scheduled_time': scheduledTime.toUtc().toIso8601String(),
+    'arrival_time': arrivalTime?.toUtc().toIso8601String(),
+    'exit_time': exitTime?.toUtc().toIso8601String(),
     'status': status,
     'notes': notes,
     'tablet_id': tabletId,
     'is_estimated': isEstimated,
     'origin_city': originCity,
+    'origins': TouristOrigins.toPayload(originsJson, pax: paxQty),
     if (tableLabel != null) 'table_label': tableLabel,
     if (channel != null) 'channel': channel,
     if (dailyRateCents != null) 'daily_rate_cents': dailyRateCents,
@@ -162,6 +170,8 @@ class Reservation extends HiveObject {
     String? paymentRefDiaria,
     String? paymentMethodDiaria,
     DateTime? diariaPaidAt,
+    String? originsJson,
+    bool clearExitTime = false,
   }) {
     return Reservation(
       id: id ?? this.id,
@@ -171,7 +181,7 @@ class Reservation extends HiveObject {
       contactPhone: contactPhone ?? this.contactPhone,
       scheduledTime: scheduledTime ?? this.scheduledTime,
       arrivalTime: arrivalTime ?? this.arrivalTime,
-      exitTime: exitTime ?? this.exitTime,
+      exitTime: clearExitTime ? null : (exitTime ?? this.exitTime),
       status: status ?? this.status,
       notes: notes ?? this.notes,
       tabletId: tabletId ?? this.tabletId,
@@ -185,6 +195,7 @@ class Reservation extends HiveObject {
       paymentRefDiaria: paymentRefDiaria ?? this.paymentRefDiaria,
       paymentMethodDiaria: paymentMethodDiaria ?? this.paymentMethodDiaria,
       diariaPaidAt: diariaPaidAt ?? this.diariaPaidAt,
+      originsJson: originsJson ?? this.originsJson,
     );
   }
 }

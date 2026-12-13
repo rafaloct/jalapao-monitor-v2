@@ -4,6 +4,9 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:hive/hive.dart';
 
+import '../utils/brt.dart';
+import '../utils/tablet_slot.dart';
+
 /// Gerador e sanitizador de códigos efêmeros de grupo (`G-###`) e
 /// identificadores de projeção pública/pesquisa (PRIV-01).
 ///
@@ -67,12 +70,15 @@ class EphemeralGroupCode {
     return 'G-${safeSeq.toString().padLeft(3, '0')}';
   }
 
-  static String _dayKey(DateTime dt) {
-    final y = dt.year.toString().padLeft(4, '0');
-    final m = dt.month.toString().padLeft(2, '0');
-    final d = dt.day.toString().padLeft(2, '0');
-    return '$y-$m-$d';
-  }
+  /// Dia BRT do instante: G-### e o sal público reiniciam à meia-noite
+  /// de Brasília, qualquer que seja o fuso do aparelho.
+  static String _dayKey(DateTime dt) => brtDayKey(dt);
+
+  /// MULTI-01: tablet 2 do local numera `G-2001`…, tablet 3 `G-3001`… —
+  /// dois tablets no mesmo local nunca entregam o mesmo código. Tablet 1
+  /// (ou sem número) mantém `G-001`….
+  static int _offset(Box configBox) =>
+      groupCodeOffset(configBox.get('tabletId') as String?);
 
   /// Consulta qual será o próximo código efêmero sem incrementar o contador.
   static String peekNext(Box configBox, {DateTime? now}) {
@@ -82,7 +88,7 @@ class EphemeralGroupCode {
     final currentSeq = (savedDate == today && rawSeq is int && rawSeq >= 0)
         ? rawSeq
         : 0;
-    return format(currentSeq + 1);
+    return format(_offset(configBox) + currentSeq + 1);
   }
 
   /// Gera e persiste o próximo código efêmero diário (`G-001`, `G-002`, ...).
@@ -96,7 +102,7 @@ class EphemeralGroupCode {
     final nextSeq = currentSeq + 1;
     await configBox.put(_dateKey, today);
     await configBox.put(_seqKey, nextSeq);
-    return format(nextSeq);
+    return format(_offset(configBox) + nextSeq);
   }
 
   /// Preserva [candidate] **somente** se já for um código efêmero válido

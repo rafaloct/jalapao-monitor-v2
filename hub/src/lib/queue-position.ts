@@ -22,6 +22,7 @@
  */
 
 import pb from './pb';
+import { rethrowIfUnavailable } from './fetch-opts';
 import { todayBRTRange, todayBRT } from './tz';
 import { isEphemeralGroupCode, toPublicGroupCode } from './ephemeral-code';
 
@@ -35,6 +36,27 @@ export const CYCLE_SAMPLE_SIZE = 10;
 
 /** Fallback do ciclo local quando a amostra é insuficiente (piloto ≈21 min). */
 export const CYCLE_FALLBACK_MINUTES = 21;
+
+/**
+ * Faixa plausível de um ciclo real na água (min). Fora dela é registro de
+ * teste (entrar/sair no mesmo minuto) ou grupo esquecido aberto — não entra
+ * na mediana. Com menos de CYCLE_MIN_VALID_SAMPLES ciclos válidos, usa o
+ * fallback: uma ou duas amostras não são base para prometer espera.
+ */
+export const CYCLE_PLAUSIBLE_MIN = 3;
+export const CYCLE_PLAUSIBLE_MAX = 180;
+export const CYCLE_MIN_VALID_SAMPLES = 3;
+
+/** Ciclo a usar na estimativa a partir dos ciclos recentes concluídos. */
+export function cycleFromSamples(samples: number[]): { cycleMinutes: number; fromFallback: boolean } {
+  const valid = samples.filter(
+    (n) => Number.isFinite(n) && n >= CYCLE_PLAUSIBLE_MIN && n <= CYCLE_PLAUSIBLE_MAX,
+  );
+  if (valid.length < CYCLE_MIN_VALID_SAMPLES) {
+    return { cycleMinutes: CYCLE_FALLBACK_MINUTES, fromFallback: true };
+  }
+  return { cycleMinutes: movingMedian(valid, CYCLE_FALLBACK_MINUTES), fromFallback: valid.length < CYCLE_SAMPLE_SIZE };
+}
 
 /** Faixa de incerteza da estimativa: −20% / +25% sobre a mediana móvel. */
 export const ESTIMATE_LOW_FACTOR = 0.8;
@@ -59,7 +81,12 @@ export interface QueueVisitRecord {
   queue_token?: string | null;
 }
 
-export type QueueViewStatus = 'queued' | 'visiting' | 'exited' | 'not_found';
+/**
+ * `unknown`: o grupo existe (QR válido), mas não há registro dele hoje que
+ * diga onde está, como um grupo de ontem ainda "na fila" na virada do dia.
+ * Nunca se infere "Concluído" sem um registro de conclusão.
+ */
+export type QueueViewStatus = 'queued' | 'visiting' | 'exited' | 'unknown' | 'not_found';
 
 /**
  * Resposta pública do `/api/fila/posicao` — apenas o necessário para a
@@ -138,8 +165,9 @@ const NOT_FOUND: QueuePositionView = {
 export function normalizeGroupCode(raw: string | null | undefined): string | null {
   if (!raw) return null;
   const t = raw.trim().toUpperCase();
-  // Aceita "042"/"42" e normaliza para G-042 (formulário amigável).
-  const digitsOnly = /^(\d{1,3})$/.exec(t);
+  // Aceita "042"/"42"/"1000" e normaliza para G-042/G-1000: o teclado do
+  // campo é numérico e o app gera até G-1000 no dia.
+  const digitsOnly = /^(\d{1,4})$/.exec(t);
   if (digitsOnly) return `G-${digitsOnly[1].padStart(3, '0')}`;
   return isEphemeralGroupCode(t) ? t : null;
 }
@@ -284,7 +312,14 @@ export function computeQueuePosition(
   const mine = dayVisits.filter((v) => groupKey(v) === groupId);
   const hasQueued = mine.some((v) => v.status === 'fila');
   const hasWater = mine.some((v) => v.status === 'agua');
+  const hasDone = mine.some((v) => v.status === 'concluido');
   const movement = computeQueueMovement(dayVisits, groupId);
+
+  if (!hasQueued && !hasWater && !hasDone) {
+    // Sem registro de fila, água ou conclusão hoje: não dá para dizer onde
+    // o grupo está. "Concluído" aqui seria inventado.
+    return { status: 'unknown', position: null, groupsAhead: 0, paxAhead: 0, positionsAdvanced: null };
+  }
 
   if (!hasQueued) {
     // visiting/exited: o grupo concluiu a travessia da fila — calcula-se
@@ -339,6 +374,21 @@ export function computeQueuePosition(
   };
 }
 
+/**
+ * Ciclos medidos: descarta os grupos encerrados como *estimado* (ajuste
+ * `saida_nao_registrada`). A saída deles é entrada + ciclo configurado no
+ * tablet; contá-los faria a mediana devolver a própria configuração, logo
+ * quando há poucos ciclos reais (início do dia), e a espera prometida ao
+ * turista deixaria de vir do campo.
+ */
+export function measuredCycles<T extends { id: string }>(
+  recent: T[],
+  estimatedIds: ReadonlySet<string>,
+  limit: number,
+): T[] {
+  return recent.filter((v) => !estimatedIds.has(v.id)).slice(0, limit);
+}
+
 /** Duração (min) de um ciclo `entry_time → exit_time`; `null` se inválida. */
 export function cycleDurationMinutes(v: {
   entry_time: string | null;
@@ -374,7 +424,8 @@ export const pocketbaseQueueSource: QueueDataSource = {
     return pb.collection('visits').getFullList<QueueVisitRecord>({
       filter:
         `arrival_time >= "${start}" && arrival_time <= "${end}"` +
-        ` && atrativo ~ "${escapeFilter(atrativo)}"`,
+        ` && atrativo ~ "${escapeFilter(atrativo)}"` +
+        ' && status != "removido"',
       sort: 'arrival_time',
     });
   },
@@ -386,19 +437,39 @@ export const pocketbaseQueueSource: QueueDataSource = {
         .getFirstListItem<QueueVisitRecord>(
           `queue_token = "${escapeFilter(token)}"`,
         );
-    } catch {
+    } catch (err) {
+      // Só "não existe" é "não encontrado"; servidor fora sobe (API 503) e
+      // o turista vê "tente de novo", não "código errado".
+      rethrowIfUnavailable(err, { strict: true });
       return null;
     }
   },
 
   async fetchRecentCycles(atrativo, limit) {
-    const res = await pb.collection('visits').getList<QueueVisitRecord>(1, limit, {
+    // Busca folga para descartar encerramentos estimados sem ficar com
+    // menos de `limit` ciclos medidos.
+    const res = await pb.collection('visits').getList<QueueVisitRecord>(1, limit * 3, {
       filter:
         `atrativo ~ "${escapeFilter(atrativo)}"` +
-        ' && entry_time != null && exit_time != null',
+        ' && entry_time != null && exit_time != null && status != "removido"',
       sort: '-exit_time',
     });
-    return res.items;
+    let estimated = new Set<string>();
+    if (res.items.length > 0) {
+      const ids = res.items.map((v) => `target_visit_id = "${escapeFilter(v.id)}"`).join(' || ');
+      try {
+        const events = await pb
+          .collection('manual_adjustment_events')
+          .getFullList<{ target_visit_id: string | null }>({
+            filter: `reason_category = "saida_nao_registrada" && (${ids})`,
+            fields: 'target_visit_id',
+          });
+        estimated = new Set(events.map((e) => e.target_visit_id ?? '').filter(Boolean));
+      } catch {
+        // Servidor sem AUD-3: segue com todos os ciclos.
+      }
+    }
+    return measuredCycles(res.items, estimated, limit);
   },
 
   async fetchTodayEvents(atrativo, todayKey) {
@@ -469,15 +540,19 @@ export async function resolveQueuePosition(
 
   // 2) Visitas do dia do atrativo + posição do grupo.
   const dayVisits = await source.fetchDayVisits(atrativo, range);
-  const pos = computeQueuePosition(dayVisits, targetGroupId);
+  let pos = computeQueuePosition(dayVisits, targetGroupId);
+  // QR de um registro fora do dia: só o próprio registro concluído autoriza
+  // "Concluído"; fila ou água de ontem continuam desconhecidos.
+  if (pos.status === 'unknown' && anchor.status === 'concluido') {
+    pos = { ...pos, status: 'exited' };
+  }
 
   // 3) Ciclo local: mediana móvel dos últimos N ciclos do atrativo.
   const recent = await source.fetchRecentCycles(atrativo, CYCLE_SAMPLE_SIZE);
   const samples = recent
     .map(cycleDurationMinutes)
     .filter((n): n is number => n !== null);
-  const cycleFromFallback = samples.length < CYCLE_SAMPLE_SIZE;
-  const cycleMinutes = movingMedian(samples, CYCLE_FALLBACK_MINUTES);
+  const { cycleMinutes, fromFallback: cycleFromFallback } = cycleFromSamples(samples);
 
   // 4) Estimativa somente enquanto há fila à frente do grupo.
   const est =

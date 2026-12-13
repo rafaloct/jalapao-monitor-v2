@@ -40,6 +40,13 @@ interface VisitsLedgerProps {
   historyVisits: PlaceVisit[];
   historyReservations: Reservation[];
   manualAdjustments?: ManualAdjustmentEvent[];
+  /** Visitas encerradas como estimado (ajuste saida_nao_registrada). */
+  estimatedVisitIds?: ReadonlySet<string>;
+}
+
+/** Duração com a marca de estimada: presumida não se lê como medida. */
+function fmtDur(min: number, estimated: boolean): string {
+  return estimated ? `~${min} min (estimada)` : `${min} min`;
 }
 
 function fmtTime(s: string | null | undefined): string {
@@ -90,7 +97,12 @@ export function VisitsLedger({
   historyVisits,
   historyReservations,
   manualAdjustments = [],
+  estimatedVisitIds = new Set<string>(),
 }: VisitsLedgerProps) {
+  // Visitas legadas do fervedouro chegam convertidas como `legacy_<id>`;
+  // o ajuste aponta para o id original.
+  const isEstimatedVisit = (v: PlaceVisit) =>
+    estimatedVisitIds.has(v.id) || estimatedVisitIds.has(v.id.replace(/^legacy_/, ''));
   const [tab, setTab] = useState<'active' | 'history' | 'audit'>(
     activeRows.length > 0 ? 'active' : 'history',
   );
@@ -115,6 +127,7 @@ export function VisitsLedger({
         dur,
         v.status,
         publicRecordId(v.id),
+        isEstimatedVisit(v) ? 'sim' : '',
       ].join(',');
     });
     const resRows = historyReservations.map((r) => {
@@ -136,10 +149,11 @@ export function VisitsLedger({
         dur,
         r.status,
         publicRecordId(r.id),
+        r.is_estimated ? 'sim' : '',
       ].join(',');
     });
     const csv = [
-      'Entrada_BRT,Local,Tipo,Codigo_Grupo,Visitantes,Saida_BRT,Duracao_min,Status,Public_Id',
+      'Entrada_BRT,Local,Tipo,Codigo_Grupo,Visitantes,Saida_BRT,Duracao_min,Status,Public_Id,Saida_Estimada',
       ...visitRows,
       ...resRows,
     ].join('\n');
@@ -427,7 +441,7 @@ export function VisitsLedger({
                       <div className="flex items-center justify-between text-xs text-jalapao-textMuted tabular-nums">
                         <span>
                           {fmtPublicTime(v.arrival_time, lowCap)} → {fmtPublicTime(v.exit_time, lowCap)}
-                          {dur !== null ? ` (${dur} min)` : ''}
+                          {dur !== null ? ` (${fmtDur(dur, isEstimatedVisit(v))})` : ''}
                         </span>
                         <span className="font-bold text-jalapao-text">{v.pax_qty} pax</span>
                       </div>
@@ -453,7 +467,10 @@ export function VisitsLedger({
                         </span>
                       </div>
                       <div className="flex items-center justify-between text-xs text-jalapao-textMuted tabular-nums">
-                        <span>{fmtPublicTime(arrival, lowCap)} → {fmtPublicTime(r.exit_time, lowCap)}</span>
+                        <span>
+                          {fmtPublicTime(arrival, lowCap)} → {fmtPublicTime(r.exit_time, lowCap)}
+                          {r.is_estimated && r.exit_time ? ' (estimada)' : ''}
+                        </span>
                         <span className="font-bold text-jalapao-text">{r.pax_qty} pax</span>
                       </div>
                     </li>
@@ -502,7 +519,7 @@ export function VisitsLedger({
                           <td className="py-2 pr-3 text-right font-bold text-jalapao-text">{v.pax_qty}</td>
                           <td className="py-2 pr-3 text-right text-jalapao-textMuted">{fmtPublicTime(v.exit_time, lowCap)}</td>
                           <td className="py-2 pr-3 text-right text-jalapao-textMuted">
-                            {dur !== null ? `${dur} min` : '—'}
+                            {dur !== null ? fmtDur(dur, isEstimatedVisit(v)) : '—'}
                           </td>
                           <td className="py-2 text-right">
                             <span className={`inline-block px-2 py-0.5 rounded text-xs font-semibold ${badge.cls}`}>
@@ -541,7 +558,7 @@ export function VisitsLedger({
                           <td className="py-2 pr-3 text-right font-bold text-jalapao-text">{r.pax_qty}</td>
                           <td className="py-2 pr-3 text-right text-jalapao-textMuted">{fmtPublicTime(r.exit_time, lowCap)}</td>
                           <td className="py-2 pr-3 text-right text-jalapao-textMuted">
-                            {dur !== null ? `${dur} min` : '—'}
+                            {dur !== null ? fmtDur(dur, r.is_estimated) : '—'}
                           </td>
                           <td className="py-2 text-right">
                             <span className={`inline-block px-2 py-0.5 rounded text-xs font-semibold ${badge.cls}`}>

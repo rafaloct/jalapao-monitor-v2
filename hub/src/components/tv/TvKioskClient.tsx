@@ -9,7 +9,7 @@ import { projectMapMarkers } from '@/lib/map-projection';
 import { resolveCanonicalRoadSlug } from '@/lib/jalapao-roads';
 import {
   buildHourlyFlowData,
-  convertLegacyVisits,
+  mergeDayVisits,
   enrichPlacesWithStats,
   fetchActivePlaces,
   fetchActiveReservations,
@@ -17,7 +17,6 @@ import {
   fetchNormativeCapacities,
   fetchTodayLegacyVisits,
   fetchTodayReservations,
-  filterActiveVisits,
   type LegacyVisit,
 } from '@/lib/places-service';
 import type { Place, PlaceVisit, PlaceWithStats, Reservation } from '@/lib/types';
@@ -27,16 +26,25 @@ import {
   buildTvTerritorySnapshot,
   resolveTvPlace,
 } from '@/lib/tv-metrics';
+import { TvCredits } from './TvCredits';
 import { TvHeader } from './TvHeader';
+import { TvStage } from './TvStage';
+import { markerPhotoIndex } from '@/lib/place-media';
 import { TvTerritoryView } from './TvTerritoryView';
 import { TvPlaceView } from './TvPlaceView';
+import { TvControls } from './TvControls';
+import { parseTvFilters } from '@/lib/tv-filters';
+import { TV_HISTORY_REFRESH_MS, fetchArrivalHistory } from '@/lib/tv-history';
+import type { ArrivalRecord } from '@/lib/tv-insights';
 
 const REALTIME_COLLECTIONS = ['places', 'place_visits', 'visits', 'reservations'] as const;
 
+/** Servidor fora = "Sem conexão", nunca zeros (ver FetchOpts). */
+const STRICT = { strict: true } as const;
 export function TvKioskSkeleton() {
   return (
     <div
-      className="min-h-screen bg-[#0D0B0A] text-[#FAF6F3]"
+      className="min-h-screen bg-[#08090A] text-[#F4F1EA]"
       aria-busy="true"
       aria-label="Carregando painel TV Kiosk"
     >
@@ -76,6 +84,9 @@ export function TvKioskClient() {
   const searchParams = useSearchParams();
   const placeParam = searchParams.get('place');
   const hasPlaceParam = Boolean(placeParam && placeParam.trim().length > 0);
+  const filtersKey = searchParams.toString();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- recalcula só quando a URL muda
+  const filters = useMemo(() => parseTvFilters(searchParams), [filtersKey]);
 
   const [rawPlaces, setRawPlaces] = useState<Place[]>([]);
   const [places, setPlaces] = useState<PlaceWithStats[]>([]);
@@ -90,29 +101,24 @@ export function TvKioskClient() {
   const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
   const [clockNow, setClockNow] = useState<Date>(() => new Date());
 
+  const [arrivals, setArrivals] = useState<ArrivalRecord[]>([]);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mountedRef = useRef(true);
 
   const fetchData = useCallback(async () => {
     try {
-      const [rawP, normativeCaps, todayPv, activeRes, todayRes, legacy] =
+      const [rawP, normativeCaps, todayPvRaw, activeRes, todayRes, legacy] =
         await Promise.all([
-          fetchActivePlaces(),
+          fetchActivePlaces(STRICT),
           fetchNormativeCapacities(),
-          fetchAllPlaceVisits(true),
-          fetchActiveReservations(),
-          fetchTodayReservations(),
-          fetchTodayLegacyVisits(),
+          fetchAllPlaceVisits(true, undefined, STRICT),
+          fetchActiveReservations(STRICT),
+          fetchTodayReservations(undefined, STRICT),
+          fetchTodayLegacyVisits(undefined, STRICT),
         ]);
-
       if (!mountedRef.current) return;
 
-      const active = filterActiveVisits(todayPv);
-      const legacyAsVisits = convertLegacyVisits(legacy, rawP);
-      const legacyActiveVisits = legacyAsVisits.filter((v) => v.status === 'visiting');
-
-      const mergedToday = [...todayPv, ...legacyAsVisits];
-      const mergedActive = [...active, ...legacyActiveVisits];
+      const { today: mergedToday, active: mergedActive } = mergeDayVisits(todayPvRaw, legacy, rawP);
 
       setRawPlaces(rawP);
       setTodayVisits(mergedToday);
@@ -190,6 +196,29 @@ export function TvKioskClient() {
     };
   }, [fetchData]);
 
+  // Histórico de 30 dias para as cenas de origem e fluxo: leve, a cada 5 min.
+  const haveRawPlaces = rawPlaces.length > 0;
+  useEffect(() => {
+    if (!haveRawPlaces) return;
+    let alive = true;
+    const load = () =>
+      fetchArrivalHistory(rawPlaces)
+        .then((a) => {
+          if (alive) setArrivals(a);
+        })
+        .catch(() => {
+          // Sem histórico: as cenas mostram o estado vazio; o quadro segue ao vivo.
+        });
+    load();
+    const t = setInterval(load, TV_HISTORY_REFRESH_MS);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+    // rawPlaces muda a cada poll; o histórico só precisa dos nomes, recarrega no próprio ritmo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [haveRawPlaces]);
+
   const snapshot = useMemo(
     () =>
       buildTvTerritorySnapshot(
@@ -212,6 +241,12 @@ export function TvKioskClient() {
     ],
   );
 
+  // Mesma situação do quadro (TvPlaceSummary.situation) — marcador e linha nunca divergem.
+  const situations = useMemo(
+    () => Object.fromEntries(snapshot.places.map((s) => [s.place.id, s.situation])),
+    [snapshot.places],
+  );
+
   const focusedSummary = useMemo(
     () => (hasPlaceParam ? resolveTvPlace(snapshot.places, placeParam) : null),
     [hasPlaceParam, snapshot.places, placeParam],
@@ -223,8 +258,8 @@ export function TvKioskClient() {
     if (!focusedSummary) return [];
     const anchorStats = places.find((p) => p.id === focusedSummary.place.id);
     if (!anchorStats) return [];
-    return resolveNearbyPlaces(anchorStats, places, { mode: 'discovery', now: clockNow });
-  }, [focusedSummary, places, clockNow]);
+    return resolveNearbyPlaces(anchorStats, places, { mode: 'discovery', now: clockNow, situations });
+  }, [focusedSummary, places, clockNow, situations]);
 
   const focusedHourlyFlow = useMemo(() => {
     if (!focusedSummary) return [];
@@ -239,9 +274,15 @@ export function TvKioskClient() {
 
   // MAP-01 §4.2 — marcadores públicos derivados localmente do mesmo snapshot
   // (motor puro, zero fetch extra); faixas de fluxo ao vivo por construção.
+  const markerPhotos = useMemo(() => markerPhotoIndex(places), [places]);
+  const controlPlaces = useMemo(
+    () => places.map((p) => ({ id: p.id, name: p.name, type: p.type })),
+    [places],
+  );
+
   const mapMarkers = useMemo(
-    () => projectMapMarkers(places, { now: clockNow }),
-    [places, clockNow],
+    () => projectMapMarkers(places, { now: clockNow, situations }),
+    [places, clockNow, situations],
   );
 
   const anchorSlug = useMemo(
@@ -260,8 +301,16 @@ export function TvKioskClient() {
 
   const pollIntervalSeconds = Math.round(TV_POLL_INTERVAL_MS / 1000);
 
-  return (
-    <div className="min-h-screen flex flex-col bg-[#0D0B0A] text-[#FAF6F3]">
+  // Telão: palco fixo 1920×1080 escalado para a tela, nunca rola nem corta.
+  // Página de configuração (place inválido / sem dados) rola normalmente.
+  const isScreen = snapshot.places.length > 0 && (!hasPlaceParam || focusedSummary);
+
+  const page = (
+    <div
+      className={`flex flex-col bg-[#08090A] text-[#F4F1EA] ${
+        isScreen ? 'h-full overflow-hidden' : 'min-h-screen'
+      }`}
+    >
       <TvHeader
         mode={hasPlaceParam ? 'place' : 'territory'}
         clockNow={clockNow}
@@ -280,10 +329,12 @@ export function TvKioskClient() {
             <Tv className="w-8 h-8" />
           </span>
           <h1 className="font-display text-3xl font-bold text-[#FAF6F3]">
-            Nenhum atrativo ativo sincronizado
+            {syncError ? 'Sem conexão com o servidor' : 'Nenhum atrativo ativo no momento'}
           </h1>
           <p className="text-base text-[#CFC3BC] max-w-xl">
-            Este painel atualiza automaticamente a cada {pollIntervalSeconds}&nbsp;s assim que houver atrativos ativos disponíveis no servidor PocketBase.
+            {syncError
+              ? `Tentando de novo a cada ${pollIntervalSeconds} s. Os dados aparecem assim que a conexão voltar.`
+              : `Este painel atualiza sozinho a cada ${pollIntervalSeconds} s.`}
           </p>
         </main>
       ) : hasPlaceParam && !focusedSummary ? (
@@ -332,8 +383,25 @@ export function TvKioskClient() {
           anchorClusterId={anchorClusterId}
         />
       ) : (
-        <TvTerritoryView snapshot={snapshot} mapMarkers={mapMarkers} />
+        <TvTerritoryView
+          snapshot={snapshot}
+          filters={filters}
+          mapMarkers={mapMarkers}
+          markerPhotos={markerPhotos}
+          arrivals={arrivals}
+          nowMs={clockNow.getTime()}
+        />
+      )}
+      <TvCredits />
+      {hasPlaceParam && (
+        <TvControls
+          filters={filters}
+          places={controlPlaces}
+          focusedPlaceId={focusedSummary?.place.id ?? null}
+        />
       )}
     </div>
   );
+
+  return isScreen ? <TvStage>{page}</TvStage> : page;
 }

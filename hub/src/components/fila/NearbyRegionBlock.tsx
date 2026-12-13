@@ -10,12 +10,13 @@
  * Âncora = atrativo do ticket, jamais geolocalização do browser (P8).
  */
 
+import type { SituationLevel } from '@/lib/public-attractions';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { NearbyRegionEnvelope, NearbyPlaceView } from '@/lib/nearby-places';
 import type { MapMarkerProjection, MapProjectionEnvelope } from '@/lib/map-projection';
 import {
   formatFilaDistanceKm,
-  nearbyFlowLabel,
+  nearbySituationLabel,
   nearbyStateLabel,
   nearbySurfaceLabel,
   nearbyWindowLabel,
@@ -24,6 +25,7 @@ import {
   type FilaLang,
 } from '@/lib/fila-i18n';
 import { resolveCanonicalRoadSlug } from '@/lib/jalapao-roads';
+import { attractionPageHref } from '@/lib/public-attraction-types';
 import TerritoryMap from '@/components/mapa/TerritoryMap';
 
 const REFRESH_MS = 60_000;
@@ -35,11 +37,13 @@ interface Props {
   ticketStatus: 'queued' | 'visiting' | 'exited' | string;
 }
 
-const FLOW_COLOR: Record<string, string> = {
-  calm: 'bg-emerald-100 text-emerald-900',
-  moderate: 'bg-amber-100 text-amber-900',
-  busy: 'bg-orange-100 text-orange-900',
-  at_limit: 'bg-red-100 text-red-900',
+/** Mesmas cores de situação da lista pública (selo de texto + fundo claro). */
+const SITUATION_BADGE: Record<SituationLevel, string> = {
+  livre: 'bg-jalapao-okBg text-jalapao-ok ring-1 ring-jalapao-ok',
+  movimentado: 'bg-jalapao-warnBg text-jalapao-warn ring-1 ring-jalapao-warn',
+  lotado: 'bg-jalapao-dangerBg text-jalapao-danger ring-1 ring-jalapao-danger',
+  sem_registro: 'bg-jalapao-terra text-jalapao-textMuted border border-dashed border-jalapao-borderStrong',
+  fechado: 'bg-slate-100 text-slate-800 ring-1 ring-slate-500',
 };
 
 function NearbyRow({
@@ -53,6 +57,7 @@ function NearbyRow({
   lang: FilaLang;
   t: FilaDictionary;
 }) {
+  const pageHref = attractionPageHref(place.placeId, place.type);
   return (
     <li
       className={`flex flex-col gap-1 rounded-2xl bg-white px-5 py-4 shadow-sm transition-shadow ${
@@ -73,30 +78,44 @@ function NearbyRow({
             className="h-10 w-10 shrink-0 self-center rounded-xl object-cover"
           />
         )}
-        <p className="font-display text-lg font-semibold text-jalapao-text">{place.name}</p>
+        <p className="font-display text-lg font-semibold text-jalapao-text">
+          {pageHref ? (
+            <a
+              href={pageHref}
+              className="underline decoration-jalapao-borderStrong underline-offset-4 hover:decoration-jalapao-primaryDeep"
+              title="Ver página do atrativo"
+            >
+              {place.name}
+            </a>
+          ) : (
+            place.name
+          )}
+        </p>
         <span
-          className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${FLOW_COLOR[place.flowBand] ?? 'bg-gray-100 text-gray-800'}`}
+          className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${SITUATION_BADGE[place.situation] ?? SITUATION_BADGE.sem_registro}`}
         >
-          {nearbyFlowLabel(t, place.flowBand)}
+          {nearbySituationLabel(t, place.situation)}
         </span>
       </div>
-      <p className="text-base text-jalapao-textMuted">
-        {formatFilaDistanceKm(place.roadDistanceKm, lang)} km · ~{place.travelTimeMin} min ·{' '}
-        {nearbySurfaceLabel(t, place.surface)}
-        {place.routeSource === 'estimated_4x4_coords' && ` ${t.estimateSuffix}`}
-      </p>
+      {/* Duas medidas lado a lado; a estrada só quando a matriz curada é coerente. */}
+      {place.straightKm !== null && (
+        <p className="text-base text-jalapao-text">
+          {formatFilaDistanceKm(place.straightKm, lang)} km {t.straightLine}
+        </p>
+      )}
+      {place.roadReliable ? (
+        <p className="text-base font-semibold text-jalapao-text">
+          {formatFilaDistanceKm(place.roadDistanceKm, lang)} km {t.byRoad} {place.travelTimeMin} min ·{' '}
+          <span className="font-normal text-jalapao-textMuted">{nearbySurfaceLabel(t, place.surface)}</span>
+        </p>
+      ) : (
+        <p className="text-base text-jalapao-textMuted">{t.roadUnavailable}</p>
+      )}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-        <span
-          className={
-            place.operatingState === 'open'
-              ? 'font-medium text-emerald-800'
-              : place.operatingState === 'full' || place.operatingState === 'closed'
-                ? 'font-medium text-red-800'
-                : 'text-jalapao-textMuted'
-          }
-        >
-          {nearbyStateLabel(t, place.operatingState)}
-        </span>
+        {/* Só o que a situação não diz: entrada encerrada/pausada até a chegada. */}
+        {(place.operatingState === 'closed' || place.operatingState === 'paused') && (
+          <span className="font-medium text-jalapao-danger">{nearbyStateLabel(t, place.operatingState)}</span>
+        )}
         {place.window && (
           <span className="text-jalapao-textMuted">
             {nearbyWindowLabel(t, place.window)}

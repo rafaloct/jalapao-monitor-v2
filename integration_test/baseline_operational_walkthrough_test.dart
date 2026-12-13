@@ -84,6 +84,19 @@ void main() {
       await snap(tester, '02_pos_onboarding');
     }
 
+    // Os locais chegam pelo SyncDown depois do onboarding; até lá o
+    // HomeRouter mostra a tela padrão (fervedouro) e, quando chegam, troca
+    // para o seletor. Espera a troca (até 20 s) para não agir na tela que
+    // está prestes a sair.
+    for (
+      int i = 0;
+      i < 20 &&
+          find.text('SELECIONAR LOCAL DE MONITORAMENTO').evaluate().isEmpty;
+      i++
+    ) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+
     // ══════════════════════════════════════════════════════════════════════════
     // B. SESSION SELECTOR — badges de ocupação em tempo real (item 1.5)
     // ══════════════════════════════════════════════════════════════════════════
@@ -205,7 +218,12 @@ void main() {
       debugPrint('[STATE] DashboardScreen — fluxo de água');
       await snap(tester, '14_dashboard_visao_geral');
 
-      // C1: Dialog NOVO GRUPO — com nome e cidade
+      // C1: Dialog NOVO GRUPO — com nome e cidade. Reconfere: o snap acima
+      // bombeia frames e a tela pode ter mudado (sync de locais).
+      if (novoGrupoBtn.evaluate().isEmpty) {
+        debugPrint('[STATE] NOVO GRUPO saiu da tela durante o snap');
+        return;
+      }
       await tester.tap(novoGrupoBtn.first);
       await tester.pumpAndSettle(const Duration(seconds: 1));
       await snap(tester, '15_dashboard_dialog_chegada_vazio');

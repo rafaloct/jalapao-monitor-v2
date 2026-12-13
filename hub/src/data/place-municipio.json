@@ -1,0 +1,769 @@
+{
+ "0bpn0p3ghsl96fh": {
+  "confianca": "fonte_publica",
+  "fonte": "IBGE (malha municipal) sobre coordenada do cadastro; confirmado: OpenStreetMap: lugarejo Prata, São Félix do Tocantins",
+  "ibge": "1720150",
+  "municipio": "São Félix do Tocantins",
+  "nome": "Povoado do Prata"
+ },
+ "0c5ojr1bl1bhwu4": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Pousada Ecológica Pa')",
+  "ibge": "1717909",
+  "municipio": "Ponte Alta do Tocantins",
+  "nome": "Pousada Ecologica"
+ },
+ "0ii22acrp2upvlx": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Pousada São Félix do Jalapão - Pousada no Jalapão')",
+  "ibge": "1720150",
+  "municipio": "São Félix do Tocantins",
+  "nome": "Pousada São Félix Do Jalapão"
+ },
+ "0wrsngp12v6wwrv": {
+  "confianca": "conflito",
+  "fonte": "IBGE (malha municipal) sobre coordenada do cadastro",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Morro do Jacurutu",
+  "revisar": "Cadastro: Mateiros; OSM tem o lugarejo Jacurutu em Ponte Alta do Tocantins (-10.634,-47.511)."
+ },
+ "14mg2lnzmfrefps": {
+  "confianca": "fonte_publica",
+  "fonte": "IBGE (malha municipal) sobre coordenada do cadastro; confirmado: Cadastur 2022",
+  "ibge": "1712405",
+  "municipio": "Lizarda",
+  "nome": "Restaurante E Petiscaria Recanto Do Sabor"
+ },
+ "1941l0szlsqhmos": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Fervedouro e Pousada Jatobá')",
+  "ibge": "1720150",
+  "municipio": "São Félix do Tocantins",
+  "nome": "Fervedouro Jatobá"
+ },
+ "19horztrnlnuybn": {
+  "confianca": "fonte_publica",
+  "fonte": "IBGE (malha municipal) sobre coordenada do cadastro; confirmado: OpenStreetMap (Nominatim): nascente em Mateiros",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Fervedouro Recanto do Salto"
+ },
+ "22sy8u4rxt6axs1": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Recepção e Controle às Dunas do Jalapão - Naturatins')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Recepção e Controle às Dunas — Naturatins"
+ },
+ "23xq73luclgm17f": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Morro do Sereno')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Morro do Sereno"
+ },
+ "2mvypyfnyb1yrb0": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Praia do Alecrim')",
+  "ibge": "1720150",
+  "municipio": "São Félix do Tocantins",
+  "nome": "Praia do Alecrim"
+ },
+ "2o45f79a0nr18k1": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Pousada Beira da Mata Jalapão')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Pousada Beira Da Mata"
+ },
+ "35dfdxkqrttax1w": {
+  "confianca": "aproximada",
+  "fonte": "IBGE (malha municipal) sobre coordenada do cadastro",
+  "ibge": "1720150",
+  "municipio": "São Félix do Tocantins",
+  "nome": "Açaiteira Frutos De Goias"
+ },
+ "3dzsqd6ryi3yt3d": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('HMT Gelateria')",
+  "ibge": "1712405",
+  "municipio": "Lizarda",
+  "nome": "Hmt Gelateria"
+ },
+ "3oqicoe4cpmf3fq": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Pousada Buritis do Jalapão')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Pousada Buritis Do Jalapao"
+ },
+ "43i71qlpb7p4tf0": {
+  "confianca": "coordenada",
+  "fonte": "IBGE (malha municipal) sobre coordenada do cadastro",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Memorial Quilombo Mumbuca — Capim Dourado"
+ },
+ "5a20npyudr5lk6d": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Pousada Aconchego do Jalapão')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Hotel Aconchego"
+ },
+ "5brg6s70sb96yf5": {
+  "confianca": "aproximada",
+  "fonte": "IBGE (malha municipal) sobre coordenada do cadastro",
+  "ibge": "1719004",
+  "municipio": "Santa Tereza do Tocantins",
+  "nome": "Lanchonete Doce Mel"
+ },
+ "5hb7lqgwdwoxo5c": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Fervedouro Veredas')",
+  "ibge": "1720150",
+  "municipio": "São Félix do Tocantins",
+  "nome": "Fervedouro Veredas"
+ },
+ "5kmy7ikf5sl8id3": {
+  "confianca": "coordenada",
+  "fonte": "IBGE (malha municipal) sobre coordenada do cadastro",
+  "ibge": "1717909",
+  "municipio": "Ponte Alta do Tocantins",
+  "nome": "Cânion Suçuapara"
+ },
+ "6ozu4x0j46p5c9g": {
+  "confianca": "aproximada",
+  "fonte": "IBGE (malha municipal) sobre coordenada do cadastro",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Jalapao Informa"
+ },
+ "6v1u4yw8jqfvgyc": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Recanto das Dunas Jalapão')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Recanto Das Dunas Jalapao"
+ },
+ "77kbmbs4pgnkgbf": {
+  "confianca": "fonte_publica",
+  "fonte": "IBGE (malha municipal) sobre coordenada do cadastro; confirmado: OpenStreetMap (Nominatim): queda d’água em Mateiros",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Cachoeira do Vicente"
+ },
+ "87juxig5kufs5t0": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Fervedouro Rio do Sono')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Fervedouro Rio Sono"
+ },
+ "8e1dtq3o335f9oc": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Prainha e Fervedouro Mumbuca')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Fervedouro e Prainha Mumbuca"
+ },
+ "8f68fabn30zipf8": {
+  "confianca": "coordenada",
+  "fonte": "IBGE (malha municipal) sobre coordenada do cadastro",
+  "ibge": "1717909",
+  "municipio": "Ponte Alta do Tocantins",
+  "nome": "Cachoeira do Lajeado"
+ },
+ "8low9izwus5e0qe": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Pousada Amanhecer no Jalapão')",
+  "ibge": "1720150",
+  "municipio": "São Félix do Tocantins",
+  "nome": "Pousada Amanhecer No Jalapao"
+ },
+ "8oeuw4b1y25thqg": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Formiga EcoLodge')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Pousada Formiga Ecolodge"
+ },
+ "8ueo8cvlgayz5x4": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Dunas do Jalapão')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Dunas do Jalapão"
+ },
+ "8vojqaxfbaw4lf1": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Pousada Maré do Cerrado')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Mare Do Cerrado Jalapao"
+ },
+ "98uhnlyx5obnlf4": {
+  "confianca": "aproximada",
+  "fonte": "IBGE (malha municipal) sobre coordenada do cadastro",
+  "ibge": "1720150",
+  "municipio": "São Félix do Tocantins",
+  "nome": "Pousada Por Do Sol"
+ },
+ "adee5bp0tvq9myw": {
+  "confianca": "aproximada",
+  "fonte": "IBGE (malha municipal) sobre coordenada do cadastro",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Brigida Chagas Ferreira"
+ },
+ "auvco46vculufgg": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Pousada Capim Dourado - Jalapão')",
+  "ibge": "1717909",
+  "municipio": "Ponte Alta do Tocantins",
+  "nome": "Pousada Capim Dourado"
+ },
+ "b6u3rr36fcs6fie": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Velho Chico')",
+  "ibge": "1717909",
+  "municipio": "Ponte Alta do Tocantins",
+  "nome": "Velho Chico"
+ },
+ "bly3il8dsid5uf4": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Churrascaria Jalapão')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Churrascaria Jalapão"
+ },
+ "bxpng36vci1bfso": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Fervedouro Bela Vista')",
+  "ibge": "1720150",
+  "municipio": "São Félix do Tocantins",
+  "nome": "Fervedouro Bela Vista"
+ },
+ "ccfw1emfau01e2f": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Fervedouro do Buritizinho')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Fervedouro do Buritizinho"
+ },
+ "dn4cdnff5xm60mw": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Fervedouro dos Buritis')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Fervedouro dos Buritis"
+ },
+ "ds2kn54npj30qfa": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Pousada Encanto do Jalapão')",
+  "ibge": "1720150",
+  "municipio": "São Félix do Tocantins",
+  "nome": "Pousada E Restaurante Encanto Do Jalapao"
+ },
+ "earuhc16bh43c84": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Pousada da Tia Lu')",
+  "ibge": "1715101",
+  "municipio": "Novo Acordo",
+  "nome": "Pousada E Restaurante Tia Lu"
+ },
+ "edypk44e6xsyzu6": {
+  "confianca": "aproximada",
+  "fonte": "IBGE (malha municipal) sobre coordenada do cadastro",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Arapukas Drinks"
+ },
+ "egbhuwst05bh6ez": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Pousada Cristal Dourado')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Cristal Dourado"
+ },
+ "eh8ie4iqp2l9v2p": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Pousada da Praça')",
+  "ibge": "1717909",
+  "municipio": "Ponte Alta do Tocantins",
+  "nome": "Pousada Da Praca"
+ },
+ "eiqv36ylifq8lr2": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Mama Cadela Bar e Restaurante')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Mama Cadela"
+ },
+ "enuzoxy69fnj4z4": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Comunidade Quilombola do Rio Novo')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Comunidade Quilombola Rio Novo"
+ },
+ "epo3xnujwb61fju": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Pousada Serra do Sol Ltda')",
+  "ibge": "1715101",
+  "municipio": "Novo Acordo",
+  "nome": "Pousada Serra Do Sol"
+ },
+ "et41yrm3g2n10bb": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Fervedouro e Restaurante Beija-Flor - Jalapão')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Fervedouro Beija Flor"
+ },
+ "exynsee33v7ghxu": {
+  "confianca": "fonte_publica",
+  "fonte": "Decisão do coordenador (12/12/2026): São Félix do Tocantins",
+  "ibge": "1720150",
+  "municipio": "São Félix do Tocantins",
+  "nome": "Cachoeira da Jalapinha"
+ },
+ "gc8g1v2cvo6kj82": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Fervedouro do Ceiça')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Fervedouro do Ceiça"
+ },
+ "gurdfpsl0mfqc0h": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Pousada Flor de Pequi - Mateiros')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Pousada Flor De Pequi"
+ },
+ "gv19mqx3zo08frt": {
+  "confianca": "aproximada",
+  "fonte": "IBGE (malha municipal) sobre coordenada do cadastro",
+  "ibge": "1717909",
+  "municipio": "Ponte Alta do Tocantins",
+  "nome": "Jrm"
+ },
+ "i741usx3fgcioda": {
+  "confianca": "aproximada",
+  "fonte": "IBGE (malha municipal) sobre coordenada do cadastro",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Eduardo Altomar Goretti"
+ },
+ "i7ced0tv7tad3vq": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Fervedouro do Encontro das Águas')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Fervedouro Encontro das Águas"
+ },
+ "ihqus0vqfwipj73": {
+  "confianca": "google_places",
+  "duplicata": "Mesmo lugar que \"Fervedouro Beija Flor\" (Mateiros); consolidar o cadastro.",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Fervedouro e Restaurante Beija-Flor - Jalapão')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Fervedouro Beija-Flor"
+ },
+ "jayod1y10tyr5qw": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Pousada Vereda Encantada')",
+  "ibge": "1720150",
+  "municipio": "São Félix do Tocantins",
+  "nome": "Pousada Vereda Encantada"
+ },
+ "jomsj1fq02z5y3i": {
+  "confianca": "aproximada",
+  "fonte": "IBGE (malha municipal) sobre coordenada do cadastro",
+  "ibge": "1720150",
+  "municipio": "São Félix do Tocantins",
+  "nome": "Fervedouro do Encanto"
+ },
+ "jy48uh2peo8m0w6": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Pousada Jalapão Dourado')",
+  "ibge": "1720150",
+  "municipio": "São Félix do Tocantins",
+  "nome": "Pousada Jalapão Dourado"
+ },
+ "k1c6tlo8a5p05jd": {
+  "confianca": "conflito",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Pousada Cerrado Beach - Jalapão')",
+  "ibge": "1718758",
+  "municipio": "Rio Sono",
+  "nome": "Cerrado Beach",
+  "revisar": "Ponto do Google cai em Rio Sono pela malha IBGE, mas o endereço do Google diz Novo Acordo (divisa)."
+ },
+ "ki6vrz4a7bznfex": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Pousada Rancho Grande')",
+  "ibge": "1717909",
+  "municipio": "Ponte Alta do Tocantins",
+  "nome": "Pousada Rancho Grande"
+ },
+ "knxz0nlf0ddda97": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('POUSADA DO BAXIM')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Pousada Do Baxim"
+ },
+ "kyck0fwtbnt1mck": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Pousada Rota Das Águas')",
+  "ibge": "1720150",
+  "municipio": "São Félix do Tocantins",
+  "nome": "Pousada Rota Das Aguas Jalapao"
+ },
+ "l4pjfytc7b24m91": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Cabana da Jane - Jalapão')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Cabana Da Jane"
+ },
+ "lqwziv2w148rcvs": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Anabia - Café & Artesanato')",
+  "ibge": "1719004",
+  "municipio": "Santa Tereza do Tocantins",
+  "nome": "Anabia Café E Artesanato"
+ },
+ "lu76y406ll5a9v5": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Pousada Angatu - Jalapão')",
+  "ibge": "1720150",
+  "municipio": "São Félix do Tocantins",
+  "nome": "Pousada Angatu"
+ },
+ "m2nekjpeeiaipbw": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Serra da Catedral do Jalapão')",
+  "ibge": "1720150",
+  "municipio": "São Félix do Tocantins",
+  "nome": "Serra da Catedral"
+ },
+ "m859d530hfwb31p": {
+  "confianca": "aproximada",
+  "fonte": "IBGE (malha municipal) sobre coordenada do cadastro",
+  "ibge": "1719004",
+  "municipio": "Santa Tereza do Tocantins",
+  "nome": "Pousada Carvalho'S"
+ },
+ "mfxme36rxylqes0": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Rota 255')",
+  "ibge": "1717909",
+  "municipio": "Ponte Alta do Tocantins",
+  "nome": "Rota 255"
+ },
+ "n17re257aqfe6o6": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Pousada Flor De Lótus')",
+  "ibge": "1720150",
+  "municipio": "São Félix do Tocantins",
+  "nome": "Pousada Flor De Lotus"
+ },
+ "n2ndu8sd9etp12j": {
+  "confianca": "aproximada",
+  "fonte": "IBGE (malha municipal) sobre coordenada do cadastro",
+  "ibge": "1720150",
+  "municipio": "São Félix do Tocantins",
+  "nome": "Pousada Recanto Dos Buritis"
+ },
+ "nr6fau03thq7j53": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Fervedouro Por Enquanto')",
+  "ibge": "1720150",
+  "municipio": "São Félix do Tocantins",
+  "nome": "Fervedouro Por Enquanto"
+ },
+ "o4ogm29gi082dhg": {
+  "confianca": "fonte_publica",
+  "fonte": "OpenStreetMap (Nominatim): atrativo com ponto real",
+  "ibge": "1717909",
+  "municipio": "Ponte Alta do Tocantins",
+  "nome": "Cachoeira Buritis"
+ },
+ "o9c3l4869ag7byh": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Fervedouro das Macaúbas')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Fervedouro das Macaúbas"
+ },
+ "o9dwf913ijwlqyz": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Pousada Cristal no Jalapão')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Pousada Cristal"
+ },
+ "oedxbn7rq9soup0": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Hotel Sousa')",
+  "ibge": "1719004",
+  "municipio": "Santa Tereza do Tocantins",
+  "nome": "Hotel Sousa"
+ },
+ "pgeo9txl1baxhis": {
+  "confianca": "aproximada",
+  "fonte": "IBGE (malha municipal) sobre coordenada do cadastro",
+  "ibge": "1715101",
+  "municipio": "Novo Acordo",
+  "nome": "Parque Encantado Jalapao Restaurante E Turismo"
+ },
+ "qi3zb55eggmrd86": {
+  "confianca": "coordenada",
+  "fonte": "IBGE (malha municipal) sobre coordenada do cadastro",
+  "ibge": "1717909",
+  "municipio": "Ponte Alta do Tocantins",
+  "nome": "Cachoeira da Fumaça"
+ },
+ "qmc1mnzr567u2co": {
+  "confianca": "coordenada",
+  "fonte": "IBGE (malha municipal) sobre coordenada do cadastro",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Fervedouro do Soninho"
+ },
+ "rlyi5axc5i5u9ds": {
+  "confianca": "coordenada",
+  "fonte": "IBGE (malha municipal) sobre coordenada do cadastro",
+  "ibge": "1715101",
+  "municipio": "Novo Acordo",
+  "nome": "Poço Azul"
+ },
+ "rs09rjb3k1ftpb7": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Serra do Espirito Santo')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Serra do Espírito Santo"
+ },
+ "rt5mogu1x60tzr9": {
+  "confianca": "fonte_publica",
+  "fonte": "IBGE (malha municipal) sobre coordenada do cadastro; confirmado: OpenStreetMap (Nominatim): entrada de caverna em Ponte Alta do Tocantins",
+  "ibge": "1717909",
+  "municipio": "Ponte Alta do Tocantins",
+  "nome": "Gruta da Sussuapara"
+ },
+ "rzcqecfltyca1kp": {
+  "confianca": "aproximada",
+  "fonte": "IBGE (malha municipal) sobre coordenada do cadastro",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Pousada Jalapão"
+ },
+ "s6pjunsvfacczz2": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Hotel e Restaurante Lizarda')",
+  "ibge": "1712405",
+  "municipio": "Lizarda",
+  "nome": "Hotel E Restaurante Lizarda"
+ },
+ "scywubp4txp9i5n": {
+  "confianca": "aproximada",
+  "fonte": "IBGE (malha municipal) sobre coordenada do cadastro",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Prainha do Coração"
+ },
+ "szmnj01fymt9rxn": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Cachoeira da Velha')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Cachoeira da Velha"
+ },
+ "t3by4iq1f43v1p0": {
+  "confianca": "aproximada",
+  "fonte": "IBGE (malha municipal) sobre coordenada do cadastro",
+  "ibge": "1720150",
+  "municipio": "São Félix do Tocantins",
+  "nome": "Cervejaria Rota 22"
+ },
+ "t845kqhqrnjss3d": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Poço Encantado')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Poço Encantado"
+ },
+ "uj9www95lzyld58": {
+  "confianca": "conflito",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Fervedouro do Alecrim')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Fervedouro do Alecrim",
+  "revisar": "Ponto do Google cai em Mateiros pela malha IBGE, mas o endereço do Google diz São Félix do Tocantins (divisa)."
+ },
+ "umy9luqg6s4ujid": {
+  "confianca": "coordenada",
+  "fonte": "IBGE (malha municipal) sobre coordenada do cadastro",
+  "ibge": "1717909",
+  "municipio": "Ponte Alta do Tocantins",
+  "nome": "Pedra Furada"
+ },
+ "urxbxth5sgmt5eg": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Prainha do Rio Novo')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Prainha do Rio Novo"
+ },
+ "v5oddlnny7mfpva": {
+  "confianca": "aproximada",
+  "fonte": "IBGE (malha municipal) sobre coordenada do cadastro",
+  "ibge": "1719004",
+  "municipio": "Santa Tereza do Tocantins",
+  "nome": "Lanchonete Ki-Delícia"
+ },
+ "w0whslhliny3f6q": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Pousada da Tia Lu')",
+  "ibge": "1715101",
+  "municipio": "Novo Acordo",
+  "nome": "Pousada Tia Lu"
+ },
+ "w139flkc77obyx1": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Pousada Sunset')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Pousada Jalapao Sunset"
+ },
+ "wjpyluxcf5euqg9": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Pousada Panela de Ferro - Jalapão')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Pousada Panela De Ferro"
+ },
+ "wzanw7zxuqy3rft": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Pousada Flores do Jalapão')",
+  "ibge": "1720150",
+  "municipio": "São Félix do Tocantins",
+  "nome": "Pousada Flores Do Jalapao"
+ },
+ "x5kihc7kvfqjlvf": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Pousada Sol do Jalapão')",
+  "ibge": "1717909",
+  "municipio": "Ponte Alta do Tocantins",
+  "nome": "Pousada Sol Do Jalapao"
+ },
+ "xcdme3fw9bce1ce": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Pousada Cabana do Parque')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Cabana Do Parque"
+ },
+ "xcu6uqy0dlebcq6": {
+  "confianca": "aproximada",
+  "fonte": "IBGE (malha municipal) sobre coordenada do cadastro",
+  "ibge": "1717909",
+  "municipio": "Ponte Alta do Tocantins",
+  "nome": "Grupo Barreira"
+ },
+ "xdlsclpossxgvju": {
+  "confianca": "fonte_publica",
+  "fonte": "Cadastur (dados abertos MTur, 4º tri 2022)",
+  "ibge": "1720150",
+  "municipio": "São Félix do Tocantins",
+  "nome": "Pousada Bela Vista"
+ },
+ "xksawwyfi831z5d": {
+  "confianca": "aproximada",
+  "fonte": "IBGE (malha municipal) sobre coordenada do cadastro",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Prainha do Caju"
+ },
+ "xlgw48qfb8zvwhz": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Pousada Primus')",
+  "ibge": "1712405",
+  "municipio": "Lizarda",
+  "nome": "Pousada Primus"
+ },
+ "xqsnywqxllrk4ya": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Fervedouro Paraiso')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Fervedouro Paraíso"
+ },
+ "y0k6042wke7973f": {
+  "confianca": "aproximada",
+  "fonte": "IBGE (malha municipal) sobre coordenada do cadastro",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Pousada Pé Na Areia"
+ },
+ "y3gm05apdmeluh7": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Cachoeira do Formiga')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Cachoeira do Formiga"
+ },
+ "yd6ufxt7yfzz7f8": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Pousada Mãe e Filhas')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Pousada E Restaurante Mae E Filhas"
+ },
+ "ydzjfd8fv4gjqg3": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Pousada Santa Helena Jalapão')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Pousada Santa Helena Do Jalapão"
+ },
+ "yozvz10tfru37fu": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Dormitório Pimenta')",
+  "ibge": "1717909",
+  "municipio": "Ponte Alta do Tocantins",
+  "nome": "Dormitorio Pimenta"
+ },
+ "yz4pnoer5soh6b0": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Pousada Jalapão Rosa do deserto - Large Double or Twin Room')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Pousada Jalapao Rosa Do Deserto"
+ },
+ "zbe829k4oox2sg8": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Restaurante Rosa do Jalapão')",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Restaurante Rosa Do Jalapão"
+ },
+ "ze7dobutymdl4f4": {
+  "confianca": "aproximada",
+  "fonte": "IBGE (malha municipal) sobre coordenada do cadastro",
+  "ibge": "1712702",
+  "municipio": "Mateiros",
+  "nome": "Restaurante Beira Da Mata City"
+ },
+ "zpntz376sduwoqv": {
+  "confianca": "google_places",
+  "fonte": "IBGE (malha municipal) sobre o ponto do Google Places ('Pousada Águas do Jalapão')",
+  "ibge": "1717909",
+  "municipio": "Ponte Alta do Tocantins",
+  "nome": "Pousada Aguas Do Jalapao"
+ }
+}

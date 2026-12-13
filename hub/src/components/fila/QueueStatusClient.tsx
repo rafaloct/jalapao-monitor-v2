@@ -32,6 +32,7 @@ import {
 } from '@/lib/fila-i18n';
 import NearbyRegionBlock from './NearbyRegionBlock';
 import FilaLanguageToggle from './FilaLanguageToggle';
+import { fmtTimeBRT } from '@/lib/tz';
 
 const POLL_MS = 20_000;
 const SW_PATH = '/sw-queue.js';
@@ -51,16 +52,22 @@ function buildQuery(lookup: Lookup): string {
   return `code=${encodeURIComponent(lookup.code)}&place=${encodeURIComponent(lookup.place)}`;
 }
 
-async function fetchPosition(lookup: Lookup): Promise<QueuePositionView | null> {
+type FetchResult =
+  | { kind: 'ok'; view: QueuePositionView }
+  | { kind: 'not_found' }
+  | { kind: 'error' };
+
+/** "Não encontrado" (404) e "sem conexão" (rede, 5xx) são respostas diferentes. */
+async function fetchPosition(lookup: Lookup): Promise<FetchResult> {
   try {
     const res = await fetch(`/api/fila/posicao?${buildQuery(lookup)}`, {
       cache: 'no-store',
     });
-    if (res.status === 404) return null;
-    if (!res.ok) throw new Error(`http ${res.status}`);
-    return (await res.json()) as QueuePositionView;
+    if (res.status === 404) return { kind: 'not_found' };
+    if (!res.ok) return { kind: 'error' };
+    return { kind: 'ok', view: (await res.json()) as QueuePositionView };
   } catch {
-    return null;
+    return { kind: 'error' };
   }
 }
 
@@ -133,6 +140,9 @@ export default function QueueStatusClient({ lookup }: Props) {
   const [lang, , t] = useFilaLang();
   const [view, setView] = useState<QueuePositionView | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [notFound, setNotFound] = useState(false);
+  /** Instante da primeira falha desde a última consulta que deu certo. */
+  const [offlineSince, setOfflineSince] = useState<Date | null>(null);
   const [notifyOn, setNotifyOn] = useState(false);
   const swRef = useRef<ServiceWorkerRegistration | null>(null);
   const prevRef = useRef<QueuePositionView | null>(null);
@@ -208,9 +218,20 @@ export default function QueueStatusClient({ lookup }: Props) {
   }, []);
 
   const poll = useCallback(async () => {
-    const next = await fetchPosition(lookup);
+    const result = await fetchPosition(lookup);
     setLoaded(true);
-    if (!next) return;
+    if (result.kind === 'error') {
+      // Mantém a última posição e diz desde quando ela não se atualiza.
+      setOfflineSince((prev) => prev ?? new Date());
+      return;
+    }
+    setOfflineSince(null);
+    if (result.kind === 'not_found') {
+      setNotFound(true);
+      return;
+    }
+    setNotFound(false);
+    const next = result.view;
 
     const prev = prevRef.current;
     const transition = prev ? detectTransition(prev, next) : null;
@@ -337,7 +358,32 @@ export default function QueueStatusClient({ lookup }: Props) {
       </div>
     );
   }
-  if (!view || view.status === 'not_found') {
+  if (!view && !notFound) {
+    // Nenhuma consulta deu certo ainda: problema de conexão, não de código.
+    return (
+      <div
+        lang={lang}
+        className="flex min-h-screen flex-col items-center justify-center gap-4 bg-jalapao-ground px-6 pb-6 pt-20 text-center"
+        role="alert"
+      >
+        <FilaLanguageToggle />
+        <h1 className="font-display text-3xl font-bold text-jalapao-text">
+          {t.connectionErrorTitle}
+        </h1>
+        <p className="max-w-sm text-lg text-jalapao-textMuted">
+          {t.connectionErrorBody}
+        </p>
+        <button
+          type="button"
+          onClick={() => void poll()}
+          className="min-h-[48px] rounded-xl bg-jalapao-primaryDeep px-6 py-3 font-display text-lg font-semibold text-white"
+        >
+          {t.retry}
+        </button>
+      </div>
+    );
+  }
+  if (!view || notFound || view.status === 'not_found') {
     return (
       <div
         lang={lang}
@@ -456,9 +502,14 @@ export default function QueueStatusClient({ lookup }: Props) {
             )}
           </>
         ) : (
-          <p className="font-display text-4xl font-bold text-jalapao-secondaryDeep">
-            {queueStatusLabel(t, view.status)}
-          </p>
+          <>
+            <p className="font-display text-4xl font-bold text-jalapao-secondaryDeep">
+              {queueStatusLabel(t, view.status)}
+            </p>
+            {view.status === 'unknown' && (
+              <p className="mt-3 max-w-xs text-center text-lg text-jalapao-textMuted">{t.statusUnknownBody}</p>
+            )}
+          </>
         )}
 
         {inQueue && range && (
@@ -502,14 +553,26 @@ export default function QueueStatusClient({ lookup }: Props) {
       {!postWater && regionBlock}
 
       <footer className="mt-auto pt-8 text-center text-xs text-jalapao-textMuted">
-        <p>
-          {t.autoRefresh} ·{' '}
-          {new Date(view.updatedAtIso).toLocaleTimeString('pt-BR', {
-            hour: '2-digit',
-            minute: '2-digit',
-          })}
-        </p>
+        {offlineSince ? (
+          <p role="status" className="font-semibold text-jalapao-warn">
+            {interpolate(t.offlineSince, {
+              time: fmtTimeBRT(offlineSince),
+              data: fmtTimeBRT(new Date(view.updatedAtIso)),
+            })}
+          </p>
+        ) : (
+          <p>
+            {t.autoRefresh} ·{' '}
+            {fmtTimeBRT(new Date(view.updatedAtIso))}
+          </p>
+        )}
         <p className="mt-1">{t.brandFooter}</p>
+        <a
+          href="/atrativos"
+          className="mt-3 block font-semibold text-jalapao-primaryDeep underline decoration-jalapao-primary/40 underline-offset-2"
+        >
+          {t.footerAttractionsLink}
+        </a>
         {/* Aresta comercial do grafo: a página da fila é a superfície pública
             de maior tráfego do sistema — o dono de atrativo que a vive como
             turista precisa de um caminho de saída para o produto. target blank

@@ -1,377 +1,632 @@
 'use client';
 
-import {
-  AlertTriangle,
-  ArrowDownRight,
-  ArrowUpRight,
-  CheckCircle2,
-  Clock,
-  Minus,
-  Users,
-} from 'lucide-react';
-import type { CapacityLevel, PlaceType } from '@/lib/types';
-import { PLACE_TYPE_CONFIG } from '@/lib/types';
-import {
-  formatSignedFlow,
-  type TvPlaceSummary,
-  type TvTerritorySnapshot,
-} from '@/lib/tv-metrics';
-import { PlaceIcon } from '@/components/PlaceIcon';
+/**
+ * Telão territorial — quadro de "partidas" de aeroporto.
+ *
+ * Palco 1920×1080 (TvStage). O quadro ocupa a tela (ou divide com o mapa,
+ * conforme o layout escolhido), em páginas que viram sozinhas no ritmo
+ * configurado. Embaixo, os totais do recorte filtrado e uma faixa de avisos
+ * correndo (lotados, filas longas). Filtros e layout vêm da URL (tv-filters)
+ * e são trocados pelos controles do operador (TvControls).
+ */
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { CapacityLevel } from '@/lib/types';
+import type { SituationLevel } from '@/lib/public-attractions';
+import { PLACE_TYPE_CONFIG, type PlaceType } from '@/lib/types';
+import type { TvPlaceSummary, TvTerritorySnapshot } from '@/lib/tv-metrics';
 import type { MapMarkerProjection } from '@/lib/map-projection';
+import {
+  OUTRAS_REGIOES,
+  TV_SCENES,
+  applyTvFilters,
+  placeRegion,
+  regionShortLabel,
+  type TvFilters,
+} from '@/lib/tv-filters';
 import TerritoryMap from '@/components/mapa/TerritoryMap';
+import { SITUATION_MARKER } from '@/lib/situation-colors';
+import { SITUATION_LABEL } from '@/lib/public-attractions';
+import { TvPlaceGlyph } from './TvPlaceGlyph';
+import { FlapDigits, FlapWord } from './TvFlap';
+import { TvControls } from './TvControls';
+import { placeIdForSlug, takeLastFocusedPlace, useTvFocus } from './tv-focus';
+import { isAttraction } from '@/lib/territory-totals';
+import { TvFlowScene, TvNumbersScene, TvOriginScene, TvPressureScene } from './TvScenes';
+import type { ArrivalRecord } from '@/lib/tv-insights';
 
 interface TvTerritoryViewProps {
   snapshot: TvTerritorySnapshot;
-  /** MAP-01 §4.2 — marcadores públicos com fluxo ao vivo (derivados do mesmo snapshot). */
+  filters: TvFilters;
   mapMarkers?: MapMarkerProjection[];
+  /** placeId → miniatura da foto, para o marcador do mapa e a linha do quadro. */
+  markerPhotos?: Record<string, string>;
+  /** Chegadas dos últimos 30 dias (origem, fluxo comparado). */
+  arrivals?: ArrivalRecord[];
+  nowMs: number;
 }
 
-function toneForLevel(level: CapacityLevel) {
-  if (level === 'critical') {
-    return {
-      topBar: 'bg-[#F87171]',
-      border: 'border-[#F87171]/45',
-      pill: 'bg-[#331414] text-[#FCA5A5] border-[#F87171]/50',
-      number: 'text-[#FCA5A5]',
-      bar: 'bg-[#F87171]',
-    };
-  }
-  if (level === 'warn') {
-    return {
-      topBar: 'bg-[#F7C948]',
-      border: 'border-[#F7C948]/40',
-      pill: 'bg-[#2D220B] text-[#FDE047] border-[#F7C948]/50',
-      number: 'text-[#FDE047]',
-      bar: 'bg-[#F7C948]',
-    };
-  }
-  return {
-    topBar: 'bg-[#4ADE80]',
-    border: 'border-[#2E2723]',
-    pill: 'bg-[#13291B] text-[#86EFAC] border-[#4ADE80]/40',
-    number: 'text-[#FAF6F3]',
-    bar: 'bg-[#4ADE80]',
-  };
+/** Tempo de cada cena que não é o quadro. */
+const SCENE_MS = 18_000;
+
+export const LEVEL_TONE: Record<
+  CapacityLevel,
+  { chip: string; bar: string; text: string; label: string; flap: string; seg: string }
+> = {
+  ok: {
+    chip: 'bg-[#163B26] text-[#9AF0B8] ring-[#4ADE80]/40',
+    bar: 'bg-[#34D399]',
+    text: 'text-[#F4F1EA]',
+    label: 'Livre',
+    flap: 'text-[#34D399]',
+    seg: 'bg-[#34D399]',
+  },
+  warn: {
+    chip: 'bg-[#3D2F0C] text-[#FDE68A] ring-[#F7C948]/50',
+    bar: 'bg-[#FFC83D]',
+    text: 'text-[#FFD66B]',
+    label: 'Movimentado',
+    flap: 'text-[#FFC83D]',
+    seg: 'bg-[#FFC83D]',
+  },
+  critical: {
+    chip: 'bg-[#4A1717] text-[#FECACA] ring-[#F87171]/60',
+    bar: 'bg-[#FF5A4E]',
+    text: 'text-[#FF8A80]',
+    label: 'Lotado',
+    flap: 'text-[#FF5A4E]',
+    seg: 'bg-[#FF5A4E]',
+  },
+};
+
+/**
+ * Situação do quadro = mesma régua da página pública (computeSituation), para
+ * o mesmo atrativo não aparecer "Movimentado" no celular e "Livre" no telão.
+ */
+const SITUATION_LEVEL: Record<SituationLevel, CapacityLevel | null> = {
+  livre: 'ok',
+  movimentado: 'warn',
+  lotado: 'critical',
+  sem_registro: null,
+  fechado: null,
+};
+
+const NO_RECORD_TONE = {
+  chip: 'bg-[#232428] text-[#D6D3CE] ring-[#8B8A86]/40',
+  bar: 'bg-[#8B8A86]',
+  text: 'text-[#BDBAB4]',
+  label: 'Sem registro',
+  flap: 'text-[#BDBAB4]',
+  seg: 'bg-[#8B8A86]',
+};
+
+const CLOSED_TONE = { ...NO_RECORD_TONE, label: 'Fechado' };
+
+function situationTone(level: SituationLevel) {
+  if (level === 'fechado') return CLOSED_TONE;
+  const lv = SITUATION_LEVEL[level];
+  return lv ? LEVEL_TONE[lv] : NO_RECORD_TONE;
 }
 
-function FlowDirectionIcon({ net }: { net: number }) {
-  if (net > 0) {
-    return <ArrowUpRight className="w-6 h-6 text-[#F7C948] shrink-0" aria-hidden="true" />;
-  }
-  if (net < 0) {
-    return <ArrowDownRight className="w-6 h-6 text-[#4ADE80] shrink-0" aria-hidden="true" />;
-  }
-  return <Minus className="w-6 h-6 text-[#A89990] shrink-0" aria-hidden="true" />;
+const SEGMENTS = 10;
+const ROWS_PER_PAGE = 9;
+
+// Colunas: foto | atrativo | (tipo | região) | agora | ocupação | fila | situação
+const GRID_NARROW = 'grid-cols-[52px_minmax(0,1fr)_150px_140px_80px_200px]';
+const GRID_WIDE = 'grid-cols-[52px_minmax(0,1fr)_210px_210px_150px_210px_100px_200px]';
+
+function typeLabel(type: string): string {
+  return PLACE_TYPE_CONFIG[type as PlaceType]?.singular ?? type;
 }
 
-function PlaceTvCard({ item }: { item: TvPlaceSummary }) {
-  const { place, directive, flow, insidePax, queuePax, maxQueueWaitMin, nextCycleCue } = item;
-  const meta = PLACE_TYPE_CONFIG[place.type as PlaceType] ?? {
-    label: place.type,
-    singular: place.type,
-    unit: 'pessoas',
-    flowRule: 'Chegada -> No local -> Saida',
-  };
-  const pct = Math.round(place.occupancyRatio * 100);
-  const clampedPct = Math.min(100, pct);
-  const tone = toneForLevel(place.capacityLevel);
-  const netTone =
-    flow.netFlowLastHour > 0
-      ? 'text-[#FDE047]'
-      : flow.netFlowLastHour < 0
-        ? 'text-[#86EFAC]'
-        : 'text-[#CFC3BC]';
+function typePlural(type: string): string {
+  return PLACE_TYPE_CONFIG[type as PlaceType]?.label ?? type;
+}
 
+/** Resumo legível do recorte, para o cabeçalho do quadro. */
+export function describeFilters(f: TvFilters): string {
+  const parts: string[] = [];
+  parts.push(f.tipos.length ? f.tipos.map(typePlural).join(' · ') : 'Todos os atrativos');
+  if (f.regioes.length) parts.push(f.regioes.map(regionShortLabel).join(' · '));
+  if (f.situacoes.length) {
+    parts.push(f.situacoes.map((s) => LEVEL_TONE[s].label).join(' · '));
+  }
+  if (f.soMovimento) parts.push('com gente agora');
+  return parts.join('  /  ');
+}
+
+/** Barra de ocupação em segmentos, como medidor de painel. */
+function Segments({ ratio, level }: { ratio: number; level: CapacityLevel }) {
+  const lit = ratio <= 0 ? 0 : Math.max(1, Math.min(SEGMENTS, Math.round(ratio * SEGMENTS)));
   return (
-    <article
-      className={`rounded-2xl bg-[#171412] border ${tone.border} overflow-hidden flex flex-col justify-between`}
-    >
-      {/* Faixa semântica superior para leitura à distância */}
-      <div className={`h-1.5 w-full ${tone.topBar}`} aria-hidden="true" />
-
-      <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-5">
-        {/* Cabeçalho do atrativo com altura mínima alinhada em grade desktop */}
-        <div className="flex items-start justify-between gap-3 md:min-h-[4.5rem]">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs sm:text-sm font-medium text-[#CFC3BC]">
-              <PlaceIcon type={place.type} className="w-4 h-4 text-[#38D1E6] shrink-0" />
-              <span className="whitespace-nowrap">{meta.singular}</span>
-              {meta.cycleMinutes && (
-                <span className="text-[#A89990] whitespace-nowrap">
-                  · {meta.cycleMinutes}&nbsp;min
-                </span>
-              )}
-            </div>
-            <h3 className="font-display text-xl sm:text-2xl font-bold text-[#FAF6F3] leading-tight mt-1.5">
-              {place.name}
-            </h3>
-          </div>
-
-          <span
-            className={`shrink-0 inline-flex items-center px-2.5 sm:px-3 py-1 rounded-lg border text-[11px] sm:text-sm font-bold uppercase tracking-wide ${tone.pill}`}
-          >
-            {directive.badge}
-          </span>
-        </div>
-
-        {/* Número principal >= 48px + barra de ocupação */}
-        <div>
-          <div className="flex items-baseline justify-between gap-3 tabular-nums">
-            <div className="flex items-baseline gap-2 flex-wrap">
-              <span
-                className={`font-display text-[52px] sm:text-[56px] leading-none font-bold tracking-tight ${tone.number}`}
-              >
-                {insidePax}
-              </span>
-              <span className="text-lg sm:text-xl font-medium text-[#A89990]">
-                / {place.capacity_total} {meta.unit}
-              </span>
-            </div>
-            <span className={`font-display text-2xl sm:text-3xl font-bold ${tone.number}`}>
-              {pct}%
-            </span>
-          </div>
-
-          <div
-            className="w-full h-3 rounded-full bg-[#26201D] mt-3 overflow-hidden"
-            role="progressbar"
-            aria-valuenow={clampedPct}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label={`${place.name}: ${pct}% da capacidade`}
-          >
-            <div
-              className={`h-full rounded-full transition-all duration-300 motion-reduce:transition-none ${tone.bar}`}
-              style={{ width: `${clampedPct}%` }}
-            />
-          </div>
-        </div>
-
-        {/* Fluxo última hora: entradas / saídas / líquido */}
-        <dl className="grid grid-cols-3 gap-2 rounded-xl bg-[#1E1A17] border border-[#2E2723] p-3 tabular-nums">
-          <div>
-            <dt className="text-[11px] sm:text-xs font-semibold uppercase tracking-wide text-[#A89990]">
-              Entradas 1h
-            </dt>
-            <dd className="font-display text-xl sm:text-2xl font-bold text-[#FAF6F3] mt-0.5">
-              +{flow.entriesLastHour}
-            </dd>
-          </div>
-          <div className="border-x border-[#2E2723] px-2">
-            <dt className="text-[11px] sm:text-xs font-semibold uppercase tracking-wide text-[#A89990]">
-              Saídas 1h
-            </dt>
-            <dd className="font-display text-xl sm:text-2xl font-bold text-[#CFC3BC] mt-0.5">
-              -{flow.exitsLastHour}
-            </dd>
-          </div>
-          <div className="pl-1">
-            <dt className="text-[11px] sm:text-xs font-semibold uppercase tracking-wide text-[#A89990]">
-              Líquido 1h
-            </dt>
-            <dd className={`font-display text-xl sm:text-2xl font-bold mt-0.5 ${netTone}`}>
-              {formatSignedFlow(flow.netFlowLastHour)}
-            </dd>
-          </div>
-        </dl>
-
-        {/* Diretriz operacional + fila/cota */}
-        <div className="space-y-2 pt-1 border-t border-[#2E2723]">
-          <p className="text-sm sm:text-base font-medium text-[#FAF6F3] leading-snug">
-            {directive.action}
-          </p>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-[#CFC3BC] tabular-nums">
-            {queuePax > 0 ? (
-              <span className="inline-flex items-center gap-1.5 font-semibold text-[#FDE047]">
-                <Users className="w-4 h-4 shrink-0" aria-hidden="true" />
-                Fila: {queuePax} pax · {maxQueueWaitMin}&nbsp;min
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 text-[#A89990]">
-                <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                {nextCycleCue ?? 'Sem fila ativa'}
-              </span>
-            )}
-
-            <span>
-              {place.capacityDaily
-                ? `Hoje ${place.todayPax}/${place.capacityDaily} cota`
-                : `Hoje ${place.todayPax} pax`}
-            </span>
-          </div>
-        </div>
-      </div>
-    </article>
+    <span className="flex gap-[3px]" aria-hidden="true">
+      {Array.from({ length: SEGMENTS }, (_, i) => (
+        <span
+          key={i}
+          className={`h-[26px] w-[10px] rounded-[2px] ${i < lit ? LEVEL_TONE[level].seg : 'bg-[#232428]'}`}
+        />
+      ))}
+    </span>
   );
 }
 
-export function TvTerritoryView({ snapshot, mapMarkers = [] }: TvTerritoryViewProps) {
-  const territoryTone =
-    snapshot.criticalCount > 0
-      ? 'text-[#FCA5A5]'
-      : snapshot.warnCount > 0
-        ? 'text-[#FDE047]'
-        : 'text-[#86EFAC]';
+function BoardRow({
+  item,
+  index,
+  photo,
+  wide,
+  onSelect,
+}: {
+  item: TvPlaceSummary;
+  index: number;
+  photo?: string;
+  wide: boolean;
+  onSelect: (placeId: string) => void;
+}) {
+  const { place, insidePax, queuePax, situation } = item;
+  const tone = situationTone(situation.level);
+  const noRecord = (situation.level === 'sem_registro' || situation.level === 'fechado') && insidePax === 0;
+  const pct = Math.min(999, Math.round(place.occupancyRatio * 100));
+  const delay = index * 55;
+  const regionId = placeRegion(place.id);
+  const region = regionId === OUTRAS_REGIOES ? null : regionShortLabel(regionId);
+  return (
+    <li data-board-row={place.id}>
+      {/* A linha inteira é o alvo: toque, clique, Enter ou OK do controle abrem o foco. */}
+      <button
+        type="button"
+        data-row-button={place.id}
+        onClick={() => onSelect(place.id)}
+        aria-label={`${place.name} — ${tone.label}. Ver de perto`}
+        className={`w-full text-left grid items-center gap-5 px-6 h-[66px] ${index % 2 ? 'bg-[#111214]' : 'bg-[#0D0E10]'} ${
+          wide ? GRID_WIDE : GRID_NARROW
+        } hover:bg-[#1A1B1E] focus-visible:outline-none focus-visible:ring-[5px] focus-visible:ring-inset focus-visible:ring-[#FFC83D] motion-safe:animate-[tvrow_.5s_cubic-bezier(.2,.7,.3,1)_both]`}
+        style={{ animationDelay: `${delay}ms` }}
+      >
+      <TvPlaceGlyph place={place} size="sm" photo={photo} />
+      <div className="min-w-0">
+        <p className="text-[29px] leading-[1.1] font-bold text-[#F4F1EA] truncate" title={place.name}>
+          {place.name}
+        </p>
+        {!wide && (
+          <p className="text-[18px] text-[#8B8A86] truncate">
+            {typeLabel(place.type)}
+            {region ? ` · ${region}` : ''}
+          </p>
+        )}
+      </div>
+      {wide && <p className="text-[22px] text-[#BDBAB4] truncate">{typeLabel(place.type)}</p>}
+      {wide && <p className="text-[22px] text-[#BDBAB4] truncate">{region ?? '—'}</p>}
+      <div className="flex items-baseline justify-end gap-2 tabular-nums">
+        {noRecord ? (
+          // Zero sem medição não é dado: traço, como na fila vazia.
+          <span className="text-[24px] text-[#8B8A86]">—</span>
+        ) : (
+          <FlapDigits key={insidePax} value={insidePax} size="sm" tone={tone.text} delayMs={delay} />
+        )}
+        <span className="text-[20px] font-semibold text-[#8B8A86] tabular-nums">/{place.capacity_total}</span>
+      </div>
+      <div className="flex items-center gap-3">
+        <Segments ratio={place.occupancyRatio} level={SITUATION_LEVEL[situation.level] ?? 'ok'} />
+        {wide && (
+          <span className="w-[56px] text-right text-[20px] font-semibold text-[#BDBAB4] tabular-nums">{pct}%</span>
+        )}
+      </div>
+      <div className="text-right">
+        {queuePax > 0 ? (
+          <FlapDigits key={queuePax} value={queuePax} size="sm" tone="text-[#FFC83D]" delayMs={delay} />
+        ) : (
+          <span className="text-[24px] text-[#8B8A86]">—</span>
+        )}
+      </div>
+      <div className="flex justify-end items-center gap-2.5">
+        {situation.level === 'lotado' && (
+          <span
+            className="w-3 h-3 rounded-full bg-[#FF5A4E] motion-safe:animate-[tvblink_1.6s_ease-in-out_infinite]"
+            aria-hidden="true"
+          />
+        )}
+        <FlapWord text={tone.label} tone={tone.flap} delayMs={delay + 120} className="w-[196px]" />
+      </div>
+      </button>
+    </li>
+  );
+}
 
-  const netTone =
-    snapshot.flow.netFlowLastHour > 0
-      ? 'text-[#FDE047]'
-      : snapshot.flow.netFlowLastHour < 0
-        ? 'text-[#86EFAC]'
-        : 'text-[#FAF6F3]';
+/** Em que cena o telão está, entre as escolhidas. */
+function SceneDots({ scenes, active }: { scenes: readonly string[]; active: number }) {
+  return (
+    <span className="flex items-center gap-2 shrink-0" aria-hidden="true">
+      {scenes.map((c, i) => (
+        <span
+          key={c}
+          className={`h-2.5 rounded-sm transition-all ${i === active ? 'w-10 bg-[#FFC83D]' : 'w-4 bg-[#33343A]'}`}
+        />
+      ))}
+    </span>
+  );
+}
+
+function BoardHeader({ wide }: { wide: boolean }) {
+  const cell = 'text-[15px] font-bold uppercase tracking-[0.22em] text-[#FFC83D]';
+  return (
+    <div
+      className={`grid items-center gap-5 px-6 h-[46px] bg-[#16130A] border-b-2 border-[#FFC83D]/70 ${
+        wide ? GRID_WIDE : GRID_NARROW
+      }`}
+    >
+      <span />
+      <span className={cell}>Atrativo</span>
+      {wide && <span className={cell}>Tipo</span>}
+      {wide && <span className={cell}>Município</span>}
+      <span className={`${cell} text-right`}>Agora</span>
+      <span className={cell}>Ocupação</span>
+      <span className={`${cell} text-right`}>Fila</span>
+      <span className={`${cell} text-right`}>Situação</span>
+    </div>
+  );
+}
+
+function Total({ label, value, unit, tone }: { label: string; value: number; unit: string; tone?: string }) {
+  return (
+    <div className="flex items-center gap-4">
+      <span className="text-[15px] font-bold uppercase tracking-[0.22em] text-[#8B8A86]">{label}</span>
+      <FlapDigits
+        key={value}
+        value={value}
+        minDigits={value >= 1000 ? 4 : value >= 100 ? 3 : 2}
+        size="sm"
+        tone={tone}
+      />
+      <span className="text-[18px] text-[#8B8A86]">{unit}</span>
+    </div>
+  );
+}
+
+export function TvTerritoryView({
+  snapshot,
+  filters,
+  mapMarkers = [],
+  markerPhotos,
+  arrivals = [],
+  nowMs,
+}: TvTerritoryViewProps) {
+  const wide = filters.layout === 'quadro';
+
+  const rows = useMemo(() => applyTvFilters(snapshot.places, filters), [snapshot.places, filters]);
+  const pages = Math.max(1, Math.ceil(rows.length / ROWS_PER_PAGE));
+  const [page, setPage] = useState(0);
+
+  const scenes = filters.cenas;
+  const [sceneIdx, setSceneIdx] = useState(0);
+  const scene = scenes[sceneIdx % scenes.length];
+
+  // Filtro novo volta para o começo.
+  useEffect(() => {
+    setPage(0);
+    setSceneIdx(0);
+  }, [filters]);
+
+  const current = page % pages;
+  const visible = rows.slice(current * ROWS_PER_PAGE, (current + 1) * ROWS_PER_PAGE);
+
+  /**
+   * Avança: no quadro, página por página; depois da última, a próxima cena.
+   * Demais cenas: direto para a próxima.
+   */
+  const next = useCallback(() => {
+    if (scene === 'quadro' && current + 1 < pages) {
+      setPage(current + 1);
+      return;
+    }
+    setPage(0);
+    setSceneIdx((i) => (i + 1) % scenes.length);
+  }, [scene, current, pages, scenes.length]);
+
+  const prev = useCallback(() => {
+    if (scene === 'quadro' && current > 0) {
+      setPage(current - 1);
+      return;
+    }
+    setPage(0);
+    setSceneIdx((i) => (i - 1 + scenes.length) % scenes.length);
+  }, [scene, current, scenes.length]);
+
+  // Com alguém escolhendo um atrativo (foco de teclado/controle no quadro),
+  // a página não vira debaixo do dedo.
+  const [choosing, setChoosing] = useState(false);
+  const focusPlace = useTvFocus();
+  const boardRef = useRef<HTMLUListElement | null>(null);
+
+  // Relógio da cena: reinicia a cada troca (manual ou automática).
+  useEffect(() => {
+    if (choosing) return;
+    if (scenes.length <= 1 && (scene !== 'quadro' || pages <= 1)) return;
+    const t = setTimeout(next, scene === 'quadro' ? filters.ritmo * 1000 : SCENE_MS);
+    return () => clearTimeout(t);
+  }, [next, scene, scenes.length, pages, filters.ritmo, page, sceneIdx, choosing]);
+
+  // Totais do recorte filtrado (é o que a TV está mostrando).
+  const totals = useMemo(() => {
+    let onSite = 0;
+    let queue = 0;
+    let today = 0;
+    let full = 0;
+    // Sem tipo escolhido, o total é só de atrativos (pousada/restaurante são
+    // segmentos à parte); com tipo escolhido, soma o que a TV está mostrando.
+    const counted = filters.tipos.length ? rows : rows.filter((r) => isAttraction(r.place.type));
+    for (const r of counted) {
+      // Lotação = no recurso + na fila do local (decisão 12/12).
+      onSite += r.insidePax + r.queuePax;
+      queue += r.queuePax;
+      today += r.place.todayPax;
+      if (r.situation.level === 'lotado') full += 1;
+    }
+    return { onSite, queue, today, full };
+  }, [rows, filters.tipos]);
+
+  const ticker = useMemo(() => {
+    const items: { id: string; text: string }[] = [];
+    for (const r of rows) {
+      if (r.situation.level === 'lotado') {
+        items.push({ id: `f-${r.place.id}`, text: `${r.place.name}: lotado agora` });
+      }
+      if (r.queuePax > 0) {
+        items.push({
+          id: `q-${r.place.id}`,
+          text: `${r.place.name}: fila de ${r.queuePax} ${r.queuePax === 1 ? 'pessoa' : 'pessoas'}${
+            // Tempo já esperado pelo grupo mais antigo, não previsão.
+            r.maxQueueWaitMin > 0 ? ` · aguardando há até ${r.maxQueueWaitMin} min` : ''
+          }`,
+        });
+      }
+    }
+    if (items.length === 0) {
+      // "Livres" só quando todos foram medidos há pouco; senão, sem afirmar.
+      const allFree = rows.length > 0 && rows.every((r) => r.situation.level === 'livre');
+      items.push({
+        id: 'calm',
+        text: allFree
+          ? 'Todos os locais exibidos estão livres agora · boa visita!'
+          : 'Sem fila nem lotação registradas agora · boa visita!',
+      });
+    }
+    items.push({ id: 'src', text: 'Lotação ao vivo registrada pelos monitores de campo do Jalapão Monitor' });
+    return items;
+  }, [rows]);
+
+  const visibleIds = useMemo(() => new Set(rows.map((r) => r.place.id)), [rows]);
+  const scopedArrivals = useMemo(() => arrivals.filter((a) => visibleIds.has(a.placeId)), [arrivals, visibleIds]);
+  const sceneLabel = TV_SCENES.find((c) => c.id === scene)?.label ?? '';
+  const filteredMarkers = useMemo(
+    () => mapMarkers.filter((m) => visibleIds.has(m.placeId)),
+    [mapMarkers, visibleIds],
+  );
+
+  // Voltando do foco ("Ver território inteiro"/Esc): o foco de teclado volta à
+  // linha de onde a pessoa saiu, na página certa — o controle remoto não se perde.
+  const [restoreId] = useState(() => takeLastFocusedPlace());
+  useEffect(() => {
+    if (!restoreId) return;
+    const idx = rows.findIndex((r) => r.place.id === restoreId);
+    if (idx >= 0) setPage(Math.floor(idx / ROWS_PER_PAGE));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só na montagem
+  }, []);
+  useEffect(() => {
+    if (!restoreId) return;
+    const el = boardRef.current?.querySelector<HTMLButtonElement>(`[data-row-button="${restoreId}"]`);
+    el?.focus();
+  }, [restoreId, current]);
+
+  const onMarkerClick = useCallback(
+    (slug: string) => {
+      const id = placeIdForSlug(mapMarkers, slug);
+      if (id) focusPlace(id);
+    },
+    [mapMarkers, focusPlace],
+  );
+
+  /** Setas ↑/↓ andam entre as linhas (←/→ seguem virando a página). */
+  const onBoardKey = useCallback((e: React.KeyboardEvent<HTMLUListElement>) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const btns = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[data-row-button]'));
+    const at = btns.indexOf(document.activeElement as HTMLButtonElement);
+    const to = e.key === 'ArrowDown' ? Math.min(btns.length - 1, at + 1) : Math.max(0, at - 1);
+    btns[at < 0 ? 0 : to]?.focus();
+    e.preventDefault();
+  }, []);
+
+  const controlPlaces = useMemo(
+    () => snapshot.places.map(({ place }) => ({ id: place.id, name: place.name, type: place.type })),
+    [snapshot.places],
+  );
 
   return (
-    <main
-      id="conteudo-tv"
-      className="w-full max-w-[1840px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-6"
-    >
-      {/* Título principal + resumo de alertas */}
-      <section aria-labelledby="titulo-tv-territorio" className="space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
-          <div>
-            <h1
-              id="titulo-tv-territorio"
-              className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#FAF6F3]"
-            >
-              Situação dos atrativos no Território do Jalapão
-            </h1>
-            <p className="text-sm sm:text-base text-[#CFC3BC] mt-1">
-              Ordenado por prioridade operacional. Números refletem lotação atual e balanço de entradas e saídas nos últimos 60&nbsp;min.
-            </p>
-          </div>
+    <main id="conteudo-tv" className="flex-1 min-h-0 flex flex-col bg-[#08090A]">
+      <h1 className="sr-only">Situação dos atrativos do Território do Jalapão</h1>
 
-          <div className="flex flex-wrap items-center gap-2.5 text-sm font-bold tabular-nums">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#13291B] border border-[#4ADE80]/35 text-[#86EFAC]">
-              <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-              {snapshot.okCount} {snapshot.okCount === 1 ? 'livre' : 'livres'}
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2D220B] border border-[#F7C948]/40 text-[#FDE047]">
-              <AlertTriangle className="w-4 h-4" aria-hidden="true" />
-              {snapshot.warnCount} atenção
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#331414] border border-[#F87171]/45 text-[#FCA5A5]">
-              <AlertTriangle className="w-4 h-4" aria-hidden="true" />
-              {snapshot.criticalCount} limite
-            </span>
-          </div>
-        </div>
-
-        {/* Faixa de KPIs territoriais (números >= 48px em todas as telas) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <div className="rounded-2xl bg-[#171412] border border-[#2E2723] p-5 tabular-nums">
-            <p className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-[#A89990]">
-              Lotação atual no território
-            </p>
-            <div className="flex items-baseline gap-2.5 mt-2 flex-wrap">
-              <span
-                className={`font-display text-[52px] sm:text-[60px] leading-none font-bold ${territoryTone}`}
-              >
-                {snapshot.totalOccupancy}
-              </span>
-              <span className="text-lg sm:text-xl text-[#CFC3BC] font-medium">
-                / {snapshot.totalCapacity} ({snapshot.occupancyPct}%)
-              </span>
-            </div>
-            <p className="text-xs sm:text-sm text-[#A89990] mt-2">
-              {snapshot.totalTodayPax} visitantes acumulados hoje · {snapshot.totalQueuePax} em fila
-            </p>
-          </div>
-
-          <div className="rounded-2xl bg-[#171412] border border-[#2E2723] p-5 tabular-nums">
-            <p className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-[#A89990]">
-              Entradas · última hora
-            </p>
-            <div className="flex items-baseline gap-2 mt-2">
-              <span className="font-display text-[52px] sm:text-[60px] leading-none font-bold text-[#38D1E6]">
-                +{snapshot.flow.entriesLastHour}
-              </span>
-              <span className="text-base sm:text-lg text-[#CFC3BC]">pessoas</span>
-            </div>
-            <p className="text-xs sm:text-sm text-[#A89990] mt-2">
-              Registros sincronizados nos últimos 60&nbsp;min
-            </p>
-          </div>
-
-          <div className="rounded-2xl bg-[#171412] border border-[#2E2723] p-5 tabular-nums">
-            <p className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-[#A89990]">
-              Saídas · última hora
-            </p>
-            <div className="flex items-baseline gap-2 mt-2">
-              <span className="font-display text-[52px] sm:text-[60px] leading-none font-bold text-[#FAF6F3]">
-                -{snapshot.flow.exitsLastHour}
-              </span>
-              <span className="text-base sm:text-lg text-[#CFC3BC]">pessoas</span>
-            </div>
-            <p className="text-xs sm:text-sm text-[#A89990] mt-2">
-              Visitas encerradas nos últimos 60&nbsp;min
-            </p>
-          </div>
-
-          <div className="rounded-2xl bg-[#171412] border border-[#2E2723] p-5 tabular-nums">
-            <p className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-[#A89990]">
-              Fluxo líquido · 1h
-            </p>
-            <div className="flex items-center gap-2.5 mt-2">
-              <span
-                className={`font-display text-[52px] sm:text-[60px] leading-none font-bold ${netTone}`}
-              >
-                {formatSignedFlow(snapshot.flow.netFlowLastHour)}
-              </span>
-              <FlowDirectionIcon net={snapshot.flow.netFlowLastHour} />
-            </div>
-            <p className="text-xs sm:text-sm text-[#A89990] mt-2">
-              {snapshot.flow.netFlowLastHour > 0
-                ? 'Afluxo em alta — acompanhar limites'
-                : snapshot.flow.netFlowLastHour < 0
-                  ? 'Alívio gradual de lotação'
-                  : 'Fluxo equilibrado na última hora'}
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* MAP-01 §4.2 — mapa territorial com lotação viva por marcador */}
-      {mapMarkers.length > 0 && (
-        <section aria-labelledby="titulo-tv-mapa" className="space-y-4">
-          <h2
-            id="titulo-tv-mapa"
-            className="font-display text-xl sm:text-2xl font-bold text-[#FAF6F3]"
-          >
-            Mapa do território
-          </h2>
-          <TerritoryMap markers={mapMarkers} height="52vh" variant="kiosk" tiles="voyager" />
-          <p className="text-xs sm:text-sm text-[#A89990]">
-            Divisa do Parque Estadual do Jalapão e estradas reais (OpenStreetMap) ·
-            marcadores públicos com faixa de fluxo ao vivo — verde tranquilo, vermelho no limite.
+      {scene !== 'quadro' && (
+        <div className="shrink-0 flex items-center justify-between gap-6 px-8 pt-6">
+          <p className="text-[26px] font-bold text-[#ECEAE6] truncate">
+            <span className="text-[#FFC83D] uppercase tracking-[0.12em]">{sceneLabel}</span>
+            <span className="ml-4 text-[22px] font-semibold text-[#8B8A86]">{describeFilters(filters)}</span>
           </p>
+          <SceneDots scenes={scenes} active={sceneIdx % scenes.length} />
+        </div>
+      )}
+      {scene === 'pressao' ? (
+        <div key="pressao" className="flex-1 min-h-0 px-8 pt-5 motion-safe:animate-[tvfade_.5s_ease-out]">
+          <TvPressureScene rows={rows} />
+        </div>
+      ) : scene === 'numeros' ? (
+        <div key="numeros" className="flex-1 min-h-0 px-8 pt-5 motion-safe:animate-[tvfade_.5s_ease-out]">
+          <TvNumbersScene rows={rows} />
+        </div>
+      ) : scene === 'origem' ? (
+        <div key="origem" className="flex-1 min-h-0 px-8 pt-5 motion-safe:animate-[tvfade_.5s_ease-out]">
+          <TvOriginScene arrivals={scopedArrivals} nowMs={nowMs} />
+        </div>
+      ) : scene === 'fluxo' ? (
+        <div key="fluxo" className="flex-1 min-h-0 px-8 pt-5 motion-safe:animate-[tvfade_.5s_ease-out]">
+          <TvFlowScene arrivals={scopedArrivals} nowMs={nowMs} />
+        </div>
+      ) : (
+      <div className="flex-1 min-h-0 flex gap-6 px-8 pt-6">
+        {/* Quadro */}
+        <section
+          aria-label="Quadro de atrativos"
+          className={`min-h-0 flex flex-col overflow-hidden ring-1 ring-[#2C2E33] bg-[#0D0E10] ${
+            wide ? 'flex-1' : 'w-[1290px] shrink-0'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-6 px-6 h-[50px] bg-[#0B0B0C]">
+            <p className="text-[22px] font-semibold text-[#ECEAE6] truncate">
+              <span className="text-[#FFC83D]">▸</span> {describeFilters(filters)}
+              <span className="ml-3 text-[#8B8A86] tabular-nums">{rows.length} locais</span>
+              <span className="ml-3 text-[#FFC83D]/85 font-medium">· toque num atrativo para ver de perto</span>
+            </p>
+            {scenes.length > 1 && <SceneDots scenes={scenes} active={sceneIdx % scenes.length} />}
+            {pages > 1 && (
+              <div className="flex items-center gap-3 shrink-0">
+                <span className="text-[20px] font-semibold text-[#8B8A86] tabular-nums tracking-wider">
+                  PÁG {current + 1}/{pages}
+                </span>
+                <span className="flex gap-1.5" aria-hidden="true">
+                  {Array.from({ length: pages }, (_, i) => (
+                    <span
+                      key={i}
+                      className={`h-2 rounded-full transition-all ${i === current ? 'w-8 bg-[#FFC83D]' : 'w-2 bg-[#33343A]'}`}
+                    />
+                  ))}
+                </span>
+              </div>
+            )}
+          </div>
+          <BoardHeader wide={wide} />
+          {visible.length === 0 ? (
+            <div className="flex-1 grid place-items-center text-center px-10">
+              <div className="space-y-3">
+                <p className="text-[34px] font-bold text-[#ECEAE6]">Nenhum local com estes filtros</p>
+                <p className="text-[22px] text-[#8B8A86]">
+                  Mexa o mouse ou aperte uma tecla e use{' '}
+                  <span className="text-[#FFC83D] font-semibold">Configurar</span> para mudar o que o telão mostra.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <ul
+              key={`${current}-${rows.length}`}
+              ref={boardRef}
+              className="flex-1 min-h-0"
+              onKeyDown={onBoardKey}
+              onFocus={() => setChoosing(true)}
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setChoosing(false);
+              }}
+            >
+              {visible.map((item, i) => (
+                <BoardRow
+                  key={item.place.id}
+                  item={item}
+                  index={i}
+                  photo={markerPhotos?.[item.place.id]}
+                  wide={wide}
+                  onSelect={focusPlace}
+                />
+              ))}
+            </ul>
+          )}
         </section>
+
+        {/* Mapa */}
+        {!wide && (
+          <section aria-label="Mapa do território" className="flex-1 min-w-0 min-h-0 flex flex-col gap-3">
+            <div className="flex-1 min-h-0 overflow-hidden ring-1 ring-[#2C2E33]">
+              {filteredMarkers.length > 0 ? (
+                <TerritoryMap
+                  markers={filteredMarkers}
+                  markerPhotos={markerPhotos}
+                  height="100%"
+                  variant="kiosk"
+                  tiles="voyager"
+                  onMarkerClick={onMarkerClick}
+                />
+              ) : (
+                <div className="h-full grid place-items-center bg-[#0D0E10] text-[22px] text-[#8B8A86] px-8 text-center">
+                  Nenhum local deste recorte tem posição pública no mapa
+                </div>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[16px] text-[#BDBAB4]">
+              {/* Legenda = mesmas cores dos marcadores (situação da lista). */}
+              {(['livre', 'movimentado', 'lotado', 'sem_registro', 'fechado'] as SituationLevel[]).map((lvl) => (
+                <span key={lvl} className="inline-flex items-center gap-2 whitespace-nowrap">
+                  <span
+                    className="w-3.5 h-3.5 rounded-full"
+                    style={{
+                      background: SITUATION_MARKER[lvl].fill,
+                      border: `2px ${SITUATION_MARKER[lvl].dash ? 'dashed' : 'solid'} #FBF9F5`,
+                    }}
+                    aria-hidden="true"
+                  />
+                  {SITUATION_LABEL[lvl]}
+                </span>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+
       )}
 
-      {/* Grade de atrativos */}
-      <section aria-labelledby="titulo-tv-grade" className="space-y-4">
-        <h2
-          id="titulo-tv-grade"
-          className="font-display text-xl sm:text-2xl font-bold text-[#FAF6F3]"
-        >
-          Painel por atrativo ({snapshot.places.length})
-        </h2>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
-          {snapshot.places.map((item) => (
-            <PlaceTvCard key={item.place.id} item={item} />
-          ))}
+      {/* Totais + avisos */}
+      <footer className="shrink-0 mt-4 border-t border-[#24262B] bg-[#0B0B0C]">
+        <div className="flex items-center gap-12 px-8 h-[74px]">
+          <Total
+            label="No local (água + fila)"
+            value={totals.onSite}
+            unit="pessoas"
+            tone={totals.full > 0 ? 'text-[#FF8A80]' : 'text-[#34D399]'}
+          />
+          <Total label="Hoje" value={totals.today} unit="visitas" />
+          <Total
+            label="Em fila"
+            value={totals.queue}
+            unit="pessoas"
+            tone={totals.queue > 0 ? 'text-[#FFC83D]' : undefined}
+          />
+          <Total
+            label="Lotados"
+            value={totals.full}
+            unit={totals.full === 1 ? 'local' : 'locais'}
+            tone={totals.full > 0 ? 'text-[#FF5A4E]' : undefined}
+          />
         </div>
-      </section>
-
-      {/* Rodapé informativo passivo (Calvaresi 2021 + MONTUR 2025 + LGPD) */}
-      <footer className="pt-3 border-t border-[#2E2723] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm text-[#A89990]">
-        <p>
-          Painel informativo passivo · Coleta de campo via tablets · Regras explícitas de capacidade e trava ecológica (Anexo XII).
-        </p>
-        <p className="tabular-nums">
-          Para focar um atrativo nesta tela, use <code className="text-[#CFC3BC]">/tv?place=&lt;id&gt;</code>
-        </p>
+        <div className="relative h-[50px] overflow-hidden bg-[#FFC83D] text-[#14110A]">
+          <span className="absolute left-0 top-0 bottom-0 z-10 flex items-center px-6 bg-[#14110A] text-[#FFC83D] text-[16px] font-bold uppercase tracking-[0.22em]">
+            Avisos
+          </span>
+          <div className="flex h-full w-max items-center whitespace-nowrap pl-[150px] motion-safe:animate-[tvticker_60s_linear_infinite]">
+            {[0, 1].map((copy) => (
+              <span key={copy} className="flex items-center" aria-hidden={copy === 1}>
+                {ticker.map((t) => (
+                  <span key={`${copy}-${t.id}`} className="flex items-center text-[21px] font-semibold">
+                    <span className="mx-8 opacity-40">◆</span>
+                    {t.text}
+                  </span>
+                ))}
+              </span>
+            ))}
+          </div>
+        </div>
       </footer>
+
+      <TvControls
+        filters={filters}
+        places={controlPlaces}
+        focusedPlaceId={null}
+        page={{ current, total: pages, onPrev: prev, onNext: next }}
+      />
     </main>
   );
 }

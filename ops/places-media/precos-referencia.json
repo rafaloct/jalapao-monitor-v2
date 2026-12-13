@@ -1,0 +1,860 @@
+[
+  {
+    "place_id": "y3gm05apdmeluh7",
+    "nome": "Cachoeira do Formiga",
+    "tipo": "cachoeira",
+    "municipio": "Mateiros",
+    "status": "referencia",
+    "inteira_centavos": 7500,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Reajuste de R$ 50 para R$ 75 a partir de 01/07/2026 noticiado; fontes antigas citam R$ 20-50. Propriedade privada. Confirmar com a administração. Mateiros cobra Taxa de Turismo Sustentável de R$ 30/pessoa (8 dias) desde 01/05/2026, separada do ingresso (MD_T).",
+    "comunidade": false,
+    "confianca": "media",
+    "fontes": [
+      {
+        "url": "https://www.melhoresdestinos.com.br/taxa-visitantes-jalapao-2026.html",
+        "data": "2026-04-10",
+        "trecho": "o ingresso passará de R$ 50 para R$ 75 por pessoa a partir de 1º de julho"
+      },
+      {
+        "url": "https://www.viagensecaminhos.com/2022/05/jalapao-tocantins.html",
+        "data": "2026-05-25",
+        "trecho": "O ingresso custa R$75 (ref. 2026), mas está incluso no preço do pacote"
+      },
+      {
+        "url": "https://www.dicasdeviagem.com/o-que-fazer-no-jalapao/",
+        "data": "2026-08-04",
+        "trecho": "É preciso pagar a entrada, que custa cerca de R$ 50"
+      },
+      {
+        "url": "https://maladeaventuras.com/pontos-turisticos-jalapao/",
+        "data": "2026-03-11 (atualizado)",
+        "trecho": "pagar um ingresso na entrada da propriedade (R$ 20)"
+      }
+    ],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "dn4cdnff5xm60mw",
+    "nome": "Fervedouro dos Buritis",
+    "tipo": "fervedouro",
+    "municipio": "Mateiros",
+    "status": "faixa",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": [
+      2000,
+      2500
+    ],
+    "observacao": "Mesmo site traz R$ 25 e R$ 20 em páginas diferentes. Guia de 05/2026 (viagensecaminhos) cita genericamente 'em torno de R$60 por pessoa (ref. 2026) cada um' para fervedouros, sem nomear qual; não usado na faixa.",
+    "comunidade": false,
+    "confianca": "baixa",
+    "fontes": [
+      {
+        "url": "https://maladeaventuras.com/fervedouros-do-jalapao",
+        "data": "2026-03-11 (atualizado)",
+        "trecho": "O ingresso para o Buriti custa R$25"
+      },
+      {
+        "url": "https://maladeaventuras.com/quanto-custa-viajar-para-o-jalapao/",
+        "data": "2026-03-18 (atualizado)",
+        "trecho": "Fervedouro Buriti: R$ 20,00."
+      }
+    ],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "et41yrm3g2n10bb",
+    "nome": "Fervedouro Beija Flor",
+    "tipo": "fervedouro",
+    "municipio": "Mateiros",
+    "status": "sem_referencia",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Nenhuma fonte com valor encontrada (Google Places sem priceRange; busca web sem resultado específico). Provável DUPLICATA de ihqus0vqfwipj73 (Beija Flor / Beija-Flor); Google retorna o mesmo lugar 'Fervedouro e Restaurante Beija-Flor'.",
+    "comunidade": false,
+    "confianca": null,
+    "fontes": [],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "o9c3l4869ag7byh",
+    "nome": "Fervedouro das Macaúbas",
+    "tipo": "fervedouro",
+    "municipio": "Mateiros",
+    "status": "referencia",
+    "inteira_centavos": 2000,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Fonte única (mesmo blog em duas páginas). Guia de 05/2026 (viagensecaminhos) cita genericamente 'em torno de R$60 por pessoa (ref. 2026) cada um' para fervedouros, sem nomear qual; não usado na faixa.",
+    "comunidade": false,
+    "confianca": "baixa",
+    "fontes": [
+      {
+        "url": "https://maladeaventuras.com/fervedouros-do-jalapao",
+        "data": "2026-03-11 (atualizado)",
+        "trecho": "é preciso comprar o ingresso que custa R$ 20"
+      }
+    ],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "gc8g1v2cvo6kj82",
+    "nome": "Fervedouro do Ceiça",
+    "tipo": "fervedouro",
+    "municipio": "Mateiros",
+    "status": "referencia",
+    "inteira_centavos": 2000,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Site oficial fervedourodoceica.com.br fora do ar (DNS) na consulta. Guia de 05/2026 (viagensecaminhos) cita genericamente 'em torno de R$60 por pessoa (ref. 2026) cada um' para fervedouros, sem nomear qual; não usado na faixa.",
+    "comunidade": false,
+    "confianca": "baixa",
+    "fontes": [
+      {
+        "url": "https://maladeaventuras.com/fervedouros-do-jalapao",
+        "data": "2026-03-11 (atualizado)",
+        "trecho": "O ingresso custa R$20 por pessoa"
+      },
+      {
+        "url": "https://catracalivre.com.br/viagem-livre/jalapao-dicas-e-roteiro-do-que-fazer-no-paraiso-tocantinense/",
+        "data": "2019-03-21",
+        "trecho": "Fervedouro do Ceiça – R$20"
+      }
+    ],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "ccfw1emfau01e2f",
+    "nome": "Fervedouro do Buritizinho",
+    "tipo": "fervedouro",
+    "municipio": "Mateiros",
+    "status": "referencia",
+    "inteira_centavos": 2000,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Fonte única (mesmo blog). Guia de 05/2026 (viagensecaminhos) cita genericamente 'em torno de R$60 por pessoa (ref. 2026) cada um' para fervedouros, sem nomear qual; não usado na faixa.",
+    "comunidade": false,
+    "confianca": "baixa",
+    "fontes": [
+      {
+        "url": "https://maladeaventuras.com/fervedouros-do-jalapao",
+        "data": "2026-03-11 (atualizado)",
+        "trecho": "o ingresso também custa R$ 20"
+      },
+      {
+        "url": "https://maladeaventuras.com/pontos-turisticos-jalapao/",
+        "data": "2026-03-11 (atualizado)",
+        "trecho": "a entrada custa R$ 20"
+      }
+    ],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "i7ced0tv7tad3vq",
+    "nome": "Fervedouro Encontro das Águas",
+    "tipo": "fervedouro",
+    "municipio": "Mateiros",
+    "status": "referencia",
+    "inteira_centavos": 1500,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Valor igual em blog de 2026 e matéria de 2019; pode estar defasado. Guia de 05/2026 (viagensecaminhos) cita genericamente 'em torno de R$60 por pessoa (ref. 2026) cada um' para fervedouros, sem nomear qual; não usado na faixa.",
+    "comunidade": false,
+    "confianca": "baixa",
+    "fontes": [
+      {
+        "url": "https://maladeaventuras.com/fervedouros-do-jalapao",
+        "data": "2026-03-11 (atualizado)",
+        "trecho": "seu ingresso custa R$ 15"
+      },
+      {
+        "url": "https://catracalivre.com.br/viagem-livre/jalapao-dicas-e-roteiro-do-que-fazer-no-paraiso-tocantinense/",
+        "data": "2019-03-21",
+        "trecho": "Fervedouro do Encontro das Águas – R$15"
+      }
+    ],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "qmc1mnzr567u2co",
+    "nome": "Fervedouro do Soninho",
+    "tipo": "fervedouro",
+    "municipio": "Mateiros",
+    "status": "sem_referencia",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Nenhuma fonte com valor encontrada (Google Places sem priceRange; busca web sem resultado específico). Atenção: Google Places devolveu 'Fervedouro Rio do Sono' para esta busca — não confundir com Fervedouro Rio Sono (87juxig5kufs5t0). Um guia cita 'Soninho (Korubo)'.",
+    "comunidade": false,
+    "confianca": null,
+    "fontes": [],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "87juxig5kufs5t0",
+    "nome": "Fervedouro Rio Sono",
+    "tipo": "fervedouro",
+    "municipio": "Mateiros",
+    "status": "referencia",
+    "inteira_centavos": 1500,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Fonte única. Guia de 05/2026 (viagensecaminhos) cita genericamente 'em torno de R$60 por pessoa (ref. 2026) cada um' para fervedouros, sem nomear qual; não usado na faixa.",
+    "comunidade": false,
+    "confianca": "baixa",
+    "fontes": [
+      {
+        "url": "https://maladeaventuras.com/fervedouros-do-jalapao",
+        "data": "2026-03-11 (atualizado)",
+        "trecho": "O ingresso custa R$ 15"
+      }
+    ],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "bxpng36vci1bfso",
+    "nome": "Fervedouro Bela Vista",
+    "tipo": "fervedouro",
+    "municipio": "São Félix do Tocantins",
+    "status": "faixa",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": [
+      1500,
+      3000
+    ],
+    "observacao": "Fontes divergem (R$ 15, 20, 30). Site oficial: fervedouro VIP só para hóspedes das 18h às 8h; day use diurno não informado no site. Guia de 05/2026 (viagensecaminhos) cita genericamente 'em torno de R$60 por pessoa (ref. 2026) cada um' para fervedouros, sem nomear qual; não usado na faixa.",
+    "comunidade": false,
+    "confianca": "baixa",
+    "fontes": [
+      {
+        "url": "https://maladeaventuras.com/fervedouros-do-jalapao",
+        "data": "2026-03-11 (atualizado)",
+        "trecho": "A entrada custa R$20 por pessoa"
+      },
+      {
+        "url": "https://maladeaventuras.com/quanto-custa-viajar-para-o-jalapao/",
+        "data": "2026-03-18 (atualizado)",
+        "trecho": "Fervedouro Bela Vista: R$ 30,00."
+      },
+      {
+        "url": "https://guia.melhoresdestinos.com.br/fervedouro-bela-vista-219-6062-l.html",
+        "data": "sem data",
+        "trecho": "o custo da visita é de R$ 15"
+      },
+      {
+        "url": "https://catracalivre.com.br/viagem-livre/o-fervedouro-mais-especial-do-jalapao-e-por-que-voce-tem-que-ir/",
+        "data": "sem data",
+        "trecho": "O acesso é pago, geralmente entre R$ 20 e R$ 30"
+      },
+      {
+        "url": "https://fervedourobelavista.com.br/",
+        "data": "sem data",
+        "trecho": "Exclusivo para hóspedes, livre e sem hora marcada"
+      }
+    ],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "uj9www95lzyld58",
+    "nome": "Fervedouro do Alecrim",
+    "tipo": "fervedouro",
+    "municipio": "Mateiros",
+    "status": "referencia",
+    "inteira_centavos": 1000,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Fonte única; valor abaixo da faixa típica (R$ 15-30) — pode estar defasado. Google: 'Fervedouro do Alecrim e Restaurante' (endereço em São Félix, cadastro diz Mateiros — conferir município). Guia de 05/2026 (viagensecaminhos) cita genericamente 'em torno de R$60 por pessoa (ref. 2026) cada um' para fervedouros, sem nomear qual; não usado na faixa.",
+    "comunidade": false,
+    "confianca": "baixa",
+    "fontes": [
+      {
+        "url": "https://maladeaventuras.com/fervedouros-do-jalapao",
+        "data": "2026-03-11 (atualizado)",
+        "trecho": "O ingresso custa R$10"
+      }
+    ],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "t845kqhqrnjss3d",
+    "nome": "Poço Encantado",
+    "tipo": "fervedouro",
+    "municipio": "Mateiros",
+    "status": "sem_referencia",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Nenhuma fonte com valor encontrada (Google Places sem priceRange; busca web sem resultado específico). Google indica endereço dentro do Parque Estadual do Jalapão — verificar se é área Naturatins (controle de acesso) ou privada.",
+    "comunidade": false,
+    "confianca": null,
+    "fontes": [],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "rlyi5axc5i5u9ds",
+    "nome": "Poço Azul",
+    "tipo": "fervedouro",
+    "municipio": "Novo Acordo",
+    "status": "sem_referencia",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Nenhuma fonte com valor encontrada (Google Places sem priceRange; busca web sem resultado específico). Buscas confundem com Poço Azul de Bonito (MS).",
+    "comunidade": false,
+    "confianca": null,
+    "fontes": [],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "szmnj01fymt9rxn",
+    "nome": "Cachoeira da Velha",
+    "tipo": "cachoeira",
+    "municipio": "Mateiros",
+    "status": "gratuito_ou_controle_de_acesso",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Acesso à passarela gratuito; rafting é pago à parte (operadora). Mateiros cobra Taxa de Turismo Sustentável de R$ 30/pessoa (8 dias) desde 01/05/2026, separada do ingresso (MD_T).",
+    "comunidade": false,
+    "confianca": "media",
+    "fontes": [
+      {
+        "url": "https://www.dicasdeviagem.com/o-que-fazer-no-jalapao/",
+        "data": "2026-08-04",
+        "trecho": "Para acessar apenas a passarela a entrada é gratuita."
+      },
+      {
+        "url": "https://maladeaventuras.com/pontos-turisticos-jalapao/",
+        "data": "2026-03-11 (atualizado)",
+        "trecho": "o acesso até ela não é pago"
+      },
+      {
+        "url": "https://atarde.com.br/brasil/cachoeira-da-velha-proporciona-um-espetaculo-de-queda-dagua-1249195",
+        "data": "2023-11-18",
+        "trecho": "acesso fácil e gratuito"
+      }
+    ],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "qi3zb55eggmrd86",
+    "nome": "Cachoeira da Fumaça",
+    "tipo": "cachoeira",
+    "municipio": "Ponte Alta do Tocantins",
+    "status": "sem_referencia",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Nenhuma fonte com valor encontrada (Google Places sem priceRange; busca web sem resultado específico). Google Places casou com 'Cachoeira da Fumaça' em Porto Nacional — conferir localização.",
+    "comunidade": false,
+    "confianca": null,
+    "fontes": [],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "8f68fabn30zipf8",
+    "nome": "Cachoeira do Lajeado",
+    "tipo": "cachoeira",
+    "municipio": "Ponte Alta do Tocantins",
+    "status": "sem_referencia",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Nenhuma fonte com valor encontrada (Google Places sem priceRange; busca web sem resultado específico).",
+    "comunidade": false,
+    "confianca": null,
+    "fontes": [],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "5kmy7ikf5sl8id3",
+    "nome": "Cânion Suçuapara",
+    "tipo": "cachoeira",
+    "municipio": "Ponte Alta do Tocantins",
+    "status": "faixa",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": [
+      2000,
+      3000
+    ],
+    "observacao": "Fontes de 2026 citam R$ 20; matéria de 2023 cita R$ 30; 2019 cita R$ 15; um blog lista como gratuito no FAQ. Instagram @canionsussuaparajalapao (Google) pode confirmar.",
+    "comunidade": false,
+    "confianca": "baixa",
+    "fontes": [
+      {
+        "url": "https://www.dicasdeviagem.com/o-que-fazer-no-jalapao/",
+        "data": "2026-08-04",
+        "trecho": "A entrada é paga, cerca de R$ 20 por pessoa."
+      },
+      {
+        "url": "https://www.viagensecaminhos.com/2022/05/jalapao-tocantins.html",
+        "data": "2026-05-25",
+        "trecho": "A taxa de entrada é de R$20 incluída no pacote"
+      },
+      {
+        "url": "https://atarde.com.br/brasil/canion-sussuapara-encanta-com-paredoes-rochosos-e-cortinas-de-plantas-1248716",
+        "data": "2023-11-14",
+        "trecho": "A atração tem a taxa de R$ 30 por pessoa"
+      },
+      {
+        "url": "https://catracalivre.com.br/viagem-livre/jalapao-dicas-e-roteiro-do-que-fazer-no-paraiso-tocantinense/",
+        "data": "2019-03-21",
+        "trecho": "Canino do Sussuapara – R$ 15 de entrada"
+      }
+    ],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "2mvypyfnyb1yrb0",
+    "nome": "Praia do Alecrim",
+    "tipo": "praia_fluvial",
+    "municipio": "São Félix do Tocantins",
+    "status": "sem_referencia",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Nenhuma fonte com valor encontrada (Google Places sem priceRange; busca web sem resultado específico).",
+    "comunidade": false,
+    "confianca": null,
+    "fontes": [],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "umy9luqg6s4ujid",
+    "nome": "Pedra Furada",
+    "tipo": "atrativo_cultural",
+    "municipio": "Ponte Alta do Tocantins",
+    "status": "gratuito_ou_controle_de_acesso",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Propriedade particular com acesso liberado pelos donos segundo guias; Instagram @pedrafuradajalapao (Google) pode indicar mudança.",
+    "comunidade": false,
+    "confianca": "media",
+    "fontes": [
+      {
+        "url": "https://www.dicasdeviagem.com/o-que-fazer-no-jalapao/",
+        "data": "2026-08-04",
+        "trecho": "A entrada é gratuita, basta parar o carro por ali"
+      },
+      {
+        "url": "https://guia.melhoresdestinos.com.br/pedra-furada-219-6050-l.html",
+        "data": "sem data",
+        "trecho": "acesso gratuito, permitido pelos proprietários (paráfrase; página sem data)"
+      }
+    ],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "8ueo8cvlgayz5x4",
+    "nome": "Dunas do Jalapão",
+    "tipo": "atrativo_cultural",
+    "municipio": "Mateiros",
+    "status": "gratuito_ou_controle_de_acesso",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Sem ingresso; acesso exige guia/condutor credenciado e agendamento (IN Conjunta Naturatins/Adetuc nº 03/2021, segundo notícias). Mateiros cobra Taxa de Turismo Sustentável de R$ 30/pessoa (8 dias) desde 01/05/2026, separada do ingresso (MD_T).",
+    "comunidade": false,
+    "confianca": "media",
+    "fontes": [
+      {
+        "url": "https://www.dicasdeviagem.com/o-que-fazer-no-jalapao/",
+        "data": "2026-08-04",
+        "trecho": "A entrada é gratuita."
+      },
+      {
+        "url": "https://maladeaventuras.com/quanto-custa-viajar-para-o-jalapao/",
+        "data": "2026-03-18 (atualizado)",
+        "trecho": "é necessário o acompanhamento de um guia credenciado"
+      }
+    ],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "rs09rjb3k1ftpb7",
+    "nome": "Serra do Espírito Santo",
+    "tipo": "atrativo_cultural",
+    "municipio": "Mateiros",
+    "status": "gratuito_ou_controle_de_acesso",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Sem taxa de ingresso identificada; trilha guiada custa ~R$ 100/pessoa (serviço do guia, não ingresso). Acesso com agendamento e guia credenciado (Naturatins). Mateiros cobra Taxa de Turismo Sustentável de R$ 30/pessoa (8 dias) desde 01/05/2026, separada do ingresso (MD_T).",
+    "comunidade": false,
+    "confianca": "baixa",
+    "fontes": [
+      {
+        "url": "https://guia.melhoresdestinos.com.br/serra-do-espirito-santo-219-6069-l.html",
+        "data": "sem data",
+        "trecho": "O passeio tem valor médio de R$ 100 por pessoa."
+      },
+      {
+        "url": "https://www.dicasdeviagem.com/o-que-fazer-no-jalapao/",
+        "data": "2026-08-04",
+        "trecho": "é preciso pagar um valor à parte."
+      }
+    ],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "43i71qlpb7p4tf0",
+    "nome": "Memorial Quilombo Mumbuca — Capim Dourado",
+    "tipo": "atrativo_cultural",
+    "municipio": "Mateiros",
+    "status": "sem_referencia",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Nenhuma fonte com valor encontrada (Google Places sem priceRange; busca web sem resultado específico). Comunidade quilombola: valor deve ser definido com a comunidade.",
+    "comunidade": true,
+    "confianca": null,
+    "fontes": [],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "ihqus0vqfwipj73",
+    "nome": "Fervedouro Beija-Flor",
+    "tipo": "fervedouro",
+    "municipio": "Mateiros",
+    "status": "sem_referencia",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Nenhuma fonte com valor encontrada (Google Places sem priceRange; busca web sem resultado específico). Provável DUPLICATA de et41yrm3g2n10bb (Beija Flor / Beija-Flor); Google retorna o mesmo lugar 'Fervedouro e Restaurante Beija-Flor'.",
+    "comunidade": false,
+    "confianca": null,
+    "fontes": [],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "5hb7lqgwdwoxo5c",
+    "nome": "Fervedouro Veredas",
+    "tipo": "fervedouro",
+    "municipio": "São Félix do Tocantins",
+    "status": "sem_referencia",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Blog (03/2026) informa que o local estava fechado; sem valor.",
+    "comunidade": false,
+    "confianca": null,
+    "fontes": [
+      {
+        "url": "https://maladeaventuras.com/fervedouros-do-jalapao",
+        "data": "2026-03-11 (atualizado)",
+        "trecho": "o local está fechado (paráfrase)"
+      }
+    ],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "1941l0szlsqhmos",
+    "nome": "Fervedouro Jatobá",
+    "tipo": "fervedouro",
+    "municipio": "São Félix do Tocantins",
+    "status": "sem_referencia",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Site oficial informa 'Fervedouro incluso' nas hospedagens; valor de day use não publicado (contato reservas@fervedourojatoba.com.br).",
+    "comunidade": false,
+    "confianca": null,
+    "fontes": [
+      {
+        "url": "https://www.fervedourojatoba.com.br/",
+        "data": "sem data",
+        "trecho": "Fervedouro incluso"
+      }
+    ],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "nr6fau03thq7j53",
+    "nome": "Fervedouro Por Enquanto",
+    "tipo": "fervedouro",
+    "municipio": "São Félix do Tocantins",
+    "status": "referencia",
+    "inteira_centavos": 2500,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Mesmo blog em três páginas (R$ 25). Guia de 05/2026 (viagensecaminhos) cita genericamente 'em torno de R$60 por pessoa (ref. 2026) cada um' para fervedouros, sem nomear qual; não usado na faixa.",
+    "comunidade": false,
+    "confianca": "baixa",
+    "fontes": [
+      {
+        "url": "https://maladeaventuras.com/fervedouros-do-jalapao",
+        "data": "2026-03-11 (atualizado)",
+        "trecho": "O valor da entrada é R$ 25 por pessoa"
+      },
+      {
+        "url": "https://maladeaventuras.com/quanto-custa-viajar-para-o-jalapao/",
+        "data": "2026-03-18 (atualizado)",
+        "trecho": "Fervedouro Por Enquanto: R$ 25,00"
+      }
+    ],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "19horztrnlnuybn",
+    "nome": "Fervedouro Recanto do Salto",
+    "tipo": "fervedouro",
+    "municipio": "Mateiros",
+    "status": "sem_referencia",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Nenhuma fonte com valor encontrada (Google Places sem priceRange; busca web sem resultado específico). Google: 'Fervedouro do Salto' (Instagram @recantodosaltojalapao).",
+    "comunidade": false,
+    "confianca": null,
+    "fontes": [],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "8e1dtq3o335f9oc",
+    "nome": "Fervedouro e Prainha Mumbuca",
+    "tipo": "fervedouro",
+    "municipio": "Mateiros",
+    "status": "sem_referencia",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Nenhuma fonte com valor encontrada (Google Places sem priceRange; busca web sem resultado específico). Comunidade Mumbuca: valor a definir com a comunidade. Instagram @fervedouroprainhamumbuca (Google).",
+    "comunidade": true,
+    "confianca": null,
+    "fontes": [],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "xqsnywqxllrk4ya",
+    "nome": "Fervedouro Paraíso",
+    "tipo": "fervedouro",
+    "municipio": "Mateiros",
+    "status": "sem_referencia",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Nenhuma fonte com valor encontrada (Google Places sem priceRange; busca web sem resultado específico).",
+    "comunidade": false,
+    "confianca": null,
+    "fontes": [],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "jomsj1fq02z5y3i",
+    "nome": "Fervedouro do Encanto",
+    "tipo": "fervedouro",
+    "municipio": "São Félix do Tocantins",
+    "status": "sem_referencia",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Nenhuma fonte com valor encontrada (Google Places sem priceRange; busca web sem resultado específico). Google Places não encontrou 'Fervedouro do Encanto' (devolveu Por Enquanto/Bela Vista) — confirmar nome/existência e se não é duplicata de 'Por Enquanto'.",
+    "comunidade": false,
+    "confianca": null,
+    "fontes": [],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "77kbmbs4pgnkgbf",
+    "nome": "Cachoeira do Vicente",
+    "tipo": "cachoeira",
+    "municipio": "Mateiros",
+    "status": "sem_referencia",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Nenhuma fonte com valor encontrada (Google Places sem priceRange; busca web sem resultado específico). Google Places não encontrou o nome.",
+    "comunidade": false,
+    "confianca": null,
+    "fontes": [],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "o4ogm29gi082dhg",
+    "nome": "Cachoeira Buritis",
+    "tipo": "cachoeira",
+    "municipio": "Ponte Alta do Tocantins",
+    "status": "sem_referencia",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Nenhuma fonte com valor encontrada (Google Places sem priceRange; busca web sem resultado específico). Google Places não encontrou o nome.",
+    "comunidade": false,
+    "confianca": null,
+    "fontes": [],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "exynsee33v7ghxu",
+    "nome": "Cachoeira da Jalapinha",
+    "tipo": "cachoeira",
+    "municipio": "Mateiros",
+    "status": "sem_referencia",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Nenhuma fonte com valor encontrada (Google Places sem priceRange; busca web sem resultado específico). Provável área do Parque Estadual do Jalapão — verificar controle de acesso Naturatins.",
+    "comunidade": false,
+    "confianca": null,
+    "fontes": [],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "0wrsngp12v6wwrv",
+    "nome": "Morro do Jacurutu",
+    "tipo": "atrativo_cultural",
+    "municipio": "Mateiros",
+    "status": "sem_referencia",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Nenhuma fonte com valor encontrada (Google Places sem priceRange; busca web sem resultado específico). Google Places não encontrou o nome.",
+    "comunidade": false,
+    "confianca": null,
+    "fontes": [],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "23xq73luclgm17f",
+    "nome": "Morro do Sereno",
+    "tipo": "atrativo_cultural",
+    "municipio": "Mateiros",
+    "status": "por_grupo_ou_pacote",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Só aparece como trekking guiado opcional em roteiro de agência (2025), não como ingresso. Trecho do valor cortado no PDF.",
+    "comunidade": false,
+    "confianca": "baixa",
+    "fontes": [
+      {
+        "url": "https://docs.google.com/document/d/1koLdrnoveJJvtKSgrClKzr2ryAJtaoOb/export?format=pdf",
+        "data": "2025-01-08 (data da tabela)",
+        "trecho": "trekking no Morro do Sereno ao nascer do sol (valor R$ 200,00 por"
+      }
+    ],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "0bpn0p3ghsl96fh",
+    "nome": "Povoado do Prata",
+    "tipo": "atrativo_cultural",
+    "municipio": "São Félix do Tocantins",
+    "status": "sem_referencia",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Nenhuma fonte com valor encontrada (Google Places sem priceRange; busca web sem resultado específico). Comunidade quilombola do Prata: valor a definir com a comunidade (roteiros de agência apenas dizem 'ingresso incluído').",
+    "comunidade": true,
+    "confianca": null,
+    "fontes": [],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "enuzoxy69fnj4z4",
+    "nome": "Comunidade Quilombola Rio Novo",
+    "tipo": "atrativo_cultural",
+    "municipio": "Mateiros",
+    "status": "sem_referencia",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Nenhuma fonte com valor encontrada (Google Places sem priceRange; busca web sem resultado específico). Comunidade quilombola: valor a definir com a comunidade.",
+    "comunidade": true,
+    "confianca": null,
+    "fontes": [],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "rt5mogu1x60tzr9",
+    "nome": "Gruta da Sussuapara",
+    "tipo": "atrativo_cultural",
+    "municipio": "Ponte Alta do Tocantins",
+    "status": "sem_referencia",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Nenhuma fonte com valor encontrada (Google Places sem priceRange; busca web sem resultado específico). Google devolve o Cânion Sussuapara — possível DUPLICATA de 5kmy7ikf5sl8id3 (Cânion Suçuapara); se for o mesmo local, usar a faixa R$ 20-30.",
+    "comunidade": false,
+    "confianca": null,
+    "fontes": [],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "m2nekjpeeiaipbw",
+    "nome": "Serra da Catedral",
+    "tipo": "atrativo_cultural",
+    "municipio": "São Félix do Tocantins",
+    "status": "sem_referencia",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Nenhuma fonte com valor encontrada (Google Places sem priceRange; busca web sem resultado específico). Vista da estrada; trilha ao topo citada em relatos sem valor.",
+    "comunidade": false,
+    "confianca": null,
+    "fontes": [],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "urxbxth5sgmt5eg",
+    "nome": "Prainha do Rio Novo",
+    "tipo": "praia_fluvial",
+    "municipio": "Mateiros",
+    "status": "gratuito_ou_controle_de_acesso",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Entrada gratuita segundo guias; serviços (restaurante) da comunidade à parte. Mateiros cobra Taxa de Turismo Sustentável de R$ 30/pessoa (8 dias) desde 01/05/2026, separada do ingresso (MD_T).",
+    "comunidade": false,
+    "confianca": "media",
+    "fontes": [
+      {
+        "url": "https://maladeaventuras.com/pontos-turisticos-jalapao/",
+        "data": "2026-03-11 (atualizado)",
+        "trecho": "A entrada também é gratuita."
+      },
+      {
+        "url": "https://atarde.com.br/brasil/cachoeira-da-velha-proporciona-um-espetaculo-de-queda-dagua-1249195",
+        "data": "2023-11-18",
+        "trecho": "acesso fácil e gratuito"
+      }
+    ],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "scywubp4txp9i5n",
+    "nome": "Prainha do Coração",
+    "tipo": "praia_fluvial",
+    "municipio": "Mateiros",
+    "status": "sem_referencia",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Nenhuma fonte com valor encontrada (Google Places sem priceRange; busca web sem resultado específico). Google: 'Praia Coração do Jalapão'.",
+    "comunidade": false,
+    "confianca": null,
+    "fontes": [],
+    "consultado_em": "2026-12-12"
+  },
+  {
+    "place_id": "xksawwyfi831z5d",
+    "nome": "Prainha do Caju",
+    "tipo": "praia_fluvial",
+    "municipio": "Mateiros",
+    "status": "sem_referencia",
+    "inteira_centavos": null,
+    "meia_centavos": null,
+    "faixa_centavos": null,
+    "observacao": "Nenhuma fonte com valor encontrada (Google Places sem priceRange; busca web sem resultado específico). Cuidado: a 'Praia do Caju' gratuita citada em guias fica em Palmas, não é esta.",
+    "comunidade": false,
+    "confianca": null,
+    "fontes": [],
+    "consultado_em": "2026-12-12"
+  }
+]

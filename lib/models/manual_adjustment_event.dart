@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:hive/hive.dart';
 
 import '../utils/secure_id.dart';
+import '../utils/brt.dart';
 
 /// Tipos canônicos de ajuste manual auditável (AUD-3).
 class ManualAdjustmentType {
@@ -409,10 +410,9 @@ class ManualAdjustmentStore {
 
   /// Eventos registrados hoje (horário local do tablet).
   static List<ManualAdjustmentEvent> readToday(Box configBox, {DateTime? now}) {
-    final ref = now ?? DateTime.now();
-    final dayStart = DateTime(ref.year, ref.month, ref.day);
+    final today = brtToday(now);
     return readAll(configBox)
-        .where((e) => !e.occurredAt.toLocal().isBefore(dayStart))
+        .where((e) => inBrtDay(e.occurredAt, today))
         .toList();
   }
 

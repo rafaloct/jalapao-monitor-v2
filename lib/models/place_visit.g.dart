@@ -30,13 +30,14 @@ class PlaceVisitAdapter extends TypeAdapter<PlaceVisit> {
       entryTime: fields[10] as DateTime?,
       groupName: fields[11] as String?,
       originCity: fields[12] as String?,
+      originsJson: fields[13] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, PlaceVisit obj) {
     writer
-      ..writeByte(13)
+      ..writeByte(14)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -62,7 +63,9 @@ class PlaceVisitAdapter extends TypeAdapter<PlaceVisit> {
       ..writeByte(11)
       ..write(obj.groupName)
       ..writeByte(12)
-      ..write(obj.originCity);
+      ..write(obj.originCity)
+      ..writeByte(13)
+      ..write(obj.originsJson);
   }
 
   @override

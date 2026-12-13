@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 import 'package:pocketbase/pocketbase.dart';
 
+import '../utils/brt.dart';
 import '../config/app_config.dart';
 import '../db/outbox_store.dart';
 import '../models/ephemeral_group_code.dart';
@@ -12,9 +13,14 @@ import '../models/manual_adjustment_event.dart';
 import '../models/normative_capacity.dart';
 import '../models/place.dart';
 import '../models/place_visit.dart';
+import '../models/tourist_origin.dart';
 import '../models/reservation.dart';
 import '../models/visit.dart';
 import '../services/auth_service.dart';
+import '../services/sync/peer_merge.dart' show correctionMark;
+import '../services/sync/peer_pull.dart';
+import '../services/visits/stale_visits.dart';
+import '../services/reservations/stale_reservations.dart';
 import '../services/sync_service.dart';
 import '../utils/secure_id.dart';
 
@@ -28,6 +34,9 @@ class PlaceProvider extends ChangeNotifier {
   late final SyncService _syncService;
   final PocketBase _pb = PocketBase(AppConfig.pbUrl);
   Timer? _syncDownTimer;
+  Timer? _peerTimer;
+  late final PeerPuller _peers;
+  bool _pullingPeers = false;
   List<NormativeCapacity> _normativeCapacities = const [];
 
   String? _lastSyncError;
@@ -59,6 +68,11 @@ class PlaceProvider extends ChangeNotifier {
       onError: _handleSyncError,
     );
     _syncService.startPeriodicSync();
+    _peers = PeerPuller(
+      fetch: _fetchRemote,
+      visitsBox: visitsBox,
+      placeVisitsBox: _placeVisitsBox,
+    );
     // Reset de sessão se for um novo dia (fiscal deve reconfirmar local toda manhã)
     _clearStaleSession();
     // Sync-down: baixa places ativos e tabela normativa do PocketBase periodicamente
@@ -100,8 +114,7 @@ class PlaceProvider extends ChangeNotifier {
 
   /// Total de visitantes registrados hoje para um local específico.
   int getTodayVisitorsForPlace(String placeId) {
-    final now = DateTime.now();
-    final todayStart = DateTime(now.year, now.month, now.day);
+    final todayStart = brtDayStart(brtToday());
     return _placeVisitsBox.values
         .where(
           (v) => v.placeId == placeId && !v.arrivalTime.isBefore(todayStart),
@@ -114,12 +127,9 @@ class PlaceProvider extends ChangeNotifier {
   void _clearStaleSession() {
     final sessionDateStr = _configBox.get('sessionDate') as String?;
     if (sessionDateStr == null) return;
-    final sessionDate = DateTime.parse(sessionDateStr);
-    final today = DateTime.now();
+    // sessionDate é um instante (toIso8601String de DateTime.now()).
     final isToday =
-        sessionDate.year == today.year &&
-        sessionDate.month == today.month &&
-        sessionDate.day == today.day;
+        brtDayKey(DateTime.parse(sessionDateStr)) == brtDayKey(DateTime.now());
     if (!isToday) {
       _configBox.delete('activeSessionPlaceId');
       _configBox.delete('sessionDate');
@@ -146,6 +156,12 @@ class PlaceProvider extends ChangeNotifier {
   }
 
   void _startSyncDownTimer() {
+    // MULTI-01: vários tablets no mesmo local — a cada 20 s baixa e funde
+    // os grupos do local ativo registrados por qualquer tablet.
+    _peerTimer = Timer.periodic(
+      const Duration(seconds: 20),
+      (_) => pullPeers(),
+    );
     // Download imediato ao iniciar
     syncDownActivePlaces();
     // Depois a cada 60 segundos
@@ -181,6 +197,44 @@ class PlaceProvider extends ChangeNotifier {
   /// SYNC-01: `Random.secure()` em vez de `Random()` não criptográfico.
   String _generateId() => SecureIds.short();
 
+  Future<List<Map<String, dynamic>>> _fetchRemote(
+    String collection,
+    String filter,
+    Map<String, dynamic> params,
+  ) async {
+    final records = await _pb
+        .collection(collection)
+        .getFullList(batch: 500, filter: _pb.filter(filter, params));
+    return [
+      for (final r in records) <String, dynamic>{...r.data, 'id': r.id},
+    ];
+  }
+
+  /// MULTI-01: funde os grupos do local ativo vindos de outros tablets
+  /// (fervedouro por nome em `visits`, demais em `place_visits`). Falha de
+  /// rede é silenciosa — o tablet segue offline-first com o que tem.
+  Future<void> pullPeers() async {
+    final placeId = activeSessionPlaceId;
+    if (placeId == null || _pullingPeers) return;
+    _pullingPeers = true;
+    try {
+      final place = _placesBox.get(placeId);
+      var changed = false;
+      if (place?.type == 'fervedouro') {
+        final atrativo =
+            (_configBox.get('atrativo') as String?) ?? place?.name ?? '';
+        changed |= (await _peers.pullVisits(atrativo)).changed;
+      } else {
+        changed |= (await _peers.pullPlaceVisits(placeId)).changed;
+      }
+      if (changed) notifyListeners();
+    } catch (e) {
+      debugPrint('[PlaceProvider] pullPeers: $e');
+    } finally {
+      _pullingPeers = false;
+    }
+  }
+
   // ── Sync-Down: Baixa places ativos do PocketBase ──────
 
   /// Baixa todos os places com status=active e a tabela normativa de capacidades
@@ -203,13 +257,9 @@ class PlaceProvider extends ChangeNotifier {
           await _placesBox.put(record.id, incoming);
           changed = true;
         } else if (existing.status != 'active' ||
-            (existing.isSynced &&
-                (existing.capacityTotal != incoming.capacityTotal ||
-                    existing.name != incoming.name ||
-                    existing.type != incoming.type ||
-                    existing.operatingHours != incoming.operatingHours ||
-                    existing.description != incoming.description))) {
-          // Atualiza mudanças remotas (aprovação, capacidade unificada, tipo, nome)
+            (existing.isSynced && remoteFieldsChanged(existing, incoming))) {
+          // Atualiza mudanças remotas (aprovação, capacidade, tipo, nome,
+          // modo de cobrança e chave de verificação de ingresso)
           await _placesBox.put(record.id, incoming);
           changed = true;
         }
@@ -223,6 +273,20 @@ class PlaceProvider extends ChangeNotifier {
 
     await syncDownNormativeCapacities();
   }
+
+  /// Campos que o servidor pode mudar num place já salvo no tablet.
+  ///
+  /// `paymentsMode` e `ticketPubkey` entram aqui: sem eles, ligar a cobrança
+  /// (payments_mode) ou provisionar a chave de ticket no servidor nunca
+  /// chegava a tablets que já tinham o place no Hive.
+  static bool remoteFieldsChanged(Place existing, Place incoming) =>
+      existing.capacityTotal != incoming.capacityTotal ||
+      existing.name != incoming.name ||
+      existing.type != incoming.type ||
+      existing.operatingHours != incoming.operatingHours ||
+      existing.description != incoming.description ||
+      existing.paymentsMode != incoming.paymentsMode ||
+      existing.ticketPubkey != incoming.ticketPubkey;
 
   /// Baixa registros vigentes de `normative_capacities` do PocketBase e persiste
   /// em cache local (`_configBox`) para operação offline-first.
@@ -447,6 +511,7 @@ class PlaceProvider extends ChangeNotifier {
     DateTime? entryTime,
     String? groupName,
     String? originCity,
+    String? originsJson,
   }) async {
     final visitId = id ?? _generateId();
     final existing = _placeVisitsBox.get(visitId);
@@ -488,6 +553,7 @@ class PlaceProvider extends ChangeNotifier {
       originCity: originCity?.trim().isEmpty ?? true
           ? null
           : originCity!.trim(),
+      originsJson: originsJson,
     );
     await _placeVisitsBox.put(visitId, visit);
     await _syncService.recordMutation(
@@ -629,6 +695,81 @@ class PlaceProvider extends ChangeNotifier {
     }
   }
 
+  /// Grupos deste local abertos desde um dia anterior (qualquer tablet).
+  List<PlaceVisit> staleVisitsFor(String placeId) {
+    final now = DateTime.now();
+    return _placeVisitsBox.values
+        .where((v) => v.placeId == placeId && isStalePlaceVisit(v, now))
+        .toList()
+      ..sort((a, b) => a.arrivalTime.compareTo(b.arrivalTime));
+  }
+
+  /// Encerra como **estimado** (decisão 2026-12-11) os grupos esquecidos
+  /// de dias anteriores: saída = início + permanência típica do local,
+  /// limitada a 23:59 BRT daquele dia; um ajuste `occupancy_recount` N→0
+  /// com categoria `saida_nao_registrada` por grupo.
+  Future<int> closeStalePlaceVisitsAudited(
+    Place place, {
+    required String actorId,
+    String actorRole = 'operador',
+  }) async {
+    final stale = staleVisitsFor(place.id);
+    if (stale.isEmpty) return 0;
+    final stay = typicalStay(
+      _placeVisitsBox.values.where((v) => v.placeId == place.id),
+      estimatedIds: estimatedExitVisitIds(
+        ManualAdjustmentStore.readAll(_configBox),
+      ),
+    );
+    final deviceId = (_configBox.get('tabletId') as String? ?? '').trim();
+    final mutations = <SyncMutation>[];
+    for (final v in stale) {
+      final exit = estimatedPlaceExit(v, stay);
+      final event = ManualAdjustmentEvent.create(
+        adjustmentType: ManualAdjustmentType.occupancyRecount,
+        placeId: place.id,
+        placeName: place.name,
+        targetVisitId: v.id,
+        targetGroupCode: v.groupName,
+        previousValue: v.paxQty,
+        newValue: 0,
+        reasonCategory: ManualAdjustmentReasonCategory.missedExit,
+        reason:
+            'Encerramento estimado: grupo aberto desde dia anterior; '
+            'saída estimada ${brtStamp(exit)} '
+            '(permanência típica ${stay.inMinutes} min).',
+        actorId: actorId,
+        actorRole: actorRole,
+        deviceId: deviceId.isNotEmpty ? deviceId : 'tablet-sem-id',
+      );
+      await ManualAdjustmentStore.append(_configBox, event);
+      final updated = v.copyWith(
+        status: 'exited',
+        exitTime: exit,
+        isSynced: false,
+      );
+      await _placeVisitsBox.put(v.id, updated);
+      mutations
+        ..add(
+          SyncMutation.create(
+            OutboxStore.entityManualAdjustment,
+            event.id,
+            event.toJson(),
+          ),
+        )
+        ..add(
+          SyncMutation.upsert(
+            OutboxStore.entityPlaceVisit,
+            updated.id,
+            updated.toJson(),
+          ),
+        );
+    }
+    await _syncService.recordMutations(mutations);
+    notifyListeners();
+    return stale.length;
+  }
+
   Future<void> registerExit(String visitId) async {
     final visit = _placeVisitsBox.get(visitId);
     if (visit != null) {
@@ -660,6 +801,7 @@ class PlaceProvider extends ChangeNotifier {
     final priorNotes = (visit.notes ?? '').trim();
     final updated = visit.copyWith(
       status: 'cancelled',
+      isSynced: false,
       notes: priorNotes.isEmpty ? stamp : '$priorNotes | $stamp',
     );
     await _placeVisitsBox.put(visitId, updated);
@@ -680,13 +822,57 @@ class PlaceProvider extends ChangeNotifier {
     String visitId, {
     int? paxQty,
     String? originCity,
+    String? originsJson,
   }) async {
     final visit = _placeVisitsBox.get(visitId);
     if (visit == null) return;
     final updated = visit.copyWith(
       paxQty: paxQty ?? visit.paxQty,
       originCity: originCity ?? visit.originCity,
+      originsJson: originsJson ?? visit.originsJson,
+      isSynced: false,
     );
+    await _placeVisitsBox.put(visitId, updated);
+    await _syncService.recordMutation(
+      SyncMutation.upsert(
+        OutboxStore.entityPlaceVisit,
+        updated.id,
+        updated.toJson(),
+      ),
+    );
+    notifyListeners();
+  }
+
+  /// Origens mais comuns deste local (atalhos de 1 toque no seletor).
+  List<OriginShare> frequentOrigins(String placeId) => TouristOrigins.frequent([
+    for (final v in _placeVisitsBox.values)
+      if (v.placeId == placeId) v.originsJson,
+    for (final r in _reservationsBox.values)
+      if (r.placeId == placeId) r.originsJson,
+  ]);
+
+  /// Todos os registros do local cuja chegada cai no dia civil BRT [day]
+  /// — inclusive saídos e cancelados (tela Registros).
+  List<PlaceVisit> placeVisitsOnDay(String placeId, DateTime day) =>
+      _placeVisitsBox.values
+          .where((v) => v.placeId == placeId && inBrtDay(v.arrivalTime, day))
+          .toList()
+        ..sort((a, b) => b.arrivalTime.compareTo(a.arrivalTime));
+
+  /// Desfaz uma saída registrada por engano: volta a "no local". Leva a
+  /// marca de correção para os outros tablets aceitarem a regressão.
+  Future<void> undoExit(String visitId, {String reason = ''}) async {
+    final v = _placeVisitsBox.get(visitId);
+    if (v == null || v.status != 'exited') return;
+    final prior = (v.notes ?? '').trim();
+    final stamp =
+        '$correctionMark saída desfeita ${brtStamp(DateTime.now())}'
+        '${reason.trim().isEmpty ? '' : ': ${reason.trim()}'}';
+    final updated = v.copyWith(
+      status: 'visiting',
+      isSynced: false,
+      notes: prior.isEmpty ? stamp : '$prior | $stamp',
+    )..exitTime = null;
     await _placeVisitsBox.put(visitId, updated);
     await _syncService.recordMutation(
       SyncMutation.upsert(
@@ -709,8 +895,7 @@ class PlaceProvider extends ChangeNotifier {
   }
 
   List<PlaceVisit> get todayVisits {
-    final now = DateTime.now();
-    final todayStart = DateTime(now.year, now.month, now.day);
+    final todayStart = brtDayStart(brtToday());
     return _placeVisitsBox.values
         .where(
           (v) => v.arrivalTime.isAfter(todayStart) && v.status != 'cancelled',
@@ -739,8 +924,7 @@ class PlaceProvider extends ChangeNotifier {
 
   /// Total de visitantes hoje em todos os places (para mini-stats no dashboard)
   int get totalPlaceVisitorsToday {
-    final now = DateTime.now();
-    final todayStart = DateTime(now.year, now.month, now.day);
+    final todayStart = brtDayStart(brtToday());
     return _placeVisitsBox.values
         .where(
           (v) => v.arrivalTime.isAfter(todayStart) && v.status != 'cancelled',
@@ -770,6 +954,7 @@ class PlaceProvider extends ChangeNotifier {
     String? notes,
     String? tabletId,
     String? originCity,
+    String? originsJson,
     String? tableLabel,
     String channel = 'online',
   }) async {
@@ -787,6 +972,7 @@ class PlaceProvider extends ChangeNotifier {
       originCity: originCity?.trim().isEmpty ?? true
           ? null
           : originCity!.trim(),
+      originsJson: originsJson,
       tableLabel: tableLabel?.trim().isEmpty ?? true
           ? null
           : tableLabel!.trim(),
@@ -828,12 +1014,13 @@ class PlaceProvider extends ChangeNotifier {
   Future<void> checkOut(
     String reservationId, {
     bool isEstimated = false,
+    DateTime? exitTime,
   }) async {
     final r = _reservationsBox.get(reservationId);
     if (r == null || r.status != 'no_local') return;
     final updated = r.copyWith(
       status: 'concluida',
-      exitTime: DateTime.now(),
+      exitTime: exitTime ?? DateTime.now(),
       isSynced: false,
       isEstimated: isEstimated,
     );
@@ -856,6 +1043,7 @@ class PlaceProvider extends ChangeNotifier {
     String? tabletId,
     String? groupName,
     String? originCity,
+    String? originsJson,
     String? tableLabel,
   }) async {
     final id = _generateId();
@@ -877,6 +1065,7 @@ class PlaceProvider extends ChangeNotifier {
       originCity: originCity?.trim().isEmpty ?? true
           ? null
           : originCity!.trim(),
+      originsJson: originsJson,
       tableLabel: tableLabel?.trim().isEmpty ?? true
           ? null
           : tableLabel!.trim(),
@@ -893,36 +1082,57 @@ class PlaceProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Retorna check-ins sem check-out com mais de [maxHours] horas
-  /// Estes são candidatos ao encerramento automático (estimado)
+  /// Check-ins que já passaram da saída prevista sem check-out: candidatos
+  /// ao encerramento estimado. A régua depende do tipo do local
+  /// (`stale_reservations.dart`): hospedagem vai até o check-out previsto,
+  /// lazer diurno até o fim do dia, restaurante até [maxHours] horas.
   List<Reservation> staleCheckIns(String placeId, {int maxHours = 4}) {
-    final cutoff = DateTime.now().subtract(Duration(hours: maxHours));
+    final type = getPlace(placeId)?.type ?? '';
+    final now = DateTime.now();
     return _reservationsBox.values
         .where(
           (r) =>
               r.placeId == placeId &&
-              r.status == 'no_local' &&
-              (r.arrivalTime ?? r.scheduledTime).isBefore(cutoff),
+              isStaleReservation(
+                type,
+                r,
+                now,
+                shortStay: Duration(hours: maxHours),
+              ),
         )
         .toList();
+  }
+
+  /// Encerra como estimado os check-ins de [staleCheckIns], com a saída
+  /// prevista (hospedagem) ou a permanência típica do local, nunca o
+  /// instante do clique. Retorna quantos foram encerrados.
+  Future<int> closeStaleCheckInsEstimated(String placeId) async {
+    final stale = staleCheckIns(placeId);
+    if (stale.isEmpty) return 0;
+    final type = getPlace(placeId)?.type ?? '';
+    final typical = typicalReservationStay(
+      _reservationsBox.values.where((r) => r.placeId == placeId),
+    );
+    final now = DateTime.now();
+    for (final r in stale) {
+      await checkOut(
+        r.id,
+        isEstimated: true,
+        exitTime: estimatedReservationExit(type, r, now, typical: typical),
+      );
+    }
+    return stale.length;
   }
 
   /// Desfaz um check-out recente: concluida → no_local
   Future<void> undoCheckOut(String reservationId) async {
     final r = _reservationsBox.get(reservationId);
     if (r == null || r.status != 'concluida') return;
-    final restored = Reservation(
-      id: r.id,
-      placeId: r.placeId,
-      paxQty: r.paxQty,
-      guestName: r.guestName,
-      contactPhone: r.contactPhone,
-      scheduledTime: r.scheduledTime,
-      arrivalTime: r.arrivalTime,
-      exitTime: null, // limpa o exitTime
+    // copyWith preserva mesa/comanda, origem, canal e diária; só a saída
+    // é apagada.
+    final restored = r.copyWith(
       status: 'no_local',
-      notes: r.notes,
-      tabletId: r.tabletId,
+      clearExitTime: true,
       isSynced: false,
       isEstimated: false,
     );
@@ -959,17 +1169,12 @@ class PlaceProvider extends ChangeNotifier {
 
   /// Reservas pendentes para um place em uma data específica, ordenadas por horário
   List<Reservation> reservationsByPlace(String placeId, DateTime date) {
-    final dayStart = DateTime(date.year, date.month, date.day);
-    final dayEnd = dayStart.add(const Duration(days: 1));
     return _reservationsBox.values
         .where(
           (r) =>
               r.placeId == placeId &&
               r.status == 'reserva' &&
-              r.scheduledTime.isAfter(
-                dayStart.subtract(const Duration(seconds: 1)),
-              ) &&
-              r.scheduledTime.isBefore(dayEnd),
+              inBrtDay(r.scheduledTime, date),
         )
         .toList()
       ..sort((a, b) => a.scheduledTime.compareTo(b.scheduledTime));
@@ -994,17 +1199,12 @@ class PlaceProvider extends ChangeNotifier {
 
   /// Histórico de reservas concluídas de um place em uma data
   List<Reservation> reservationHistoryByPlace(String placeId, DateTime date) {
-    final dayStart = DateTime(date.year, date.month, date.day);
-    final dayEnd = dayStart.add(const Duration(days: 1));
     return _reservationsBox.values
         .where(
           (r) =>
               r.placeId == placeId &&
               r.status == 'concluida' &&
-              r.scheduledTime.isAfter(
-                dayStart.subtract(const Duration(seconds: 1)),
-              ) &&
-              r.scheduledTime.isBefore(dayEnd),
+              inBrtDay(r.scheduledTime, date),
         )
         .toList()
       ..sort((a, b) => b.scheduledTime.compareTo(a.scheduledTime));
@@ -1013,6 +1213,7 @@ class PlaceProvider extends ChangeNotifier {
   @override
   void dispose() {
     _syncDownTimer?.cancel();
+    _peerTimer?.cancel();
     _syncService.stopPeriodicSync();
     super.dispose();
   }

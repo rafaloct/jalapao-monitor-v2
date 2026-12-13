@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pocketbase/pocketbase.dart';
 import 'package:provider/provider.dart';
@@ -16,8 +15,12 @@ import '../providers/place_provider.dart';
 import '../services/auth_service.dart';
 import '../services/payments/entrance_charge_service.dart';
 import '../services/payments/pay_api_client.dart';
+import '../services/visits/daily_counts.dart';
 import '../theme/jalapao_theme.dart';
 import '../theme/place_type_style.dart';
+import '../widgets/origin_picker.dart';
+import '../widgets/place_icon.dart';
+import '../models/tourist_origin.dart';
 import '../widgets/ephemeral_code_badge.dart';
 import '../widgets/today_events_banner.dart';
 import '../widgets/field_status_widgets.dart';
@@ -25,9 +28,12 @@ import '../widgets/entrance_charge_sheet.dart';
 import '../widgets/manual_adjustment_dialog.dart';
 import '../widgets/pax_selector.dart';
 import '../widgets/screen_header.dart';
+import 'charges_today_screen.dart';
 import 'gestor_login_screen.dart';
 import 'menu_comanda_screen.dart';
+import 'records_screen.dart';
 import 'ticket_verify_screen.dart';
+import '../utils/brt.dart';
 
 /// Tela de monitoramento para cachoeira, praia_fluvial, barreira_controle,
 /// atrativo_cultural, camping e loja.
@@ -44,11 +50,9 @@ class _CounterScreenState extends State<CounterScreen> {
   int _pendingPax = 1;
   bool _registering = false;
 
-  static const _timeFmt = 'HH:mm';
-
   String _fmt(DateTime? dt) {
     if (dt == null) return '--:--';
-    return DateFormat(_timeFmt).format(dt);
+    return brtHm(dt); // horário de Brasília, qualquer fuso do aparelho
   }
 
   Future<void> _registerArrival(
@@ -56,6 +60,7 @@ class _CounterScreenState extends State<CounterScreen> {
     String placeId, {
     String? groupName,
     String? originCity,
+    String? originsJson,
   }) async {
     setState(() => _registering = true);
     HapticFeedback.mediumImpact();
@@ -65,6 +70,7 @@ class _CounterScreenState extends State<CounterScreen> {
       paxQty: _pendingPax,
       groupName: groupName,
       originCity: originCity,
+      originsJson: originsJson,
     );
     if (!mounted) return;
     setState(() {
@@ -74,7 +80,11 @@ class _CounterScreenState extends State<CounterScreen> {
     // PAY-8: cobranca de entrada opt-in — oferecida DEPOIS do registro,
     // nunca condicao nem bloqueio (Dec. 099/2026 art. 11 §2).
     final place = pp.getPlace(placeId);
-    if (EntranceChargeService.shouldOffer(place) && mounted) {
+    if (EntranceChargeService.shouldOffer(
+          place,
+          normativeEntries: pp.normativeCapacities,
+        ) &&
+        mounted) {
       // Post-frame: no frame do pop do dialogo de confirmacao o lookup de
       // MaterialLocalizations falha (elemento em transicao) — agendar para
       // o frame seguinte garante arvore estavel.
@@ -101,57 +111,64 @@ class _CounterScreenState extends State<CounterScreen> {
     // TextField gerencia seu próprio controller internamente; o valor
     // é capturado via onChanged para não vazar controllers no dialog.
     final nextCode = pp.nextGroupCode;
-    String originCity = '';
+    var origins = <OriginShare>[];
+    final suggestions = pp.frequentOrigins(placeId);
     showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: JalapaoTheme.background,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: JalapaoTheme.outline, width: 1.5),
-        ),
-        title: Text(
-          'Confirmar chegada ($_pendingPax pessoa${_pendingPax > 1 ? 's' : ''})',
-          style: const TextStyle(color: JalapaoTheme.textSync),
-        ),
-        content: SingleChildScrollView(
-          child: SizedBox(
-            width: 440,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                EphemeralCodeBadge(code: nextCode),
-                const SizedBox(height: 12),
-                TextField(
-                  decoration: const InputDecoration(
-                    labelText: 'Cidade de origem (opcional)',
-                    hintText: 'Ex: Palmas, Brasília...',
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          backgroundColor: JalapaoTheme.background,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: const BorderSide(color: JalapaoTheme.outline, width: 1.5),
+          ),
+          title: Text(
+            'Confirmar chegada ($_pendingPax pessoa${_pendingPax > 1 ? 's' : ''})',
+            style: const TextStyle(color: JalapaoTheme.textSync),
+          ),
+          content: SingleChildScrollView(
+            child: SizedBox(
+              width: 440,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  EphemeralCodeBadge(code: nextCode),
+                  const SizedBox(height: 12),
+                  OriginField(
+                    totalPax: _pendingPax,
+                    value: origins,
+                    suggestions: suggestions,
+                    onChanged: (v) => setD(() => origins = v),
                   ),
-                  onChanged: (v) => originCity = v,
-                ),
-              ],
+                ],
+              ),
             ),
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text(
+                'CANCELAR',
+                style: TextStyle(color: JalapaoTheme.textMuted),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                _registerArrival(
+                  pp,
+                  placeId,
+                  originCity: TouristOrigins.summary(origins),
+                  originsJson: TouristOrigins.encode(origins),
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: JalapaoTheme.primaryDeep,
+              ),
+              child: const Text('CONFIRMAR'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text(
-              'CANCELAR',
-              style: TextStyle(color: JalapaoTheme.textMuted),
-            ),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              _registerArrival(pp, placeId, originCity: originCity);
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: JalapaoTheme.primaryDeep,
-            ),
-            child: const Text('CONFIRMAR'),
-          ),
-        ],
       ),
     );
   }
@@ -163,23 +180,7 @@ class _CounterScreenState extends State<CounterScreen> {
     int occupancy,
     int limit,
   ) async {
-    final authService = context.read<AuthService>();
-    final String actorId;
-    final String actorRole;
-    if (authService.isLoggedIn &&
-        authService.gestorName != null &&
-        authService.gestorName!.trim().isNotEmpty) {
-      final rawRole = authService.pb.authStore.record?.data['role'] as String?;
-      actorId = authService.gestorName!.trim();
-      actorRole =
-          const {'gestor', 'coordenador', 'admin', 'fiscal'}.contains(rawRole)
-          ? rawRole!
-          : 'gestor';
-    } else {
-      final dev = pp.tabletId.isNotEmpty ? pp.tabletId : 'tablet-sem-id';
-      actorId = 'operador:$dev';
-      actorRole = 'operador';
-    }
+    final (actorId, actorRole) = _actor(context, pp);
 
     final submission = await showManualAdjustmentDialog(
       context: context,
@@ -266,59 +267,81 @@ class _CounterScreenState extends State<CounterScreen> {
   }
 
   void _showEditVisitDialog(PlaceProvider pp, PlaceVisit visit) {
-    final cityController = TextEditingController(text: visit.originCity ?? '');
     final paxController = TextEditingController(text: '${visit.paxQty}');
+    var origins = TouristOrigins.decode(visit.originsJson);
+    var pax = visit.paxQty;
+    final legacy = origins.isEmpty ? (visit.originCity ?? '').trim() : '';
+    final suggestions = pp.frequentOrigins(visit.placeId);
     showDialog<void>(
       context: context,
       barrierLabel: 'Fechar',
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: JalapaoTheme.background,
-        title: const Text('Corrigir dados'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: cityController,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Cidade de origem',
-                hintText: 'Ex.: Palmas, São Paulo…',
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setD) => AlertDialog(
+          backgroundColor: JalapaoTheme.background,
+          title: const Text('Corrigir dados'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: paxController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Quantidade de pessoas',
+                ),
+                onChanged: (v) => setD(() {
+                  pax = int.tryParse(v.trim()) ?? pax;
+                  origins = TouristOrigins.scale(origins, pax);
+                }),
               ),
+              const SizedBox(height: 12),
+              OriginField(
+                totalPax: pax,
+                value: origins,
+                suggestions: suggestions,
+                onChanged: (v) => setD(() => origins = v),
+              ),
+              if (legacy.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    'Anotado antes (texto livre): $legacy',
+                    style: const TextStyle(
+                      color: JalapaoTheme.textMuted,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('CANCELAR'),
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: paxController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Quantidade de pessoas',
-              ),
+            ElevatedButton(
+              onPressed: () async {
+                final pax = int.tryParse(paxController.text.trim());
+                if (pax == null || pax < 1) return;
+                final messenger = ScaffoldMessenger.of(context);
+                final fixed = TouristOrigins.scale(origins, pax);
+                await pp.updateVisitDetails(
+                  visit.id,
+                  paxQty: pax,
+                  originCity: fixed.isEmpty
+                      ? null
+                      : TouristOrigins.summary(fixed) ?? '',
+                  originsJson: TouristOrigins.encode(fixed),
+                );
+                if (!dialogContext.mounted) return;
+                Navigator.pop(dialogContext);
+                messenger.showSnackBar(
+                  const SnackBar(content: Text('Registro corrigido.')),
+                );
+              },
+              child: const Text('SALVAR'),
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('CANCELAR'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              final pax = int.tryParse(paxController.text.trim());
-              if (pax == null || pax < 1) return;
-              final messenger = ScaffoldMessenger.of(context);
-              await pp.updateVisitDetails(
-                visit.id,
-                paxQty: pax,
-                originCity: cityController.text.trim(),
-              );
-              if (!dialogContext.mounted) return;
-              Navigator.pop(dialogContext);
-              messenger.showSnackBar(
-                const SnackBar(content: Text('Registro corrigido.')),
-              );
-            },
-            child: const Text('SALVAR'),
-          ),
-        ],
       ),
     );
   }
@@ -382,6 +405,114 @@ class _CounterScreenState extends State<CounterScreen> {
     );
   }
 
+  /// Quem age: gestor logado (com papel) ou o operador do tablet.
+  (String, String) _actor(BuildContext context, PlaceProvider pp) {
+    final authService = context.read<AuthService>();
+    if (authService.isLoggedIn &&
+        authService.gestorName != null &&
+        authService.gestorName!.trim().isNotEmpty) {
+      final rawRole = authService.pb.authStore.record?.data['role'] as String?;
+      return (
+        authService.gestorName!.trim(),
+        const {'gestor', 'coordenador', 'admin', 'fiscal'}.contains(rawRole)
+            ? rawRole!
+            : 'gestor',
+      );
+    }
+    final dev = pp.tabletId.isNotEmpty ? pp.tabletId : 'tablet-sem-id';
+    return ('operador:$dev', 'operador');
+  }
+
+  /// Grupos esquecidos de dias anteriores (decisão 2026-12-11): aviso +
+  /// encerramento estimado auditável, igual ao fervedouro.
+  Widget _buildStaleBanner(
+    BuildContext context,
+    PlaceProvider pp,
+    Place place,
+  ) {
+    final stale = pp.staleVisitsFor(place.id);
+    if (stale.isEmpty) return const SizedBox.shrink();
+    final pax = stale.fold<int>(0, (s, v) => s + v.paxQty);
+    final n = stale.length;
+    return Container(
+      color: JalapaoTheme.warn,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Row(
+        children: [
+          const Icon(Icons.history, color: JalapaoTheme.onPrimary, size: 20),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              n == 1
+                  ? '1 grupo ($pax pessoas) aberto desde um dia anterior'
+                  : '$n grupos ($pax pessoas) abertos desde dias anteriores',
+              style: const TextStyle(
+                color: JalapaoTheme.onPrimary,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          SizedBox(
+            height: JalapaoTheme.minTouch,
+            child: TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: JalapaoTheme.onPrimary,
+              ),
+              onPressed: () => _confirmCloseStale(context, pp, place, n, pax),
+              child: const Text(
+                'ENCERRAR COMO ESTIMADO',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _confirmCloseStale(
+    BuildContext context,
+    PlaceProvider pp,
+    Place place,
+    int n,
+    int pax,
+  ) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Encerrar grupos antigos?'),
+        content: Text(
+          '$n grupo(s), $pax pessoa(s), ficaram abertos de um dia anterior.\n\n'
+          'A saída é registrada com horário ESTIMADO (permanência típica '
+          'do local) e cada encerramento fica como ajuste manual '
+          '"saída não registrada".',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('CANCELAR'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('ENCERRAR'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    final (actorId, actorRole) = _actor(context, pp);
+    final closed = await pp.closeStalePlaceVisitsAudited(
+      place,
+      actorId: actorId,
+      actorRole: actorRole,
+    );
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('$closed grupo(s) encerrado(s) como estimado.')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final pp = context.watch<PlaceProvider>();
@@ -396,15 +527,11 @@ class _CounterScreenState extends State<CounterScreen> {
         allPlaceVisits.where((v) => v.status == 'visiting').toList()
           ..sort((a, b) => a.arrivalTime.compareTo(b.arrivalTime));
 
-    final todayExited = allPlaceVisits
-        .where((v) => v.status == 'exited')
-        .toList();
+    final now = DateTime.now();
+    final todayExited = exitedToday(allPlaceVisits, now);
 
     final occupancy = activeVisits.fold<int>(0, (s, v) => s + v.paxQty);
-    final todayTotal = [
-      ...activeVisits,
-      ...todayExited,
-    ].fold<int>(0, (s, v) => s + v.paxQty);
+    final todayTotal = paxToday(allPlaceVisits, now);
 
     final effectiveCap = pp.effectiveCapacityFor(place);
 
@@ -416,6 +543,7 @@ class _CounterScreenState extends State<CounterScreen> {
             _buildHeader(context, place, occupancy, effectiveCap),
             // EVT-1: programação do dia — churrasco, luau, trilha guiada
             TodayEventsBanner(placeId: place.id),
+            _buildStaleBanner(context, pp, place),
             FieldDirectiveBanner(
               occupancy: occupancy,
               capacity: effectiveCap.instantaneousLimit,
@@ -464,18 +592,9 @@ class _CounterScreenState extends State<CounterScreen> {
         ? ' · COTA ${effectiveCap.dailyQuota}/DIA'
         : '';
     return ScreenHeader(
-      leading: Container(
-        margin: const EdgeInsets.only(right: 12),
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: PlaceTypeStyle.color(place.type).withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Icon(
-          PlaceTypeStyle.icon(place.type),
-          color: PlaceTypeStyle.color(place.type),
-          size: 26,
-        ),
+      leading: Padding(
+        padding: const EdgeInsets.only(right: 12),
+        child: PlaceIcon(place: place, size: 48),
       ),
       title: Text(place.name),
       subtitle: Text(
@@ -514,6 +633,27 @@ class _CounterScreenState extends State<CounterScreen> {
           icon: const Icon(Icons.restaurant_menu),
           color: JalapaoTheme.secondaryDeep,
           tooltip: 'Comanda / Cardápio',
+        ),
+        // F3: cobranças do dia — revê e reexibe o ticket de entrada paga.
+        IconButton(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) =>
+                  ChargesTodayScreen(placeId: place.id, placeName: place.name),
+            ),
+          ),
+          icon: const Icon(Icons.receipt_long),
+          color: JalapaoTheme.primaryDeep,
+          tooltip: 'Cobranças de hoje',
+        ),
+        // Registros do dia: corrigir / desfazer saída / cancelar.
+        IconButton(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => RecordsScreen(place: place)),
+          ),
+          icon: const Icon(Icons.fact_check),
+          color: JalapaoTheme.primaryDeep,
+          tooltip: 'Registros (corrigir / cancelar)',
         ),
         Consumer<AuthService>(
           builder: (context, authService, _) => IconButton(
@@ -910,12 +1050,19 @@ class _VisitTile extends StatelessWidget {
                       ),
                       if (hasOrigin) ...[
                         const SizedBox(width: 8),
-                        Text(
-                          '· ${visit.originCity!}',
-                          style: const TextStyle(
-                            color: JalapaoTheme.textMuted,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
+                        // Origem mista pode ser longa: encolhe com
+                        // reticências em vez de estourar a linha.
+                        Flexible(
+                          flex: 2,
+                          child: Text(
+                            '· ${visit.originCity!}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: JalapaoTheme.textMuted,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ],

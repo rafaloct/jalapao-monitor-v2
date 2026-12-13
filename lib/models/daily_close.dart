@@ -146,10 +146,12 @@ class DailyClose extends HiveObject {
     'findings': jsonDecode(findingsJson),
     'divergences': jsonDecode(divergencesJson),
     'event_cursor': jsonDecode(eventCursorJson),
-    'computed_at': computedAt.toIso8601String(),
-    if (attestedAt != null) 'attested_at': attestedAt!.toIso8601String(),
+    'computed_at': computedAt.toUtc().toIso8601String(),
+    if (attestedAt != null)
+      'attested_at': attestedAt!.toUtc().toIso8601String(),
     if (attestedBy != null) 'attested_by': attestedBy,
-    if (supersededAt != null) 'superseded_at': supersededAt!.toIso8601String(),
+    if (supersededAt != null)
+      'superseded_at': supersededAt!.toUtc().toIso8601String(),
     if (supersededBy != null) 'superseded_by': supersededBy,
     if (supersedeReason != null) 'supersede_reason': supersedeReason,
     'spec_version': specVersion,

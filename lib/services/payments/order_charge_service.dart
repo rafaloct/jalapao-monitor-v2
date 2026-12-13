@@ -26,7 +26,8 @@ class OrderChargeService {
 
   const OrderChargeService({required this.api});
 
-  /// Cobra [amountCents] no modulo informado. `preferExternal` forca o
+  /// Cobra [amountCents] no modulo informado. [items] (PAY-9) segue para o
+  /// pay-api, que recalcula o total a partir deles. `preferExternal` forca o
   /// caminho externo (ex.: operador escolheu dinheiro/PIX manual).
   ///
   /// Lanca [PayApiUnavailable] quando nem mp_link nem external respondem
@@ -39,6 +40,7 @@ class OrderChargeService {
     String description = '',
     bool preferExternal = false,
     String confirmedBy = '',
+    List<Map<String, dynamic>>? items,
   }) async {
     if (preferExternal) {
       return _external(
@@ -48,6 +50,7 @@ class OrderChargeService {
         product,
         description,
         confirmedBy,
+        items,
       );
     }
     try {
@@ -58,6 +61,7 @@ class OrderChargeService {
         method: 'mp_link',
         product: product,
         description: description,
+        items: items,
       );
       return ChargeResult(order: order, usedExternalFallback: false);
     } on PayApiException catch (e) {
@@ -72,6 +76,7 @@ class OrderChargeService {
       product,
       description,
       confirmedBy,
+      items,
     );
   }
 
@@ -82,6 +87,7 @@ class OrderChargeService {
     String product,
     String description,
     String confirmedBy,
+    List<Map<String, dynamic>>? items,
   ) async {
     var order = await api.createOrder(
       placeId: placeId,
@@ -90,6 +96,7 @@ class OrderChargeService {
       method: 'external',
       product: product,
       description: description,
+      items: items,
     );
     if (order.isAwaiting) {
       order = await api.confirmExternalOrder(

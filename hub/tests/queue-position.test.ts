@@ -14,6 +14,8 @@ import {
   resolveQueuePosition,
   type QueueDataSource,
   type QueueVisitRecord,
+  cycleFromSamples,
+  measuredCycles,
 } from '../src/lib/queue-position';
 
 /**
@@ -54,6 +56,9 @@ describe('QUEUE-01 · validação de entrada pública', () => {
     assert.equal(normalizeGroupCode(' g-042 '), 'G-042');
     assert.equal(normalizeGroupCode('42'), 'G-042');
     assert.equal(normalizeGroupCode('7'), 'G-007');
+    // O app gera até G-1000 no dia; o teclado do campo é numérico.
+    assert.equal(normalizeGroupCode('1000'), 'G-1000');
+    assert.equal(normalizeGroupCode('12345'), null);
     assert.equal(normalizeGroupCode('família veredas'), null);
     assert.equal(normalizeGroupCode(''), null);
     assert.equal(normalizeGroupCode(null), null);
@@ -89,6 +94,19 @@ describe('QUEUE-01 · posição por grupo distinto', () => {
     assert.equal(computeQueuePosition(day, 'W').status, 'visiting');
     assert.equal(computeQueuePosition(day, 'X').status, 'exited');
     assert.equal(computeQueuePosition(day, 'Q').position, 1);
+  });
+
+  it('grupo sem nenhum registro no dia → unknown, nunca "Concluído"', () => {
+    const day = [rec({ id: 'q1', group_id: 'Q', status: 'fila' })];
+    const p = computeQueuePosition(day, 'ONTEM');
+    assert.equal(p.status, 'unknown');
+    assert.equal(p.position, null);
+    assert.equal(p.positionsAdvanced, null);
+  });
+
+  it('grupo só "removido" no dia também não vira Concluído', () => {
+    const day = [rec({ id: 'r1', group_id: 'R', status: 'removido' })];
+    assert.equal(computeQueuePosition(day, 'R').status, 'unknown');
   });
 });
 
@@ -222,6 +240,22 @@ describe('QUEUE-01 · movimento da fila (positionsAdvanced)', () => {
     assert.equal(view.positionsAdvanced, 3);
   });
 
+  it('QR de ontem ainda "na fila" e sem registro hoje → unknown, não Concluído', async () => {
+    const token = 'a'.repeat(24);
+    const ontem = rec({ id: 'y1', group_id: 'Y', status: 'fila', queue_token: token, group_name: 'G-031' });
+    const source = { ...fakeSource([]), async findByToken() { return ontem; } };
+    const view = await resolveQueuePosition({ token }, source);
+    assert.equal(view.status, 'unknown');
+    assert.equal(view.estimateMinMinutes, null);
+  });
+
+  it('QR de ontem com registro concluído → exited (a conclusão está registrada)', async () => {
+    const token = 'b'.repeat(24);
+    const ontem = rec({ id: 'y2', group_id: 'Y2', status: 'concluido', queue_token: token, group_name: 'G-032' });
+    const source = { ...fakeSource([]), async findByToken() { return ontem; } };
+    assert.equal((await resolveQueuePosition({ token }, source)).status, 'exited');
+  });
+
   it('(c) not_found → positionsAdvanced null na view', async () => {
     const view = await resolveQueuePosition(
       { code: 'G-042', place: 'Fervedouro do Ceiça' },
@@ -343,5 +377,46 @@ describe('QUEUE-01 · lookup por código G-### (aceite)', () => {
     );
     assert.equal(view.cycleFromFallback, false);
     assert.notEqual(view.cycleMinutes, CYCLE_FALLBACK_MINUTES);
+  });
+});
+
+describe('QUEUE-01 · ciclo descarta registros implausíveis (teste em produção 12/12)', () => {
+  it('ciclos de segundos (entrar/sair no mesmo toque) não viram a estimativa', () => {
+    const r = cycleFromSamples([0.04, 0.05, 0.03, 22]);
+    assert.equal(r.cycleMinutes, CYCLE_FALLBACK_MINUTES);
+    assert.equal(r.fromFallback, true);
+  });
+
+  it('grupo esquecido aberto por horas também é descartado', () => {
+    const r = cycleFromSamples([18, 20, 22, 600]);
+    assert.equal(r.cycleMinutes, 20);
+  });
+
+  it('com 3+ ciclos plausíveis usa a mediana real', () => {
+    assert.equal(cycleFromSamples([15, 25, 19]).cycleMinutes, 19);
+  });
+});
+
+describe('ciclos estimados não entram na mediana da fila (#206)', () => {
+  it('descarta encerramentos estimados e completa com ciclos medidos', () => {
+    const recent = [
+      { id: 'est1' },
+      { id: 'r1' },
+      { id: 'est2' },
+      { id: 'r2' },
+      { id: 'r3' },
+      { id: 'r4' },
+    ];
+    const out = measuredCycles(recent, new Set(['est1', 'est2']), 3);
+    assert.deepEqual(
+      out.map((v) => v.id),
+      ['r1', 'r2', 'r3'],
+    );
+  });
+
+  it('só estimados → amostra vazia → fallback, não o ciclo configurado', () => {
+    const out = measuredCycles([{ id: 'est1' }, { id: 'est2' }, { id: 'est3' }], new Set(['est1', 'est2', 'est3']), 10);
+    assert.equal(out.length, 0);
+    assert.equal(cycleFromSamples([]).fromFallback, true);
   });
 });

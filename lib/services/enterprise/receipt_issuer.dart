@@ -1,11 +1,12 @@
 import 'package:hive/hive.dart';
-import 'package:intl/intl.dart';
 
 import '../../db/outbox_store.dart';
 import '../../models/enterprise_receipt.dart';
 import '../../models/place.dart';
 import '../../models/reservation.dart';
+import '../../utils/brt.dart';
 import '../../utils/secure_id.dart';
+import '../../utils/tablet_slot.dart';
 import '../printer/escpos_renderer.dart';
 import '../printer/print_queue_service.dart';
 
@@ -41,23 +42,28 @@ class ReceiptIssuer {
 
   /// Recibo **ativo** (`issued`) vinculado à transação — chave natural
   /// `linked_ref` do contrato (§4.1): no máximo um por transação de origem.
-  EnterpriseReceipt? receiptForLinkedRef(String linkedRef) {
+  ///
+  /// [documentKind] restringe a busca a uma série: a idempotência do recibo
+  /// não pode devolver uma senha de fila (e vice-versa) para o mesmo
+  /// `linked_ref` — o pagamento do check-out se perderia.
+  EnterpriseReceipt? receiptForLinkedRef(
+    String linkedRef, {
+    String? documentKind,
+  }) {
     for (final r in _receiptsBox.values) {
-      if (r.linkedRef == linkedRef && r.state == 'issued') return r;
+      if (r.linkedRef == linkedRef &&
+          r.state == 'issued' &&
+          (documentKind == null || r.documentKind == documentKind)) {
+        return r;
+      }
     }
     return null;
   }
 
+  /// Documentos emitidos no dia civil BRT [date] (data civil).
   List<EnterpriseReceipt> byPlaceAndDate(String placeId, DateTime date) {
-    final dayStart = DateTime(date.year, date.month, date.day);
-    final dayEnd = dayStart.add(const Duration(days: 1));
     return _receiptsBox.values
-        .where(
-          (r) =>
-              r.placeId == placeId &&
-              !r.issuedAt.isBefore(dayStart) &&
-              r.issuedAt.isBefore(dayEnd),
-        )
+        .where((r) => r.placeId == placeId && inBrtDay(r.issuedAt, date))
         .toList()
       ..sort((a, b) => a.issuedAt.compareTo(b.issuedAt));
   }
@@ -82,7 +88,10 @@ class ReceiptIssuer {
     String? sessionId,
     String? deviceId,
   }) async {
-    final existing = receiptForLinkedRef(reservation.id);
+    final existing = receiptForLinkedRef(
+      reservation.id,
+      documentKind: 'receipt',
+    );
     if (existing != null) return existing;
 
     final now = DateTime.now();
@@ -106,7 +115,7 @@ class ReceiptIssuer {
       paymentState: hasPayment ? 'settled' : null,
       verifyCode: SecureIds.short(length: 16),
       issuedAt: now,
-      issuedAtBrt: DateFormat('yyyy-MM-dd HH:mm').format(now),
+      issuedAtBrt: brtStamp(now),
       sessionId: sessionId,
       deviceId: deviceId,
     );
@@ -131,7 +140,10 @@ class ReceiptIssuer {
     String? sessionId,
     String? deviceId,
   }) async {
-    final existing = receiptForLinkedRef(linkedRef);
+    final existing = receiptForLinkedRef(
+      linkedRef,
+      documentKind: 'queue_ticket',
+    );
     if (existing != null) return existing;
 
     final now = DateTime.now();
@@ -152,7 +164,7 @@ class ReceiptIssuer {
       channel: 'walk_in',
       verifyCode: SecureIds.short(length: 16),
       issuedAt: now,
-      issuedAtBrt: DateFormat('yyyy-MM-dd HH:mm').format(now),
+      issuedAtBrt: brtStamp(now),
       sessionId: sessionId,
       deviceId: deviceId,
     );
@@ -182,7 +194,7 @@ class ReceiptIssuer {
     String? sessionId,
     String? deviceId,
   }) async {
-    final existing = receiptForLinkedRef(linkedRef);
+    final existing = receiptForLinkedRef(linkedRef, documentKind: 'receipt');
     if (existing != null) return existing;
 
     final now = DateTime.now();
@@ -208,7 +220,7 @@ class ReceiptIssuer {
       paymentState: 'settled',
       verifyCode: SecureIds.short(length: 16),
       issuedAt: now,
-      issuedAtBrt: DateFormat('yyyy-MM-dd HH:mm').format(now),
+      issuedAtBrt: brtStamp(now),
       sessionId: sessionId,
       deviceId: deviceId,
     );
@@ -330,7 +342,10 @@ class ReceiptIssuer {
     final seqKey = 'receipt_series_seq_${placeId}_$documentKind';
     final seq = (_configBox.get(seqKey) as int? ?? 0) + 1;
     _configBox.put(seqKey, seq);
-    return '$label-$suffix-${seq.toString().padLeft(6, '0')}';
+    // MULTI-01: tablet 2+ do mesmo local tem série própria (`ABV-R2-…`);
+    // o fechamento procura buracos por série.
+    final tag = receiptSeriesTag(_configBox.get('tabletId') as String?);
+    return '$label-$suffix$tag-${seq.toString().padLeft(6, '0')}';
   }
 
   /// Rótulo da série a partir do nome público: iniciais de nome composto

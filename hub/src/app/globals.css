@@ -105,3 +105,73 @@
 .leaflet-tooltip.territory-label::before {
   display: none;
 }
+
+/* Telão: troca de página suave (desligada por prefers-reduced-motion acima). */
+@keyframes tvfade {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Telão — plaqueta de painel de aeroporto virando (split-flap). */
+@keyframes tvflap {
+  0% { transform: perspective(400px) rotateX(-92deg); opacity: 0.2; filter: brightness(1.6); }
+  60% { transform: perspective(400px) rotateX(12deg); opacity: 1; }
+  100% { transform: perspective(400px) rotateX(0); filter: none; }
+}
+
+/* Telão — linha do quadro entrando ao trocar de página. */
+@keyframes tvrow {
+  0% { transform: perspective(900px) rotateX(-70deg); opacity: 0; transform-origin: top; }
+  100% { transform: none; opacity: 1; }
+}
+
+/* Telão — faixa de avisos correndo. Duas cópias do conteúdo: -50% fecha o laço. */
+@keyframes tvticker {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+/* Telão — alerta de lotado piscando devagar. */
+@keyframes tvblink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+/* Marcador do mapa focado por teclado/controle remoto (telão): anel amarelo grosso. */
+.territory-icon:focus-visible {
+  outline: 4px solid #facc15;
+  outline-offset: 3px;
+  border-radius: 9999px;
+}
+
+/* Mapa do turista na paleta TrioVia "Swiss Mineral" (o telão mantém o seu). */
+.triovia-map .leaflet-tooltip.territory-label {
+  background: #fffdf8;
+  border: 2px solid #161d22;
+  box-shadow: 3px 3px 0 #161d22;
+  border-radius: 0;
+  padding: 3px 8px;
+  color: #161d22;
+  text-shadow: none;
+}
+.triovia-map .leaflet-control-zoom {
+  border: 2px solid #161d22 !important;
+  border-radius: 0;
+  box-shadow: 3px 3px 0 #161d22;
+}
+.triovia-map .leaflet-control-zoom a {
+  width: 44px;
+  height: 44px;
+  line-height: 42px;
+  border-radius: 0 !important;
+  background: #fffdf8;
+  color: #161d22;
+  font-weight: 700;
+}
+.triovia-map .leaflet-control-zoom a:first-child {
+  border-bottom: 2px solid #161d22;
+}
+.triovia-map .leaflet-control-attribution {
+  background: rgba(251, 249, 245, 0.9);
+  color: #667069;
+}

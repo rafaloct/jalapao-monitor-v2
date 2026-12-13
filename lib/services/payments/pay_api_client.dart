@@ -80,16 +80,24 @@ class ServerVerification {
       );
 }
 
+/// Chave de dispositivo exigida pelo pay-api nas rotas operacionais
+/// (header `X-Device-Key`). Vem do build: `--dart-define=PAY_DEVICE_KEY=...`
+/// (em `env/*.local.json`, fora do git). Vazia = não envia.
+const String kPayDeviceKey = String.fromEnvironment('PAY_DEVICE_KEY');
+
 class PayApiClient {
   final String baseUrl;
+  final String deviceKey;
   final HttpClient Function() _clientFactory;
   final Duration timeout;
 
   PayApiClient({
     String? baseUrl,
+    String? deviceKey,
     HttpClient Function()? clientFactory,
     this.timeout = const Duration(seconds: 10),
   }) : baseUrl = baseUrl ?? kPayApiUrl,
+       deviceKey = deviceKey ?? kPayDeviceKey,
        _clientFactory = clientFactory ?? HttpClient.new;
 
   /// Emite ticket TLP1 para o place (auto-provisiona chave Ed25519 quando
@@ -138,6 +146,10 @@ class PayApiClient {
   /// Cria ordem de cobranca (`POST /orders`) — PAY-5 cardapio / PAY-6
   /// diaria. `method=mp_link` gera PIX com split; `external` fica
   /// `awaiting` ate [confirmExternalOrder].
+  ///
+  /// [items] (PAY-9): itens por categoria `{product, category, unit_cents,
+  /// qty}` — o servidor recalcula o total a partir deles; [amountCents]
+  /// segue no corpo so como conferencia.
   Future<PayOrder> createOrder({
     required String placeId,
     required String module,
@@ -145,6 +157,7 @@ class PayApiClient {
     String method = 'mp_link',
     String product = 'entrada',
     String description = '',
+    List<Map<String, dynamic>>? items,
   }) async {
     final json = await _post('/orders', {
       'place_id': placeId,
@@ -153,6 +166,7 @@ class PayApiClient {
       'amount_cents': amountCents,
       'product': product,
       'description': description,
+      if (items != null && items.isNotEmpty) 'items': items,
     });
     return PayOrder.fromJson(json);
   }
@@ -181,9 +195,10 @@ class PayApiClient {
   Future<List<PayOrder>> listOrders({
     required String placeId,
     String? module,
+    int limit = 50,
   }) async {
     final q = module == null ? '' : '&module=$module';
-    final json = await _get('/orders?place_id=$placeId$q');
+    final json = await _get('/orders?place_id=$placeId$q&limit=$limit');
     final items = json['items'] as List? ?? const [];
     return items
         .map((e) => PayOrder.fromJson(e as Map<String, dynamic>))
@@ -202,6 +217,7 @@ class PayApiClient {
           .postUrl(Uri.parse('$baseUrl$path'))
           .timeout(timeout);
       req.headers.contentType = ContentType.json;
+      _authorize(req);
       req.write(jsonEncode(body));
       return await _read(req);
     } on TimeoutException catch (e) {
@@ -215,12 +231,17 @@ class PayApiClient {
     }
   }
 
+  void _authorize(HttpClientRequest req) {
+    if (deviceKey.isNotEmpty) req.headers.set('X-Device-Key', deviceKey);
+  }
+
   Future<Map<String, dynamic>> _get(String path) async {
     final client = _clientFactory();
     try {
       final req = await client
           .getUrl(Uri.parse('$baseUrl$path'))
           .timeout(timeout);
+      _authorize(req);
       return await _read(req);
     } on TimeoutException catch (e) {
       throw PayApiUnavailable(e);
@@ -235,12 +256,52 @@ class PayApiClient {
 
   Future<Map<String, dynamic>> _read(HttpClientRequest req) async {
     final res = await req.close().timeout(timeout);
-    final body = await utf8.decoder.bind(res).join();
+    // Timeout também no corpo: sem ele, uma resposta que trava após o status
+    // deixa a cobrança pendurada indefinidamente no tablet.
+    final body = await utf8.decoder.bind(res).join().timeout(timeout);
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw PayApiException(res.statusCode, body);
     }
     return jsonDecode(body) as Map<String, dynamic>;
   }
+}
+
+/// Item de pedido por categoria de ingresso (PAY-9). Preco congelado no
+/// pedido pelo pay-api. Pedidos antigos nao tem itens.
+class PayOrderItem {
+  final String product;
+  final String category;
+  final int unitCents;
+  final int qty;
+  final int subtotalCents;
+
+  const PayOrderItem({
+    required this.product,
+    required this.category,
+    required this.unitCents,
+    required this.qty,
+    required this.subtotalCents,
+  });
+
+  factory PayOrderItem.fromJson(Map<String, dynamic> json) {
+    final unit = (json['unit_cents'] as num?)?.toInt() ?? 0;
+    final qty = (json['qty'] as num?)?.toInt() ?? 0;
+    return PayOrderItem(
+      product: json['product'] as String? ?? '',
+      category: json['category'] as String? ?? 'inteira',
+      unitCents: unit,
+      qty: qty,
+      subtotalCents: (json['subtotal_cents'] as num?)?.toInt() ?? unit * qty,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'product': product,
+    'category': category,
+    'unit_cents': unitCents,
+    'qty': qty,
+    'subtotal_cents': subtotalCents,
+  };
 }
 
 /// Ordem de cobranca (`POST /orders`) — cardapio, diaria, ticket, generico.
@@ -254,11 +315,22 @@ class PayOrder {
   final String description;
   final int amountCents;
   final int feeCents;
+
+  /// Taxa da plataforma devida pelo uso do checkout (mp_link), alem da taxa
+  /// do Mercado Pago. Zero no caminho externo e em pedidos antigos.
+  final int platformFeeCents;
+
+  /// Itens por categoria (PAY-9); vazio em pedidos no formato antigo.
+  final List<PayOrderItem> items;
   final String status;
   final String? mpPaymentId;
   final String? pixQrCode;
   final String? pixQrBase64;
   final String? externalReference;
+
+  /// Instante de criação em UTC (`created_at` do pay-api). Nulo quando o
+  /// servidor não informa — tais ordens ficam fora de "cobranças do dia".
+  final DateTime? createdAt;
 
   const PayOrder({
     required this.orderRef,
@@ -269,11 +341,14 @@ class PayOrder {
     required this.description,
     required this.amountCents,
     required this.feeCents,
+    this.platformFeeCents = 0,
+    this.items = const [],
     required this.status,
     this.mpPaymentId,
     this.pixQrCode,
     this.pixQrBase64,
     this.externalReference,
+    this.createdAt,
   });
 
   bool get isPaid => status == 'paid' || status == 'external_confirmed';
@@ -288,12 +363,26 @@ class PayOrder {
     description: json['description'] as String? ?? '',
     amountCents: (json['amount_cents'] as num?)?.toInt() ?? 0,
     feeCents: (json['fee_cents'] as num?)?.toInt() ?? 0,
+    platformFeeCents: (json['platform_fee_cents'] as num?)?.toInt() ?? 0,
+    items: (json['items'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => PayOrderItem.fromJson(Map<String, dynamic>.from(e)))
+        .toList(),
     status: json['status'] as String? ?? '',
     mpPaymentId: json['mp_payment_id'] as String?,
     pixQrCode: json['pix_qr_code'] as String?,
     pixQrBase64: json['pix_qr_base64'] as String?,
     externalReference: json['external_reference'] as String?,
+    createdAt: parseOrderCreatedAt(json['created_at'] as String?),
   );
+}
+
+/// `created_at` do pay-api é ISO-8601 em UTC (TIMEZONE_POLICY). Sem offset,
+/// trata como UTC — nunca como horário local do tablet.
+DateTime? parseOrderCreatedAt(String? raw) {
+  if (raw == null || raw.isEmpty) return null;
+  final hasOffset = RegExp(r'(Z|[+-]\d{2}:?\d{2})$').hasMatch(raw);
+  return DateTime.tryParse(hasOffset ? raw : '${raw}Z')?.toUtc();
 }
 
 /// Erro HTTP do pay-api (4xx/5xx com corpo) — falha de negocio, nao de

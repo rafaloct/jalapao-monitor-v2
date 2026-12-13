@@ -197,6 +197,8 @@ export interface PlaceVisit {
   place_id: string;
   pax_qty: number;
   arrival_time: string;
+  /** Entrada efetiva no recurso (fervedouro: na água); ausente = arrival_time. */
+  entry_time?: string | null;
   exit_time: string | null;
   status: "visiting" | "exited" | "queued";
   tablet_id: string;
@@ -222,11 +224,20 @@ export interface Reservation {
 }
 
 export interface PlaceWithStats extends Place {
+  /** Pessoas usando o recurso agora (na água, no atrativo) — base da capacidade. */
   currentOccupancy: number;
+  /**
+   * LOTAÇÃO do local (indicador oficial, decisão 12/12): quem está no recurso
+   * + quem espera na fila do local. Pessoas distintas; revisita conta como
+   * novo uso nesta versão.
+   */
+  peopleOnSite: number;
   occupancyRatio: number;
   todayPax: number;
   todayVisitsCount: number;
   avgDurationMinutes: number | null;
+  /** Quantas permanências medidas entraram em avgDurationMinutes. */
+  avgDurationSamples: number;
   /** Razão de pressão ambiental diária: visitantes acumulados hoje / capacidade física (Sarigiannidis 2024/2025). */
   dailyTurnover: number;
   /** Estado semáforo de capacidade dinâmica (Putjorn 2025 SAFER). */
@@ -293,13 +304,13 @@ export const PLACE_TYPE_CONFIG: Record<PlaceType, PlaceTypeMeta> = {
   fazenda: {
     label: "Fazendas",
     singular: "Fazenda",
-    unit: "grupos",
+    unit: "pessoas",
     flowRule: "Chegada -> Visita -> Saida",
   },
   chacaras: {
     label: "Chácaras",
     singular: "Chácara",
-    unit: "grupos",
+    unit: "pessoas",
     flowRule: "Chegada -> Visita -> Saida",
   },
   loja: {

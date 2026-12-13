@@ -23,9 +23,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Jobs leves rodam no runner self-hosted da VM jalapao-ci (GCP) quando a
+  # variavel de repositorio CI_RUNS_ON=jalapao-ci existe; sem ela, voltam ao
+  # ubuntu-latest. Ver docs/operations/CI_RUNNER_GCP.md.
   flutter-unit:
     name: ci/flutter-unit
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNS_ON || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -41,7 +44,7 @@ jobs:
 
   flutter-analyze:
     name: ci/flutter-analyze
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNS_ON || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -56,7 +59,7 @@ jobs:
 
   dart-format:
     name: ci/dart-format
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNS_ON || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -71,7 +74,7 @@ jobs:
 
   docs-integrity:
     name: ci/docs-integrity
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNS_ON || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -82,7 +85,7 @@ jobs:
 
   secrets-scan:
     name: ci/secrets-scan
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNS_ON || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -93,6 +96,35 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_ENABLE_COMMENTS: 'false'
           GITLEAKS_ENABLE_SUMMARY: 'false'
+
+  # Hub (Next.js): typecheck, testes de unidade e testes de navegador das
+  # páginas do turista contra um PocketBase falso (hub/e2e/mock-pb.mjs) —
+  # sem rede para produção e sem credenciais. O build do e2e também serve
+  # de checagem de build. Dependências do Chromium vêm pré-instaladas na VM
+  # (ops/gcp/ci-runner/startup.sh).
+  hub:
+    name: ci/hub
+    runs-on: ${{ vars.CI_RUNS_ON || 'ubuntu-latest' }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: hub
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: hub/package-lock.json
+      - run: npm ci
+      - name: typecheck
+        run: npx tsc --noEmit -p .
+      - name: testes de unidade
+        run: npm test
+      - name: Chromium do Playwright
+        run: npx playwright install chromium
+      - name: testes de navegador (páginas do turista)
+        run: bash e2e/run.sh
 
   # Baseline E2E em DEVICE REAL via Firebase Test Lab (jalapao-monitor-v2) —
   # substitui o emulador: Pixel Tablet fisico (tangorpro, API 33 — `tangor`

@@ -47,6 +47,7 @@ Cadastro de atrativos. Escrito pelo app (GestorScreen) e lido por todos.
 | `description` | string | não | |
 | `operating_hours` | string | não | Ex: "08:00-18:00" |
 | `photo_ids` | json | não | IDs de fotos no PocketBase |
+| `image` | file | não | Foto principal (IMG-1, `1796700000`). Miniaturas liberadas (IMG-2, `1797200000`): `120x120`, `160x160`, `480x480`, `600x400`, `800x0`. Qualquer outro `?thumb=` devolve a original inteira. |
 | `created_by_tablet_id` | string | não | Existe no schema; app não envia |
 | `created_at_v2` | datetime | sim | Timestamp de criação preenchido pelo app; distinto dos autodates de escrita do servidor |
 | `approved_by_user_id` | string | não | ID do gestor que aprovou |
@@ -97,6 +98,7 @@ Registros do DashboardScreen. Status segue fluxo próprio de fervedouro.
 | `capacity_limit` | number | não | Capacidade configurada no momento |
 | `group_name` | string \| null | não | Código efêmero de grupo (`G-###`, LGPD art. 6º, III — AUD-3; rótulos legados mascarados na projeção) |
 | `origin_city` | string \| null | não | Cidade de origem |
+| `origins` | json \| null | não | Parcelas de origem do grupo (grupo misto) — ver "Origem do turista" |
 | `queue_token` | string \| null | não | Token opaco `/fila/<token>` emitido no check-in (QUEUE-01; regex `^[a-z0-9]{20,40}$`, `Random.secure()`; índice `idx_visits_queue_token`) |
 
 **Mapeamento de status para Hub:**
@@ -125,7 +127,8 @@ Registros do CounterScreen e PlaceReservationScreen (sistema v2).
 | `tablet_id` | string | não | |
 | `notes` | string \| null | não | |
 | `group_name` | string \| null | não | Código efêmero de grupo (`G-###`, LGPD art. 6º, III — AUD-3) |
-| `origin_city` | string \| null | não | Cidade de origem — dado primário da pesquisa |
+| `origin_city` | string \| null | não | Resumo legível da origem (ex.: `Palmas – TO (7) · Japão (3)`); texto livre em registros antigos |
+| `origins` | json \| null | não | Parcelas de origem do grupo (grupo misto) — ver "Origem do turista" |
 
 ---
 
@@ -150,6 +153,7 @@ Reservas e check-ins de pousadas/restaurantes.
 | `tablet_id` | string \| null | não | |
 | `is_estimated` | boolean | não | true = horário aproximado |
 | `origin_city` | string \| null | não | |
+| `origins` | json \| null | não | Parcelas de origem do grupo (grupo misto) — ver "Origem do turista" |
 | `table_label` | string \| null | não | Mesa/comanda de restaurante (RES-01) — ex.: `Mesa 4` |
 | `channel` | select \| null | não | `walk_in \| agency \| online \| courtesy` — canal da transação para o recibo (RES-01) |
 
@@ -462,6 +466,12 @@ entrevistados, áudios ou arquivos TCLE brutos.
 | `daily_closes` | `""` | `""` | `""` (transições de estado) | `null` (revisões preservadas) |
 | `close_divergences` | `""` | `""` | `""` | `null` (nada se apaga) |
 | `users` | role guard | `id = @request.auth.id` | self + role guard | `id = @request.auth.id` |
+| `ticket_products`, `menu_items` | gestor/coord/admin (SEC-1, `1797050000`) | `""` (preço é público) | gestor/coord/admin | `null` (desativar com `active=false`) |
+
+O pay-api também exige o header `X-Device-Key` (= `PAYAPI_DEVICE_KEY`) nas
+rotas de pedidos, emissão/verificação de ingresso, chaves e estado OAuth
+(`ops/pay-api/app/auth.py`); tablets recebem a chave por `--dart-define=PAY_DEVICE_KEY`
+e o Hub por `PAY_API_DEVICE_KEY` (server-side). Vazia = transição, sem checagem.
 
 Leitura/escrita anônimas seguem abertas nas 4 collections de dados para
 simplificar a operação de campo. Em produção/fase 2, adicionar regras de
@@ -484,3 +494,55 @@ Esses timestamps medem escrita/recebimento no PocketBase; `created_at_v2` em
 Todos os campos `datetime` são armazenados em UTC pelo PocketBase.
 O PocketBase normaliza internamente qualquer offset recebido.
 Filtros de "hoje" no Hub usam `dateBRTRange()` — ver `docs/TIMEZONE_POLICY.md`.
+
+## Origem do turista (`origins`, migration `1796900000_org1_origins_json`)
+
+Presente em `visits`, `place_visits` e `reservations`. Lista de parcelas, porque
+um grupo pode dividir pacote entre pessoas de lugares diferentes:
+
+```json
+[
+  {"kind": "municipio", "code": "1721000", "label": "Palmas – TO", "pax": 7},
+  {"kind": "pais", "code": "JP", "label": "Japão", "pax": 3}
+]
+```
+
+- `kind`: `municipio` (código IBGE de 7 dígitos), `uf` (sigla), `pais`
+  (ISO 3166-1 alfa-2) ou `nao_informado` (`code` vazio).
+- A soma de `pax` é sempre igual a `pax_qty` do registro: o app redistribui
+  proporcionalmente ao dividir grupo ou corrigir quantidade, e a diferença vira
+  `nao_informado` (nunca origem inventada).
+- Catálogo no app: `assets/geo/` (IBGE localidades + países), gerado por
+  `ops/geo/build_gazetteer.py`.
+- Registros anteriores à migration têm `origins = null` e só `origin_city` em texto livre.
+
+## Collection: `ticket_products` (PAY-8 · categorias PAY-9)
+
+Catálogo de ingressos que um atrativo **pode** vender pelo checkout do app
+(`payments_mode` = `external` ou `mp_link`). Lido online pela tela de venda e
+editado pela tela CATÁLOGO do Painel do Gestor; sem cópia Hive.
+Migrations: `1796300000_pay8_ticket_products`, `1796400000_pay8b_repair_pay5_ticket_products`,
+`1797050000_sec1_catalogo_so_gestor` (escrita só gestor/coordenador/admin), `1797100000_pay9_ticket_categories`.
+
+| Campo | Tipo | Obrigatório | Notas |
+|---|---|---|---|
+| `place_id` | text (máx 64) | sim | ID do local |
+| `name` | text (máx 120) | sim | Ex.: "Entrada adulto", "Meia estudante" |
+| `price_cents` | number (min 0) | sim | Preço por pessoa em centavos |
+| `valid_hours` | number (1..720) | não | Validade do ticket TLP1 |
+| `active` | bool | não | Desativar em vez de apagar (`deleteRule = null`) |
+| `sort_order` | number | não | Ordem de exibição |
+| `category` | select | não | `inteira` \| `meia` \| `isento` \| `pacote`. Vazio = `inteira` (backfill da PAY-9) |
+| `exemption_reason` | text (máx 120) | não | Motivo curto da isenção, definido pelo local ("criança até 6 anos", "morador", "condutor credenciado") |
+
+Regras:
+
+- `isento` exige `price_cents = 0` (validado no app). Isentos entram na contagem
+  da venda, mas não geram valor nem pedido no pay-api.
+- A venda é **por pessoa**: o operador escolhe quantas pessoas de cada
+  categoria compram pelo app; a soma é limitada ao pax do grupo e pode ser
+  menor (quem paga na maquininha própria ou não compra fica de fora).
+- Ingresso ≠ visitante: o pax já foi registrado antes da venda e não muda.
+- Venda nunca condiciona entrada (Dec. 099/2026 art. 11 §2). Locais de gestão
+  `pej_naturatins` (tabela normativa) não recebem oferta de venda mesmo com
+  `payments_mode` ligado.

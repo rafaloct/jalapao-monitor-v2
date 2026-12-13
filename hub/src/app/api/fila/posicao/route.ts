@@ -30,7 +30,7 @@ export async function GET(req: Request) {
   } catch {
     return NextResponse.json(
       { status: 'not_found', error: 'lookup_failed' },
-      { status: 502, headers: { 'Cache-Control': 'no-store' } },
+      { status: 503, headers: { 'Cache-Control': 'no-store' } },
     );
   }
 }

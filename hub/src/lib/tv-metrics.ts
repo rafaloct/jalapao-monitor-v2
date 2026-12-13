@@ -5,6 +5,7 @@ import type {
   PlaceWithStats,
   Reservation,
 } from './types';
+import { isAttraction } from './territory-totals';
 import { PLACE_TYPE_CONFIG } from './types';
 import {
   getOperationalDirective,
@@ -13,6 +14,12 @@ import {
   type LegacyVisit,
   type OperationalDirective,
 } from './places-service';
+import {
+  QUEUE_STALE_MIN,
+  computeSituation,
+  lastActivityByPlace,
+  type AttractionSituation,
+} from './public-attractions';
 
 export const TV_POLL_INTERVAL_MS = 20_000;
 export const TV_REALTIME_DEBOUNCE_MS = 1_500;
@@ -20,6 +27,8 @@ export const LAST_HOUR_WINDOW_MS = 60 * 60 * 1000;
 export const FERVEDOURO_CYCLE_MIN = 20;
 export const FERVEDOURO_OVERSTAY_MIN = 30;
 export const QUEUE_WAIT_WARN_MIN = 20;
+/** Mesma regra da situação pública (public-attractions). */
+export { QUEUE_STALE_MIN };
 
 export interface TvFlowWindowMetrics {
   entriesLastHour: number;
@@ -52,7 +61,12 @@ export interface TvPlaceSummary {
   insidePax: number;
   queuePax: number;
   queueGroupsCount: number;
+  /** Maior tempo JÁ esperado entre os grupos ativos da fila (não é previsão). */
   maxQueueWaitMin: number;
+  /** Grupos na fila há mais de QUEUE_STALE_MIN: registro a conferir. */
+  staleQueueGroupsCount: number;
+  /** Mesma régua da página pública (computeSituation). */
+  situation: AttractionSituation;
   longestStayMin: number | null;
   overstayGroupsCount: number;
   nextCycleCue: string | null;
@@ -193,6 +207,7 @@ function buildPlaceAlerts(
   maxQueueWaitMin: number,
   longestStayMin: number | null,
   overstayGroupsCount: number,
+  staleQueueGroupsCount = 0,
 ): TvAlertItem[] {
   const alerts: TvAlertItem[] = [];
   const dailyPct =
@@ -264,8 +279,17 @@ function buildPlaceAlerts(
     alerts.push({
       id: 'queue-wait-warn',
       severity: 'warn',
-      title: `Espera na fila em ${maxQueueWaitMin} min`,
+      title: `Fila: grupo aguardando há ${maxQueueWaitMin} min`,
       detail: `${queuePax} ${queuePax === 1 ? 'pessoa aguardando' : 'pessoas aguardando'} liberação do próximo ciclo.`,
+    });
+  }
+
+  if (staleQueueGroupsCount > 0) {
+    alerts.push({
+      id: 'queue-stale',
+      severity: 'warn',
+      title: `${staleQueueGroupsCount} ${staleQueueGroupsCount === 1 ? 'grupo' : 'grupos'} na fila há mais de ${QUEUE_STALE_MIN / 60} h`,
+      detail: 'Provável registro esquecido: conferir no tablet e tirar da fila.',
     });
   }
 
@@ -305,6 +329,8 @@ export function buildTvTerritorySnapshot(
     legacyById.set(`legacy_${lv.id}`, lv);
   }
 
+  const activity = lastActivityByPlace(todayVisits, todayReservations);
+
   const summaries: TvPlaceSummary[] = places.map((place) => {
     const directive = getOperationalDirective(place, places);
     const flow = computeLastHourFlow(place.id, todayVisits, todayReservations, nowMs);
@@ -313,7 +339,7 @@ export function buildTvTerritorySnapshot(
       (v) => v.place_id === place.id && v.status === 'queued',
     );
 
-    const queueGroups: TvGroupSnapshot[] = queuedVisits
+    const allQueueGroups: TvGroupSnapshot[] = queuedVisits
       .map((v) => {
         const waitMin = elapsedMinutes(v.arrival_time, nowMs);
         const tone: TvGroupSnapshot['tone'] =
@@ -331,6 +357,8 @@ export function buildTvTerritorySnapshot(
         };
       })
       .sort((a, b) => b.minutes - a.minutes);
+    const queueGroups = allQueueGroups.filter((g) => g.minutes <= QUEUE_STALE_MIN);
+    const staleQueueGroupsCount = allQueueGroups.length - queueGroups.length;
 
     const activePlaceVisits = activeVisits.filter((v) => v.place_id === place.id);
     const activePlaceRes = activeReservations.filter((r) => r.place_id === place.id);
@@ -399,6 +427,12 @@ export function buildTvTerritorySnapshot(
       maxQueueWaitMin,
       longestStayMin,
       overstayGroupsCount,
+      staleQueueGroupsCount,
+    );
+    const situation = computeSituation(
+      place,
+      { groups: queueGroups.length, pax: queuePax },
+      { lastMs: activity.get(place.id), nowMs },
     );
 
     return {
@@ -409,6 +443,8 @@ export function buildTvTerritorySnapshot(
       queuePax,
       queueGroupsCount: queueGroups.length,
       maxQueueWaitMin,
+      staleQueueGroupsCount,
+      situation,
       longestStayMin,
       overstayGroupsCount,
       nextCycleCue,
@@ -427,13 +463,15 @@ export function buildTvTerritorySnapshot(
     return a.place.name.localeCompare(b.place.name, 'pt-BR');
   });
 
-  const totalOccupancy = summaries.reduce((s, item) => s + item.insidePax, 0);
-  const totalCapacity = summaries.reduce((s, item) => s + (item.place.capacity_total || 0), 0);
+  // Totais = só atrativos (decisão 12/12: pousada/restaurante são segmentos à parte).
+  const attractionSummaries = summaries.filter((item) => isAttraction(item.place.type));
+  const totalOccupancy = attractionSummaries.reduce((s, item) => s + item.insidePax, 0);
+  const totalCapacity = attractionSummaries.reduce((s, item) => s + (item.place.capacity_total || 0), 0);
   const occupancyPct =
     totalCapacity > 0 ? Math.round((totalOccupancy / totalCapacity) * 100) : 0;
-  const totalTodayPax = summaries.reduce((s, item) => s + item.place.todayPax, 0);
-  const totalQueuePax = summaries.reduce((s, item) => s + item.queuePax, 0);
-  const totalQueueGroups = summaries.reduce((s, item) => s + item.queueGroupsCount, 0);
+  const totalTodayPax = attractionSummaries.reduce((s, item) => s + item.place.todayPax, 0);
+  const totalQueuePax = attractionSummaries.reduce((s, item) => s + item.queuePax, 0);
+  const totalQueueGroups = attractionSummaries.reduce((s, item) => s + item.queueGroupsCount, 0);
 
   const entriesLastHour = summaries.reduce((s, item) => s + item.flow.entriesLastHour, 0);
   const exitsLastHour = summaries.reduce((s, item) => s + item.flow.exitsLastHour, 0);
