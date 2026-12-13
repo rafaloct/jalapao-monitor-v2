@@ -97,6 +97,21 @@ test.describe('telão (1920×1080)', () => {
     await expect(velha).not.toContainText(/livre/i);
   });
 
+  test('controles ficam fora da vista até haver atividade e somem depois do mouse parar', async ({ page }) => {
+    await page.goto('/tv?layout=quadro');
+    const configurar = page.locator('button[title="Configurar (C)"]');
+    const row = page.locator(`button[data-row-button="${CEICA}"]`);
+
+    await expect(row).toBeVisible({ timeout: 15_000 });
+    await expect(configurar).toBeHidden();
+    await page.mouse.move(120, 120);
+    await expect(configurar).toBeVisible();
+
+    await page.waitForTimeout(6_500);
+    await expect(configurar).toBeHidden();
+    await expect(configurar).toHaveAttribute('aria-expanded', 'false');
+  });
+
   test('toque na linha do quadro abre o foco na hora; "Ver território inteiro" volta', async ({ page }) => {
     await page.goto('/tv?layout=quadro');
     const row = page.locator(`button[data-row-button="${VELHA}"]`);

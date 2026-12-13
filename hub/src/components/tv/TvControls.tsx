@@ -243,8 +243,9 @@ export function TvControls({ filters, places, focusedPlaceId, page }: TvControls
 
       {/* Dock: aparece com atividade */}
       <div
-        className={`fixed bottom-6 right-6 z-[1200] flex items-center gap-2 transition-opacity duration-300 ${
-          showDock ? 'opacity-100' : 'opacity-0 pointer-events-none'
+        aria-hidden={!showDock}
+        className={`fixed bottom-6 right-6 z-[1200] flex items-center gap-2 ${
+          showDock ? 'visible opacity-100' : 'invisible opacity-0 pointer-events-none'
         }`}
       >
         {page && page.total > 1 && !open && (
