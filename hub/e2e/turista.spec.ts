@@ -18,6 +18,19 @@ async function semRolagemLateral(page: Page) {
   expect(scroll, 'a página não pode rolar para o lado no celular').toBeLessThanOrEqual(width + 1);
 }
 
+function contrastRatio(foreground: number[], background: number[]) {
+  const luminance = (rgb: number[]) => {
+    const linear = rgb.map((channel) => {
+      const value = channel / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+  };
+  const a = luminance(foreground);
+  const b = luminance(background);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
 test.describe('páginas do turista (celular)', () => {
   test('índice: situação honesta por atrativo e caminho para a fila', async ({ page }) => {
     await page.goto('/atrativos');
@@ -52,6 +65,32 @@ test.describe('páginas do turista (celular)', () => {
     const altura = page.viewportSize()?.height ?? 0;
     expect(box, 'selo precisa existir').not.toBeNull();
     expect(box!.y + box!.height, 'selo dentro da primeira tela').toBeLessThanOrEqual(altura);
+  });
+
+  test('degradê atrás do título garante contraste sobre qualquer foto (W04)', async ({ page }) => {
+    await page.goto(`/atrativos/${CEICA}`);
+    const overlay = page.locator('[data-photo-text-overlay]');
+    await expect(overlay).toBeVisible();
+    const gradient = await overlay.evaluate((el) => getComputedStyle(el).backgroundImage);
+    const stops = Array.from(gradient.matchAll(/rgba?\(([^)]+)\)/g), (match) => {
+      const parts = match[1].split(',').map((part) => Number.parseFloat(part.trim()));
+      return parts.length === 4 ? parts[3] : 1;
+    });
+    expect(stops.length).toBeGreaterThanOrEqual(3);
+    const minimumOpacity = Math.min(...stops);
+    const labelColor = await page.locator('[data-photo-title-label]').evaluate((el) => getComputedStyle(el).color);
+    const [red, green, blue, alpha = 1] = labelColor
+      .replace(/^rgba?\(/, '')
+      .replace(')', '')
+      .split(',')
+      .map((part) => Number.parseFloat(part.trim()));
+    const worstPhoto = 255;
+    const backgroundChannel = worstPhoto * (1 - minimumOpacity);
+    const foreground = [red, green, blue].map(
+      (channel) => channel * alpha + backgroundChannel * (1 - alpha),
+    );
+    const ratio = contrastRatio(foreground, [backgroundChannel, backgroundChannel, backgroundChannel]);
+    expect(ratio, `opacidade mínima ${minimumOpacity}`).toBeGreaterThanOrEqual(4.5);
   });
 
   test('sem rede, a página avisa que não atualizou e mantém os dados (W12)', async ({ page }) => {
@@ -128,6 +167,49 @@ test.describe('telão (1920×1080)', () => {
     await expect(page.getByRole('dialog', { name: 'Configurar telão' })).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(page).not.toHaveURL(/place=/);
+  });
+
+  test('cinzas do quadro têm contraste mínimo de 4,5:1 (W13)', async ({ page }) => {
+    await page.goto('/tv?layout=quadro');
+    const board = page.locator('section[aria-label="Quadro de atrativos"]');
+    await expect(board).toBeVisible({ timeout: 15_000 });
+    const failures = await board.evaluate((root) => {
+      const parse = (value: string) => value.match(/[\d.]+/g)?.map(Number) ?? [];
+      const channelLuminance = (value: number) => {
+        const channel = value / 255;
+        return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+      };
+      const luminance = (rgb: number[]) =>
+        0.2126 * channelLuminance(rgb[0]) +
+        0.7152 * channelLuminance(rgb[1]) +
+        0.0722 * channelLuminance(rgb[2]);
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      const failures: { text: string; ratio: number }[] = [];
+      while (walker.nextNode()) {
+        const text = walker.currentNode.textContent?.trim();
+        const element = walker.currentNode.parentElement;
+        if (!text || !element || element.getClientRects().length === 0) continue;
+        let backgroundElement: HTMLElement | null = element;
+        let background = [0, 0, 0, 0];
+        while (backgroundElement) {
+          background = parse(getComputedStyle(backgroundElement).backgroundColor);
+          if ((background[3] ?? 1) >= 0.99) break;
+          backgroundElement = backgroundElement.parentElement;
+        }
+        if ((background[3] ?? 1) < 0.99) background = [8, 9, 10, 1];
+        const foreground = parse(getComputedStyle(element).color);
+        const alpha = foreground[3] ?? 1;
+        const rgb = foreground.slice(0, 3).map((channel, index) =>
+          channel * alpha + background[index] * (1 - alpha),
+        );
+        const a = luminance(rgb);
+        const b = luminance(background.slice(0, 3));
+        const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        if (ratio < 4.5) failures.push({ text: text.slice(0, 40), ratio });
+      }
+      return failures;
+    });
+    expect(failures).toEqual([]);
   });
 
   test('sem conexão desde o início: diz isso, sem jargão técnico (W11)', async ({ page }) => {

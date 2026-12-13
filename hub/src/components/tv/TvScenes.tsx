@@ -218,7 +218,7 @@ function TotalsTable({ title, rows }: { title: string; rows: { label: string; no
           <li key={r.label} className="grid grid-cols-[minmax(0,1fr)_140px_120px] items-center gap-5 py-3.5">
             <div className="min-w-0 space-y-2">
               <p className="text-[25px] font-bold text-[#F4F1EA] truncate">
-                {r.label} <span className="text-[17px] font-semibold text-[#6E6C68]">{r.places} locais</span>
+                {r.label} <span className="text-[17px] font-semibold text-[#8B8A86]">{r.places} locais</span>
               </p>
               <Bar value={r.today} max={max} />
             </div>
@@ -333,7 +333,7 @@ export function TvOriginScene({ arrivals, nowMs }: { arrivals: ArrivalRecord[]; 
               {month.informed ? pct(month.tocantins / month.informed) : '—'}
             </p>
           </div>
-          <p className="text-[16px] leading-snug text-[#6E6C68]">
+          <p className="text-[16px] leading-snug text-[#8B8A86]">
             Grupos mistos contados por pessoa. Só totais: cidade com menos de 5 visitantes no período entra em
             &quot;Outras&quot;.
           </p>
