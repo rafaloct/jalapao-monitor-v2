@@ -26,7 +26,14 @@ import { resolveCanonicalRoadSlug, isValidJalapaoCoordinate } from './jalapao-ro
 import { JALAPAO_PLACE_CLUSTER_ENTRIES, type VisitWindowHint } from './jalapao-clusters';
 import { isCuratedMapPlace } from './map-public-places';
 import { placeIconUrl, placePhotoCredit, placePhotoUrl } from './place-media';
-import { PLACE_TYPE_CONFIG, type PlaceType, type PlaceVisit, type PlaceWithStats } from './types';
+import {
+  PLACE_TYPE_CONFIG,
+  type PlaceType,
+  type PlaceVisit,
+  type PlaceWithStats,
+  type Reservation,
+} from './types';
+import { minutesSinceMidnightBRT } from './tz';
 import {
   PUBLIC_ATTRACTION_TYPES,
   attractionPageHref,
@@ -122,7 +129,7 @@ export function pickAttractionVisual(
 
 // ── Situação agora ─────────────────────────────────────────────────────────
 
-export type SituationLevel = 'livre' | 'movimentado' | 'lotado' | 'sem_registro';
+export type SituationLevel = 'livre' | 'movimentado' | 'lotado' | 'sem_registro' | 'fechado';
 
 export interface AttractionSituation {
   level: SituationLevel;
@@ -135,14 +142,99 @@ export interface AttractionSituation {
   queuePax: number;
   /** Cota do dia esgotada (limite diário normativo). */
   dailyQuotaReached: boolean;
+  /** Último movimento registrado, em ISO UTC, ou null quando não há registro. */
+  lastActivityAt: string | null;
 }
 
 export const SITUATION_LABEL: Record<SituationLevel, string> = {
   livre: 'Livre',
   movimentado: 'Movimentado',
   lotado: 'Lotado',
-  sem_registro: 'Sem registro agora',
+  sem_registro: 'Sem registro recente',
+  fechado: 'Fechado agora',
 };
+
+/**
+ * Sem nenhum movimento registrado há mais que isto, "Livre" deixa de ser
+ * medida e vira suposição (o monitor pode ter ido embora ou o local fechou).
+ */
+export const FRESH_ACTIVITY_MIN = 90;
+
+type ReservationActivity = Pick<Reservation, 'place_id' | 'arrival_time' | 'exit_time'>;
+
+/**
+ * Último movimento por atrativo, em ms: chegada, entrada ou saída de
+ * visitas, e check-in ou check-out de reservas. Fazendas e chácaras operam
+ * por reservas: sem elas, a ocupação viria das reservas e o "último
+ * movimento" diria que não houve nenhum.
+ */
+export function lastActivityByPlace(
+  visits: readonly PlaceVisit[],
+  reservations: readonly ReservationActivity[] = [],
+): Map<string, number> {
+  const out = new Map<string, number>();
+  const note = (placeId: string, t: string | null | undefined) => {
+    if (!t) return;
+    const ms = Date.parse(t.replace(' ', 'T'));
+    if (Number.isFinite(ms) && ms > (out.get(placeId) ?? -Infinity)) out.set(placeId, ms);
+  };
+  for (const v of visits) {
+    for (const t of [v.arrival_time, v.entry_time, v.exit_time]) note(v.place_id, t);
+  }
+  for (const r of reservations) {
+    for (const t of [r.arrival_time, r.exit_time]) note(r.place_id, t);
+  }
+  return out;
+}
+
+const HOUR_TOKEN = String.raw`(\d{1,2})(?:[:h](\d{2}))?h?`;
+const RANGE_RE = new RegExp(`^${HOUR_TOKEN}\\s*(?:-|–|—|às|as|a|até|ate)\\s*${HOUR_TOKEN}$`, 'i');
+
+function toMinutes(h: string, m: string | undefined): number | null {
+  const hour = Number(h);
+  const minute = m === undefined ? 0 : Number(m);
+  return hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59 ? hour * 60 + minute : null;
+}
+
+/**
+ * Faixas HH:MM-HH:MM do cadastro de funcionamento (texto livre).
+ * Basta um trecho não reconhecido para o horário inteiro virar desconhecido
+ * ([]): ler só parte dele encurtaria o expediente e diria "Fechado" com o
+ * local aberto.
+ */
+export function operatingTimeRanges(operatingHours: string | null | undefined): [number, number][] {
+  const ranges: [number, number][] = [];
+  for (const raw of (operatingHours ?? '').split(/[;,]/)) {
+    const part = raw.trim();
+    if (!part) continue;
+    // "08:00-17:00", "8h às 17h", "08h-17h30", "06:00–18:30".
+    const match = RANGE_RE.exec(part);
+    const start = match ? toMinutes(match[1], match[2]) : null;
+    const end = match ? toMinutes(match[3], match[4]) : null;
+    if (start === null || end === null || start === end) return [];
+    ranges.push([start, end]);
+  }
+  return ranges;
+}
+
+/** "08:00" a partir de minutos desde a meia-noite. */
+export function hhmmFromMinutes(total: number): string {
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
+/** Horário legível para a página ("08:00–12:00 e 14:00–18:00"), ou null. */
+export function operatingHoursLabel(operatingHours: string | null | undefined): string | null {
+  const ranges = operatingTimeRanges(operatingHours);
+  if (ranges.length === 0) return null;
+  return ranges.map(([a, b]) => `${hhmmFromMinutes(a)}–${hhmmFromMinutes(b)}`).join(' e ');
+}
+
+export function isOutsideOperatingHours(operatingHours: string | null | undefined, nowMs: number): boolean {
+  const ranges = operatingTimeRanges(operatingHours);
+  if (ranges.length === 0) return false;
+  const now = minutesSinceMidnightBRT(new Date(nowMs));
+  return !ranges.some(([start, end]) => (start < end ? now >= start && now < end : now >= start || now < end));
+}
 
 /** Ocupação a partir da qual o local deixa de ser "Livre" (faixa 50% do contrato §5). */
 export const BUSY_RATIO = 0.5;
@@ -152,11 +244,30 @@ export interface QueueSummary {
   pax: number;
 }
 
-/** Fila agregada por atrativo (place_visits `queued` + legado `fila` convertido). */
-export function queueByPlace(visits: readonly PlaceVisit[]): Map<string, QueueSummary> {
+/**
+ * Grupo na fila há mais que isso é registro esquecido (o monitor não tirou
+ * da fila), não espera real: sai da espera e da situação e vira alerta.
+ * Visto em 12/12/2026: "espera de até 556 min" no telão.
+ */
+export const QUEUE_STALE_MIN = 180;
+
+/** Grupo na fila desde antes de QUEUE_STALE_MIN: registro esquecido. */
+export function isStaleQueued(v: Pick<PlaceVisit, 'status' | 'arrival_time'>, nowMs: number): boolean {
+  if (v.status !== 'queued' || !v.arrival_time) return false;
+  const ms = Date.parse(v.arrival_time.replace(' ', 'T'));
+  return Number.isFinite(ms) && nowMs - ms > QUEUE_STALE_MIN * 60000;
+}
+
+/**
+ * Fila agregada por atrativo (place_visits `queued` + legado `fila` convertido).
+ * Com `nowMs`, grupos esquecidos (isStaleQueued) ficam fora: a situação
+ * pública é a mesma do telão.
+ */
+export function queueByPlace(visits: readonly PlaceVisit[], nowMs?: number): Map<string, QueueSummary> {
   const out = new Map<string, QueueSummary>();
   for (const v of visits) {
     if (v.status !== 'queued') continue;
+    if (nowMs !== undefined && isStaleQueued(v, nowMs)) continue;
     const cur = out.get(v.place_id) ?? { groups: 0, pax: 0 };
     cur.groups += 1;
     cur.pax += Number.isFinite(v.pax_qty) ? v.pax_qty : 0;
@@ -168,14 +279,40 @@ export function queueByPlace(visits: readonly PlaceVisit[]): Map<string, QueueSu
 export function computeSituation(
   place: PlaceWithStats,
   queue: QueueSummary = { groups: 0, pax: 0 },
+  activity: { lastMs: number | undefined; nowMs: number } | null = null,
 ): AttractionSituation {
   const limit = place.capacity_total > 0 ? place.capacity_total : null;
   const occupancy = Math.max(0, place.currentOccupancy);
   const dailyQuotaReached = place.dailyQuotaRatio !== null && place.dailyQuotaRatio >= 1;
-  const base = { occupancy, limit, queueGroups: queue.groups, queuePax: queue.pax, dailyQuotaReached };
+  const lastActivityAt =
+    activity?.lastMs !== undefined && Number.isFinite(activity.lastMs)
+      ? new Date(activity.lastMs).toISOString()
+      : null;
+  const base = {
+    occupancy,
+    limit,
+    queueGroups: queue.groups,
+    queuePax: queue.pax,
+    dailyQuotaReached,
+    lastActivityAt,
+  };
+
+  const nowMs = activity?.nowMs ?? Date.now();
+  const freshActivity =
+    activity?.lastMs !== undefined && nowMs - activity.lastMs <= FRESH_ACTIVITY_MIN * 60000;
 
   let level: SituationLevel;
-  if ((limit !== null && occupancy >= limit) || dailyQuotaReached) {
+  if (
+    activity !== null &&
+    occupancy === 0 &&
+    queue.groups === 0 &&
+    !freshActivity &&
+    isOutsideOperatingHours(place.operating_hours, nowMs)
+  ) {
+    // Só o horário cadastrado não basta: com gente no local, fila ou
+    // movimento recente, o que vale é o registro do monitor.
+    level = 'fechado';
+  } else if ((limit !== null && occupancy >= limit) || dailyQuotaReached) {
     level = 'lotado';
   } else if (place.todayVisitsCount === 0 && occupancy === 0 && queue.groups === 0) {
     // Sem nenhum registro hoje não dá para afirmar "Livre": o local pode
@@ -183,6 +320,14 @@ export function computeSituation(
     level = 'sem_registro';
   } else if (queue.groups > 0 || (limit !== null && occupancy / limit >= BUSY_RATIO)) {
     level = 'movimentado';
+  } else if (
+    activity &&
+    occupancy === 0 &&
+    (activity.lastMs === undefined || activity.nowMs - activity.lastMs > FRESH_ACTIVITY_MIN * 60000)
+  ) {
+    // Houve registro hoje, mas nada recente e ninguém no local: dizer
+    // "Livre" seria repetir o passado como se fosse agora.
+    level = 'sem_registro';
   } else {
     level = 'livre';
   }
@@ -204,11 +349,14 @@ export interface AttractionCard {
 }
 
 export const CARD_PHOTO_THUMB = '600x400';
-export const HERO_PHOTO_THUMB = '1200x0';
+// Precisa estar em places.image.thumbs (migration 1797200000): tamanho fora
+// da lista faz o PocketBase devolver a foto original inteira.
+export const HERO_PHOTO_THUMB = '800x0';
 
 export function buildAttractionCard(
   place: PlaceWithStats,
   queue?: QueueSummary,
+  activity: { lastMs: number | undefined; nowMs: number } | null = null,
 ): AttractionCard {
   return {
     id: place.id,
@@ -219,7 +367,7 @@ export function buildAttractionCard(
     typeLabel: typeLabel(place.type),
     municipio: municipioFor(place.id),
     visual: pickAttractionVisual(place, CARD_PHOTO_THUMB),
-    situation: computeSituation(place, queue),
+    situation: computeSituation(place, queue, activity),
   };
 }
 
@@ -227,11 +375,14 @@ export function buildAttractionCard(
 export function buildAttractionIndex(
   places: readonly PlaceWithStats[],
   visits: readonly PlaceVisit[] = [],
+  nowMs: number = Date.now(),
+  reservations: readonly ReservationActivity[] = [],
 ): AttractionCard[] {
-  const queues = queueByPlace(visits);
+  const queues = queueByPlace(visits, nowMs);
+  const last = lastActivityByPlace(visits, reservations);
   return places
     .filter(isPublicAttraction)
-    .map((p) => buildAttractionCard(p, queues.get(p.id)))
+    .map((p) => buildAttractionCard(p, queues.get(p.id), { lastMs: last.get(p.id), nowMs }))
     .sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
 }
 
@@ -239,11 +390,16 @@ export function buildAttractionIndex(
 export function buildSituationMap(
   places: readonly PlaceWithStats[],
   visits: readonly PlaceVisit[] = [],
+  nowMs: number = Date.now(),
+  reservations: readonly ReservationActivity[] = [],
 ): Record<string, AttractionSituation> {
-  const queues = queueByPlace(visits);
+  const queues = queueByPlace(visits, nowMs);
+  const last = lastActivityByPlace(visits, reservations);
   const out: Record<string, AttractionSituation> = {};
   for (const p of places) {
-    if (isPublicAttraction(p)) out[p.id] = computeSituation(p, queues.get(p.id));
+    if (isPublicAttraction(p)) {
+      out[p.id] = computeSituation(p, queues.get(p.id), { lastMs: last.get(p.id), nowMs });
+    }
   }
   return out;
 }

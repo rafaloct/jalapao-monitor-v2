@@ -19,11 +19,11 @@ export async function GET() {
     return NextResponse.json(
       {
         generatedAt: snap.generatedAt.toISOString(),
-        situacoes: buildSituationMap(snap.places, snap.todayVisits),
+        situacoes: buildSituationMap(snap.places, snap.todayVisits, undefined, snap.todayReservations),
       },
       { status: 200, headers: NO_STORE },
     );
   } catch {
-    return NextResponse.json({ error: 'situacao_indisponivel' }, { status: 502, headers: NO_STORE });
+    return NextResponse.json({ error: 'situacao_indisponivel' }, { status: 503, headers: NO_STORE });
   }
 }

@@ -23,6 +23,9 @@
     "src/lib/tv-metrics.ts",
     "src/lib/tv-stage.ts",
     "src/lib/tv-filters.ts",
+    "src/lib/tv-focus.ts",
+    "src/lib/map-tiles.ts",
+    "src/lib/perto-de-mim.ts",
     "src/lib/tv-insights.ts",
     "src/lib/territory-totals.ts",
     "src/data/place-municipio.json",
@@ -35,6 +38,7 @@
     "src/lib/public-attractions.ts",
     "src/data/place-media.json",
     "src/data/place-copy.json",
+    "src/lib/attraction-seo.ts",
     "tests/**/*.ts"
   ],
   "exclude": ["node_modules", ".next"]

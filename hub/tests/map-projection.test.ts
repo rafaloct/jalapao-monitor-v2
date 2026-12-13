@@ -60,6 +60,7 @@ function makePlace(overrides: Partial<PlaceWithStats> = {}): PlaceWithStats {
     todayPax,
     todayVisitsCount: overrides.todayVisitsCount ?? 5,
     avgDurationMinutes: 20,
+    avgDurationSamples: 0,
     dailyTurnover: capacityTotal > 0 ? todayPax / capacityTotal : 0,
     capacityLevel: overrides.capacityLevel ?? getCapacityLevel(occupancyRatio, dailyQuotaRatio),
     capacityDaily,
@@ -160,6 +161,7 @@ describe('MAP-01 projeção — shape do payload (M2)', () => {
       'name',
       'operatingState',
       'placeId',
+      'situation',
       'slug',
       'type',
     ]);

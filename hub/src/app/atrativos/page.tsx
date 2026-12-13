@@ -10,6 +10,9 @@ import {
   type IndexFilters,
 } from '@/lib/public-attractions';
 import { loadPublicAttractionsSnapshot } from '@/lib/public-attractions-data';
+import { isPublicAttraction } from '@/lib/public-attractions';
+import { projectMapMarkers } from '@/lib/map-projection';
+import { AtrativosMapa } from '@/components/atrativos/AtrativosMapa';
 
 // Situação ao vivo: sem cache de página.
 export const dynamic = 'force-dynamic';
@@ -63,7 +66,7 @@ export default async function AtrativosIndexPage({
   searchParams: Record<string, string | string[] | undefined>;
 }) {
   const snap = await loadPublicAttractionsSnapshot();
-  const all = buildAttractionIndex(snap.places, snap.todayVisits);
+  const all = buildAttractionIndex(snap.places, snap.todayVisits, undefined, snap.todayReservations);
   const facets = attractionFacets(all);
   const filters = parseIndexFilters(
     searchParams,
@@ -71,6 +74,11 @@ export default async function AtrativosIndexPage({
   );
   const cards = filterAttractionCards(all, filters);
   const initial = Object.fromEntries(all.map((c) => [c.id, c.situation]));
+  // Mapa = mesmos atrativos da lista que têm posição pública; mesma situação.
+  const mapMarkers = projectMapMarkers(snap.places.filter(isPublicAttraction), {
+    now: snap.generatedAt,
+    situations: initial,
+  });
 
   return (
     <LiveSituationProvider initial={initial} initialUpdatedAt={snap.generatedAt.toISOString()}>
@@ -87,7 +95,9 @@ export default async function AtrativosIndexPage({
       </section>
 
       <div className="mx-auto max-w-6xl px-4 pb-12 sm:px-6">
-        <nav aria-label="Filtrar por tipo" className="-mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+        <AtrativosMapa markers={mapMarkers} total={all.length} />
+
+        <nav aria-label="Filtrar por tipo" className="mt-8 -mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
           <ul className="flex gap-2">
             <li>
               <Link

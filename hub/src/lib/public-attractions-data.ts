@@ -6,7 +6,6 @@
  */
 
 import {
-  convertLegacyVisits,
   enrichPlacesWithStats,
   fetchActivePlaces,
   fetchActiveReservations,
@@ -14,33 +13,34 @@ import {
   fetchNormativeCapacities,
   fetchTodayLegacyVisits,
   fetchTodayReservations,
-  filterActiveVisits,
+  mergeDayVisits,
 } from './places-service';
-import type { PlaceVisit, PlaceWithStats } from './types';
+import type { PlaceVisit, PlaceWithStats, Reservation } from './types';
 
 export interface PublicAttractionsSnapshot {
   places: PlaceWithStats[];
   /** Visitas do dia (v2 + legado convertido) — usado para fila agregada. */
   todayVisits: PlaceVisit[];
+  /** Reservas do dia: check-in e check-out também são movimento. */
+  todayReservations: Reservation[];
   generatedAt: Date;
 }
 
+const STRICT = { strict: true } as const;
+
 export async function loadPublicAttractionsSnapshot(): Promise<PublicAttractionsSnapshot> {
   const [rawP, normativeCaps, todayPv, activeRes, todayRes, legacy] = await Promise.all([
-    fetchActivePlaces(),
+    // Estritas: servidor fora derruba a carga inteira (página de
+    // indisponível, API 503) em vez de publicar zeros como se fossem medida.
+    fetchActivePlaces(STRICT),
     fetchNormativeCapacities(),
-    fetchAllPlaceVisits(true),
-    fetchActiveReservations(),
-    fetchTodayReservations(),
-    fetchTodayLegacyVisits(),
+    fetchAllPlaceVisits(true, undefined, STRICT),
+    fetchActiveReservations(STRICT),
+    fetchTodayReservations(undefined, STRICT),
+    fetchTodayLegacyVisits(undefined, STRICT),
   ]);
 
-  const legacyAsVisits = convertLegacyVisits(legacy, rawP);
-  const todayVisits = [...todayPv, ...legacyAsVisits];
-  const activeVisits = [
-    ...filterActiveVisits(todayPv),
-    ...legacyAsVisits.filter((v) => v.status === 'visiting'),
-  ];
+  const { today: todayVisits, active: activeVisits } = mergeDayVisits(todayPv, legacy, rawP);
 
   const places = enrichPlacesWithStats(
     rawP,
@@ -51,5 +51,5 @@ export async function loadPublicAttractionsSnapshot(): Promise<PublicAttractions
     normativeCaps,
   );
 
-  return { places, todayVisits, generatedAt: new Date() };
+  return { places, todayVisits, todayReservations: todayRes, generatedAt: new Date() };
 }
