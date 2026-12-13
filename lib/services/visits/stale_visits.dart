@@ -7,6 +7,7 @@
 /// Puro, sem Hive. "Dia" é o dia de Brasília (`utils/brt.dart`).
 library;
 
+import '../../models/manual_adjustment_event.dart';
 import '../../models/place_visit.dart';
 import '../../models/visit.dart';
 import '../../utils/brt.dart';
@@ -44,18 +45,34 @@ bool isStalePlaceVisit(PlaceVisit v, DateTime now) =>
 
 /// Permanência típica do local: mediana das visitas concluídas (≥ 5
 /// amostras, entre 5 min e 12 h); senão [fallback].
+///
+/// [estimatedIds] são as visitas encerradas como *estimado*: a saída delas
+/// foi calculada com esta mesma mediana, então contá-las faria a métrica
+/// confirmar a si mesma a cada encerramento. Ficam fora da amostra.
 Duration typicalStay(
   Iterable<PlaceVisit> history, {
   Duration fallback = const Duration(hours: 2),
+  Set<String> estimatedIds = const {},
 }) {
   final mins = <int>[
     for (final v in history)
-      if (v.status == 'exited' && v.exitTime != null)
+      if (v.status == 'exited' &&
+          v.exitTime != null &&
+          !estimatedIds.contains(v.id))
         v.exitTime!.difference(_pvAnchor(v)).inMinutes,
   ].where((m) => m >= 5 && m <= 720).toList()..sort();
   if (mins.length < 5) return fallback;
   return Duration(minutes: mins[mins.length ~/ 2]);
 }
+
+/// Ids das visitas encerradas como estimado (ajuste `saida_nao_registrada`
+/// com `targetVisitId`), para excluir das médias de permanência.
+Set<String> estimatedExitVisitIds(Iterable<ManualAdjustmentEvent> events) => {
+  for (final e in events)
+    if (e.reasonCategory == ManualAdjustmentReasonCategory.missedExit &&
+        (e.targetVisitId ?? '').isNotEmpty)
+      e.targetVisitId!,
+};
 
 /// Saída estimada: início + permanência típica, até 23:59 BRT do mesmo dia.
 DateTime estimatedPlaceExit(PlaceVisit v, Duration stay) {

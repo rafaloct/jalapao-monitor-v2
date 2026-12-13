@@ -15,6 +15,7 @@ import {
   type QueueDataSource,
   type QueueVisitRecord,
   cycleFromSamples,
+  measuredCycles,
 } from '../src/lib/queue-position';
 
 /**
@@ -361,5 +362,29 @@ describe('QUEUE-01 · ciclo descarta registros implausíveis (teste em produçã
 
   it('com 3+ ciclos plausíveis usa a mediana real', () => {
     assert.equal(cycleFromSamples([15, 25, 19]).cycleMinutes, 19);
+  });
+});
+
+describe('ciclos estimados não entram na mediana da fila (#206)', () => {
+  it('descarta encerramentos estimados e completa com ciclos medidos', () => {
+    const recent = [
+      { id: 'est1' },
+      { id: 'r1' },
+      { id: 'est2' },
+      { id: 'r2' },
+      { id: 'r3' },
+      { id: 'r4' },
+    ];
+    const out = measuredCycles(recent, new Set(['est1', 'est2']), 3);
+    assert.deepEqual(
+      out.map((v) => v.id),
+      ['r1', 'r2', 'r3'],
+    );
+  });
+
+  it('só estimados → amostra vazia → fallback, não o ciclo configurado', () => {
+    const out = measuredCycles([{ id: 'est1' }, { id: 'est2' }, { id: 'est3' }], new Set(['est1', 'est2', 'est3']), 10);
+    assert.equal(out.length, 0);
+    assert.equal(cycleFromSamples([]).fromFallback, true);
   });
 });

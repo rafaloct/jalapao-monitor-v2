@@ -64,6 +64,7 @@ function makePlace(overrides: Partial<PlaceWithStats> = {}): PlaceWithStats {
     todayPax,
     todayVisitsCount: overrides.todayVisitsCount ?? 5,
     avgDurationMinutes: overrides.avgDurationMinutes ?? 20,
+    avgDurationSamples: 0,
     dailyTurnover,
     capacityLevel: overrides.capacityLevel ?? getCapacityLevel(occupancyRatio, dailyQuotaRatio),
     capacityDaily,

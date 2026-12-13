@@ -69,8 +69,9 @@ export function FervedouroPipeline({ items }: FervedouroPipelineProps) {
 
       <div className="space-y-4">
         {items.map(({ place, inQueue, inWater, waterPax, queuePax }) => {
-          const cap = place.capacity_total || 10;
-          const waterRatio = waterPax / cap;
+          // Sem capacidade cadastrada não há limite: não inventar um (antes `|| 10`).
+          const cap = place.capacity_total > 0 ? place.capacity_total : null;
+          const waterRatio = cap ? waterPax / cap : 0;
           const waterPct = Math.min(100, Math.round(waterRatio * 100));
           const longestWaterStay = inWater.length > 0 ? Math.max(...inWater.map((g) => g.stayMin)) : null;
           const nextCycleCue =
@@ -104,7 +105,7 @@ export function FervedouroPipeline({ items }: FervedouroPipelineProps) {
                     {place.name}
                   </h3>
                   <span className="text-xs text-jalapao-textMuted tabular-nums">
-                    · limite {cap} banhistas
+                    {cap ? `· limite ${cap} banhistas` : '· sem limite cadastrado'}
                   </span>
                 </div>
 
@@ -114,7 +115,7 @@ export function FervedouroPipeline({ items }: FervedouroPipelineProps) {
                     {nextCycleCue}
                   </span>
                   <span className={`px-2.5 py-1 rounded-md border font-bold tabular-nums ${statusTone}`}>
-                    {waterPax}/{cap} na água ({waterPct}%)
+                    {cap ? `${waterPax}/${cap} na água (${waterPct}%)` : `${waterPax} na água`}
                   </span>
                 </div>
               </div>
@@ -193,11 +194,13 @@ export function FervedouroPipeline({ items }: FervedouroPipelineProps) {
                         2. Na água agora
                       </span>
                       <span className="text-xs font-semibold px-2 py-0.5 rounded bg-jalapao-cardWater text-jalapao-secondaryDeep tabular-nums">
-                        {waterPax}/{cap}
+                        {cap ? `${waterPax}/${cap}` : waterPax}
                       </span>
                     </div>
                     <span className="text-xs text-jalapao-textMuted tabular-nums">
-                      {Math.max(0, cap - waterPax)} {cap - waterPax === 1 ? 'vaga livre' : 'vagas livres'}
+                      {cap === null
+                        ? 'sem limite cadastrado'
+                        : `${Math.max(0, cap - waterPax)} ${cap - waterPax === 1 ? 'vaga livre' : 'vagas livres'}`}
                     </span>
                   </div>
 

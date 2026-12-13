@@ -98,6 +98,7 @@ export function TvPressureScene({ rows }: { rows: TvPlaceSummary[] }) {
           dailyQuotaRatio: place.dailyQuotaRatio,
           capacityDaily: place.capacityDaily,
           avgDurationMinutes: place.avgDurationMinutes,
+          avgDurationSamples: place.avgDurationSamples,
           currentOccupancy: place.currentOccupancy,
         })),
       ),

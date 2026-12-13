@@ -182,6 +182,7 @@ export function convertLegacyVisits(
         place_id: placeId,
         pax_qty: v.pax_qty,
         arrival_time: v.arrival_time,
+        entry_time: v.entry_time,
         exit_time: v.exit_time,
         status: v.status === 'agua' ? 'visiting' : v.status === 'fila' ? 'queued' : 'exited',
         tablet_id: v.tablet_id,
@@ -254,6 +255,20 @@ export function getOperationalDirective(
     place.dailyQuotaRatio !== null &&
     place.dailyQuotaRatio > MAX_REDIRECT_DAILY_QUOTA_RATIO;
   const instantaneousFull = place.occupancyRatio >= 1.0;
+
+  // Sem capacidade cadastrada a razão de ocupação é 0 por construção, não
+  // por estar vazio: dizer "fluxo livre" seria afirmar o que não se mediu.
+  if (place.capacity_total <= 0 && !dailyQuotaExhausted && !dailyQuotaHigh) {
+    return {
+      level: 'warn',
+      badge: 'Sem capacidade cadastrada',
+      action: 'Cadastrar a capacidade do local — sem ela não há limite para orientar entradas',
+      ruleLabel: 'Regra: sem capacidade cadastrada, a lotação não é avaliada',
+      redirect: null,
+      blockedAlternativesCount: 0,
+      guardSummary: null,
+    };
+  }
 
   if (instantaneousFull || dailyQuotaExhausted) {
     const selection = selectEcologicalRedirect(place, candidates, options);
@@ -436,6 +451,38 @@ export async function fetchManualAdjustmentEvents(
   }
 }
 
+/**
+ * Ids de visitas encerradas como *estimado*: ajustes `saida_nao_registrada`
+ * com `target_visit_id`. O ajuste é gravado no dia do encerramento, depois
+ * da chegada do grupo, por isso o filtro é "a partir de" [sinceDate] (BRT).
+ */
+export function estimatedExitVisitIds(
+  events: Pick<ManualAdjustmentEvent, 'reason_category' | 'target_visit_id'>[],
+): Set<string> {
+  const ids = new Set<string>();
+  for (const e of events) {
+    if (e.reason_category === 'saida_nao_registrada' && e.target_visit_id) {
+      ids.add(e.target_visit_id);
+    }
+  }
+  return ids;
+}
+
+export async function fetchEstimatedExitVisitIds(sinceDate: string): Promise<Set<string>> {
+  try {
+    const [start] = dateBRTRange(sinceDate);
+    const events = await pb
+      .collection('manual_adjustment_events')
+      .getFullList<ManualAdjustmentEvent>({
+        filter: `reason_category = "saida_nao_registrada" && occurred_at >= "${start}"`,
+        fields: 'reason_category,target_visit_id',
+      });
+    return estimatedExitVisitIds(events);
+  } catch {
+    return new Set();
+  }
+}
+
 // ── Reservations (pousadas / restaurantes) ───────────────────────────────────
 
 /** Reservas com check-in feito e grupo ainda no local (status = no_local). */
@@ -500,11 +547,21 @@ export function enrichPlacesWithStats(
       todayForPlace.reduce((s, v) => s + v.pax_qty, 0) +
       todayResForPlace.reduce((s, r) => s + r.pax_qty, 0);
 
+    // Reserva com horário estimado tem a saída presumida, não medida:
+    // contá-la faria a média confirmar a própria premissa. (Visitas
+    // encerradas como estimado são de dias anteriores e não chegam aqui.)
     const completed = todayForPlace.filter((v) => v.exit_time);
-    const completedRes = todayResForPlace.filter((r) => r.arrival_time && r.exit_time);
+    const completedRes = todayResForPlace.filter(
+      (r) => r.arrival_time && r.exit_time && !r.is_estimated,
+    );
     const durations: number[] = [
+      // Permanência no recurso: da entrada efetiva (fervedouro: na água)
+      // até a saída — a espera na fila não é permanência.
       ...completed.map(
-        (v) => (parsePbDate(v.exit_time!).getTime() - parsePbDate(v.arrival_time).getTime()) / 60000,
+        (v) =>
+          (parsePbDate(v.exit_time!).getTime() -
+            parsePbDate(v.entry_time || v.arrival_time).getTime()) /
+          60000,
       ),
       ...completedRes.map(
         (r) => (parsePbDate(r.exit_time!).getTime() - parsePbDate(r.arrival_time!).getTime()) / 60000,
@@ -535,8 +592,14 @@ export function enrichPlacesWithStats(
       todayPax,
       todayVisitsCount: todayForPlace.length + todayResForPlace.length,
       avgDurationMinutes,
+      avgDurationSamples: durations.length,
       dailyTurnover,
-      capacityLevel: getCapacityLevel(occupancyRatio, dailyQuotaRatio),
+      capacityLevel:
+        effectiveCapacity > 0
+          ? getCapacityLevel(occupancyRatio, dailyQuotaRatio)
+          : getCapacityLevel(0, dailyQuotaRatio) === 'critical'
+            ? 'critical'
+            : 'warn',
       capacityDaily: effective.dailyQuota,
       dailyQuotaRatio,
       capacityShifts: effective.shifts,

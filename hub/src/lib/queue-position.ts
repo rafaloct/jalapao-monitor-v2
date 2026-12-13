@@ -360,6 +360,21 @@ export function computeQueuePosition(
   };
 }
 
+/**
+ * Ciclos medidos: descarta os grupos encerrados como *estimado* (ajuste
+ * `saida_nao_registrada`). A saída deles é entrada + ciclo configurado no
+ * tablet; contá-los faria a mediana devolver a própria configuração, logo
+ * quando há poucos ciclos reais (início do dia), e a espera prometida ao
+ * turista deixaria de vir do campo.
+ */
+export function measuredCycles<T extends { id: string }>(
+  recent: T[],
+  estimatedIds: ReadonlySet<string>,
+  limit: number,
+): T[] {
+  return recent.filter((v) => !estimatedIds.has(v.id)).slice(0, limit);
+}
+
 /** Duração (min) de um ciclo `entry_time → exit_time`; `null` se inválida. */
 export function cycleDurationMinutes(v: {
   entry_time: string | null;
@@ -414,13 +429,30 @@ export const pocketbaseQueueSource: QueueDataSource = {
   },
 
   async fetchRecentCycles(atrativo, limit) {
-    const res = await pb.collection('visits').getList<QueueVisitRecord>(1, limit, {
+    // Busca folga para descartar encerramentos estimados sem ficar com
+    // menos de `limit` ciclos medidos.
+    const res = await pb.collection('visits').getList<QueueVisitRecord>(1, limit * 3, {
       filter:
         `atrativo ~ "${escapeFilter(atrativo)}"` +
         ' && entry_time != null && exit_time != null && status != "removido"',
       sort: '-exit_time',
     });
-    return res.items;
+    let estimated = new Set<string>();
+    if (res.items.length > 0) {
+      const ids = res.items.map((v) => `target_visit_id = "${escapeFilter(v.id)}"`).join(' || ');
+      try {
+        const events = await pb
+          .collection('manual_adjustment_events')
+          .getFullList<{ target_visit_id: string | null }>({
+            filter: `reason_category = "saida_nao_registrada" && (${ids})`,
+            fields: 'target_visit_id',
+          });
+        estimated = new Set(events.map((e) => e.target_visit_id ?? '').filter(Boolean));
+      } catch {
+        // Servidor sem AUD-3: segue com todos os ciclos.
+      }
+    }
+    return measuredCycles(res.items, estimated, limit);
   },
 
   async fetchTodayEvents(atrativo, todayKey) {

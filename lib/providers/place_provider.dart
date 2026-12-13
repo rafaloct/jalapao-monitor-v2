@@ -716,6 +716,9 @@ class PlaceProvider extends ChangeNotifier {
     if (stale.isEmpty) return 0;
     final stay = typicalStay(
       _placeVisitsBox.values.where((v) => v.placeId == place.id),
+      estimatedIds: estimatedExitVisitIds(
+        ManualAdjustmentStore.readAll(_configBox),
+      ),
     );
     final deviceId = (_configBox.get('tabletId') as String? ?? '').trim();
     final mutations = <SyncMutation>[];

@@ -14,6 +14,7 @@ import {
   enrichPlacesWithStats,
   buildHourlyFlowData,
   fetchWeeklyPlaceVisits,
+  fetchEstimatedExitVisitIds,
   fetchWeeklyReservations,
   buildWeeklyHeatmap,
   fetchTodayLegacyVisits,
@@ -80,6 +81,7 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
   const [otherDateVisits, setOtherDateVisits] = useState<PlaceVisit[]>([]);
   const [otherDateReservations, setOtherDateReservations] = useState<Reservation[]>([]);
   const [otherDateAdjustments, setOtherDateAdjustments] = useState<ManualAdjustmentEvent[]>([]);
+  const [otherDateEstimatedIds, setOtherDateEstimatedIds] = useState<Set<string>>(() => new Set());
   const [weeklyVisits, setWeeklyVisits] = useState<PlaceVisit[]>([]);
   const [weeklyReservations, setWeeklyReservations] = useState<Reservation[]>([]);
   const [legacyToday, setLegacyToday] = useState<LegacyVisit[]>([]);
@@ -136,16 +138,19 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
   const fetchPastDateHistory = useCallback(
     async (date: string) => {
       if (date === todayBRT()) return;
-      const [visits, reservations, legacy, adjustments] = await Promise.all([
+      const [visits, reservations, legacy, adjustments, estimatedIds] = await Promise.all([
         fetchAllPlaceVisits(false, date),
         fetchTodayReservations(date),
         fetchTodayLegacyVisits(date),
         fetchManualAdjustmentEvents(date),
+        // O encerramento estimado é gravado em dia posterior ao da visita.
+        fetchEstimatedExitVisitIds(date),
       ]);
       const legacyConverted = convertLegacyVisits(legacy, rawPlaces);
       setOtherDateVisits([...dropMirroredPlaceVisits(visits, legacy), ...legacyConverted]);
       setOtherDateReservations(reservations);
       setOtherDateAdjustments(adjustments);
+      setOtherDateEstimatedIds(estimatedIds);
     },
     [rawPlaces],
   );
@@ -386,6 +391,7 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
         historyVisits={historyVisits}
         historyReservations={historyReservations}
         manualAdjustments={historyAdjustments}
+        estimatedVisitIds={historyDate === today ? undefined : otherDateEstimatedIds}
       />
     </div>
   );

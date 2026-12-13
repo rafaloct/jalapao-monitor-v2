@@ -197,6 +197,8 @@ export interface PlaceVisit {
   place_id: string;
   pax_qty: number;
   arrival_time: string;
+  /** Entrada efetiva no recurso (fervedouro: na água); ausente = arrival_time. */
+  entry_time?: string | null;
   exit_time: string | null;
   status: "visiting" | "exited" | "queued";
   tablet_id: string;
@@ -234,6 +236,8 @@ export interface PlaceWithStats extends Place {
   todayPax: number;
   todayVisitsCount: number;
   avgDurationMinutes: number | null;
+  /** Quantas permanências medidas entraram em avgDurationMinutes. */
+  avgDurationSamples: number;
   /** Razão de pressão ambiental diária: visitantes acumulados hoje / capacidade física (Sarigiannidis 2024/2025). */
   dailyTurnover: number;
   /** Estado semáforo de capacidade dinâmica (Putjorn 2025 SAFER). */
