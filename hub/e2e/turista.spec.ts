@@ -139,6 +139,79 @@ test.describe('telão (1920×1080)', () => {
   });
 });
 
+test.describe('mapa do turista', () => {
+  // Nenhum teste depende de tile externo: o fundo é bloqueado de propósito.
+  test.beforeEach(async ({ page }) => {
+    await page.route(/basemaps\.cartocdn\.com|tile\.openstreetmap\.org/, (r) => r.abort());
+  });
+
+  test('índice: sem tiles o mapa segue com aviso, legenda e camadas sem satélite', async ({ page }) => {
+    await page.goto('/atrativos');
+    await expect(page.getByRole('heading', { name: 'No mapa' })).toBeVisible();
+    await expect(page.locator('.leaflet-container')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/Mapa base indisponível no momento/)).toBeVisible();
+
+    const guard = page.getByRole('button', { name: 'Toque para explorar o mapa' });
+    if (await guard.isVisible()) await guard.click();
+
+    await page.getByRole('button', { name: 'Legenda' }).click();
+    await expect(page.getByText('Situação (a mesma da lista)')).toBeVisible();
+    await expect(page.getByText('Areia (4×4)')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Camadas' }).click();
+    await expect(page.getByLabel('Mapa claro')).toBeChecked();
+    await expect(page.getByLabel('Mapa escuro')).toBeVisible();
+    // Sem fornecedor configurado, satélite e relevo não aparecem.
+    await expect(page.getByLabel('Imagem de satélite')).toHaveCount(0);
+    await expect(page.getByLabel('Relevo')).toHaveCount(0);
+  });
+
+  test('índice: toque no marcador mostra o atrativo com a situação da lista, sem navegar', async ({ page }) => {
+    await page.goto('/atrativos');
+    await expect(page.locator('.leaflet-container')).toBeVisible({ timeout: 15_000 });
+    const guard = page.getByRole('button', { name: 'Toque para explorar o mapa' });
+    if (await guard.isVisible()) await guard.click();
+    const grupo = page.getByRole('button', { name: /atrativos neste corredor/ });
+    if (await grupo.count()) await grupo.first().click();
+    const ceica = page.getByRole('button', { name: 'Fervedouro do Ceiça — ver de perto' });
+    await expect(ceica).toBeVisible();
+    await ceica.click();
+    await expect(page).toHaveURL(/\/atrativos$/);
+    const card = page.getByRole('status').filter({ hasText: 'Fervedouro do Ceiça' });
+    await expect(card).toContainText('Movimentado');
+    await expect(card.getByRole('link', { name: 'Ver atrativo' })).toHaveAttribute('href', `/atrativos/${CEICA}`);
+  });
+
+  test('detalhe: na região com linha reta e estrada da matriz; mapa com a âncora', async ({ page }) => {
+    await page.goto(`/atrativos/${CEICA}`);
+    const perto = page.locator('section[aria-labelledby="perto"]');
+    await expect(perto).toContainText('Fervedouro dos Buritis');
+    await expect(perto).toContainText(/km em linha reta/);
+    await expect(perto).toContainText('6,5 km pela estrada — aprox. 15 min');
+    await expect(perto).not.toContainText(/recomendad/i);
+    await expect(perto.locator('.leaflet-container')).toBeVisible({ timeout: 15_000 });
+  });
+
+  test('detalhe sem vizinhos: diz isso, sem mapa vazio', async ({ page }) => {
+    await page.goto(`/atrativos/${VELHA}`);
+    await expect(page.getByText('Nenhum outro atrativo público cadastrado neste corredor de estrada.')).toBeVisible();
+  });
+
+  test('abrir no GPS: aviso antes de sair e link com o ponto do atrativo', async ({ page }) => {
+    await page.goto(`/atrativos/${CEICA}`);
+    await page.getByRole('button', { name: 'Abrir no GPS do celular' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText('Antes de sair');
+    await expect(dialog).toContainText('estrada de areia');
+    await expect(dialog.getByRole('link', { name: /Abrir no app de mapas/ })).toHaveAttribute(
+      'href',
+      /google\.com\/maps\/search\/\?api=1&query=-10\.37213,-46\.52358/,
+    );
+    await dialog.getByRole('button', { name: 'Agora não' }).click();
+    await expect(dialog).toBeHidden();
+  });
+});
+
 test.describe('uma só situação: mapa, região e lista concordam', () => {
   test('marcador do mapa tem a mesma situação do cartão da lista', async ({ request }) => {
     const lista = await (await request.get('/api/atrativos/situacao')).json();

@@ -74,6 +74,11 @@ export function LiveSituationProvider({
   return <LiveContext.Provider value={state}>{children}</LiveContext.Provider>;
 }
 
+/** Estado ao vivo inteiro — o mapa recolore os marcadores com a mesma atualização da lista. */
+export function useLiveSituations(): LiveState | null {
+  return useContext(LiveContext);
+}
+
 function useSituation(id: string, fallback: AttractionSituation): AttractionSituation {
   const ctx = useContext(LiveContext);
   return ctx?.situacoes[id] ?? fallback;

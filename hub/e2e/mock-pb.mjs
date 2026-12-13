@@ -7,6 +7,13 @@ import http from 'node:http';
 const PORT = Number(process.env.MOCK_PB_PORT || 8099);
 const CEICA = 'gc8g1v2cvo6kj82'; // ids reais do pacote de mídia (copy e foto)
 const VELHA = 'szmnj01fymt9rxn';
+const BURITIS = 'e2eburitis00001'; // sintético: vizinho do Ceiça no corredor de Mateiros
+// Coordenadas públicas do cadastro (data/catalog/atrativos_jalapao_seed_v1.json).
+const COORDS = {
+  [CEICA]: [-10.37213, -46.52358],
+  [VELHA]: [-10.26108, -46.88379],
+  [BURITIS]: [-10.41473, -46.51584],
+};
 
 const pbDate = (msAgo) => new Date(Date.now() - msAgo).toISOString().replace('T', ' ');
 const min = 60_000;
@@ -14,7 +21,7 @@ const min = 60_000;
 function place(id, name, type, capacity) {
   return {
     id, name, type, capacity_total: capacity, status: 'active',
-    latitude: -10.55, longitude: -46.42, owner_name: '', contact_phone: '',
+    latitude: COORDS[id]?.[0] ?? -10.55, longitude: COORDS[id]?.[1] ?? -46.42, owner_name: '', contact_phone: '',
     description: '', operating_hours: '', image: '', created_at_v2: '', approved_at: '',
   };
 }
@@ -36,7 +43,7 @@ function scenario() {
   ];
   return {
     // Ceiça com horário cadastrado em texto livre; tem gente, nunca "fechado".
-    places: [{ ...place(CEICA, 'Fervedouro do Ceiça', 'fervedouro', 10), operating_hours: '8h às 17h' }, place(VELHA, 'Cachoeira da Velha', 'cachoeira', 40)],
+    places: [{ ...place(CEICA, 'Fervedouro do Ceiça', 'fervedouro', 10), operating_hours: '8h às 17h' }, place(VELHA, 'Cachoeira da Velha', 'cachoeira', 40), place(BURITIS, 'Fervedouro dos Buritis', 'fervedouro', 10)],
     visits, place_visits,
     reservations: [], normative_capacities: [], manual_adjustment_events: [], place_events: [],
     community_associations: [], community_approvals: [],

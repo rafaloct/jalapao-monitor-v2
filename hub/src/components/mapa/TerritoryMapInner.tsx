@@ -18,7 +18,14 @@ import 'leaflet/dist/leaflet.css';
 import type { MapMarkerProjection } from '@/lib/map-projection';
 import { SITUATION_LABEL } from '@/lib/public-attractions';
 import { SITUATION_MARKER } from '@/lib/situation-colors';
-import { buildTerritoryTileUrl } from '@/lib/map-tiles';
+import {
+  availableBaseLayers,
+  buildTerritoryTileUrl,
+  groupMarkersByCluster,
+  publicMapLayerEnv,
+  type BaseLayerId,
+} from '@/lib/map-tiles';
+import { type SituationLevel } from '@/lib/public-attractions';
 import { placeIconUrl, placeSubtitle } from '@/lib/place-media';
 
 export interface TerritoryMapProps {
@@ -57,6 +64,14 @@ export interface TerritoryMapProps {
    * estático (comportamento original, usado em TVs e painéis).
    */
   tapToExplore?: boolean;
+  /** Rótulo do marcador âncora. Padrão: "Você está aqui — " (fila/telão no próprio atrativo). */
+  anchorLabel?: string;
+  /** Abaixo deste zoom, marcadores do mesmo corredor viram um ponto com contagem. */
+  clusterBelowZoom?: number;
+  /** Botão "Camadas": base (claro/escuro/satélite/relevo se configurados) + sobreposições. */
+  layerControl?: boolean;
+  /** Botão "Legenda": superfícies de estrada + situação dos marcadores. */
+  legend?: boolean;
 }
 
 
@@ -224,6 +239,91 @@ function InteractionControl({ active }: { active: boolean }) {
   return null;
 }
 
+/** Ponto de corredor com contagem — nunca cor agregada. Toque aproxima. */
+function ClusterMarkers({
+  groups,
+}: {
+  groups: { clusterId: string; members: MapMarkerProjection[]; lat: number; lon: number }[];
+}) {
+  const map = useMap();
+  return (
+    <>
+      {groups.map((g) => {
+        const label = `${g.members.length} atrativos neste corredor — aproximar`;
+        return (
+          <Marker
+            key={g.clusterId}
+            position={[g.lat, g.lon]}
+            icon={L.divIcon({
+              className: '',
+              html: `<span style="display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:9999px;background:#fff;border:2px solid #2C1B17;font:700 16px/1 Outfit,Inter,sans-serif;color:#2C1B17;box-shadow:0 1px 4px rgba(0,0,0,.3)">${g.members.length}</span>`,
+              iconSize: [40, 40],
+              iconAnchor: [20, 20],
+            })}
+            title={label}
+            alt={label}
+            eventHandlers={{
+              add: (e) => (e.target as L.Marker).getElement()?.setAttribute('aria-label', label),
+              click: () =>
+                map.fitBounds(
+                  L.latLngBounds(g.members.map((m) => [m.lat, m.lon] as [number, number])).pad(0.3),
+                  { maxZoom: 13 },
+                ),
+            }}
+          />
+        );
+      })}
+    </>
+  );
+}
+
+const LEGEND_LEVELS: SituationLevel[] = ['livre', 'movimentado', 'lotado', 'sem_registro', 'fechado'];
+
+function MapLegendPanel() {
+  return (
+    <div className="w-64 rounded-xl border border-jalapao-border bg-white p-3 text-sm text-jalapao-text shadow-md">
+      <p className="font-semibold">Estradas</p>
+      <ul className="mt-1 space-y-1">
+        {[
+          ['Terra', '#a06b32', '6 4'],
+          ['Areia (4×4)', '#d99a2b', '2 5'],
+          ['Asfalto', '#3f3f46', ''],
+        ].map(([label, color, dash]) => (
+          <li key={label} className="flex items-center gap-2">
+            <svg width="28" height="10" aria-hidden="true">
+              <line x1="0" y1="5" x2="28" y2="5" stroke={color} strokeWidth="3" strokeDasharray={dash} />
+            </svg>
+            {label}
+          </li>
+        ))}
+        <li className="flex items-center gap-2">
+          <span className="inline-block h-3 w-7 border-2 border-dashed border-[#166534] bg-[#166534]/15" aria-hidden="true" />
+          Divisa do Parque Estadual
+        </li>
+      </ul>
+      <p className="mt-2 font-semibold">Situação (a mesma da lista)</p>
+      <ul className="mt-1 space-y-1">
+        {LEGEND_LEVELS.map((lvl) => (
+          <li key={lvl} className="flex items-center gap-2">
+            <span
+              className="inline-block h-3.5 w-3.5 rounded-full"
+              style={{
+                background: SITUATION_MARKER[lvl].fill,
+                border: `2px ${SITUATION_MARKER[lvl].dash ? 'dashed' : 'solid'} ${
+                  SITUATION_MARKER[lvl].dash ? SITUATION_MARKER[lvl].stroke : SITUATION_MARKER[lvl].fill
+                }`,
+              }}
+              aria-hidden="true"
+            />
+            {SITUATION_LABEL[lvl]}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-xs text-jalapao-textMuted">Estimativa operacional, não uma reserva.</p>
+    </div>
+  );
+}
+
 /** Enquadra o mapa nos marcadores relevantes quando eles chegam/mudam. */
 function FitBounds({
   markers,
@@ -281,7 +381,30 @@ export default function TerritoryMapInner({
   onMarkerClick,
   tapToExplore = false,
   markerPhotos,
+  anchorLabel = 'Você está aqui — ',
+  clusterBelowZoom,
+  layerControl = false,
+  legend = false,
 }: TerritoryMapProps) {
+  const baseLayers = useMemo(() => availableBaseLayers(publicMapLayerEnv()), []);
+  const [baseId, setBaseId] = useState<BaseLayerId>(tiles === 'dark' ? 'escuro' : 'claro');
+  const [overlays, setOverlays] = useState({ estradas: true, divisa: true, atrativos: true });
+  const [panel, setPanel] = useState<'camadas' | 'legenda' | null>(null);
+  const [layerLoading, setLayerLoading] = useState(false);
+  const [layerError, setLayerError] = useState<string | null>(null);
+  const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
+  useEffect(() => {
+    const up = () => setOnline(true);
+    const down = () => setOnline(false);
+    window.addEventListener('online', up);
+    window.addEventListener('offline', down);
+    return () => {
+      window.removeEventListener('online', up);
+      window.removeEventListener('offline', down);
+    };
+  }, []);
+  const base = baseLayers.find((b) => b.id === baseId) ?? baseLayers[0];
+  const effectiveTiles = layerControl ? (baseId === 'escuro' ? 'dark' : 'voyager') : tiles;
   const [pej, setPej] = useState<GeoJsonData | null>(null);
   const [roads, setRoads] = useState<GeoJsonData | null>(null);
   const [tilesFailed, setTilesFailed] = useState(false);
@@ -318,6 +441,8 @@ export default function TerritoryMapInner({
   }, [markers, anchorSlug]);
 
   const anchor = markers.find((m) => m.slug === anchorSlug);
+  const clustered =
+    clusterBelowZoom !== undefined && zoom < clusterBelowZoom ? groupMarkersByCluster(markers) : null;
 
   return (
     <div className="relative w-full overflow-hidden rounded-2xl shadow-sm" style={{ height }}>
@@ -328,7 +453,7 @@ export default function TerritoryMapInner({
         // território ocupava ~1/3 do telão.
         zoomSnap={0.25}
         zoomDelta={0.5}
-        style={{ height: '100%', width: '100%', background: tiles === 'dark' ? '#171412' : '#e8e4d8' }}
+        style={{ height: '100%', width: '100%', background: effectiveTiles === 'dark' ? '#171412' : '#e8e4d8' }}
         scrollWheelZoom={false}
         dragging={false}
         touchZoom={false}
@@ -338,21 +463,50 @@ export default function TerritoryMapInner({
         zoomControl={variant === 'kiosk'}
         attributionControl
       >
-        <TileLayer
-          url={buildTerritoryTileUrl(tiles, process.env.NEXT_PUBLIC_CARTO_BASEMAPS_KEY)}
-          attribution={
-            tiles === 'osm'
-              ? '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-              : '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
-          }
-          maxZoom={18}
-          eventHandlers={{
-            tileerror: () => setTilesFailed(true),
-          }}
-        />
-        {pej && <GeoJSON data={pej as never} style={tiles === 'dark' ? PEJ_STYLE_DARK : PEJ_STYLE} />}
-        {roads && <GeoJSON data={roads as never} style={tiles === 'dark' ? roadStyleDark : roadStyle} />}
-        {markers.map((m) => {
+        {layerControl ? (
+          <TileLayer
+            key={base.url}
+            url={base.url}
+            attribution={base.attribution}
+            maxZoom={18}
+            eventHandlers={{
+              loading: () => setLayerLoading(true),
+              load: () => setLayerLoading(false),
+              tileerror: () => {
+                if (base.conditional) {
+                  // Camada de fornecedor externo falhou: volta ao claro e diz por quê.
+                  setLayerError(`${base.label} indisponível agora. Voltamos ao mapa claro.`);
+                  setLayerLoading(false);
+                  setBaseId('claro');
+                } else {
+                  setTilesFailed(true);
+                }
+              },
+            }}
+          />
+        ) : (
+          <TileLayer
+            url={buildTerritoryTileUrl(tiles, process.env.NEXT_PUBLIC_CARTO_BASEMAPS_KEY)}
+            attribution={
+              tiles === 'osm'
+                ? '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+                : '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+            }
+            maxZoom={18}
+            eventHandlers={{
+              tileerror: () => setTilesFailed(true),
+            }}
+          />
+        )}
+
+        {overlays.divisa && pej && (
+          <GeoJSON data={pej as never} style={effectiveTiles === 'dark' ? PEJ_STYLE_DARK : PEJ_STYLE} />
+        )}
+        {overlays.estradas && roads && (
+          <GeoJSON data={roads as never} style={effectiveTiles === 'dark' ? roadStyleDark : roadStyle} />
+        )}
+        {overlays.atrativos && clustered && <ClusterMarkers groups={clustered.groups} />}
+        {(overlays.atrativos ? (clustered ? clustered.singles : markers) : []).map((m) => {
           const isAnchor = m.slug === anchorSlug;
           const dimmed = m.situation === 'fechado';
           const tone = SITUATION_MARKER[m.situation] ?? SITUATION_MARKER.sem_registro;
@@ -372,7 +526,7 @@ export default function TerritoryMapInner({
                 }
               >
                 <span className={variant === 'kiosk' ? 'text-xs font-semibold tracking-wide' : 'text-xs font-semibold'}>
-                  {isAnchor ? 'Você está aqui — ' : ''}
+                  {isAnchor ? anchorLabel : ''}
                   {m.name} · {SITUATION_LABEL[m.situation]}
                   {variant !== 'kiosk' && subtitle && (
                     <span className="block font-normal opacity-80 max-w-[16rem] whitespace-normal">
@@ -449,7 +603,7 @@ export default function TerritoryMapInner({
                 }
               >
                 <span className={variant === 'kiosk' ? 'text-xs font-semibold tracking-wide' : 'text-xs font-semibold'}>
-                  {isAnchor ? 'Você está aqui — ' : ''}
+                  {isAnchor ? anchorLabel : ''}
                   {m.name} · {SITUATION_LABEL[m.situation]}
                 </span>
               </Tooltip>
@@ -471,6 +625,87 @@ export default function TerritoryMapInner({
         o último elemento do wrapper no DOM — inclusive sobre o aviso de
         tiles, para que nenhum ponto do mapa deixe de responder ao toque.
       */}
+      {(layerControl || legend) && (
+        <div className="absolute right-2 top-2 z-[1001] flex flex-col items-end gap-2">
+          <div className="flex gap-2">
+            {legend && (
+              <button
+                type="button"
+                onClick={() => setPanel((p) => (p === 'legenda' ? null : 'legenda'))}
+                aria-expanded={panel === 'legenda'}
+                className="min-h-[44px] rounded-lg border border-jalapao-border bg-white px-3 text-sm font-semibold text-jalapao-text shadow-sm"
+              >
+                Legenda
+              </button>
+            )}
+            {layerControl && (
+              <button
+                type="button"
+                onClick={() => setPanel((p) => (p === 'camadas' ? null : 'camadas'))}
+                aria-expanded={panel === 'camadas'}
+                className="min-h-[44px] rounded-lg border border-jalapao-border bg-white px-3 text-sm font-semibold text-jalapao-text shadow-sm"
+              >
+                Camadas
+              </button>
+            )}
+          </div>
+          {panel === 'legenda' && <MapLegendPanel />}
+          {panel === 'camadas' && (
+            <fieldset className="w-64 rounded-xl border border-jalapao-border bg-white p-3 text-sm text-jalapao-text shadow-md">
+              <legend className="sr-only">Camadas do mapa</legend>
+              <p className="font-semibold">Base</p>
+              {baseLayers.map((b) => (
+                <label key={b.id} className="flex min-h-[40px] items-center gap-2">
+                  <input
+                    type="radio"
+                    name="base-layer"
+                    checked={baseId === b.id}
+                    onChange={() => {
+                      setLayerError(null);
+                      setBaseId(b.id);
+                    }}
+                  />
+                  {b.label}
+                </label>
+              ))}
+              <p className="mt-2 font-semibold">Sobreposições</p>
+              {(
+                [
+                  ['estradas', 'Estradas por superfície'],
+                  ['divisa', 'Divisa do parque'],
+                  ['atrativos', 'Atrativos'],
+                ] as const
+              ).map(([k, label]) => (
+                <label key={k} className="flex min-h-[40px] items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={overlays[k]}
+                    onChange={(e) => setOverlays((o) => ({ ...o, [k]: e.target.checked }))}
+                  />
+                  {label}
+                </label>
+              ))}
+            </fieldset>
+          )}
+        </div>
+      )}
+      <div className="pointer-events-none absolute left-2 top-2 z-[1000] flex max-w-[60%] flex-col gap-2" role="status">
+        {!online && (
+          <p className="rounded-lg border border-dashed border-jalapao-warn bg-jalapao-warnBg px-3 py-2 text-xs text-jalapao-warn">
+            Sem conexão. O mapa mostra o que já tinha carregado; a situação pode estar desatualizada.
+          </p>
+        )}
+        {layerControl && layerLoading && base.conditional && (
+          <p className="rounded-lg border border-jalapao-border bg-white px-3 py-2 text-xs text-jalapao-textMuted">
+            Carregando {base.label.toLowerCase()}… o mapa continua utilizável.
+          </p>
+        )}
+        {layerError && (
+          <p className="rounded-lg border border-dashed border-jalapao-warn bg-jalapao-warnBg px-3 py-2 text-xs text-jalapao-warn">
+            {layerError}
+          </p>
+        )}
+      </div>
       {tilesFailed && (
         <div className="absolute inset-x-0 bottom-0 z-[1000] bg-amber-50/95 px-3 py-1.5 text-center text-xs text-amber-900">
           Mapa base indisponível no momento — limites do parque e estradas do território

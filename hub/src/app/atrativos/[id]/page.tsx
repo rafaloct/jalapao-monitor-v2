@@ -1,3 +1,8 @@
+import { projectMapMarkers } from '@/lib/map-projection';
+import { resolveCanonicalRoadSlug } from '@/lib/jalapao-roads';
+import { RegiaoMapa } from '@/components/atrativos/RegiaoMapa';
+import { GpsSheet } from '@/components/atrativos/GpsSheet';
+
 import { cache } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -68,6 +73,8 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
   };
 }
 
+const fmtKm = (km: number) => km.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+
 export default async function AtrativoPage({ params }: { params: { id: string } }) {
   const snap = await loadSnapshot();
   const place = findPublicAttraction(snap.places, params.id);
@@ -89,12 +96,19 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
   const nearby = resolveNearbyPlaces(
     place,
     snap.places.filter(isPublicAttraction),
-    { mode: 'discovery', now: snap.generatedAt },
+    { mode: 'discovery', now: snap.generatedAt, situations },
   )
     .filter((n) => situations[n.placeId])
     .slice(0, 6);
   const initial = Object.fromEntries(
     [place.id, ...nearby.map((n) => n.placeId)].map((id) => [id, situations[id]]),
+  );
+  // Mapa contextual: âncora + vizinhos listados (mesma situação da página).
+  const anchorSlug = resolveCanonicalRoadSlug(place.name);
+  const regionIds = new Set([place.id, ...nearby.map((n) => n.placeId)]);
+  const regionMarkers = projectMapMarkers(
+    snap.places.filter((p) => regionIds.has(p.id)),
+    { now: snap.generatedAt, situations },
   );
   const unit = PLACE_TYPE_CONFIG[place.type]?.unit ?? 'pessoas';
   // Dados estruturados (schema.org TouristAttraction) — mesma foto do hero;
@@ -258,15 +272,12 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
               Planeje sua visita
             </h2>
             {copy && <p className="mt-2 text-lg text-white/95">{copy.convite}</p>}
-            <a
-              href={map.url}
-              target="_blank"
-              rel="noopener noreferrer"
+            <GpsSheet
+              name={title}
+              url={map.url}
+              exact={map.exact}
               className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-white px-5 py-2.5 font-semibold text-jalapao-primaryDeep hover:bg-jalapao-terraSoft"
-            >
-              Abrir no Google Maps<span className="sr-only"> (abre em nova aba)</span>
-              <span aria-hidden="true">↗</span>
-            </a>
+            />
             {!map.exact && (
               <p className="mt-2 text-sm text-white/90">
                 Busca pelo nome do lugar. Confirme o caminho com seu condutor: no Jalapão, muitos acessos são por estrada de areia.
@@ -275,14 +286,34 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
           </section>
 
           {/* Perto daqui */}
+          {nearby.length === 0 && (
+            <section aria-labelledby="perto" className="rounded-2xl border border-jalapao-border bg-jalapao-surface p-5">
+              <h2 id="perto" className="font-display text-xl font-bold text-jalapao-text">
+                Na região deste atrativo
+              </h2>
+              <p className="mt-2 font-semibold text-jalapao-text">
+                Nenhum outro atrativo público cadastrado neste corredor de estrada.
+              </p>
+              <p className="mt-1 text-sm text-jalapao-textMuted">
+                Isso não quer dizer que não haja nada para ver — só que não temos registro de outros atrativos
+                aqui.{' '}
+                <Link href="/atrativos#mapa-titulo" className="font-semibold text-jalapao-primaryDeep underline">
+                  Ver o mapa do Jalapão
+                </Link>
+              </p>
+            </section>
+          )}
           {nearby.length > 0 && (
             <section aria-labelledby="perto">
               <h2 id="perto" className="font-display text-xl font-bold text-jalapao-text">
                 Perto daqui
               </h2>
               <p className="mt-1 text-sm text-jalapao-textMuted">
-                Outros atrativos do mesmo corredor. Tempo por estrada estimado; situação de agora.
+                Outros atrativos públicos do mesmo corredor de estrada. Listar não é recomendar.
               </p>
+              <div className="mt-3">
+                <RegiaoMapa markers={regionMarkers} anchorSlug={anchorSlug} />
+              </div>
               <ul className="mt-3 grid gap-3 sm:grid-cols-2">
                 {nearby.map((n) => (
                   <li key={n.placeId}>
@@ -295,7 +326,13 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
                           {attractionTitle({ id: n.placeId, name: n.name })}
                         </span>
                         <span className="block text-sm text-jalapao-textMuted">
-                          {typeLabel(n.type)} · cerca de {n.travelTimeMin} min
+                          {typeLabel(n.type)}
+                          {n.straightKm !== null && ` · ${fmtKm(n.straightKm)} km em linha reta`}
+                        </span>
+                        <span className="block text-sm text-jalapao-text">
+                          {n.roadReliable
+                            ? `${fmtKm(n.roadDistanceKm)} km pela estrada — aprox. ${n.travelTimeMin} min`
+                            : 'Tempo pela estrada indisponível'}
                         </span>
                       </span>
                       <span className="shrink-0">

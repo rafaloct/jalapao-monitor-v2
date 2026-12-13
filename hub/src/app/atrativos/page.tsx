@@ -10,6 +10,9 @@ import {
   type IndexFilters,
 } from '@/lib/public-attractions';
 import { loadPublicAttractionsSnapshot } from '@/lib/public-attractions-data';
+import { isPublicAttraction } from '@/lib/public-attractions';
+import { projectMapMarkers } from '@/lib/map-projection';
+import { AtrativosMapa } from '@/components/atrativos/AtrativosMapa';
 
 // Situação ao vivo: sem cache de página.
 export const dynamic = 'force-dynamic';
@@ -71,6 +74,11 @@ export default async function AtrativosIndexPage({
   );
   const cards = filterAttractionCards(all, filters);
   const initial = Object.fromEntries(all.map((c) => [c.id, c.situation]));
+  // Mapa = mesmos atrativos da lista que têm posição pública; mesma situação.
+  const mapMarkers = projectMapMarkers(snap.places.filter(isPublicAttraction), {
+    now: snap.generatedAt,
+    situations: initial,
+  });
 
   return (
     <LiveSituationProvider initial={initial} initialUpdatedAt={snap.generatedAt.toISOString()}>
@@ -152,6 +160,8 @@ export default async function AtrativosIndexPage({
             </Link>
           )}
         </form>
+
+        <AtrativosMapa markers={mapMarkers} total={all.length} />
 
         <div id="lista" className="mt-6 flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-sm font-medium text-jalapao-text" aria-live="polite">
