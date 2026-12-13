@@ -97,6 +97,35 @@ jobs:
           GITLEAKS_ENABLE_COMMENTS: 'false'
           GITLEAKS_ENABLE_SUMMARY: 'false'
 
+  # Hub (Next.js): typecheck, testes de unidade e testes de navegador das
+  # páginas do turista contra um PocketBase falso (hub/e2e/mock-pb.mjs) —
+  # sem rede para produção e sem credenciais. O build do e2e também serve
+  # de checagem de build. Dependências do Chromium vêm pré-instaladas na VM
+  # (ops/gcp/ci-runner/startup.sh).
+  hub:
+    name: ci/hub
+    runs-on: ${{ vars.CI_RUNS_ON || 'ubuntu-latest' }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: hub
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: hub/package-lock.json
+      - run: npm ci
+      - name: typecheck
+        run: npx tsc --noEmit -p .
+      - name: testes de unidade
+        run: npm test
+      - name: Chromium do Playwright
+        run: npx playwright install chromium
+      - name: testes de navegador (páginas do turista)
+        run: bash e2e/run.sh
+
   # Baseline E2E em DEVICE REAL via Firebase Test Lab (jalapao-monitor-v2) —
   # substitui o emulador: Pixel Tablet fisico (tangorpro, API 33 — `tangor`
   # saiu do catalogo FTL) e o mesmo hardware-alvo do campo. App APK leva PB_URL

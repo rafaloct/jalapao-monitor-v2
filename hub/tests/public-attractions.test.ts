@@ -9,6 +9,7 @@ import {
   buildAttractionIndex,
   buildSituationMap,
   computeSituation,
+  lastActivityByPlace,
   filterAttractionCards,
   findPublicAttraction,
   isPublicAttraction,
@@ -148,7 +149,7 @@ describe('governança pública (CLPI) — quem ganha página', () => {
 });
 
 describe('situação agora', () => {
-  it('sem registro no dia → "Sem registro agora" (nunca "Livre" inventado)', () => {
+  it('sem registro no dia → "Sem registro recente" (nunca "Livre" inventado)', () => {
     const s = computeSituation(makePlace());
     assert.equal(s.level, 'sem_registro');
   });
@@ -158,6 +159,23 @@ describe('situação agora', () => {
     assert.equal(s.level, 'livre');
     assert.equal(s.label, 'Livre');
     assert.equal(s.limit, 10);
+  });
+
+  it('registro hoje mas nada recente e ninguém no local → sem registro, não Livre', () => {
+    const now = Date.parse('2026-12-13T00:13:00Z'); // 21:13 BRT
+    const place = makePlace({ currentOccupancy: 0, todayVisitsCount: 2 });
+    const manha = Date.parse('2026-12-12T12:00:00Z'); // 09:00 BRT
+    assert.equal(computeSituation(place, undefined, { lastMs: manha, nowMs: now }).level, 'sem_registro');
+    const recente = now - 30 * 60000;
+    assert.equal(computeSituation(place, undefined, { lastMs: recente, nowMs: now }).level, 'livre');
+  });
+
+  it('último movimento por atrativo considera chegada, entrada e saída', () => {
+    const last = lastActivityByPlace([
+      { id: 'a', place_id: 'p', pax_qty: 2, arrival_time: '2026-12-12 12:00:00.000Z', exit_time: '2026-12-12 13:30:00.000Z', status: 'exited', tablet_id: 't', notes: null },
+      { id: 'b', place_id: 'p', pax_qty: 2, arrival_time: '2026-12-12 12:30:00.000Z', entry_time: '2026-12-12 12:40:00.000Z', exit_time: null, status: 'visiting', tablet_id: 't', notes: null },
+    ]);
+    assert.equal(last.get('p'), Date.parse('2026-12-12T13:30:00Z'));
   });
 
   it('metade do limite ou fila → Movimentado', () => {

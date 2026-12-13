@@ -158,6 +158,12 @@ export default function FilaLookupClient() {
 
       <footer className="mt-8 text-center text-xs text-jalapao-textMuted">
         <p>{t.brandFooter}</p>
+        <a
+          href="/atrativos"
+          className="mt-3 block font-semibold text-jalapao-primaryDeep underline decoration-jalapao-primary/40 underline-offset-2"
+        >
+          {t.footerAttractionsLink}
+        </a>
         {/* Mesma aresta comercial da página de status — a lookup é a porta
             de entrada pública do sistema. */}
         <a

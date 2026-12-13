@@ -32,6 +32,7 @@ import {
 } from '@/lib/fila-i18n';
 import NearbyRegionBlock from './NearbyRegionBlock';
 import FilaLanguageToggle from './FilaLanguageToggle';
+import { fmtTimeBRT } from '@/lib/tz';
 
 const POLL_MS = 20_000;
 const SW_PATH = '/sw-queue.js';
@@ -504,12 +505,15 @@ export default function QueueStatusClient({ lookup }: Props) {
       <footer className="mt-auto pt-8 text-center text-xs text-jalapao-textMuted">
         <p>
           {t.autoRefresh} ·{' '}
-          {new Date(view.updatedAtIso).toLocaleTimeString('pt-BR', {
-            hour: '2-digit',
-            minute: '2-digit',
-          })}
+          {fmtTimeBRT(new Date(view.updatedAtIso))}
         </p>
         <p className="mt-1">{t.brandFooter}</p>
+        <a
+          href="/atrativos"
+          className="mt-3 block font-semibold text-jalapao-primaryDeep underline decoration-jalapao-primary/40 underline-offset-2"
+        >
+          {t.footerAttractionsLink}
+        </a>
         {/* Aresta comercial do grafo: a página da fila é a superfície pública
             de maior tráfego do sistema — o dono de atrativo que a vive como
             turista precisa de um caminho de saída para o produto. target blank

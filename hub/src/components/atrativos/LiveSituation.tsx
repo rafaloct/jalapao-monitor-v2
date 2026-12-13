@@ -145,7 +145,7 @@ export function SituationPanel({
       ? 'O limite de visitação do dia foi atingido.'
       : 'O local está no limite de visitação. Aguarde a sua vez ou volte mais tarde.',
     sem_registro:
-      'Ainda não há registro de visitas hoje. O local pode estar sem monitoramento neste momento.',
+      'Nenhum movimento registrado na última hora e meia. O local pode estar sem monitoramento ou fechado neste momento.',
   };
   return (
     <div className="rounded-2xl border border-jalapao-border bg-jalapao-surface p-5 sm:p-6">
