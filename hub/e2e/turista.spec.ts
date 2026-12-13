@@ -37,6 +37,28 @@ test.describe('páginas do turista (celular)', () => {
     await semRolagemLateral(page);
   });
 
+  test('detalhe: situação na primeira tela, sem rolar a foto (W03)', async ({ page }) => {
+    await page.goto(`/atrativos/${CEICA}`);
+    const atalho = page.locator('a[href="#situacao"]');
+    await expect(atalho).toContainText('Movimentado');
+    const box = await atalho.boundingBox();
+    const altura = page.viewportSize()?.height ?? 0;
+    expect(box, 'selo precisa existir').not.toBeNull();
+    expect(box!.y + box!.height, 'selo dentro da primeira tela').toBeLessThanOrEqual(altura);
+  });
+
+  test('sem rede, a página avisa que não atualizou e mantém os dados (W12)', async ({ page }) => {
+    await page.goto(`/atrativos/${CEICA}`);
+    await expect(page.getByText(/^Atualizado às/)).toBeVisible();
+    await page.route('**/api/atrativos/situacao', (route) => route.abort());
+    // Voltar para a aba força uma atualização imediata.
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect(page.getByText(/Não foi possível atualizar\. Dados de \d{2}:\d{2}/)).toBeVisible();
+    await expect(page.locator('dt', { hasText: 'Na água agora' }).locator('xpath=following-sibling::dd[1]')).toContainText(
+      /^\s*4\s*banhistas/,
+    );
+  });
+
   test('detalhe sem indicação real de horário não mostra "Melhor horário" genérico', async ({ page }) => {
     await page.goto(`/atrativos/${VELHA}`);
     await expect(page.getByText('Bom em qualquer horário de funcionamento')).toHaveCount(0);
@@ -66,5 +88,13 @@ test.describe('telão (1920×1080)', () => {
     const velha = page.locator(`li[data-board-row="${VELHA}"]`);
     await expect(velha).toContainText(/sem registro/i);
     await expect(velha).not.toContainText(/livre/i);
+  });
+
+  test('sem conexão desde o início: diz isso, sem jargão técnico (W11)', async ({ page }) => {
+    await page.route('**://127.0.0.1:8099/**', (route) => route.abort());
+    await page.route('**://localhost:8099/**', (route) => route.abort());
+    await page.goto('/tv');
+    await expect(page.getByRole('heading', { name: 'Sem conexão com o servidor' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('PocketBase')).toHaveCount(0);
   });
 });
