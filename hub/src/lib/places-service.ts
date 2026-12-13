@@ -559,8 +559,13 @@ export function enrichPlacesWithStats(
     const queuedPax = todayForPlace
       .filter((v) => v.status === 'queued')
       .reduce((s, v) => s + v.pax_qty, 0);
+    // Reserva só vira visita com o check-in: agendada que não chegou
+    // (status "reserva") não entra em "hoje", na cota nem no giro.
     const todayResForPlace = todayReservations.filter(
-      (r) => r.place_id === place.id && r.status !== 'cancelada',
+      (r) =>
+        r.place_id === place.id &&
+        (r.status === 'no_local' || r.status === 'concluida') &&
+        !!r.arrival_time,
     );
     const todayPax =
       todayForPlace.reduce((s, v) => s + v.pax_qty, 0) +

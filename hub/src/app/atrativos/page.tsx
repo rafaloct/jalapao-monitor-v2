@@ -63,7 +63,7 @@ export default async function AtrativosIndexPage({
   searchParams: Record<string, string | string[] | undefined>;
 }) {
   const snap = await loadPublicAttractionsSnapshot();
-  const all = buildAttractionIndex(snap.places, snap.todayVisits);
+  const all = buildAttractionIndex(snap.places, snap.todayVisits, undefined, snap.todayReservations);
   const facets = attractionFacets(all);
   const filters = parseIndexFilters(
     searchParams,

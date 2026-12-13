@@ -304,13 +304,13 @@ export const PLACE_TYPE_CONFIG: Record<PlaceType, PlaceTypeMeta> = {
   fazenda: {
     label: "Fazendas",
     singular: "Fazenda",
-    unit: "grupos",
+    unit: "pessoas",
     flowRule: "Chegada -> Visita -> Saida",
   },
   chacaras: {
     label: "Chácaras",
     singular: "Chácara",
-    unit: "grupos",
+    unit: "pessoas",
     flowRule: "Chegada -> Visita -> Saida",
   },
   loja: {
