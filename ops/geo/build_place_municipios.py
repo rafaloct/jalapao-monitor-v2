@@ -39,6 +39,8 @@ CORRECOES = {
     'Cachoeira Buritis': ('1717909', 'OpenStreetMap (Nominatim): atrativo com ponto real'),
     # Cadastur (MTur, dados abertos 4º tri 2022): "Fervedouro e Pousada Bela Vista", São Félix.
     'Pousada Bela Vista': ('1720150', 'Cadastur (dados abertos MTur, 4º tri 2022)'),
+    # Ponto do Google na divisa (malha IBGE dava Mateiros, endereço dizia São Félix).
+    'Cachoeira da Jalapinha': ('1720150', 'Decisão do coordenador (12/12/2026): São Félix do Tocantins'),
 }
 
 # Fontes que confirmaram o município calculado (só documentação/confiança).
@@ -166,6 +168,7 @@ def main(places_path, mesh_path, names_path, out_path, google_path=None, proposa
         if p['name'] in CORRECOES:
             c, fonte = CORRECOES[p['name']]
             entry.update(ibge=c, municipio=names[c], confianca='fonte_publica', fonte=fonte)
+            conflito = None  # a correção registrada resolve a divergência
         elif p['name'] in CONFIRMADOS and entry['confianca'] != 'google_places':
             entry.update(confianca='fonte_publica', fonte=entry['fonte'] + '; confirmado: ' + CONFIRMADOS[p['name']])
         if conflito:

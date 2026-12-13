@@ -195,6 +195,9 @@ registro, `queue_token` alheio nem qualquer referência `*_ref` enumerável
 | `routeSource` | enum | `publico` | `curated_matrix \| estimated_4x4_coords` — honestidade da origem do número (estimativa rotulada como estimativa) |
 | `operatingState` | enum | `publico` | `open \| paused \| full \| closed \| unknown` — derivação de `status.operating_state` (`public-place-content` §4): `places.status`, aviso vigente, horário/`capacity_shifts`, lotação |
 | `flowBand` | enum | `publico` | `calm \| moderate \| busy \| at_limit` — mesma faixa de `flow.flow_band` (`public-place-content` §5), derivada de `occupancyRatio`/`dailyQuotaRatio`/`queue_groups` do `PlaceWithStats` |
+| `situation` | enum | `publico` | `livre \| movimentado \| lotado \| sem_registro \| fechado` — mesma `SituationLevel` da lista/telão (`buildSituationMap`), passada pelo chamador; ausente → `sem_registro`. É o que a UI exibe; `flowBand` fica restrito aos gates do modo `suggest` (2026-12-13) |
+| `straightKm` | number \| null | `publico` | Linha reta âncora→candidato (haversine, 1 casa), calculada no servidor — a view continua sem coordenadas (P4) |
+| `roadReliable` | boolean | `publico` | `true` só com `routeSource=curated_matrix` e estrada ≥ 98% da linha reta. `false` → UI mostra "Tempo pela estrada indisponível" (estimativa por coordenadas ou trecho incoerente, ex. Buritis→Macaúbas 9,5 km × 12,1 km em linha reta) |
 | `window` | string \| null | `publico` | Janela vigente legível ("entrada até 17h30", "banho noturno — só hóspedes", "nascer do sol") — derivada de `capacity_shifts`/`operating_hours`/`visit_window_hint`; `null` honesto quando não há janela declarada |
 | `meta` | object | `publico` | `source_role=sistema`, `source_label="Cálculo operacional"`, `verification_level=none`, `updated_at`, `update_cadence=realtime`, `stale_after=updated_at+PT5M` — contrato §7 de `public-place-content` |
 | ~~`latitude`/`longitude`~~ | — | `operacional` | **NUNCA** no payload (princípio 4; §3 `geo`) |
@@ -396,7 +399,7 @@ A API v1 não existe (GH-116 é scaffold); no interim a camada pública vive
 | P5 | Dunas às 17h20 BRT → item `closed`/`window_expired` ou omitido — nunca sugestão ativa (IN 02/2024, tolerância 15 min) | Teste de borda de janela |
 | P6 | `night_exclusive` exibe selo "exclusivo hóspedes" e não conta como sugestão para não-hóspede | Revisão de filtro + projeção |
 | P7 | Offline: PB inalcançável → app devolve lista do Hive + selo "atualizado às HH:MM"; sem matriz nem coordenada → omissão honesta (não inventa) | Teste offline do `nearbyPlaces` |
-| P8 | Sem GPS do turista em `/fila`: âncora = atrativo do ticket; **nunca** geolocalização do browser (zero-PII, LGPD art. 6º III) | Revisão de código + teste de origem da âncora |
+| P8 | Sem GPS do turista em `/fila`, telão e "Na região": âncora = atrativo; **nunca** geolocalização do browser (zero-PII, LGPD art. 6º III). Única exceção: "Perto de mim" em `/atrativos`, só no navegador ([ADR 0003](../adr/0003-perto-de-mim.md)) | Revisão de código + teste de origem da âncora + e2e de não-vazamento da coordenada |
 | P9 | `barreira_controle` nunca listado (posto fiscal não é atrativo) | Assert no filtro duro |
 | P10 | Massa: snapshot do catálogo ~25 atrativos seedados; cada cluster produz ≥1 candidato válido; resposta API <300 ms local | Teste de massa + medida de latência |
 

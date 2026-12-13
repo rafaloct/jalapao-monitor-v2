@@ -6,6 +6,7 @@
  * pessoas por linha (k-anonimato simples): o que fica abaixo vai para "Outras".
  */
 import { dateBRTStr, hourBRT } from './tz';
+import { isAttraction } from './territory-totals';
 
 // ── Registros mínimos ─────────────────────────────────────────────────────────
 
@@ -194,6 +195,8 @@ export interface PressurePlace {
   dailyQuotaRatio: number | null;
   capacityDaily: number | null;
   avgDurationMinutes: number | null;
+  /** Permanências medidas por trás da média (peso); ausente = 1. */
+  avgDurationSamples?: number;
   currentOccupancy: number;
 }
 
@@ -204,7 +207,9 @@ export interface PressureSummary {
   relaxed: PressurePlace[];
   /** Locais com cota diária normativa e quanto dela já foi usada. */
   quotas: PressurePlace[];
-  /** Permanência média ponderada pelos locais com dado (minutos). */
+  /** Permanência média nos ATRATIVOS, ponderada pelo nº de permanências
+   * medidas de cada um (minutos). Pousada/restaurante ficam fora: horas de
+   * hospedagem/refeição não se somam a minutos na água. */
   avgStayMin: number | null;
   totalToday: number;
 }
@@ -229,9 +234,13 @@ export function summarizePressure(places: readonly PressurePlace[], top = 6): Pr
     .filter((p) => p.capacityDaily != null && p.capacityDaily > 0)
     .sort((a, b) => (b.dailyQuotaRatio ?? 0) - (a.dailyQuotaRatio ?? 0))
     .slice(0, top);
-  const stays = places.filter((p) => p.avgDurationMinutes != null && p.avgDurationMinutes > 0);
-  const avgStayMin = stays.length
-    ? Math.round(stays.reduce((s, p) => s + (p.avgDurationMinutes ?? 0), 0) / stays.length)
+  const stays = places.filter(
+    (p) => isAttraction(p.type) && p.avgDurationMinutes != null && p.avgDurationMinutes > 0,
+  );
+  const weight = (p: PressurePlace) => Math.max(1, p.avgDurationSamples ?? 1);
+  const totalWeight = stays.reduce((s, p) => s + weight(p), 0);
+  const avgStayMin = totalWeight
+    ? Math.round(stays.reduce((s, p) => s + (p.avgDurationMinutes ?? 0) * weight(p), 0) / totalWeight)
     : null;
   return {
     pressed,

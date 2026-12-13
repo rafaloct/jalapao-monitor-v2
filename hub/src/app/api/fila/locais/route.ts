@@ -27,7 +27,7 @@ export async function GET() {
   } catch {
     return NextResponse.json(
       { places: [] },
-      { status: 502, headers: { 'Cache-Control': 'no-store' } },
+      { status: 503, headers: { 'Cache-Control': 'no-store' } },
     );
   }
 }

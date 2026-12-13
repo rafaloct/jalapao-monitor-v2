@@ -107,6 +107,27 @@ describe('summarizePressure', () => {
   });
 });
 
+describe('summarizePressure · permanência média (#206)', () => {
+  const base: PressurePlace = {
+    id: '', name: '', type: 'fervedouro', capacity_total: 10, todayPax: 5, dailyTurnover: 0.5,
+    dailyQuotaRatio: null, capacityDaily: null, avgDurationMinutes: null, currentOccupancy: 0,
+  };
+  it('pondera pelo nº de permanências medidas', () => {
+    const s = summarizePressure([
+      { ...base, id: 'a', avgDurationMinutes: 20, avgDurationSamples: 3 },
+      { ...base, id: 'b', type: 'cachoeira', avgDurationMinutes: 40, avgDurationSamples: 1 },
+    ]);
+    assert.equal(s.avgStayMin, 25);
+  });
+  it('pousada e restaurante não entram na média dos atrativos', () => {
+    const s = summarizePressure([
+      { ...base, id: 'a', avgDurationMinutes: 20, avgDurationSamples: 2 },
+      { ...base, id: 'p', type: 'pousada', avgDurationMinutes: 900, avgDurationSamples: 5 },
+    ]);
+    assert.equal(s.avgStayMin, 20);
+  });
+});
+
 describe('totalsBy', () => {
   it('soma agora e hoje por chave', () => {
     const r = totalsBy(
