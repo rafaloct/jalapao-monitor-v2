@@ -5,7 +5,7 @@
  *
  * Apoio: o Edital nº 02/2024 FAPT/SEPLAN (item 15.8 e Anexo V) obriga a
  * citar FAPT/SEPLAN/Governo do Tocantins em todo meio de divulgação do
- * projeto. Sem logo oficial da FAPT no pacote, a citação vai por extenso.
+ * projeto. A logo da FAPT vai em `public/brand/fapt.png` (fonte: barra.to.gov.br).
  */
 
 export const TV_CREDITS_H = 72;
@@ -37,9 +37,11 @@ export function TvCredits() {
 
         <div className="min-w-0 flex items-center gap-4">
           <Label>Apoio</Label>
+          {/* eslint-disable-next-line @next/next/no-img-element -- logo estática local, tamanho fixo do palco */}
+          <img src="/brand/fapt.png" alt="FAPT" className="h-[52px] w-auto shrink-0" />
           <p className="min-w-0 leading-tight">
             <span className="block text-[18px] font-bold tracking-[0.02em]">
-              FAPT · SEPLAN · Governo do Tocantins
+              SEPLAN · Governo do Tocantins
             </span>
             <span className="block text-[14px] text-[#3F4448] truncate">{TV_SUPPORT_TEXT}</span>
           </p>
