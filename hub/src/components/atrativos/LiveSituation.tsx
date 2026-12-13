@@ -81,6 +81,7 @@ const BADGE_CLASS: Record<SituationLevel, string> = {
   movimentado: 'bg-jalapao-warnBg text-jalapao-warn border-jalapao-warn/30',
   lotado: 'bg-jalapao-dangerBg text-jalapao-danger border-jalapao-danger/30',
   sem_registro: 'bg-jalapao-terra text-jalapao-textMuted border-jalapao-border',
+  fechado: 'bg-jalapao-terra text-jalapao-textMuted border-jalapao-border',
 };
 
 const DOT_CLASS: Record<SituationLevel, string> = {
@@ -88,6 +89,7 @@ const DOT_CLASS: Record<SituationLevel, string> = {
   movimentado: 'bg-jalapao-warn',
   lotado: 'bg-jalapao-danger',
   sem_registro: 'bg-jalapao-borderStrong',
+  fechado: 'bg-jalapao-borderStrong',
 };
 
 export function SituationBadge({ id, fallback }: { id: string; fallback: AttractionSituation }) {
@@ -99,16 +101,29 @@ export function SituationBadge({ id, fallback }: { id: string; fallback: Attract
       <span aria-hidden="true" className={`h-2 w-2 rounded-full ${DOT_CLASS[s.level]}`} />
       <span>
         <span className="sr-only">Situação agora: </span>
-        {s.closedNow ? 'Fechado agora' : s.label}
+        {s.label}
       </span>
     </span>
   );
 }
 
-export function LiveRefreshNote() {
+function timeBRT(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? null : fmtTimeBRT(d);
+}
+
+/**
+ * Hora da última atualização que deu certo. Com sinal fraco a busca falha e
+ * o dado fica velho: a hora é o único aviso disso para o turista.
+ */
+export function UpdatedAt() {
+  const ctx = useContext(LiveContext);
+  const t = timeBRT(ctx?.updatedAt);
+  if (!t) return null;
   return (
     <p className="text-xs text-jalapao-textMuted" aria-live="polite">
-      A situação é atualizada automaticamente a cada minuto.
+      Atualizado às {t} (horário de Brasília). Atualiza sozinho a cada minuto.
     </p>
   );
 }
@@ -125,7 +140,7 @@ export function SituationPanel({
   isFervedouro: boolean;
 }) {
   const s = useSituation(id, fallback);
-  const lastActivity = s.lastActivityAt ? fmtTimeBRT(new Date(s.lastActivityAt)) : null;
+  const lastActivity = timeBRT(s.lastActivityAt);
   const levelText: Record<SituationLevel, string> = {
     livre: 'Há espaço agora.',
     movimentado: 'Local com movimento. Pode haver espera.',
@@ -134,6 +149,7 @@ export function SituationPanel({
       : 'O local está no limite de visitação. Aguarde a sua vez ou volte mais tarde.',
     sem_registro:
       'Nenhum movimento registrado na última hora e meia. O local pode estar sem monitoramento ou fechado neste momento.',
+    fechado: 'O local está fora do horário de funcionamento cadastrado e sem movimento registrado.',
   };
   return (
     <div className="rounded-2xl border border-jalapao-border bg-jalapao-surface p-5 sm:p-6">
@@ -142,7 +158,7 @@ export function SituationPanel({
         <SituationBadge id={id} fallback={fallback} />
       </div>
       <p className="mt-2 text-base text-jalapao-textMuted">
-        {s.closedNow ? 'O local está fora do horário cadastrado.' : levelText[s.level]}
+        {levelText[s.level]}
       </p>
       <dl className="mt-4 grid grid-cols-2 gap-3">
         <div className="rounded-xl bg-jalapao-ground p-3">
@@ -176,14 +192,17 @@ export function SituationPanel({
         </div>
         )}
       </dl>
-      <div className="mt-3">
-        <p className="text-xs text-jalapao-textMuted" aria-live="polite">
-          {s.closedNow
-            ? 'Fechado agora.'
-            : lastActivity
-              ? `Último registro às ${lastActivity} (horário de Brasília).`
-              : 'Nenhum registro de movimento hoje.'}
-        </p>
+      <div className="mt-3 space-y-1">
+        {lastActivity ? (
+          <p className="text-xs text-jalapao-textMuted">
+            Último movimento registrado às {lastActivity} (horário de Brasília).
+          </p>
+        ) : s.occupancy === 0 && s.queueGroups === 0 ? (
+          // Sem gente nem fila: aí sim "nada hoje" é verdade. Com gente vinda
+          // de ontem ou de reserva, calar é melhor que contradizer o número.
+          <p className="text-xs text-jalapao-textMuted">Nenhum movimento registrado hoje.</p>
+        ) : null}
+        <UpdatedAt />
       </div>
       <p className="mt-2 text-xs text-jalapao-textMuted">
         Dados registrados pelos monitores de campo. É uma estimativa operacional, não uma reserva.

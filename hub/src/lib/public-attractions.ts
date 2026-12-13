@@ -123,7 +123,7 @@ export function pickAttractionVisual(
 
 // ── Situação agora ─────────────────────────────────────────────────────────
 
-export type SituationLevel = 'livre' | 'movimentado' | 'lotado' | 'sem_registro';
+export type SituationLevel = 'livre' | 'movimentado' | 'lotado' | 'sem_registro' | 'fechado';
 
 export interface AttractionSituation {
   level: SituationLevel;
@@ -138,8 +138,6 @@ export interface AttractionSituation {
   dailyQuotaReached: boolean;
   /** Último movimento registrado, em ISO UTC, ou null quando não há registro. */
   lastActivityAt: string | null;
-  /** Fora do horário cadastrado quando o cadastro contém uma faixa válida. */
-  closedNow: boolean;
 }
 
 export const SITUATION_LABEL: Record<SituationLevel, string> = {
@@ -147,6 +145,7 @@ export const SITUATION_LABEL: Record<SituationLevel, string> = {
   movimentado: 'Movimentado',
   lotado: 'Lotado',
   sem_registro: 'Sem registro recente',
+  fechado: 'Fechado agora',
 };
 
 /**
@@ -176,20 +175,27 @@ function parseOperatingTime(value: string): number | null {
   return hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59 ? hour * 60 + minute : null;
 }
 
-/** Retorna as faixas HH:MM-HH:MM válidas do cadastro de funcionamento. */
-export function operatingTimeRanges(operatingHours: string): [number, number][] {
+/**
+ * Faixas HH:MM-HH:MM do cadastro de funcionamento (texto livre).
+ * Basta um trecho não reconhecido para o horário inteiro virar desconhecido
+ * ([]): ler só parte dele encurtaria o expediente e diria "Fechado" com o
+ * local aberto.
+ */
+export function operatingTimeRanges(operatingHours: string | null | undefined): [number, number][] {
   const ranges: [number, number][] = [];
-  for (const raw of operatingHours.split(/[;,]/)) {
-    const match = /^(\d{1,2}:\d{2})\s*(?:-|–|às)\s*(\d{1,2}:\d{2})$/i.exec(raw.trim());
-    if (!match) continue;
-    const start = parseOperatingTime(match[1]);
-    const end = parseOperatingTime(match[2]);
-    if (start !== null && end !== null && start !== end) ranges.push([start, end]);
+  for (const raw of (operatingHours ?? '').split(/[;,]/)) {
+    const part = raw.trim();
+    if (!part) continue;
+    const match = /^(\d{1,2}:\d{2})\s*(?:-|–|às)\s*(\d{1,2}:\d{2})$/i.exec(part);
+    const start = match ? parseOperatingTime(match[1]) : null;
+    const end = match ? parseOperatingTime(match[2]) : null;
+    if (start === null || end === null || start === end) return [];
+    ranges.push([start, end]);
   }
   return ranges;
 }
 
-export function isOutsideOperatingHours(operatingHours: string, nowMs: number): boolean {
+export function isOutsideOperatingHours(operatingHours: string | null | undefined, nowMs: number): boolean {
   const ranges = operatingTimeRanges(operatingHours);
   if (ranges.length === 0) return false;
   const now = minutesSinceMidnightBRT(new Date(nowMs));
@@ -236,11 +242,24 @@ export function computeSituation(
     queuePax: queue.pax,
     dailyQuotaReached,
     lastActivityAt,
-    closedNow: isOutsideOperatingHours(place.operating_hours, activity?.nowMs ?? Date.now()),
   };
 
+  const nowMs = activity?.nowMs ?? Date.now();
+  const freshActivity =
+    activity?.lastMs !== undefined && nowMs - activity.lastMs <= FRESH_ACTIVITY_MIN * 60000;
+
   let level: SituationLevel;
-  if ((limit !== null && occupancy >= limit) || dailyQuotaReached) {
+  if (
+    activity !== null &&
+    occupancy === 0 &&
+    queue.groups === 0 &&
+    !freshActivity &&
+    isOutsideOperatingHours(place.operating_hours, nowMs)
+  ) {
+    // Só o horário cadastrado não basta: com gente no local, fila ou
+    // movimento recente, o que vale é o registro do monitor.
+    level = 'fechado';
+  } else if ((limit !== null && occupancy >= limit) || dailyQuotaReached) {
     level = 'lotado';
   } else if (place.todayVisitsCount === 0 && occupancy === 0 && queue.groups === 0) {
     // Sem nenhum registro hoje não dá para afirmar "Livre": o local pode

@@ -188,7 +188,35 @@ describe('situação agora', () => {
       { lastMs: Date.parse('2026-12-12T23:40:00Z'), nowMs: now },
     );
     assert.equal(s.lastActivityAt, '2026-12-12T23:40:00.000Z');
-    assert.equal(s.closedNow, false);
+    assert.equal(s.level, 'livre');
+  });
+
+  it('fora do horário e sem ninguém → Fechado agora', () => {
+    const now = Date.parse('2026-12-12T21:00:00Z'); // 18:00 BRT
+    const s = computeSituation(
+      makePlace({ todayVisitsCount: 4, operating_hours: '08:00-17:00' }),
+      undefined,
+      { lastMs: Date.parse('2026-12-12T19:00:00Z'), nowMs: now },
+    );
+    assert.equal(s.level, 'fechado');
+    assert.equal(s.label, 'Fechado agora');
+  });
+
+  it('fora do horário com gente, fila ou movimento recente não diz Fechado', () => {
+    const now = Date.parse('2026-12-12T20:20:00Z'); // 17:20 BRT
+    const hours = { operating_hours: '08:00-17:00' };
+    const old = { lastMs: Date.parse('2026-12-12T17:00:00Z'), nowMs: now };
+    // 8 na água e 2 grupos na fila às 17h20: o monitor manda, não o cadastro.
+    assert.equal(
+      computeSituation(makePlace({ ...hours, currentOccupancy: 8, todayVisitsCount: 9 }), { groups: 2, pax: 6 }, old).level,
+      'movimentado',
+    );
+    assert.equal(
+      computeSituation(makePlace({ ...hours, todayVisitsCount: 9 }), { groups: 1, pax: 3 }, old).level,
+      'movimentado',
+    );
+    const recente = { lastMs: now - 20 * 60000, nowMs: now };
+    assert.equal(computeSituation(makePlace({ ...hours, todayVisitsCount: 9 }), undefined, recente).level, 'livre');
   });
 
   it('reconhece horário cadastrado em BRT e marca o local fechado fora dele', () => {
@@ -198,6 +226,15 @@ describe('situação agora', () => {
     ]);
     assert.equal(isOutsideOperatingHours('08:00-18:00', Date.parse('2026-12-13T00:13:00Z')), true);
     assert.equal(isOutsideOperatingHours('08:00-22:00', Date.parse('2026-12-13T00:13:00Z')), false);
+  });
+
+  it('horário com trecho não reconhecido vira desconhecido, nunca expediente menor', () => {
+    assert.deepEqual(operatingTimeRanges('08:00-12:00; 14h-18h'), []);
+    assert.deepEqual(operatingTimeRanges('Diariamente, 8h às 17h'), []);
+    assert.deepEqual(operatingTimeRanges(''), []);
+    assert.deepEqual(operatingTimeRanges(undefined), []);
+    // 15h BRT: com o trecho da tarde ilegível, não pode dizer fechado.
+    assert.equal(isOutsideOperatingHours('08:00-12:00; 14h-18h', Date.parse('2026-12-12T18:00:00Z')), false);
   });
 
   it('metade do limite ou fila → Movimentado', () => {
