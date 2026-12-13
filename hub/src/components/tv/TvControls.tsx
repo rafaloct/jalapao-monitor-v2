@@ -12,7 +12,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useTvFocus } from './tv-focus';
 import {
+  ArrowLeft,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -137,15 +139,7 @@ export function TvControls({ filters, places, focusedPlaceId, page }: TvControls
     [filters, go, params],
   );
 
-  const focusPlace = useCallback(
-    (id: string | null) => {
-      const next = new URLSearchParams(params.toString());
-      if (id) next.set('place', id);
-      else next.delete('place');
-      go(next);
-    },
-    [go, params],
-  );
+  const focusPlace = useTvFocus();
 
   // Mostrar com atividade; esconder parado (nunca com o painel aberto).
   const poke = useCallback(() => {
@@ -161,9 +155,15 @@ export function TvControls({ filters, places, focusedPlaceId, page }: TvControls
         if (e.key === 'Escape') setOpen(false);
         return;
       }
-      if (e.key === 'Escape') setOpen(false);
-      else if (e.key === 'f' || e.key === 'F') toggleFullscreen();
-      else if ((e.key === 'c' || e.key === 'C' || e.key === 'Enter') && !open) setOpen(true);
+      // Enter num alvo focado (linha, marcador, botão) é dele: abre o foco
+      // daquele atrativo, nunca o painel. Só no vazio Enter abre Configurar.
+      const onTarget =
+        e.target instanceof HTMLElement && e.target !== document.body && e.target.tabIndex >= 0;
+      if (e.key === 'Escape') {
+        if (open) setOpen(false);
+        else if (focusedPlaceId) focusPlace(null);
+      } else if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+      else if ((e.key === 'c' || e.key === 'C' || (e.key === 'Enter' && !onTarget)) && !open) setOpen(true);
       else if (e.key === 'ArrowRight') page?.onNext();
       else if (e.key === 'ArrowLeft') page?.onPrev();
     };
@@ -181,7 +181,7 @@ export function TvControls({ filters, places, focusedPlaceId, page }: TvControls
     };
     // toggleFullscreen é estável o bastante (só usa document).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [poke, open, page]);
+  }, [poke, open, page, focusedPlaceId, focusPlace]);
 
   function toggleFullscreen() {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -228,6 +228,19 @@ export function TvControls({ filters, places, focusedPlaceId, page }: TvControls
 
   return (
     <>
+      {/* Volta ao território: ação principal do foco, nunca some com a inatividade. */}
+      {focusedPlaceId && !open && (
+        <button
+          type="button"
+          onClick={() => focusPlace(null)}
+          className="fixed bottom-6 left-6 z-[1200] inline-flex items-center gap-3 rounded-2xl bg-[#FFC83D] px-7 py-4 text-2xl font-bold text-[#14110A] shadow-lg shadow-black/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white"
+          title="Ver território inteiro (Esc)"
+        >
+          <ArrowLeft className="w-7 h-7" aria-hidden="true" />
+          Ver território inteiro
+        </button>
+      )}
+
       {/* Dock: aparece com atividade */}
       <div
         className={`fixed bottom-6 right-6 z-[1200] flex items-center gap-2 transition-opacity duration-300 ${
@@ -269,14 +282,14 @@ export function TvControls({ filters, places, focusedPlaceId, page }: TvControls
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
-          className="inline-flex items-center gap-2.5 px-5 py-3.5 rounded-xl bg-[#FFC83D] text-[#14110A] text-lg font-bold shadow-lg shadow-black/40"
+          className="inline-flex items-center gap-2.5 px-5 py-3.5 rounded-xl bg-[#0B0B0C]/90 ring-2 ring-[#BDBAB4] text-[#F4F1EA] text-lg font-bold backdrop-blur hover:ring-[#FFC83D] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FFC83D]"
           aria-expanded={open}
           title="Configurar (C)"
         >
           <SlidersHorizontal className="w-6 h-6" aria-hidden="true" />
           Configurar
           {nActive > 0 && (
-            <span className="ml-1 rounded-md bg-[#14110A] text-[#FFC83D] px-2 py-0.5 text-sm tabular-nums">
+            <span className="ml-1 rounded-md bg-[#FFC83D] text-[#14110A] px-2 py-0.5 text-sm tabular-nums">
               {nActive}
             </span>
           )}
@@ -297,6 +310,9 @@ export function TvControls({ filters, places, focusedPlaceId, page }: TvControls
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#FFC83D]">Telão</p>
                 <h2 className="text-2xl font-bold">Configurar exibição</h2>
+                <p className="mt-1 text-base text-[#A3A19C]">
+                  Para a instalação da TV. Para ver um atrativo, basta tocar nele no mapa ou no quadro.
+                </p>
               </div>
               <button
                 type="button"

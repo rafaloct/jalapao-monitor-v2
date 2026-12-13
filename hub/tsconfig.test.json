@@ -23,6 +23,7 @@
     "src/lib/tv-metrics.ts",
     "src/lib/tv-stage.ts",
     "src/lib/tv-filters.ts",
+    "src/lib/tv-focus.ts",
     "src/lib/tv-insights.ts",
     "src/lib/territory-totals.ts",
     "src/data/place-municipio.json",

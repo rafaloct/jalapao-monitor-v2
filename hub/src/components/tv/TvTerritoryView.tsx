@@ -10,7 +10,7 @@
  * e são trocados pelos controles do operador (TvControls).
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CapacityLevel } from '@/lib/types';
 import type { SituationLevel } from '@/lib/public-attractions';
 import { PLACE_TYPE_CONFIG, type PlaceType } from '@/lib/types';
@@ -28,6 +28,7 @@ import TerritoryMap from '@/components/mapa/TerritoryMap';
 import { TvPlaceGlyph } from './TvPlaceGlyph';
 import { FlapDigits, FlapWord } from './TvFlap';
 import { TvControls } from './TvControls';
+import { placeIdForSlug, takeLastFocusedPlace, useTvFocus } from './tv-focus';
 import { isAttraction } from '@/lib/territory-totals';
 import { TvFlowScene, TvNumbersScene, TvOriginScene, TvPressureScene } from './TvScenes';
 import type { ArrivalRecord } from '@/lib/tv-insights';
@@ -152,11 +153,13 @@ function BoardRow({
   index,
   photo,
   wide,
+  onSelect,
 }: {
   item: TvPlaceSummary;
   index: number;
   photo?: string;
   wide: boolean;
+  onSelect: (placeId: string) => void;
 }) {
   const { place, insidePax, queuePax, situation } = item;
   const tone = situationTone(situation.level);
@@ -166,13 +169,18 @@ function BoardRow({
   const regionId = placeRegion(place.id);
   const region = regionId === OUTRAS_REGIOES ? null : regionShortLabel(regionId);
   return (
-    <li
-      data-board-row={place.id}
-      className={`grid items-center gap-5 px-6 h-[76px] ${index % 2 ? 'bg-[#111214]' : 'bg-[#0D0E10]'} ${
-        wide ? GRID_WIDE : GRID_NARROW
-      } motion-safe:animate-[tvrow_.5s_cubic-bezier(.2,.7,.3,1)_both]`}
-      style={{ animationDelay: `${delay}ms` }}
-    >
+    <li data-board-row={place.id}>
+      {/* A linha inteira é o alvo: toque, clique, Enter ou OK do controle abrem o foco. */}
+      <button
+        type="button"
+        data-row-button={place.id}
+        onClick={() => onSelect(place.id)}
+        aria-label={`${place.name} — ${tone.label}. Ver de perto`}
+        className={`w-full text-left grid items-center gap-5 px-6 h-[76px] ${index % 2 ? 'bg-[#111214]' : 'bg-[#0D0E10]'} ${
+          wide ? GRID_WIDE : GRID_NARROW
+        } hover:bg-[#1A1B1E] focus-visible:outline-none focus-visible:ring-[5px] focus-visible:ring-inset focus-visible:ring-[#FFC83D] motion-safe:animate-[tvrow_.5s_cubic-bezier(.2,.7,.3,1)_both]`}
+        style={{ animationDelay: `${delay}ms` }}
+      >
       <TvPlaceGlyph place={place} size="sm" photo={photo} />
       <div className="min-w-0">
         <p className="text-[29px] leading-[1.1] font-bold text-[#F4F1EA] truncate" title={place.name}>
@@ -218,6 +226,7 @@ function BoardRow({
         )}
         <FlapWord text={tone.label} tone={tone.flap} delayMs={delay + 120} className="w-[196px]" />
       </div>
+      </button>
     </li>
   );
 }
@@ -321,12 +330,19 @@ export function TvTerritoryView({
     setSceneIdx((i) => (i - 1 + scenes.length) % scenes.length);
   }, [scene, current, scenes.length]);
 
+  // Com alguém escolhendo um atrativo (foco de teclado/controle no quadro),
+  // a página não vira debaixo do dedo.
+  const [choosing, setChoosing] = useState(false);
+  const focusPlace = useTvFocus();
+  const boardRef = useRef<HTMLUListElement | null>(null);
+
   // Relógio da cena: reinicia a cada troca (manual ou automática).
   useEffect(() => {
+    if (choosing) return;
     if (scenes.length <= 1 && (scene !== 'quadro' || pages <= 1)) return;
     const t = setTimeout(next, scene === 'quadro' ? filters.ritmo * 1000 : SCENE_MS);
     return () => clearTimeout(t);
-  }, [next, scene, scenes.length, pages, filters.ritmo, page, sceneIdx]);
+  }, [next, scene, scenes.length, pages, filters.ritmo, page, sceneIdx, choosing]);
 
   // Totais do recorte filtrado (é o que a TV está mostrando).
   const totals = useMemo(() => {
@@ -385,6 +401,39 @@ export function TvTerritoryView({
     [mapMarkers, visibleIds],
   );
 
+  // Voltando do foco ("Ver território inteiro"/Esc): o foco de teclado volta à
+  // linha de onde a pessoa saiu, na página certa — o controle remoto não se perde.
+  const [restoreId] = useState(() => takeLastFocusedPlace());
+  useEffect(() => {
+    if (!restoreId) return;
+    const idx = rows.findIndex((r) => r.place.id === restoreId);
+    if (idx >= 0) setPage(Math.floor(idx / ROWS_PER_PAGE));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só na montagem
+  }, []);
+  useEffect(() => {
+    if (!restoreId) return;
+    const el = boardRef.current?.querySelector<HTMLButtonElement>(`[data-row-button="${restoreId}"]`);
+    el?.focus();
+  }, [restoreId, current]);
+
+  const onMarkerClick = useCallback(
+    (slug: string) => {
+      const id = placeIdForSlug(mapMarkers, slug);
+      if (id) focusPlace(id);
+    },
+    [mapMarkers, focusPlace],
+  );
+
+  /** Setas ↑/↓ andam entre as linhas (←/→ seguem virando a página). */
+  const onBoardKey = useCallback((e: React.KeyboardEvent<HTMLUListElement>) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const btns = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[data-row-button]'));
+    const at = btns.indexOf(document.activeElement as HTMLButtonElement);
+    const to = e.key === 'ArrowDown' ? Math.min(btns.length - 1, at + 1) : Math.max(0, at - 1);
+    btns[at < 0 ? 0 : to]?.focus();
+    e.preventDefault();
+  }, []);
+
   const controlPlaces = useMemo(
     () => snapshot.places.map(({ place }) => ({ id: place.id, name: place.name, type: place.type })),
     [snapshot.places],
@@ -432,6 +481,7 @@ export function TvTerritoryView({
             <p className="text-[22px] font-semibold text-[#ECEAE6] truncate">
               <span className="text-[#FFC83D]">▸</span> {describeFilters(filters)}
               <span className="ml-3 text-[#6E6C68] tabular-nums">{rows.length} locais</span>
+              <span className="ml-3 text-[#FFC83D]/85 font-medium">· toque num atrativo para ver de perto</span>
             </p>
             {scenes.length > 1 && <SceneDots scenes={scenes} active={sceneIdx % scenes.length} />}
             {pages > 1 && (
@@ -462,7 +512,16 @@ export function TvTerritoryView({
               </div>
             </div>
           ) : (
-            <ul key={`${current}-${rows.length}`} className="flex-1 min-h-0">
+            <ul
+              key={`${current}-${rows.length}`}
+              ref={boardRef}
+              className="flex-1 min-h-0"
+              onKeyDown={onBoardKey}
+              onFocus={() => setChoosing(true)}
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setChoosing(false);
+              }}
+            >
               {visible.map((item, i) => (
                 <BoardRow
                   key={item.place.id}
@@ -470,6 +529,7 @@ export function TvTerritoryView({
                   index={i}
                   photo={markerPhotos?.[item.place.id]}
                   wide={wide}
+                  onSelect={focusPlace}
                 />
               ))}
             </ul>
@@ -487,6 +547,7 @@ export function TvTerritoryView({
                   height="100%"
                   variant="kiosk"
                   tiles="voyager"
+                  onMarkerClick={onMarkerClick}
                 />
               ) : (
                 <div className="h-full grid place-items-center bg-[#0D0E10] text-[22px] text-[#8B8A86] px-8 text-center">

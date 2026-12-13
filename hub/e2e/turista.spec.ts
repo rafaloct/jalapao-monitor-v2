@@ -97,6 +97,39 @@ test.describe('telão (1920×1080)', () => {
     await expect(velha).not.toContainText(/livre/i);
   });
 
+  test('toque na linha do quadro abre o foco na hora; "Ver território inteiro" volta', async ({ page }) => {
+    await page.goto('/tv?layout=quadro');
+    const row = page.locator(`button[data-row-button="${VELHA}"]`);
+    await expect(row).toBeVisible({ timeout: 15_000 });
+    await row.click();
+    // Sem confirmação intermediária: a URL e a tela mudam direto.
+    await expect(page).toHaveURL(new RegExp(`place=${VELHA}`));
+    await expect(page).toHaveURL(/layout=quadro/);
+    await expect(page.getByRole('heading', { level: 1, name: /Cachoeira da Velha/ })).toBeVisible();
+    const back = page.getByRole('button', { name: 'Ver território inteiro' });
+    await expect(back).toBeVisible();
+    // Continua visível parado: não depende de mexer o mouse.
+    await page.waitForTimeout(500);
+    await expect(back).toBeVisible();
+    await back.click();
+    await expect(page).not.toHaveURL(/place=/);
+    // O foco de teclado volta para a linha de onde saiu.
+    await expect(page.locator(`button[data-row-button="${VELHA}"]`)).toBeFocused();
+  });
+
+  test('teclado/controle remoto: Enter na linha foca o atrativo; Esc volta', async ({ page }) => {
+    await page.goto('/tv?layout=quadro');
+    const row = page.locator(`button[data-row-button="${CEICA}"]`);
+    await expect(row).toBeVisible({ timeout: 15_000 });
+    await row.focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(new RegExp(`place=${CEICA}`));
+    // Enter no alvo não abre o painel Configurar.
+    await expect(page.getByRole('dialog', { name: 'Configurar telão' })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(page).not.toHaveURL(/place=/);
+  });
+
   test('sem conexão desde o início: diz isso, sem jargão técnico (W11)', async ({ page }) => {
     await page.route('**://127.0.0.1:8099/**', (route) => route.abort());
     await page.route('**://localhost:8099/**', (route) => route.abort());

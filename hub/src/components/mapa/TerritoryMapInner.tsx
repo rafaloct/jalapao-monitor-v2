@@ -85,6 +85,29 @@ interface GeoJsonData {
   [k: string]: unknown;
 }
 
+/**
+ * Círculo SVG do Leaflet não recebe foco: sem isto, o telão operado por
+ * teclado ou controle remoto não alcança os marcadores sem foto. Foco
+ * visível = contorno amarelo grosso (o contorno CSS em <path> não é confiável).
+ */
+function makePathKeyboardTarget(layer: L.CircleMarker, label: string, activate: () => void) {
+  const el = layer.getElement() as SVGElement | undefined;
+  if (!el || el.getAttribute('tabindex') === '0') return;
+  const base = { color: layer.options.color, weight: layer.options.weight };
+  el.setAttribute('tabindex', '0');
+  el.setAttribute('role', 'button');
+  el.setAttribute('aria-label', label);
+  el.addEventListener('keydown', (ev) => {
+    const k = (ev as KeyboardEvent).key;
+    if (k === 'Enter' || k === ' ') {
+      ev.preventDefault();
+      activate();
+    }
+  });
+  el.addEventListener('focus', () => layer.setStyle({ color: '#FFC83D', weight: 6 }));
+  el.addEventListener('blur', () => layer.setStyle(base));
+}
+
 function roadStyle(feature?: GeoJSON.Feature): L.PathOptions {
   const sc = (feature?.properties as { surface_class?: string } | undefined)?.surface_class;
   switch (sc) {
@@ -394,7 +417,17 @@ export default function TerritoryMapInner({
                   dimmed,
                 )}
                 zIndexOffset={isAnchor ? 1000 : m.flowBand === 'at_limit' ? 500 : 0}
-                eventHandlers={{ click: () => onMarkerClick?.(m.slug) }}
+                eventHandlers={{
+                  click: () => onMarkerClick?.(m.slug),
+                  add: (e) => {
+                    // Leaflet já torna o ícone focável e converte Enter em clique;
+                    // aqui só damos nome ao alvo para leitor de tela e controle remoto.
+                    if (!onMarkerClick) return;
+                    const el = (e.target as L.Marker).getElement();
+                    el?.setAttribute('aria-label', `${m.name} — ver de perto`);
+                    el?.setAttribute('role', 'button');
+                  },
+                }}
               >
                 {label}
               </Marker>
@@ -414,6 +447,12 @@ export default function TerritoryMapInner({
               }}
               eventHandlers={{
                 click: () => onMarkerClick?.(m.slug),
+                add: (e) => {
+                  if (!onMarkerClick) return;
+                  makePathKeyboardTarget(e.target as L.CircleMarker, `${m.name} — ver de perto`, () =>
+                    onMarkerClick(m.slug),
+                  );
+                },
               }}
             >
               <Tooltip
