@@ -34,7 +34,7 @@
 |---|---|
 | Teste de campo inicial executado em 2026-03-25: 2 tablets, 2 monitores, ~10 locais, app legado Flutter+Hive→PocketBase | `CLAUDE.md` (histórico de versões); [`../BACKLOG.md`](../BACKLOG.md) |
 | Observações estruturadas do teste **nunca foram registradas** — seção "Observações do Teste de Campo" do BACKLOG permanece `TODO` | [`../BACKLOG.md`](../BACKLOG.md) |
-| Staging e produção no ar via Dokploy: `pb-jalapao-staging`, `jalapao-staging`, `pb-jalapao`, `jalapao` `.ipexdesenvolvimento.cloud` | [ENVIRONMENTS.md](ENVIRONMENTS.md) §1.1 |
+| Staging via Dokploy (`pb-jalapao-staging`, `jalapao-staging`); produção: PocketBase e pay-api na VM GCP `jalapao-prod` (`pb-jalapao`, `jalapao-pay`), Hub de produção (`jalapao`) no Dokploy, `.ipexdesenvolvimento.cloud` | [ENVIRONMENTS.md](ENVIRONMENTS.md) §1.1 |
 | Staging contém dados migrados (5 places); produção estava vazia na verificação J-8 | evidências `docs/evidence/` (J-3/J-8) |
 | **API v1 de eventos canônicos não existe** — scaffold é a issue #116 (pendente na fila) | decomposição §14.3 |
 | Métricas sobre o app atual operam em `input_mode=legacy` — subconjunto degradado, sem envelope/`server_timestamp` | `data-quality.md` §7 |

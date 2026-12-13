@@ -25,7 +25,10 @@ o build carrega apenas URLs; credenciais são emitidas pelo servidor e revogáve
 
 ### 1.1 Domínios reais — mapa staging/produção
 
-Deploy canônico: **Dokploy** no host ipex (`46.202.150.132`), projeto
+Produção do PocketBase e do pay-api: **VM GCP `jalapao-prod`** (`southamerica-east1-a`),
+compose em `ops/gcp/vm/docker-compose.yml` (corte de 2026-12-11, ver
+[`ops/gcp/vm/CUTOVER.md`](../../ops/gcp/vm/CUTOVER.md)). Staging e o Hub (staging e
+produção): **Dokploy** no host ipex (`46.202.150.132`), projeto
 `jalapao-monitor`, compose versionado em `ops/dokploy/docker-compose.yml`.
 DNS: records A proxied na zona Cloudflare `ipexdesenvolvimento.cloud`;
 TLS terminado pelo Traefik/Dokploy (Let's Encrypt). Fonte:

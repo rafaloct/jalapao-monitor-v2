@@ -2,8 +2,14 @@
 
 - **Tarefa:** item da fila auto-desenvolvimento (#P1 #docs #infra), ciclo
   2026-11-17.
+- **Atualização de produção (corte de 2026-12-11):** o PocketBase e o pay-api
+  de produção rodam na VM GCP `jalapao-prod` (`southamerica-east1-a`, repo em
+  `/opt/jalapao/ops/gcp/vm/`, ver [`ops/gcp/vm/CUTOVER.md`](../../ops/gcp/vm/CUTOVER.md)).
+  Acesso: `gcloud compute ssh jalapao-prod --zone southamerica-east1-a --tunnel-through-iap`.
+  Os containers antigos de produção no ipex estão parados, não removidos, e não
+  devem receber deploy. O **Hub de produção continua no Dokploy**.
 - **Escopo:** operação de dia-2 do stack versionado em `ops/dokploy/`
-  (PocketBase + Hub) no host ipex (`46.202.150.132`), projeto Dokploy
+  (staging de PocketBase + Hub e Hub de produção) no host ipex (`46.202.150.132`), projeto Dokploy
   `jalapao-monitor`. Deploy inicial e wiring de env vars estão em
   [`ops/dokploy/README.md`](../../ops/dokploy/README.md); mapa de ambientes
   em [ENVIRONMENTS.md](ENVIRONMENTS.md) §1.1.
@@ -70,7 +76,7 @@ Projeto Dokploy `jalapao-monitor` (host ipex):
 | Env | Serviço | Tipo | Estado |
 |---|---|---|---|
 | staging | `jalapao-pb` (`jalapao-pb-staging-bocnsm`) | compose `raw`, imagem `muchobien/pocketbase` | no ar — **é o PB real de staging** (dados migrados) |
-| production | `jalapao-pb` (`jalapao-pb-prod-3pg0j0`) | compose `raw`, idem | no ar — PB real de produção |
+| production | `jalapao-pb` (`jalapao-pb-prod-3pg0j0`) | compose `raw`, idem | **parado** desde o corte de 2026-12-11; produção real do PB na VM GCP `jalapao-prod` (ver atualização no topo) |
 | staging | `jalapao-hub` (`jalapao-hub-staging-41weur`, composeId `1uV2xyqj1WD3fiJKLT4U6`) | compose `github` | no ar — `jalapao-staging.ipexdesenvolvimento.cloud` |
 | production | `jalapao-hub` (`jalapao-hub-prod`, composeId `6mCOHcpRvpnfAx6rd_5QS`) | compose `github` | no ar — `jalapao.ipexdesenvolvimento.cloud` |
 
@@ -90,7 +96,7 @@ dados para eles; o `pb_data` real é o de `jalapao-pb-staging-bocnsm`.
 `composePath=./ops/dokploy/docker-compose.yml`, `autoDeploy` ligado (push em
 `main` redeploya — o deploy inicial foi disparado pelo merge do PR #128),
 command `compose -p jalapao-hub-prod -f ./ops/dokploy/docker-compose.yml up -d --build --remove-orphans --no-deps hub`
-(sobe **somente** o `hub`; o PB de produção real é `jalapao-pb-prod-3pg0j0`).
+(sobe **somente** o `hub`; o PB de produção real está na VM GCP `jalapao-prod`, não no `jalapao-pb-prod-3pg0j0`, que está parado).
 Domínio `jalapao.ipexdesenvolvimento.cloud` → `hub:3000` (HTTPS/LE) e
 `NEXT_PUBLIC_PB_URL=https://pb-jalapao.ipexdesenvolvimento.cloud` (verificado
 embutida no bundle). Deploy do ciclo J-7 (2026-11-19), autorizado pela
