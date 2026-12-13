@@ -14,6 +14,13 @@ fi
 sudo -u runner git config --global --add safe.directory /opt/flutter
 sudo -u runner /opt/flutter/bin/flutter --disable-analytics >/dev/null 2>&1 || true
 sudo -u runner /opt/flutter/bin/flutter precache --no-android --no-ios --no-web >/dev/null 2>&1 || true
+# Node + bibliotecas de sistema do Chromium para o ci/hub (testes de
+# navegador); install-deps precisa de root, por isso fica aqui e não no job.
+if [ ! -x /opt/node/bin/node ]; then
+  mkdir -p /opt/node
+  curl -fsSL https://nodejs.org/dist/v24.13.1/node-v24.13.1-linux-x64.tar.xz | tar -xJ -C /opt/node --strip-components=1
+fi
+(cd /tmp && PATH=/opt/node/bin:$PATH npx -y playwright@1.66.0 install-deps chromium >/dev/null)
 # GitHub Actions runner
 RV=$(curl -fsSL https://api.github.com/repos/actions/runner/releases/latest | jq -r .tag_name | sed 's/^v//')
 mkdir -p /home/runner/actions-runner && cd /home/runner/actions-runner

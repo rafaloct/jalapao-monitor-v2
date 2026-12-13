@@ -1,0 +1,54 @@
+// PocketBase falso para os testes de navegador das páginas do turista.
+// Responde só ao que o hub lê (GET /api/collections/<c>/records) com dados
+// sintéticos relativos ao momento da requisição. Ignora filtros: cada
+// collection devolve o seu cenário inteiro. Nunca use dados reais aqui.
+import http from 'node:http';
+
+const PORT = Number(process.env.MOCK_PB_PORT || 8099);
+const CEICA = 'gc8g1v2cvo6kj82'; // ids reais do pacote de mídia (copy e foto)
+const VELHA = 'szmnj01fymt9rxn';
+
+const pbDate = (msAgo) => new Date(Date.now() - msAgo).toISOString().replace('T', ' ');
+const min = 60_000;
+
+function place(id, name, type, capacity) {
+  return {
+    id, name, type, capacity_total: capacity, status: 'active',
+    latitude: -10.55, longitude: -46.42, owner_name: '', contact_phone: '',
+    description: '', operating_hours: '', image: '', created_at_v2: '', approved_at: '',
+  };
+}
+
+function scenario() {
+  // Fervedouro do Ceiça: G-8 na água (4) gravado no legado E espelhado em
+  // place_visits com o mesmo id (caso real de 12/12/2026), G-9 na fila (4).
+  const visits = [
+    { id: 'e2eg8aaaaaaaaaa', group_id: 'e2eg8aaaaaaaaaa', atrativo: 'Fervedouro do Ceiça', tablet_id: 'TAB-E2E',
+      pax_qty: 4, status: 'agua', arrival_time: pbDate(12 * min), entry_time: pbDate(10 * min), exit_time: '',
+      capacity_limit: 10, group_name: 'G-8' },
+    { id: 'e2eg9aaaaaaaaaa', group_id: 'e2eg9aaaaaaaaaa', atrativo: 'Fervedouro do Ceiça', tablet_id: 'TAB-E2E',
+      pax_qty: 4, status: 'fila', arrival_time: pbDate(5 * min), entry_time: '', exit_time: '',
+      capacity_limit: 10, group_name: 'G-9' },
+  ];
+  const place_visits = [
+    { id: 'e2eg8aaaaaaaaaa', place_id: CEICA, pax_qty: 4, arrival_time: pbDate(12 * min), exit_time: '',
+      status: 'visiting', tablet_id: 'TAB-E2E', notes: '', group_name: 'G-8' },
+  ];
+  return {
+    places: [place(CEICA, 'Fervedouro do Ceiça', 'fervedouro', 10), place(VELHA, 'Cachoeira da Velha', 'cachoeira', 40)],
+    visits, place_visits,
+    reservations: [], normative_capacities: [], manual_adjustment_events: [], place_events: [],
+    community_associations: [], community_approvals: [],
+  };
+}
+
+http.createServer((req, res) => {
+  const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
+  const m = url.pathname.match(/^\/api\/collections\/([^/]+)\/records\/?$/);
+  res.setHeader('Content-Type', 'application/json');
+  if (url.pathname === '/api/health') return res.end('{"code":200,"message":"ok"}');
+  if (!m) { res.statusCode = 404; return res.end('{"code":404,"message":"not found","data":{}}'); }
+  const items = scenario()[m[1]] ?? [];
+  const perPage = Number(url.searchParams.get('perPage') || 30);
+  res.end(JSON.stringify({ page: 1, perPage, totalItems: items.length, totalPages: 1, items: items.slice(0, perPage) }));
+}).listen(PORT, '127.0.0.1', () => console.log(`mock-pb on :${PORT}`));

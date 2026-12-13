@@ -141,8 +141,27 @@ export const SITUATION_LABEL: Record<SituationLevel, string> = {
   livre: 'Livre',
   movimentado: 'Movimentado',
   lotado: 'Lotado',
-  sem_registro: 'Sem registro agora',
+  sem_registro: 'Sem registro recente',
 };
+
+/**
+ * Sem nenhum movimento registrado há mais que isto, "Livre" deixa de ser
+ * medida e vira suposição (o monitor pode ter ido embora ou o local fechou).
+ */
+export const FRESH_ACTIVITY_MIN = 90;
+
+/** Último movimento (chegada, entrada ou saída) por atrativo, em ms. */
+export function lastActivityByPlace(visits: readonly PlaceVisit[]): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const v of visits) {
+    for (const t of [v.arrival_time, v.entry_time, v.exit_time]) {
+      if (!t) continue;
+      const ms = Date.parse(t.replace(' ', 'T'));
+      if (Number.isFinite(ms) && ms > (out.get(v.place_id) ?? -Infinity)) out.set(v.place_id, ms);
+    }
+  }
+  return out;
+}
 
 /** Ocupação a partir da qual o local deixa de ser "Livre" (faixa 50% do contrato §5). */
 export const BUSY_RATIO = 0.5;
@@ -168,6 +187,7 @@ export function queueByPlace(visits: readonly PlaceVisit[]): Map<string, QueueSu
 export function computeSituation(
   place: PlaceWithStats,
   queue: QueueSummary = { groups: 0, pax: 0 },
+  activity: { lastMs: number | undefined; nowMs: number } | null = null,
 ): AttractionSituation {
   const limit = place.capacity_total > 0 ? place.capacity_total : null;
   const occupancy = Math.max(0, place.currentOccupancy);
@@ -183,6 +203,14 @@ export function computeSituation(
     level = 'sem_registro';
   } else if (queue.groups > 0 || (limit !== null && occupancy / limit >= BUSY_RATIO)) {
     level = 'movimentado';
+  } else if (
+    activity &&
+    occupancy === 0 &&
+    (activity.lastMs === undefined || activity.nowMs - activity.lastMs > FRESH_ACTIVITY_MIN * 60000)
+  ) {
+    // Houve registro hoje, mas nada recente e ninguém no local: dizer
+    // "Livre" seria repetir o passado como se fosse agora.
+    level = 'sem_registro';
   } else {
     level = 'livre';
   }
@@ -209,6 +237,7 @@ export const HERO_PHOTO_THUMB = '1200x0';
 export function buildAttractionCard(
   place: PlaceWithStats,
   queue?: QueueSummary,
+  activity: { lastMs: number | undefined; nowMs: number } | null = null,
 ): AttractionCard {
   return {
     id: place.id,
@@ -219,7 +248,7 @@ export function buildAttractionCard(
     typeLabel: typeLabel(place.type),
     municipio: municipioFor(place.id),
     visual: pickAttractionVisual(place, CARD_PHOTO_THUMB),
-    situation: computeSituation(place, queue),
+    situation: computeSituation(place, queue, activity),
   };
 }
 
@@ -227,11 +256,13 @@ export function buildAttractionCard(
 export function buildAttractionIndex(
   places: readonly PlaceWithStats[],
   visits: readonly PlaceVisit[] = [],
+  nowMs: number = Date.now(),
 ): AttractionCard[] {
   const queues = queueByPlace(visits);
+  const last = lastActivityByPlace(visits);
   return places
     .filter(isPublicAttraction)
-    .map((p) => buildAttractionCard(p, queues.get(p.id)))
+    .map((p) => buildAttractionCard(p, queues.get(p.id), { lastMs: last.get(p.id), nowMs }))
     .sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
 }
 
@@ -239,11 +270,15 @@ export function buildAttractionIndex(
 export function buildSituationMap(
   places: readonly PlaceWithStats[],
   visits: readonly PlaceVisit[] = [],
+  nowMs: number = Date.now(),
 ): Record<string, AttractionSituation> {
   const queues = queueByPlace(visits);
+  const last = lastActivityByPlace(visits);
   const out: Record<string, AttractionSituation> = {};
   for (const p of places) {
-    if (isPublicAttraction(p)) out[p.id] = computeSituation(p, queues.get(p.id));
+    if (isPublicAttraction(p)) {
+      out[p.id] = computeSituation(p, queues.get(p.id), { lastMs: last.get(p.id), nowMs });
+    }
   }
   return out;
 }

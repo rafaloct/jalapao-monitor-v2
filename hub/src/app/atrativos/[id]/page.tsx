@@ -182,8 +182,9 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
             isFervedouro={place.type === 'fervedouro'}
           />
 
-          {/* Melhor horário */}
-          {window && (
+          {/* Melhor horário — só quando o roteiro indica um período de fato;
+              "qualquer horário" não ajuda a decidir e parecia recomendação. */}
+          {window && window.hint !== 'all_day' && (
             <section aria-labelledby="horario" className="rounded-2xl border border-jalapao-border bg-jalapao-cardWater p-5 sm:p-6">
               <h2 id="horario" className="font-display text-xl font-bold text-jalapao-text">
                 Melhor horário
