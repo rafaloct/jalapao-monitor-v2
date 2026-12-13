@@ -139,6 +139,34 @@ test.describe('telão (1920×1080)', () => {
   });
 });
 
+test.describe('uma só situação: mapa, região e lista concordam', () => {
+  test('marcador do mapa tem a mesma situação do cartão da lista', async ({ request }) => {
+    const lista = await (await request.get('/api/atrativos/situacao')).json();
+    const mapa = await (await request.get('/api/mapa/atrativos')).json();
+    const situacoes = lista.situacoes as Record<string, { level: string }>;
+    const comparados = (mapa.markers as { placeId: string; situation: string }[]).filter((m) => situacoes[m.placeId]);
+    expect(comparados.length, 'ao menos um atrativo nos dois').toBeGreaterThan(0);
+    for (const m of comparados) expect(m.situation, m.placeId).toBe(situacoes[m.placeId].level);
+    const ceica = (mapa.markers as { placeId: string; situation: string }[]).find((m) => m.placeId === CEICA);
+    if (ceica) expect(ceica.situation).toBe('movimentado');
+  });
+
+  test('região: situação da lista, linha reta e nenhuma coordenada (P4)', async ({ request }) => {
+    const res = await request.get(`/api/fila/regiao?place=${CEICA}`);
+    test.skip(res.status() === 404, 'atrativo sem corredor no mock');
+    const body = await res.json();
+    const lista = (await (await request.get('/api/atrativos/situacao')).json()).situacoes as Record<string, { level: string }>;
+    for (const p of body.places as Record<string, unknown>[]) {
+      expect(p).not.toHaveProperty('lat');
+      expect(p).not.toHaveProperty('latitude');
+      expect(['livre', 'movimentado', 'lotado', 'sem_registro', 'fechado']).toContain(p.situation);
+      const id = p.placeId as string;
+      if (lista[id]) expect(p.situation, id).toBe(lista[id].level);
+      expect(typeof p.roadReliable).toBe('boolean');
+    }
+  });
+});
+
 test.describe('servidor de dados fora do ar: falha não é vazio', () => {
   test.afterEach(async ({ request }) => pocketbase(request, 'up'));
 

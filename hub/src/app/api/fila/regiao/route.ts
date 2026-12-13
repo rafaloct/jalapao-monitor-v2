@@ -25,6 +25,7 @@ import {
 import { buildNearbyEnvelope, type NearbyMode } from '@/lib/nearby-places';
 import { resolveCanonicalRoadSlug } from '@/lib/jalapao-roads';
 import { normalizePlaceSlug } from '@/lib/normative-capacity';
+import { buildSituationMap } from '@/lib/public-attractions';
 
 export const dynamic = 'force-dynamic';
 
@@ -78,7 +79,9 @@ export async function GET(req: Request) {
       );
     }
 
-    const envelope = buildNearbyEnvelope(anchor, enriched, { mode });
+    // Mesma situação da lista e do telão para âncora e vizinhos.
+    const situations = buildSituationMap(enriched, mergedToday, Date.now(), todayRes);
+    const envelope = buildNearbyEnvelope(anchor, enriched, { mode, situations });
 
     // Âncora sem cluster declarado → 404 honesto (spec §5.1: "não existe/sem cluster").
     if (!envelope.region) {

@@ -1,5 +1,6 @@
 'use client';
 
+import { buildSituationMap } from '@/lib/public-attractions';
 import { attractionTotals } from '@/lib/territory-totals';
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { MapPin, RefreshCw } from 'lucide-react';
@@ -357,6 +358,7 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
         hourlyDelta={hourlyDelta}
         lastUpdate={lastUpdate}
         syncError={syncError}
+        situations={buildSituationMap(places, todayVisits, lastUpdate.getTime(), todayReservations)}
       />
 
       <OccupancyGrid places={places} />

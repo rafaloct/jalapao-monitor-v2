@@ -16,6 +16,8 @@ import { MapContainer, TileLayer, GeoJSON, CircleMarker, Marker, Tooltip, useMap
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { MapMarkerProjection } from '@/lib/map-projection';
+import { SITUATION_LABEL } from '@/lib/public-attractions';
+import { SITUATION_MARKER } from '@/lib/situation-colors';
 import { buildTerritoryTileUrl } from '@/lib/map-tiles';
 import { placeIconUrl, placeSubtitle } from '@/lib/place-media';
 
@@ -57,27 +59,7 @@ export interface TerritoryMapProps {
   tapToExplore?: boolean;
 }
 
-const FLOW_COLOR: Record<string, string> = {
-  calm: '#059669',
-  moderate: '#d97706',
-  busy: '#ea580c',
-  at_limit: '#dc2626',
-};
 
-const FLOW_LABEL: Record<string, string> = {
-  calm: 'tranquilo',
-  moderate: 'moderado',
-  busy: 'movimentado',
-  at_limit: 'no limite',
-};
-
-const STATE_LABEL: Record<string, string> = {
-  open: 'Aberto',
-  full: 'Lotado',
-  closed: 'Entrada encerrada',
-  paused: 'Pausado',
-  unknown: 'Sem dados',
-};
 
 interface GeoJsonData {
   type: string;
@@ -372,11 +354,12 @@ export default function TerritoryMapInner({
         {roads && <GeoJSON data={roads as never} style={tiles === 'dark' ? roadStyleDark : roadStyle} />}
         {markers.map((m) => {
           const isAnchor = m.slug === anchorSlug;
-          const dimmed = m.operatingState === 'closed' || m.operatingState === 'full';
+          const dimmed = m.situation === 'fechado';
+          const tone = SITUATION_MARKER[m.situation] ?? SITUATION_MARKER.sem_registro;
           const iconUrl = placeIconUrl(m.placeId);
           const photoUrl = markerPhotos?.[m.placeId] ?? null;
           const subtitle = placeSubtitle(m.placeId);
-          const color = FLOW_COLOR[m.flowBand] ?? '#6b7280';
+          const color = m.situation === 'sem_registro' ? '#8A7A70' : tone.fill;
           const label = (
               <Tooltip
                 direction="top"
@@ -384,14 +367,13 @@ export default function TerritoryMapInner({
                 className="territory-label"
                 permanent={
                   variant === 'kiosk'
-                    ? isAnchor || zoom >= 12 || m.operatingState === 'full' || m.operatingState === 'paused'
+                    ? isAnchor || zoom >= 12 || m.situation === 'lotado'
                     : isAnchor
                 }
               >
                 <span className={variant === 'kiosk' ? 'text-xs font-semibold tracking-wide' : 'text-xs font-semibold'}>
                   {isAnchor ? 'Você está aqui — ' : ''}
-                  {m.name} · {STATE_LABEL[m.operatingState] ?? m.operatingState} ·{' '}
-                  {FLOW_LABEL[m.flowBand] ?? m.flowBand}
+                  {m.name} · {SITUATION_LABEL[m.situation]}
                   {variant !== 'kiosk' && subtitle && (
                     <span className="block font-normal opacity-80 max-w-[16rem] whitespace-normal">
                       {subtitle}
@@ -416,7 +398,7 @@ export default function TerritoryMapInner({
                   isAnchor,
                   dimmed,
                 )}
-                zIndexOffset={isAnchor ? 1000 : m.flowBand === 'at_limit' ? 500 : 0}
+                zIndexOffset={isAnchor ? 1000 : m.situation === 'lotado' ? 500 : 0}
                 eventHandlers={{
                   click: () => onMarkerClick?.(m.slug),
                   add: (e) => {
@@ -439,9 +421,10 @@ export default function TerritoryMapInner({
               center={[m.lat, m.lon]}
               radius={variant === 'kiosk' ? (isAnchor ? 16 : 11) : isAnchor ? 11 : 7}
               pathOptions={{
-                color: isAnchor ? '#1d4ed8' : '#ffffff',
+                color: isAnchor ? '#1d4ed8' : tone.stroke,
                 weight: isAnchor ? 3 : 2,
-                fillColor: FLOW_COLOR[m.flowBand] ?? '#6b7280',
+                dashArray: isAnchor ? undefined : tone.dash,
+                fillColor: tone.fill,
                 fillOpacity: dimmed ? 0.45 : 0.95,
                 opacity: dimmed ? 0.5 : 1,
               }}
@@ -461,14 +444,13 @@ export default function TerritoryMapInner({
                 className="territory-label"
                 permanent={
                   variant === 'kiosk'
-                    ? isAnchor || zoom >= 12 || m.operatingState === 'full' || m.operatingState === 'paused'
+                    ? isAnchor || zoom >= 12 || m.situation === 'lotado'
                     : isAnchor
                 }
               >
                 <span className={variant === 'kiosk' ? 'text-xs font-semibold tracking-wide' : 'text-xs font-semibold'}>
                   {isAnchor ? 'Você está aqui — ' : ''}
-                  {m.name} · {STATE_LABEL[m.operatingState] ?? m.operatingState} ·{' '}
-                  {FLOW_LABEL[m.flowBand] ?? m.flowBand}
+                  {m.name} · {SITUATION_LABEL[m.situation]}
                 </span>
               </Tooltip>
             </CircleMarker>

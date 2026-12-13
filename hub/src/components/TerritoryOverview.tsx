@@ -1,5 +1,6 @@
 'use client';
 
+import type { SituationLevel } from '@/lib/public-attractions';
 import { markerPhotoIndex } from '@/lib/place-media';
 import {
   Activity,
@@ -30,6 +31,8 @@ interface TerritoryOverviewProps {
   hourlyDelta: number | null;
   lastUpdate: Date;
   syncError: boolean;
+  /** Mesma situação da lista pública (buildSituationMap) para os marcadores. */
+  situations?: Readonly<Record<string, { level: SituationLevel }>>;
 }
 
 export function TerritoryOverview({
@@ -44,6 +47,7 @@ export function TerritoryOverview({
   hourlyDelta,
   lastUpdate,
   syncError,
+  situations,
 }: TerritoryOverviewProps) {
   const territoryRatio = totalCapacity > 0 ? visitorsNow / totalCapacity : 0;
   const territoryPct = Math.round(territoryRatio * 100);
@@ -75,8 +79,8 @@ export function TerritoryOverview({
 
   // MAP-01 §4.4 — marcadores derivados do mesmo snapshot; zero fetch extra.
   const mapMarkers = useMemo(
-    () => projectMapMarkers(places, { now: lastUpdate }),
-    [places, lastUpdate],
+    () => projectMapMarkers(places, { now: lastUpdate, situations }),
+    [places, lastUpdate, situations],
   );
   const markerPhotos = useMemo(() => markerPhotoIndex(places), [places]);
 

@@ -34,6 +34,7 @@ import { resolveCanonicalRoadSlug } from './jalapao-roads';
 import { JALAPAO_PLACE_CLUSTER_ENTRIES } from './jalapao-clusters';
 import { isCuratedMapPlace } from './map-public-places';
 import type { Place, PlaceWithStats } from './types';
+import type { SituationLevel } from './public-attractions';
 
 export const MAP_PROJECTION_SCHEMA = 'geo.map_projection.v1';
 
@@ -47,6 +48,11 @@ export interface MapMarkerProjection {
   clusterId: string | null;
   flowBand: NearbyFlowBand;
   operatingState: NearbyOperatingState;
+  /**
+   * Cor e rótulo do marcador: a MESMA situação da lista, do detalhe e do
+   * telão (computeSituation). Sem situação calculada → 'sem_registro'.
+   */
+  situation: SituationLevel;
 }
 
 export interface MapProjectionEnvelope {
@@ -76,7 +82,7 @@ function clusterOf(slug: string): string | null {
  */
 export function projectMapMarkers(
   places: PlaceWithStats[],
-  options: { now?: Date } = {},
+  options: { now?: Date; situations?: Readonly<Record<string, { level: SituationLevel }>> } = {},
 ): MapMarkerProjection[] {
   const now = options.now ?? new Date();
   const nowMinBRT = minutesSinceMidnightBRT(now);
@@ -99,6 +105,7 @@ export function projectMapMarkers(
       clusterId: clusterOf(slug),
       flowBand: deriveFlowBand(p),
       operatingState: deriveOperatingState(p, nowMinBRT, 0, lastEntryEndMin),
+      situation: options.situations?.[p.id]?.level ?? 'sem_registro',
     });
   }
   return out.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
@@ -106,7 +113,7 @@ export function projectMapMarkers(
 
 export function buildMapProjectionEnvelope(
   places: PlaceWithStats[],
-  options: { now?: Date } = {},
+  options: { now?: Date; situations?: Readonly<Record<string, { level: SituationLevel }>> } = {},
 ): MapProjectionEnvelope {
   const now = options.now ?? new Date();
   return {

@@ -25,6 +25,8 @@ import {
   type TvFilters,
 } from '@/lib/tv-filters';
 import TerritoryMap from '@/components/mapa/TerritoryMap';
+import { SITUATION_MARKER } from '@/lib/situation-colors';
+import { SITUATION_LABEL } from '@/lib/public-attractions';
 import { TvPlaceGlyph } from './TvPlaceGlyph';
 import { FlapDigits, FlapWord } from './TvFlap';
 import { TvControls } from './TvControls';
@@ -556,10 +558,18 @@ export function TvTerritoryView({
               )}
             </div>
             <div className="flex items-center gap-6 text-[18px] text-[#BDBAB4]">
-              {(['ok', 'warn', 'critical'] as CapacityLevel[]).map((lvl) => (
+              {/* Legenda = mesmas cores dos marcadores (situação da lista). */}
+              {(['livre', 'movimentado', 'lotado', 'sem_registro', 'fechado'] as SituationLevel[]).map((lvl) => (
                 <span key={lvl} className="inline-flex items-center gap-2">
-                  <span className={`w-3.5 h-3.5 rounded-full ${LEVEL_TONE[lvl].bar}`} aria-hidden="true" />
-                  {LEVEL_TONE[lvl].label}
+                  <span
+                    className="w-3.5 h-3.5 rounded-full"
+                    style={{
+                      background: SITUATION_MARKER[lvl].fill,
+                      border: `2px ${SITUATION_MARKER[lvl].dash ? 'dashed' : 'solid'} ${SITUATION_MARKER[lvl].stroke}`,
+                    }}
+                    aria-hidden="true"
+                  />
+                  {SITUATION_LABEL[lvl]}
                 </span>
               ))}
             </div>

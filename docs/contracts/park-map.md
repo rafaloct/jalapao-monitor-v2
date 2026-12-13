@@ -86,8 +86,13 @@ o atrativo fica fora até revisão (mesma lógica de omissão honesta do PROX-01
   com evidência visual; atrativo restrito/comunitário-pendente NUNCA aparece
   (teste de regressão CLPI no endpoint de projeção do mapa).
 - M2 — payload da projeção não contém nada além de id opaco/nome/tipo/
-  lat-lon de atrativos `publico`/faixa/estado; geometrias estáticas servidas
-  como assets públicos cacheáveis.
+  lat-lon de atrativos `publico`/faixa/estado/`situation`; geometrias
+  estáticas servidas como assets públicos cacheáveis.
+  `situation` (2026-12-13) é a MESMA `SituationLevel` da lista pública
+  (`computeSituation`/`buildSituationMap`) e é o que colore o marcador e a
+  legenda — `flowBand` fica no payload só por compatibilidade, sem uso visual.
+  Sem situação calculada → `sem_registro` (nunca "livre" por omissão).
+  `/api/mapa/atrativos` usa a carga estrita da lista: servidor fora → 503.
 - M3 — offline/degradação: sem tiles, vetores continuam; mensagem honesta.
 - M4 — performance: primeira renderização do mapa <2s no Wi-Fi do atrativo
   em celular médio (medir e registrar).
