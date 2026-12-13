@@ -12,10 +12,29 @@
 
 import { NextResponse } from 'next/server';
 import { resolveQueuePosition } from '@/lib/queue-position';
+import { createRateLimiter } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';
 
+const limiter = createRateLimiter({ limit: 120, windowMs: 60_000 });
+
+function clientKey(req: Request): string {
+  const forwarded = req.headers.get('x-forwarded-for');
+  return forwarded?.split(',')[0].trim() || req.headers.get('x-real-ip') || 'unknown';
+}
+
 export async function GET(req: Request) {
+  const verdict = limiter.hit(clientKey(req), Date.now());
+  if (!verdict.allowed) {
+    return NextResponse.json(
+      { status: 'rate_limited', error: 'rate_limited' },
+      {
+        status: 429,
+        headers: { 'Cache-Control': 'no-store', 'Retry-After': String(verdict.retryAfterS) },
+      },
+    );
+  }
+
   const { searchParams } = new URL(req.url);
   const token = searchParams.get('token');
   const code = searchParams.get('code');

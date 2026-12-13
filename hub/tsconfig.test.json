@@ -30,6 +30,7 @@
     "src/lib/territory-totals.ts",
     "src/data/place-municipio.json",
     "src/lib/queue-position.ts",
+    "src/lib/rate-limit.ts",
     "src/lib/daily-offers.ts",
     "src/lib/auth.ts",
     "src/lib/pay-api.ts",
