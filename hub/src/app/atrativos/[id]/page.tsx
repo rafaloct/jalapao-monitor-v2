@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AttractionMedia } from '@/components/atrativos/AttractionMedia';
 import {
+  LastActivityShort,
   LiveSituationProvider,
   SituationBadge,
   SituationPanel,
@@ -123,6 +124,14 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
                 {subtitle && (
                   <p className="mt-2 max-w-2xl text-base text-white/95 drop-shadow sm:text-lg">{subtitle}</p>
                 )}
+                {/* "Dá para ir agora?" responde na primeira tela, sem rolar a foto (W03). */}
+                <a
+                  href="#situacao"
+                  className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                >
+                  <SituationBadge id={place.id} fallback={situation} />
+                  <LastActivityShort id={place.id} fallback={situation} />
+                </a>
               </div>
             </div>
           </div>
@@ -175,12 +184,14 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
           </section>
 
           {/* Situação agora */}
-          <SituationPanel
-            id={place.id}
-            fallback={situation}
-            unit={unit}
-            isFervedouro={place.type === 'fervedouro'}
-          />
+          <div id="situacao" className="scroll-mt-4">
+            <SituationPanel
+              id={place.id}
+              fallback={situation}
+              unit={unit}
+              isFervedouro={place.type === 'fervedouro'}
+            />
+          </div>
 
           {/* Melhor horário — só quando o roteiro indica um período de fato;
               "qualquer horário" não ajuda a decidir e parecia recomendação. */}

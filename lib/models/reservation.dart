@@ -171,6 +171,7 @@ class Reservation extends HiveObject {
     String? paymentMethodDiaria,
     DateTime? diariaPaidAt,
     String? originsJson,
+    bool clearExitTime = false,
   }) {
     return Reservation(
       id: id ?? this.id,
@@ -180,7 +181,7 @@ class Reservation extends HiveObject {
       contactPhone: contactPhone ?? this.contactPhone,
       scheduledTime: scheduledTime ?? this.scheduledTime,
       arrivalTime: arrivalTime ?? this.arrivalTime,
-      exitTime: exitTime ?? this.exitTime,
+      exitTime: clearExitTime ? null : (exitTime ?? this.exitTime),
       status: status ?? this.status,
       notes: notes ?? this.notes,
       tabletId: tabletId ?? this.tabletId,

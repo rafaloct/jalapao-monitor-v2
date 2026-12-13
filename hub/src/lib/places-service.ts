@@ -355,7 +355,12 @@ export function getOperationalDirective(
   };
 }
 
-export async function fetchActivePlaces(): Promise<Place[]> {
+/**
+ * Atrativos ativos. Por padrão, erro de rede vira lista vazia. Com
+ * `{ strict: true }` o erro sobe: quem mostra "sem conexão" (o telão)
+ * precisa distinguir "servidor fora" de "nenhum atrativo ativo".
+ */
+export async function fetchActivePlaces(opts: { strict?: boolean } = {}): Promise<Place[]> {
   try {
     const records = await pb.collection('places').getFullList<Place>({
       filter: 'status = "active"',
@@ -364,7 +369,8 @@ export async function fetchActivePlaces(): Promise<Place[]> {
     // Defesa em profundidade (AUD-5 / CLPI): exclui residencias privadas,
     // pontos comunitarios restritos e registros sob veto comunitario.
     return filterPublicSafePlaces(records);
-  } catch {
+  } catch (err) {
+    if (opts.strict) throw err;
     return [];
   }
 }
