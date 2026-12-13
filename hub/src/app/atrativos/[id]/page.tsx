@@ -1,4 +1,5 @@
 import { projectMapMarkers } from '@/lib/map-projection';
+import type { RoadSurface } from '@/lib/types';
 import { resolveCanonicalRoadSlug } from '@/lib/jalapao-roads';
 import { RegiaoMapa } from '@/components/atrativos/RegiaoMapa';
 import { GpsSheet } from '@/components/atrativos/GpsSheet';
@@ -72,6 +73,12 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
     },
   };
 }
+
+const SURFACE_LABEL: Record<RoadSurface, string> = {
+  areia_4x4: 'Estrada de areia (4×4)',
+  terra_batida: 'Estrada de terra',
+  asfalto_misto: 'Asfalto e terra',
+};
 
 const fmtKm = (km: number) => km.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 
@@ -306,7 +313,7 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
           {nearby.length > 0 && (
             <section aria-labelledby="perto">
               <h2 id="perto" className="font-display text-xl font-bold text-jalapao-text">
-                Perto daqui
+                Na região deste atrativo
               </h2>
               <p className="mt-1 text-sm text-jalapao-textMuted">
                 Outros atrativos públicos do mesmo corredor de estrada. Listar não é recomendar.
@@ -314,33 +321,71 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
               <div className="mt-3">
                 <RegiaoMapa markers={regionMarkers} anchorSlug={anchorSlug} />
               </div>
-              <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-                {nearby.map((n) => (
-                  <li key={n.placeId}>
-                    <Link
-                      href={`/atrativos/${n.placeId}`}
-                      className="flex min-h-[44px] items-center justify-between gap-3 rounded-xl border border-jalapao-border bg-jalapao-surface p-4 hover:border-jalapao-borderStrong"
-                    >
-                      <span>
-                        <span className="block font-semibold text-jalapao-text">
+              <ul className="mt-4 grid gap-4 sm:grid-cols-2">
+                {nearby.map((n) => {
+                  const np = snap.places.find((p) => p.id === n.placeId);
+                  const link = np ? mapLinkFor(np) : null;
+                  const ratio = n.straightKm ? n.roadDistanceKm / n.straightKm : 0;
+                  const matrizEmRevisao =
+                    !n.roadReliable && n.routeSource === 'curated_matrix' && n.straightKm !== null;
+                  return (
+                    <li key={n.placeId} className="border-2 border-[#161D22] bg-[#FFFDF8] p-4 shadow-[4px_4px_0_#161D22]">
+                      <div className="flex items-start justify-between gap-3">
+                        <Link
+                          href={`/atrativos/${n.placeId}`}
+                          className="font-display text-lg font-bold leading-snug text-jalapao-text underline-offset-2 hover:underline"
+                        >
                           {attractionTitle({ id: n.placeId, name: n.name })}
+                        </Link>
+                        <span className="shrink-0">
+                          <SituationBadge id={n.placeId} fallback={situations[n.placeId]} look="triovia" />
                         </span>
-                        <span className="block text-sm text-jalapao-textMuted">
-                          {typeLabel(n.type)}
-                          {n.straightKm !== null && ` · ${fmtKm(n.straightKm)} km em linha reta`}
-                        </span>
-                        <span className="block text-sm text-jalapao-text">
+                      </div>
+                      <ul className="mt-2 space-y-1 text-sm">
+                        {n.straightKm !== null && (
+                          <li className="flex items-center gap-2 text-jalapao-text">
+                            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                              <path d="M4 20 20 4" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+                            </svg>
+                            {fmtKm(n.straightKm)} km em linha reta
+                          </li>
+                        )}
+                        <li className="flex items-center gap-2 font-semibold text-jalapao-text">
+                          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M8 3 5 21M16 3l3 18M12 5v2M12 11v2M12 17v2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" fill="none" />
+                          </svg>
                           {n.roadReliable
                             ? `${fmtKm(n.roadDistanceKm)} km pela estrada — aprox. ${n.travelTimeMin} min`
                             : 'Tempo pela estrada indisponível'}
-                        </span>
-                      </span>
-                      <span className="shrink-0">
-                        <SituationBadge id={n.placeId} fallback={situations[n.placeId]} />
-                      </span>
-                    </Link>
-                  </li>
-                ))}
+                        </li>
+                        {n.roadReliable && (
+                          <li className="flex items-center gap-2 text-jalapao-textMuted">
+                            <span aria-hidden="true" className="w-4 text-center font-bold tracking-tighter text-[#D99B26]">
+                              ···
+                            </span>
+                            {SURFACE_LABEL[n.surface]}
+                          </li>
+                        )}
+                      </ul>
+                      {n.roadReliable && ratio >= 1.6 && (
+                        <p className="mt-2 text-sm text-jalapao-warn">O caminho pela estrada é bem maior que a linha reta.</p>
+                      )}
+                      {matrizEmRevisao && (
+                        <p className="mt-2 text-sm text-jalapao-warn">
+                          Trecho da matriz viária em revisão (distância menor que a linha reta).
+                        </p>
+                      )}
+                      {link && (
+                        <GpsSheet
+                          name={attractionTitle({ id: n.placeId, name: n.name })}
+                          url={link.url}
+                          exact={link.exact}
+                          className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 border-2 border-[#161D22] bg-[#FFFDF8] font-mono text-xs font-extrabold uppercase tracking-wider text-[#161D22] shadow-[3px_3px_0_#161D22] hover:translate-x-[1px] hover:translate-y-[1px]"
+                        />
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           )}

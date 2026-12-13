@@ -147,7 +147,7 @@ test.describe('mapa do turista', () => {
 
   test('índice: sem tiles o mapa segue com aviso, legenda e camadas sem satélite', async ({ page }) => {
     await page.goto('/atrativos');
-    await expect(page.getByRole('heading', { name: 'No mapa' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Mapa dos atrativos' })).toBeVisible();
     await expect(page.locator('.leaflet-container')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText(/Mapa base indisponível no momento/)).toBeVisible();
 
@@ -199,7 +199,7 @@ test.describe('mapa do turista', () => {
 
   test('abrir no GPS: aviso antes de sair e link com o ponto do atrativo', async ({ page }) => {
     await page.goto(`/atrativos/${CEICA}`);
-    await page.getByRole('button', { name: 'Abrir no GPS do celular' }).click();
+    await page.getByRole('button', { name: /^Abrir no GPS do celular.*Fervedouro do Ceiça$/ }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText('Antes de sair');
     await expect(dialog).toContainText('estrada de areia');
@@ -234,11 +234,14 @@ test.describe('perto de mim (ADR 0003): só no navegador', () => {
     });
 
     await page.goto('/atrativos');
+    await expect(page.getByRole('tab', { name: 'Explorar' })).toHaveAttribute('aria-selected', 'true');
+    await page.getByRole('tab', { name: 'Perto de mim' }).click();
     await expect(page.getByText('Fica só no seu celular')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Perto de você' })).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Usar minha localização' }).click();
-    await expect(page.getByText('Usando sua localização (só neste aparelho).')).toBeVisible();
+    await expect(page.getByText('Localização ligada — precisão de ~30 m')).toBeVisible();
+    await expect(page.getByText('Processada só neste navegador. Nada é salvo.')).toBeVisible();
     const itens = page.locator('section[aria-labelledby="perto-de-voce"] li');
     await expect(itens).toHaveCount(3);
     await expect(itens.nth(0)).toContainText('Fervedouro dos Buritis');
@@ -256,7 +259,7 @@ test.describe('perto de mim (ADR 0003): só no navegador', () => {
     expect(guardado).not.toMatch(/-10\.41|-46\.51/);
     expect(vazou).toEqual([]);
 
-    await page.getByRole('button', { name: 'Parar de usar' }).click();
+    await page.getByRole('button', { name: 'Desligar localização' }).click();
     await expect(page.getByRole('heading', { name: 'Perto de você' })).toHaveCount(0);
   });
 
@@ -264,6 +267,7 @@ test.describe('perto de mim (ADR 0003): só no navegador', () => {
     await context.grantPermissions(['geolocation']);
     await context.setGeolocation({ ...AQUI, accuracy: 5000 });
     await page.goto('/atrativos');
+    await page.getByRole('tab', { name: 'Perto de mim' }).click();
     await page.getByRole('button', { name: 'Usar minha localização' }).click();
     await expect(page.getByText(/Localização imprecisa \(cerca de 5 km\)/)).toBeVisible();
   });
@@ -271,9 +275,32 @@ test.describe('perto de mim (ADR 0003): só no navegador', () => {
   test('negada: a página segue igual e explica', async ({ page, context }) => {
     await context.clearPermissions();
     await page.goto('/atrativos');
+    await page.getByRole('tab', { name: 'Perto de mim' }).click();
     await page.getByRole('button', { name: 'Usar minha localização' }).click();
     await expect(page.getByText(/Você não permitiu o acesso à localização/)).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'No mapa' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Mapa dos atrativos' })).toBeVisible();
+  });
+});
+
+test.describe('índice: modos do Figma', () => {
+  test('Na região: escolher um atrativo leva à região dele', async ({ page }) => {
+    await page.goto('/atrativos');
+    await page.getByRole('tab', { name: 'Na região' }).click();
+    await page.getByLabel('Ver a região de um atrativo').selectOption({ label: 'Fervedouro do Ceiça' });
+    await page.getByRole('button', { name: 'Ver região' }).click();
+    await expect(page).toHaveURL(new RegExp(`/atrativos/${CEICA}#perto$`));
+    await expect(page.getByRole('heading', { name: 'Na região deste atrativo' })).toBeVisible();
+  });
+
+  test('sair de Perto de mim descarta a posição', async ({ page, context }) => {
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: -10.41, longitude: -46.51, accuracy: 30 });
+    await page.goto('/atrativos');
+    await page.getByRole('tab', { name: 'Perto de mim' }).click();
+    await page.getByRole('button', { name: 'Usar minha localização' }).click();
+    await expect(page.getByRole('heading', { name: 'Perto de você' })).toBeVisible();
+    await page.getByRole('tab', { name: 'Explorar' }).click();
+    await expect(page.getByRole('heading', { name: 'Perto de você' })).toHaveCount(0);
   });
 });
 

@@ -95,7 +95,9 @@ export default async function AtrativosIndexPage({
       </section>
 
       <div className="mx-auto max-w-6xl px-4 pb-12 sm:px-6">
-        <nav aria-label="Filtrar por tipo" className="-mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+        <AtrativosMapa markers={mapMarkers} total={all.length} />
+
+        <nav aria-label="Filtrar por tipo" className="mt-8 -mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
           <ul className="flex gap-2">
             <li>
               <Link
@@ -160,8 +162,6 @@ export default async function AtrativosIndexPage({
             </Link>
           )}
         </form>
-
-        <AtrativosMapa markers={mapMarkers} total={all.length} />
 
         <div id="lista" className="mt-6 flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-sm font-medium text-jalapao-text" aria-live="polite">

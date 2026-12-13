@@ -12,6 +12,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { AttractionSituation, SituationLevel } from '@/lib/public-attractions';
 import { fmtTimeBRT } from '@/lib/tz';
+import { situationMarkerSvg } from '@/lib/situation-colors';
 
 const REFRESH_MS = 60_000;
 
@@ -92,21 +93,39 @@ const BADGE_CLASS: Record<SituationLevel, string> = {
   fechado: 'bg-jalapao-terra text-jalapao-textMuted border-jalapao-border',
 };
 
-const DOT_CLASS: Record<SituationLevel, string> = {
-  livre: 'bg-jalapao-ok',
-  movimentado: 'bg-jalapao-warn',
-  lotado: 'bg-jalapao-danger',
-  sem_registro: 'bg-jalapao-borderStrong',
-  fechado: 'bg-jalapao-borderStrong',
-};
 
-export function SituationBadge({ id, fallback }: { id: string; fallback: AttractionSituation }) {
+/** Símbolo da situação (o mesmo do marcador do mapa): nunca só cor. */
+export function SituationGlyph({ level, size = 16 }: { level: SituationLevel; size?: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-block shrink-0"
+      style={{ width: size, height: size }}
+      dangerouslySetInnerHTML={{ __html: situationMarkerSvg(level, size, null) }}
+    />
+  );
+}
+
+export function SituationBadge({
+  id,
+  fallback,
+  look = 'default',
+}: {
+  id: string;
+  fallback: AttractionSituation;
+  /** 'triovia' = etiqueta da paleta TrioVia (mapa e região). */
+  look?: 'default' | 'triovia';
+}) {
   const s = useSituation(id, fallback);
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${BADGE_CLASS[s.level]}`}
+      className={
+        look === 'triovia'
+          ? 'inline-flex items-center gap-1.5 border-2 border-[#161D22] bg-[#FFFDF8] px-2 py-1 font-mono text-[11px] font-extrabold uppercase tracking-wider text-[#161D22]'
+          : `inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${BADGE_CLASS[s.level]}`
+      }
     >
-      <span aria-hidden="true" className={`h-2 w-2 rounded-full ${DOT_CLASS[s.level]}`} />
+      <SituationGlyph level={s.level} />
       <span>
         <span className="sr-only">Situação agora: </span>
         {s.label}

@@ -1,7 +1,8 @@
-export type TerritoryTileKind = 'osm' | 'dark' | 'voyager';
+export type TerritoryTileKind = 'osm' | 'dark' | 'voyager' | 'positron';
 
 const OSM_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const DARK_TILE_URL = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+const POSITRON_TILE_URL = 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
 const VOYAGER_TILE_URL = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
 
 function withCartoKey(url: string, cartoKey?: string): string {
@@ -12,6 +13,7 @@ function withCartoKey(url: string, cartoKey?: string): string {
 export function buildTerritoryTileUrl(tiles: TerritoryTileKind, cartoKey?: string): string {
   if (tiles === 'dark') return withCartoKey(DARK_TILE_URL, cartoKey);
   if (tiles === 'voyager') return withCartoKey(VOYAGER_TILE_URL, cartoKey);
+  if (tiles === 'positron') return withCartoKey(POSITRON_TILE_URL, cartoKey);
   return OSM_TILE_URL;
 }
 
@@ -55,8 +57,9 @@ export function availableBaseLayers(env: MapLayerEnv): BaseLayerOption[] {
     {
       id: 'claro',
       label: 'Mapa claro',
+      // Base neutra (Positron): a cor fica com as camadas TrioVia por cima.
       // Sem chave CARTO o tile vem com marca d'água "API KEY REQUIRED": usa OSM.
-      url: env.cartoKey?.trim() ? buildTerritoryTileUrl('voyager', env.cartoKey) : buildTerritoryTileUrl('osm'),
+      url: env.cartoKey?.trim() ? buildTerritoryTileUrl('positron', env.cartoKey) : buildTerritoryTileUrl('osm'),
       attribution: env.cartoKey?.trim()
         ? OSM_CARTO_ATTRIBUTION
         : '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',

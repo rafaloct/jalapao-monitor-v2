@@ -6,7 +6,7 @@
  * próprio turista. Nenhuma rota calculada por nós, nenhum turn-by-turn.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 interface Props {
   name: string;
@@ -19,6 +19,7 @@ interface Props {
 export function GpsSheet({ name, url, exact, className }: Props) {
   const [open, setOpen] = useState(false);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const titleId = useId();
 
   useEffect(() => {
     const d = dialogRef.current;
@@ -30,16 +31,20 @@ export function GpsSheet({ name, url, exact, className }: Props) {
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className={className}>
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
         Abrir no GPS do celular
+        <span className="sr-only">: {name}</span>
       </button>
       <dialog
         ref={dialogRef}
         onClose={() => setOpen(false)}
-        aria-labelledby="gps-titulo"
+        aria-labelledby={titleId}
         className="m-0 mt-auto w-full max-w-none rounded-t-3xl bg-white p-0 text-jalapao-text backdrop:bg-black/45 sm:m-auto sm:max-w-md sm:rounded-3xl"
       >
         <div className="space-y-4 p-6">
-          <h2 id="gps-titulo" className="font-display text-2xl font-bold">
+          <h2 id={titleId} className="font-display text-2xl font-bold">
             {name}
           </h2>
           <p className="text-base text-jalapao-textMuted">

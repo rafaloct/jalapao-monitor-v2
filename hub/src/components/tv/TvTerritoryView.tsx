@@ -565,7 +565,7 @@ export function TvTerritoryView({
                     className="w-3.5 h-3.5 rounded-full"
                     style={{
                       background: SITUATION_MARKER[lvl].fill,
-                      border: `2px ${SITUATION_MARKER[lvl].dash ? 'dashed' : 'solid'} ${SITUATION_MARKER[lvl].stroke}`,
+                      border: `2px ${SITUATION_MARKER[lvl].dash ? 'dashed' : 'solid'} #FBF9F5`,
                     }}
                     aria-hidden="true"
                   />
