@@ -13,6 +13,8 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import type { AttractionSituation, SituationLevel } from '@/lib/public-attractions';
 import { fmtTimeBRT } from '@/lib/tz';
 import { situationMarkerSvg } from '@/lib/situation-colors';
+import { atrativosUnitLabel, interpolate } from '@/lib/atrativos-i18n';
+import { useAtrativosLang } from './AtrativosLang';
 
 const REFRESH_MS = 60_000;
 
@@ -117,6 +119,7 @@ export function SituationBadge({
   look?: 'default' | 'triovia';
 }) {
   const s = useSituation(id, fallback);
+  const { t } = useAtrativosLang();
   return (
     <span
       className={
@@ -127,8 +130,8 @@ export function SituationBadge({
     >
       <SituationGlyph level={s.level} />
       <span>
-        <span className="sr-only">Situação agora: </span>
-        {s.label}
+        <span className="sr-only">{t.situation.srPrefix}</span>
+        {t.situation[s.level]}
       </span>
     </span>
   );
@@ -146,18 +149,19 @@ function timeBRT(iso: string | null | undefined): string | null {
  */
 export function UpdatedAt() {
   const ctx = useContext(LiveContext);
-  const t = timeBRT(ctx?.updatedAt);
-  if (!t) return null;
+  const { t } = useAtrativosLang();
+  const time = timeBRT(ctx?.updatedAt);
+  if (!time) return null;
   if (ctx?.failed) {
     return (
       <p className="text-xs font-medium text-jalapao-warn" role="status">
-        Não foi possível atualizar. Dados de {t} (horário de Brasília); tentando de novo a cada minuto.
+        {interpolate(t.situation.updateFailed, { time })}
       </p>
     );
   }
   return (
     <p className="text-xs text-jalapao-textMuted" aria-live="polite">
-      Atualizado às {t} (horário de Brasília). Atualiza sozinho a cada minuto.
+      {interpolate(t.situation.updatedAt, { time })}
     </p>
   );
 }
@@ -165,9 +169,14 @@ export function UpdatedAt() {
 /** "último às HH:MM" curto, para ficar ao lado do selo sobre a foto. */
 export function LastActivityShort({ id, fallback }: { id: string; fallback: AttractionSituation }) {
   const s = useSituation(id, fallback);
-  const t = timeBRT(s.lastActivityAt);
-  if (!t) return null;
-  return <span className="text-sm font-medium text-white drop-shadow">último movimento às {t}</span>;
+  const { t } = useAtrativosLang();
+  const time = timeBRT(s.lastActivityAt);
+  if (!time) return null;
+  return (
+    <span className="text-sm font-medium text-white drop-shadow">
+      {interpolate(t.situation.lastActivityShort, { time })}
+    </span>
+  );
 }
 
 export function SituationPanel({
@@ -182,54 +191,50 @@ export function SituationPanel({
   isFervedouro: boolean;
 }) {
   const s = useSituation(id, fallback);
+  const { t } = useAtrativosLang();
   const lastActivity = timeBRT(s.lastActivityAt);
-  const levelText: Record<SituationLevel, string> = {
-    livre: 'Há espaço agora.',
-    movimentado: 'Local com movimento. Pode haver espera.',
-    lotado: s.dailyQuotaReached
-      ? 'O limite de visitação do dia foi atingido.'
-      : 'O local está no limite de visitação. Aguarde a sua vez ou volte mais tarde.',
-    sem_registro:
-      'Nenhum movimento registrado na última hora e meia. O local pode estar sem monitoramento ou fechado neste momento.',
-    fechado: 'O local está fora do horário de funcionamento cadastrado e sem movimento registrado.',
-  };
+  const levelText =
+    s.level === 'lotado' && s.dailyQuotaReached
+      ? t.situation.levelText.lotadoQuota
+      : t.situation.levelText[s.level];
+  const unitText = atrativosUnitLabel(t, unit);
   return (
     <div className="rounded-2xl border border-jalapao-border bg-jalapao-surface p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-xl font-bold text-jalapao-text">Situação agora</h2>
+        <h2 className="font-display text-xl font-bold text-jalapao-text">{t.situation.label}</h2>
         <SituationBadge id={id} fallback={fallback} />
       </div>
-      <p className="mt-2 text-base text-jalapao-textMuted">
-        {levelText[s.level]}
-      </p>
+      <p className="mt-2 text-base text-jalapao-textMuted">{levelText}</p>
       <dl className="mt-4 grid grid-cols-2 gap-3">
         <div className="rounded-xl bg-jalapao-ground p-3">
           <dt className="text-xs font-medium uppercase tracking-wide text-jalapao-textMuted">
-            {isFervedouro ? 'Na água agora' : 'No local agora'}
+            {isFervedouro ? t.situation.inWater : t.situation.onSite}
           </dt>
           <dd className="mt-1 font-display text-2xl font-bold text-jalapao-text">
             {s.occupancy}
-            <span className="ml-1 text-sm font-normal text-jalapao-textMuted">{unit}</span>
+            <span className="ml-1 text-sm font-normal text-jalapao-textMuted">{unitText}</span>
           </dd>
           {s.limit !== null && (
             <p className="mt-0.5 text-xs text-jalapao-textMuted">
-              limite de visitação: {s.limit} {unit}
+              {interpolate(t.situation.visitLimit, { limit: s.limit, unit: unitText })}
             </p>
           )}
         </div>
         {(isFervedouro || s.queueGroups > 0) && (
         <div className="rounded-xl bg-jalapao-ground p-3">
           <dt className="text-xs font-medium uppercase tracking-wide text-jalapao-textMuted">
-            Na fila
+            {t.situation.inQueue}
           </dt>
           <dd className="mt-1 font-display text-2xl font-bold text-jalapao-text">
             {s.queueGroups}
             <span className="ml-1 text-sm font-normal text-jalapao-textMuted">
-              {s.queueGroups === 1 ? 'grupo' : 'grupos'}
+              {s.queueGroups === 1 ? t.situation.group : t.situation.groups}
             </span>
           </dd>
           {s.queuePax > 0 && (
-            <p className="mt-0.5 text-xs text-jalapao-textMuted">{s.queuePax} pessoas aguardando</p>
+            <p className="mt-0.5 text-xs text-jalapao-textMuted">
+              {interpolate(t.situation.peopleWaiting, { count: s.queuePax })}
+            </p>
           )}
         </div>
         )}
@@ -237,18 +242,16 @@ export function SituationPanel({
       <div className="mt-3 space-y-1">
         {lastActivity ? (
           <p className="text-xs text-jalapao-textMuted">
-            Último movimento registrado às {lastActivity} (horário de Brasília).
+            {interpolate(t.situation.lastActivityFull, { time: lastActivity })}
           </p>
         ) : s.occupancy === 0 && s.queueGroups === 0 ? (
           // Sem gente nem fila: aí sim "nada hoje" é verdade. Com gente vinda
           // de ontem ou de reserva, calar é melhor que contradizer o número.
-          <p className="text-xs text-jalapao-textMuted">Nenhum movimento registrado hoje.</p>
+          <p className="text-xs text-jalapao-textMuted">{t.situation.noActivityToday}</p>
         ) : null}
         <UpdatedAt />
       </div>
-      <p className="mt-2 text-xs text-jalapao-textMuted">
-        Dados registrados pelos monitores de campo. É uma estimativa operacional, não uma reserva.
-      </p>
+      <p className="mt-2 text-xs text-jalapao-textMuted">{t.situation.estimateNote}</p>
     </div>
   );
 }

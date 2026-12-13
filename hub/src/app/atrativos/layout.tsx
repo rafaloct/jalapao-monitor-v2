@@ -1,5 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
+import { AtrativosLanguageToggle, AtrativosLangProvider } from '@/components/atrativos/AtrativosLang';
+import { ATRATIVOS_I18N } from '@/lib/atrativos-i18n';
+import { currentAtrativosLang } from '@/lib/atrativos-lang-server';
 
 export const metadata: Metadata = {
   title: {
@@ -24,43 +27,44 @@ export const viewport: Viewport = {
 };
 
 export default function AtrativosLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const lang = currentAtrativosLang();
+  const t = ATRATIVOS_I18N[lang].common;
   return (
-    <div className="flex min-h-screen flex-col bg-jalapao-ground text-jalapao-text">
-      <a href="#conteudo" className="skip-link">
-        Pular para o conteúdo
-      </a>
-      <header className="border-b border-jalapao-border bg-jalapao-surface">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <Link
-            href="/atrativos"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg font-display text-lg font-bold text-jalapao-primaryDeep"
-          >
-            <span aria-hidden="true" className="inline-block h-3 w-3 rounded-full bg-jalapao-primary" />
-            Atrativos do Jalapão
-          </Link>
-          <Link
-            href="/fila"
-            className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-semibold text-jalapao-primaryDeep underline decoration-jalapao-primary/40 underline-offset-2"
-          >
-            Já está na fila? Ver sua posição
-          </Link>
-        </div>
-      </header>
-      <main id="conteudo" className="flex-1">
-        {children}
-      </main>
-      <footer className="border-t border-jalapao-border bg-jalapao-surface">
-        <div className="mx-auto max-w-6xl space-y-2 px-4 py-6 text-sm text-jalapao-textMuted sm:px-6">
-          <p>
-            Jalapão Monitor — pesquisa de extensão UFT / FAPT / SEPLAN para o monitoramento do fluxo
-            turístico e o Plano de Manejo do território.
-          </p>
-          <p>
-            A situação de cada local vem dos registros dos monitores de campo e é uma estimativa
-            operacional. Horários em horário de Brasília. Fotos: créditos indicados em cada página.
-          </p>
-        </div>
-      </footer>
-    </div>
+    <AtrativosLangProvider lang={lang}>
+      <div className="flex min-h-screen flex-col bg-jalapao-ground text-jalapao-text">
+        <a href="#conteudo" className="skip-link">
+          {t.skipLink}
+        </a>
+        <header className="border-b border-jalapao-border bg-jalapao-surface">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
+            <Link
+              href="/atrativos"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg font-display text-lg font-bold text-jalapao-primaryDeep"
+            >
+              <span aria-hidden="true" className="inline-block h-3 w-3 rounded-full bg-jalapao-primary" />
+              {t.brandName}
+            </Link>
+            <div className="flex items-center gap-3">
+              <Link
+                href="/fila"
+                className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-semibold text-jalapao-primaryDeep underline decoration-jalapao-primary/40 underline-offset-2"
+              >
+                {t.queueLink}
+              </Link>
+              <AtrativosLanguageToggle />
+            </div>
+          </div>
+        </header>
+        <main id="conteudo" className="flex-1">
+          {children}
+        </main>
+        <footer className="border-t border-jalapao-border bg-jalapao-surface">
+          <div className="mx-auto max-w-6xl space-y-2 px-4 py-6 text-sm text-jalapao-textMuted sm:px-6">
+            <p>{t.footerProject}</p>
+            <p>{t.footerDisclaimer}</p>
+          </div>
+        </footer>
+      </div>
+    </AtrativosLangProvider>
   );
 }

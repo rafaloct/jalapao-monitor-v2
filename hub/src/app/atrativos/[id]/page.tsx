@@ -32,7 +32,6 @@ import {
   pickAttractionVisual,
   placeCopyFor,
   responsibleVisitTips,
-  typeLabel,
   visitWindowFor,
 } from '@/lib/public-attractions';
 import { loadPublicAttractionsSnapshot } from '@/lib/public-attractions-data';
@@ -40,6 +39,8 @@ import { placeSubtitle } from '@/lib/place-media';
 import { requestSiteUrl } from '@/lib/site-url';
 import { PLACE_TYPE_CONFIG } from '@/lib/types';
 import { fmtTimeBRT } from '@/lib/tz';
+import { ATRATIVOS_I18N, formatAtrativosKm, interpolate } from '@/lib/atrativos-i18n';
+import { currentAtrativosLang } from '@/lib/atrativos-lang-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -75,18 +76,19 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
   };
 }
 
-const SURFACE_LABEL: Record<RoadSurface, string> = {
-  areia_4x4: 'Estrada de areia (4×4)',
-  terra_batida: 'Estrada de terra',
-  asfalto_misto: 'Asfalto e terra',
-};
-
-const fmtKm = (km: number) => km.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
-
 export default async function AtrativoPage({ params }: { params: { id: string } }) {
   const snap = await loadSnapshot();
   const place = findPublicAttraction(snap.places, params.id);
   if (!place) notFound();
+
+  const lang = currentAtrativosLang();
+  const t = ATRATIVOS_I18N[lang];
+  const fmtKm = (km: number) => formatAtrativosKm(km, lang);
+  const surfaceLabel: Record<RoadSurface, string> = {
+    areia_4x4: t.detail.surfaceAreia,
+    terra_batida: t.detail.surfaceTerra,
+    asfalto_misto: t.detail.surfaceAsfalto,
+  };
 
   const title = attractionTitle(place);
   const subtitle = placeSubtitle(place.id);
@@ -143,7 +145,11 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
             <AttractionMedia
               visual={visual}
               type={place.type}
-              alt={visual.kind === 'photo' ? `Foto de ${title}` : `${typeLabel(place.type)}: ${title}`}
+              alt={
+                visual.kind === 'photo'
+                  ? interpolate(t.common.photoAlt, { title })
+                  : interpolate(t.common.typeAlt, { type: t.placeType[place.type].singular, title })
+              }
               priority
             />
             <div
@@ -157,7 +163,7 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
                   data-photo-title-label
                   className="text-sm font-semibold uppercase tracking-wide text-white/90"
                 >
-                  {typeLabel(place.type)}
+                  {t.placeType[place.type].singular}
                   {municipio && ` · ${municipio}`}
                 </p>
                 <h1 className="mt-1 font-display text-3xl font-bold leading-tight text-white drop-shadow sm:text-5xl">
@@ -179,26 +185,26 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
           </div>
           {visual.kind === 'photo' && visual.credit && (
             <p className="mx-auto max-w-4xl px-4 pt-2 text-right text-xs text-jalapao-textMuted sm:px-6">
-              Foto: {visual.credit}
+              {interpolate(t.detail.photoCredit, { credit: visual.credit })}
               {license && ` · ${license}`}
             </p>
           )}
         </header>
 
         <div className="mx-auto max-w-4xl space-y-8 px-4 py-8 sm:px-6">
-          <nav aria-label="Navegação">
+          <nav aria-label={t.common.navigation}>
             <Link
               href="/atrativos"
               className="inline-flex min-h-[44px] items-center gap-1 rounded-lg text-sm font-semibold text-jalapao-primaryDeep underline-offset-4 hover:underline"
             >
-              <span aria-hidden="true">←</span> Todos os atrativos
+              <span aria-hidden="true">←</span> {t.common.allAttractions}
             </Link>
           </nav>
 
           {/* Texto convidativo (AIDA) */}
           <section aria-labelledby="sobre" className="space-y-4">
             <h2 id="sobre" className="font-display text-2xl font-bold text-jalapao-text sm:text-3xl">
-              {copy?.chamada ?? 'Sobre o lugar'}
+              {copy?.chamada ?? t.detail.aboutFallback}
             </h2>
             {copy ? (
               <>
@@ -216,7 +222,7 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
                   </ul>
                 )}
                 <p className="text-base text-jalapao-textMuted">
-                  <span className="font-semibold text-jalapao-text">Para quem: </span>
+                  <span className="font-semibold text-jalapao-text">{t.detail.forWho}</span>
                   {copy.para_quem}
                 </p>
               </>
@@ -244,7 +250,7 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
                 id="avisos-do-dia"
                 className="font-display text-xl font-bold text-jalapao-text"
               >
-                No Jalapão hoje
+                {t.common.offersTitle}
               </h2>
               <ul className="mt-3 divide-y divide-amber-200">
                 {offers.map((offer, index) => (
@@ -263,8 +269,9 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
                       {offer.meetingPoint
                         ? `${offer.contactLabel} · ${offer.meetingPoint}`
                         : offer.contactLabel}
-                      {' · '}até {fmtTimeBRT(new Date(offer.validTo))}
-                      {offer.maxPax ? ` · ${offer.maxPax} vagas informativas` : ''}
+                      {' · '}
+                      {interpolate(t.common.offersUntil, { time: fmtTimeBRT(new Date(offer.validTo)) })}
+                      {offer.maxPax ? ` · ${interpolate(t.common.offersSpots, { count: offer.maxPax })}` : ''}
                     </p>
                   </li>
                 ))}
@@ -278,11 +285,11 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
           {hoursLabel && (
             <section aria-labelledby="funcionamento" className="rounded-2xl border border-jalapao-border bg-jalapao-surface p-5 sm:p-6">
               <h2 id="funcionamento" className="font-display text-xl font-bold text-jalapao-text">
-                Horário de funcionamento
+                {t.detail.hoursTitle}
               </h2>
               <p className="mt-2 text-lg font-semibold text-jalapao-text">{hoursLabel}</p>
               <p className="mt-1 text-sm text-jalapao-textMuted">
-                Horário de Brasília, conforme cadastro do local. Pode mudar em feriados e na época de chuvas.
+                {t.detail.hoursNote}
               </p>
             </section>
           )}
@@ -292,11 +299,11 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
           {window && window.hint !== 'all_day' && (
             <section aria-labelledby="horario" className="rounded-2xl border border-jalapao-border bg-jalapao-cardWater p-5 sm:p-6">
               <h2 id="horario" className="font-display text-xl font-bold text-jalapao-text">
-                Melhor horário
+                {t.detail.bestTimeTitle}
               </h2>
-              <p className="mt-2 text-lg font-semibold text-jalapao-secondaryDeep">{window.label}</p>
+              <p className="mt-2 text-lg font-semibold text-jalapao-secondaryDeep">{t.visitWindow[window.hint]}</p>
               <p className="mt-1 text-sm text-jalapao-textMuted">
-                Indicação geral dos roteiros do território. Confirme o funcionamento com o local ou com seu condutor.
+                {t.detail.bestTimeNote}
               </p>
             </section>
           )}
@@ -304,13 +311,13 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
           {/* Visita responsável */}
           <section aria-labelledby="responsavel" className="rounded-2xl border border-jalapao-border bg-jalapao-surface p-5 sm:p-6">
             <h2 id="responsavel" className="font-display text-xl font-bold text-jalapao-text">
-              Como visitar com responsabilidade
+              {t.detail.responsibleTitle}
             </h2>
             <ul className="mt-3 space-y-2">
-              {tips.map((t) => (
-                <li key={t} className="flex gap-3 text-base text-jalapao-text">
+              {tips.map((tip) => (
+                <li key={tip} className="flex gap-3 text-base text-jalapao-text">
                   <span aria-hidden="true" className="mt-2 h-2 w-2 shrink-0 rounded-full bg-jalapao-primary" />
-                  <span>{t}</span>
+                  <span>{tip}</span>
                 </li>
               ))}
             </ul>
@@ -319,7 +326,7 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
           {/* Convite + mapa */}
           <section aria-labelledby="convite" className="rounded-2xl bg-jalapao-primaryDeep p-6 text-white sm:p-8">
             <h2 id="convite" className="font-display text-2xl font-bold">
-              Planeje sua visita
+              {t.detail.inviteTitle}
             </h2>
             {copy && <p className="mt-2 text-lg text-white/95">{copy.convite}</p>}
             <GpsSheet
@@ -330,7 +337,7 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
             />
             {!map.exact && (
               <p className="mt-2 text-sm text-white/90">
-                Busca pelo nome do lugar. Confirme o caminho com seu condutor: no Jalapão, muitos acessos são por estrada de areia.
+                {t.detail.gpsUnexact}
               </p>
             )}
           </section>
@@ -339,16 +346,15 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
           {nearby.length === 0 && (
             <section aria-labelledby="perto" className="rounded-2xl border border-jalapao-border bg-jalapao-surface p-5">
               <h2 id="perto" className="font-display text-xl font-bold text-jalapao-text">
-                Na região deste atrativo
+                {t.detail.nearbyTitle}
               </h2>
               <p className="mt-2 font-semibold text-jalapao-text">
-                Nenhum outro atrativo público cadastrado neste corredor de estrada.
+                {t.detail.nearbyNoneTitle}
               </p>
               <p className="mt-1 text-sm text-jalapao-textMuted">
-                Isso não quer dizer que não haja nada para ver — só que não temos registro de outros atrativos
-                aqui.{' '}
+                {t.detail.nearbyNoneBody}{' '}
                 <Link href="/atrativos#mapa-titulo" className="font-semibold text-jalapao-primaryDeep underline">
-                  Ver o mapa do Jalapão
+                  {t.detail.seeMap}
                 </Link>
               </p>
             </section>
@@ -356,10 +362,10 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
           {nearby.length > 0 && (
             <section aria-labelledby="perto">
               <h2 id="perto" className="font-display text-xl font-bold text-jalapao-text">
-                Na região deste atrativo
+                {t.detail.nearbyTitle}
               </h2>
               <p className="mt-1 text-sm text-jalapao-textMuted">
-                Outros atrativos públicos do mesmo corredor de estrada. Listar não é recomendar.
+                {t.detail.nearbyNote}
               </p>
               <div className="mt-3">
                 <RegiaoMapa markers={regionMarkers} anchorSlug={anchorSlug} />
@@ -390,7 +396,7 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
                             <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
                               <path d="M4 20 20 4" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
                             </svg>
-                            {fmtKm(n.straightKm)} km em linha reta
+                            {interpolate(t.map.straightKm, { km: fmtKm(n.straightKm) })}
                           </li>
                         )}
                         <li className="flex items-center gap-2 font-semibold text-jalapao-text">
@@ -398,24 +404,24 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
                             <path d="M8 3 5 21M16 3l3 18M12 5v2M12 11v2M12 17v2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" fill="none" />
                           </svg>
                           {n.roadReliable
-                            ? `${fmtKm(n.roadDistanceKm)} km pela estrada — aprox. ${n.travelTimeMin} min`
-                            : 'Tempo pela estrada indisponível'}
+                            ? interpolate(t.detail.roadKm, { km: fmtKm(n.roadDistanceKm), minutes: n.travelTimeMin })
+                            : t.detail.roadUnavailable}
                         </li>
                         {n.roadReliable && (
                           <li className="flex items-center gap-2 text-jalapao-textMuted">
                             <span aria-hidden="true" className="w-4 text-center font-bold tracking-tighter text-[#D99B26]">
                               ···
                             </span>
-                            {SURFACE_LABEL[n.surface]}
+                            {surfaceLabel[n.surface]}
                           </li>
                         )}
                       </ul>
                       {n.roadReliable && ratio >= 1.6 && (
-                        <p className="mt-2 text-sm text-jalapao-warn">O caminho pela estrada é bem maior que a linha reta.</p>
+                        <p className="mt-2 text-sm text-jalapao-warn">{t.detail.ratioWarn}</p>
                       )}
                       {matrizEmRevisao && (
                         <p className="mt-2 text-sm text-jalapao-warn">
-                          Trecho da matriz viária em revisão (distância menor que a linha reta).
+                          {t.detail.matrixWarn}
                         </p>
                       )}
                       {link && (

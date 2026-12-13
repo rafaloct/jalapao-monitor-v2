@@ -14,6 +14,9 @@ import { isPublicAttraction } from '@/lib/public-attractions';
 import { projectMapMarkers } from '@/lib/map-projection';
 import { AtrativosMapa } from '@/components/atrativos/AtrativosMapa';
 import { fmtTimeBRT } from '@/lib/tz';
+import { ATRATIVOS_I18N, interpolate, type AtrativosDictionary } from '@/lib/atrativos-i18n';
+import { currentAtrativosLang } from '@/lib/atrativos-lang-server';
+import type { PlaceType } from '@/lib/types';
 
 // Situação ao vivo: sem cache de página.
 export const dynamic = 'force-dynamic';
@@ -27,7 +30,8 @@ function hrefWith(filters: IndexFilters, patch: Partial<IndexFilters>): string {
   return s ? `/atrativos?${s}#lista` : '/atrativos#lista';
 }
 
-function Card({ card, eager }: { card: AttractionCard; eager: boolean }) {
+function Card({ card, eager, t }: { card: AttractionCard; eager: boolean; t: AtrativosDictionary }) {
+  const typeName = t.placeType[card.type as PlaceType]?.singular ?? card.typeLabel;
   return (
     <li>
       <Link
@@ -38,7 +42,11 @@ function Card({ card, eager }: { card: AttractionCard; eager: boolean }) {
           <AttractionMedia
             visual={card.visual}
             type={card.type}
-            alt={card.visual.kind === 'photo' ? `Foto de ${card.title}` : `${card.typeLabel}: ${card.title}`}
+            alt={
+              card.visual.kind === 'photo'
+                ? interpolate(t.common.photoAlt, { title: card.title })
+                : interpolate(t.common.typeAlt, { type: typeName, title: card.title })
+            }
             priority={eager}
             className="motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.03]"
           />
@@ -48,7 +56,7 @@ function Card({ card, eager }: { card: AttractionCard; eager: boolean }) {
         </div>
         <div className="flex flex-1 flex-col gap-1 p-4">
           <p className="text-xs font-semibold uppercase tracking-wide text-jalapao-primaryDeep">
-            {card.typeLabel}
+            {typeName}
             {card.municipio && <span className="font-medium text-jalapao-textMuted"> · {card.municipio}</span>}
           </p>
           <h2 className="font-display text-lg font-bold leading-snug text-jalapao-text group-hover:underline">
@@ -67,6 +75,7 @@ export default async function AtrativosIndexPage({
   searchParams: Record<string, string | string[] | undefined>;
 }) {
   const snap = await loadPublicAttractionsSnapshot();
+  const t = ATRATIVOS_I18N[currentAtrativosLang()];
   const all = buildAttractionIndex(snap.places, snap.todayVisits, undefined, snap.todayReservations);
   const facets = attractionFacets(all);
   const filters = parseIndexFilters(
@@ -86,11 +95,10 @@ export default async function AtrativosIndexPage({
       <section className="bg-gradient-to-b from-jalapao-terra to-jalapao-ground">
         <div className="mx-auto max-w-6xl px-4 pb-6 pt-8 sm:px-6 sm:pt-12">
           <h1 className="font-display text-3xl font-bold leading-tight text-jalapao-text sm:text-5xl">
-            Descubra o Jalapão com calma e cuidado
+            {t.index.heroTitle}
           </h1>
           <p className="mt-3 max-w-2xl text-base text-jalapao-textMuted sm:text-lg">
-            Fervedouros, cachoeiras, serras e dunas do território. Veja como está cada lugar agora e
-            escolha visitar quando houver espaço: isso protege as nascentes e melhora a sua experiência.
+            {t.index.heroBody}
           </p>
         </div>
       </section>
@@ -103,10 +111,10 @@ export default async function AtrativosIndexPage({
                 id="ofertas-hoje"
                 className="font-display text-2xl font-bold text-jalapao-text"
               >
-                No Jalapão hoje
+                {t.common.offersTitle}
               </h2>
               <p className="text-sm text-jalapao-textMuted">
-                Avisos declarados pelos locais, válidos até o horário indicado.
+                {t.index.offersNote}
               </p>
             </div>
             <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
@@ -123,7 +131,7 @@ export default async function AtrativosIndexPage({
                   </p>
                   <p className="mt-1 text-sm text-jalapao-textMuted">
                     {offer.priceText ? `${offer.priceText} · ` : ''}
-                    {offer.contactLabel} · até {fmtTimeBRT(new Date(offer.validTo))}
+                    {offer.contactLabel} · {interpolate(t.common.offersUntil, { time: fmtTimeBRT(new Date(offer.validTo)) })}
                   </p>
                 </li>
               ))}
@@ -133,7 +141,7 @@ export default async function AtrativosIndexPage({
 
         <AtrativosMapa markers={mapMarkers} total={all.length} />
 
-        <nav aria-label="Filtrar por tipo" className="mt-8 -mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+        <nav aria-label={t.index.filterByType} className="mt-8 -mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
           <ul className="flex gap-2">
             <li>
               <Link
@@ -145,21 +153,21 @@ export default async function AtrativosIndexPage({
                     : 'border-jalapao-border bg-jalapao-surface text-jalapao-text hover:border-jalapao-borderStrong'
                 }`}
               >
-                Todos ({all.length})
+                {interpolate(t.index.all, { count: all.length })}
               </Link>
             </li>
-            {facets.tipos.map((t) => (
-              <li key={t.value}>
+            {facets.tipos.map((facet) => (
+              <li key={facet.value}>
                 <Link
-                  href={hrefWith(filters, { tipo: t.value as IndexFilters['tipo'] })}
-                  aria-current={filters.tipo === t.value ? 'page' : undefined}
+                  href={hrefWith(filters, { tipo: facet.value as IndexFilters['tipo'] })}
+                  aria-current={filters.tipo === facet.value ? 'page' : undefined}
                   className={`inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full border px-4 text-sm font-semibold ${
-                    filters.tipo === t.value
+                    filters.tipo === facet.value
                       ? 'border-jalapao-primaryDeep bg-jalapao-primaryDeep text-white'
                       : 'border-jalapao-border bg-jalapao-surface text-jalapao-text hover:border-jalapao-borderStrong'
                   }`}
                 >
-                  {t.label} ({t.count})
+                  {t.placeType[facet.value as PlaceType]?.plural ?? facet.label} ({facet.count})
                 </Link>
               </li>
             ))}
@@ -170,7 +178,7 @@ export default async function AtrativosIndexPage({
           {filters.tipo && <input type="hidden" name="tipo" value={filters.tipo} />}
           <div className="flex min-w-[220px] flex-1 flex-col gap-1 sm:flex-none">
             <label htmlFor="municipio" className="text-sm font-medium text-jalapao-textMuted">
-              Município
+              {t.index.municipio}
             </label>
             <select
               id="municipio"
@@ -178,7 +186,7 @@ export default async function AtrativosIndexPage({
               defaultValue={filters.municipio ?? ''}
               className="min-h-[44px] rounded-lg border border-jalapao-borderStrong bg-jalapao-surface px-3 text-base text-jalapao-text"
             >
-              <option value="">Todos os municípios</option>
+              <option value="">{t.index.allMunicipios}</option>
               {facets.municipios.map((m) => (
                 <option key={m.value} value={m.value}>
                   {m.label} ({m.count})
@@ -187,35 +195,33 @@ export default async function AtrativosIndexPage({
             </select>
           </div>
           <button type="submit" className="btn-primary">
-            Filtrar
+            {t.index.filter}
           </button>
           {(filters.tipo || filters.municipio) && (
             <Link
               href="/atrativos#lista"
               className="inline-flex min-h-[44px] items-center rounded-lg px-3 text-sm font-semibold text-jalapao-primaryDeep underline"
             >
-              Limpar filtros
+              {t.index.clearFilters}
             </Link>
           )}
         </form>
 
         <div id="lista" className="mt-6 flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-sm font-medium text-jalapao-text" aria-live="polite">
-            {cards.length === 1 ? '1 atrativo' : `${cards.length} atrativos`}
+            {cards.length === 1 ? t.index.oneAttraction : interpolate(t.index.manyAttractions, { count: cards.length })}
           </p>
           <UpdatedAt />
         </div>
 
         {cards.length === 0 ? (
           <p className="mt-6 rounded-2xl border border-jalapao-border bg-jalapao-surface p-6 text-jalapao-textMuted">
-            {all.length === 0
-              ? 'Não foi possível carregar os atrativos agora. Tente novamente em instantes.'
-              : 'Nenhum atrativo com esses filtros.'}
+            {all.length === 0 ? t.index.loadError : t.index.noResults}
           </p>
         ) : (
           <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {cards.map((c, i) => (
-              <Card key={c.id} card={c} eager={i < 2} />
+              <Card key={c.id} card={c} eager={i < 2} t={t} />
             ))}
           </ul>
         )}
