@@ -27,6 +27,7 @@ import { JALAPAO_PLACE_CLUSTER_ENTRIES, type VisitWindowHint } from './jalapao-c
 import { isCuratedMapPlace } from './map-public-places';
 import { placeIconUrl, placePhotoCredit, placePhotoUrl } from './place-media';
 import { PLACE_TYPE_CONFIG, type PlaceType, type PlaceVisit, type PlaceWithStats } from './types';
+import { minutesSinceMidnightBRT } from './tz';
 import {
   PUBLIC_ATTRACTION_TYPES,
   attractionPageHref,
@@ -122,7 +123,7 @@ export function pickAttractionVisual(
 
 // ── Situação agora ─────────────────────────────────────────────────────────
 
-export type SituationLevel = 'livre' | 'movimentado' | 'lotado' | 'sem_registro';
+export type SituationLevel = 'livre' | 'movimentado' | 'lotado' | 'sem_registro' | 'fechado';
 
 export interface AttractionSituation {
   level: SituationLevel;
@@ -135,6 +136,8 @@ export interface AttractionSituation {
   queuePax: number;
   /** Cota do dia esgotada (limite diário normativo). */
   dailyQuotaReached: boolean;
+  /** Último movimento registrado, em ISO UTC, ou null quando não há registro. */
+  lastActivityAt: string | null;
 }
 
 export const SITUATION_LABEL: Record<SituationLevel, string> = {
@@ -142,6 +145,7 @@ export const SITUATION_LABEL: Record<SituationLevel, string> = {
   movimentado: 'Movimentado',
   lotado: 'Lotado',
   sem_registro: 'Sem registro recente',
+  fechado: 'Fechado agora',
 };
 
 /**
@@ -161,6 +165,41 @@ export function lastActivityByPlace(visits: readonly PlaceVisit[]): Map<string, 
     }
   }
   return out;
+}
+
+function parseOperatingTime(value: string): number | null {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
+  if (!match) return null;
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  return hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59 ? hour * 60 + minute : null;
+}
+
+/**
+ * Faixas HH:MM-HH:MM do cadastro de funcionamento (texto livre).
+ * Basta um trecho não reconhecido para o horário inteiro virar desconhecido
+ * ([]): ler só parte dele encurtaria o expediente e diria "Fechado" com o
+ * local aberto.
+ */
+export function operatingTimeRanges(operatingHours: string | null | undefined): [number, number][] {
+  const ranges: [number, number][] = [];
+  for (const raw of (operatingHours ?? '').split(/[;,]/)) {
+    const part = raw.trim();
+    if (!part) continue;
+    const match = /^(\d{1,2}:\d{2})\s*(?:-|–|às)\s*(\d{1,2}:\d{2})$/i.exec(part);
+    const start = match ? parseOperatingTime(match[1]) : null;
+    const end = match ? parseOperatingTime(match[2]) : null;
+    if (start === null || end === null || start === end) return [];
+    ranges.push([start, end]);
+  }
+  return ranges;
+}
+
+export function isOutsideOperatingHours(operatingHours: string | null | undefined, nowMs: number): boolean {
+  const ranges = operatingTimeRanges(operatingHours);
+  if (ranges.length === 0) return false;
+  const now = minutesSinceMidnightBRT(new Date(nowMs));
+  return !ranges.some(([start, end]) => (start < end ? now >= start && now < end : now >= start || now < end));
 }
 
 /** Ocupação a partir da qual o local deixa de ser "Livre" (faixa 50% do contrato §5). */
@@ -192,10 +231,35 @@ export function computeSituation(
   const limit = place.capacity_total > 0 ? place.capacity_total : null;
   const occupancy = Math.max(0, place.currentOccupancy);
   const dailyQuotaReached = place.dailyQuotaRatio !== null && place.dailyQuotaRatio >= 1;
-  const base = { occupancy, limit, queueGroups: queue.groups, queuePax: queue.pax, dailyQuotaReached };
+  const lastActivityAt =
+    activity?.lastMs !== undefined && Number.isFinite(activity.lastMs)
+      ? new Date(activity.lastMs).toISOString()
+      : null;
+  const base = {
+    occupancy,
+    limit,
+    queueGroups: queue.groups,
+    queuePax: queue.pax,
+    dailyQuotaReached,
+    lastActivityAt,
+  };
+
+  const nowMs = activity?.nowMs ?? Date.now();
+  const freshActivity =
+    activity?.lastMs !== undefined && nowMs - activity.lastMs <= FRESH_ACTIVITY_MIN * 60000;
 
   let level: SituationLevel;
-  if ((limit !== null && occupancy >= limit) || dailyQuotaReached) {
+  if (
+    activity !== null &&
+    occupancy === 0 &&
+    queue.groups === 0 &&
+    !freshActivity &&
+    isOutsideOperatingHours(place.operating_hours, nowMs)
+  ) {
+    // Só o horário cadastrado não basta: com gente no local, fila ou
+    // movimento recente, o que vale é o registro do monitor.
+    level = 'fechado';
+  } else if ((limit !== null && occupancy >= limit) || dailyQuotaReached) {
     level = 'lotado';
   } else if (place.todayVisitsCount === 0 && occupancy === 0 && queue.groups === 0) {
     // Sem nenhum registro hoje não dá para afirmar "Livre": o local pode

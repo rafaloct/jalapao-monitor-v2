@@ -85,6 +85,7 @@ const SITUATION_LEVEL: Record<SituationLevel, CapacityLevel | null> = {
   movimentado: 'warn',
   lotado: 'critical',
   sem_registro: null,
+  fechado: null,
 };
 
 const NO_RECORD_TONE = {
@@ -96,7 +97,10 @@ const NO_RECORD_TONE = {
   seg: 'bg-[#8B8A86]',
 };
 
+const CLOSED_TONE = { ...NO_RECORD_TONE, label: 'Fechado' };
+
 function situationTone(level: SituationLevel) {
+  if (level === 'fechado') return CLOSED_TONE;
   const lv = SITUATION_LEVEL[level];
   return lv ? LEVEL_TONE[lv] : NO_RECORD_TONE;
 }
@@ -156,7 +160,7 @@ function BoardRow({
 }) {
   const { place, insidePax, queuePax, situation } = item;
   const tone = situationTone(situation.level);
-  const noRecord = situation.level === 'sem_registro' && insidePax === 0;
+  const noRecord = (situation.level === 'sem_registro' || situation.level === 'fechado') && insidePax === 0;
   const pct = Math.min(999, Math.round(place.occupancyRatio * 100));
   const delay = index * 55;
   const regionId = placeRegion(place.id);
