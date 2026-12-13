@@ -4,8 +4,10 @@ import { isRoadReliable, straightLineKm } from '../src/lib/nearby-places';
 import { projectMapMarkers } from '../src/lib/map-projection';
 import type { PlaceWithStats } from '../src/lib/types';
 
-const BURITIS = { latitude: -10.37843, longitude: -46.48913 };
-const MACAUBAS = { latitude: -10.28163, longitude: -46.53491 };
+// Coordenadas do cadastro (data/catalog/atrativos_jalapao_seed_v1.json).
+// Coordenadas do cadastro (data/catalog/atrativos_jalapao_seed_v1.json): 12,1 km em linha reta.
+const BURITIS = { latitude: -10.41473, longitude: -46.51584 };
+const MACAUBAS = { latitude: -10.31356, longitude: -46.55574 };
 
 describe('distâncias: linha reta e estrada coerente', () => {
   it('linha reta com uma casa decimal; sem coordenada → null', () => {
