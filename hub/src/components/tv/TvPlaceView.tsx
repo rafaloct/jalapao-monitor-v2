@@ -138,7 +138,7 @@ export function TvPlaceView({ summary, hourlyFlow, nearby = [] }: TvPlaceViewPro
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,#2A2410,transparent_70%)]" />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-[#08090A] via-[#08090A]/70 to-transparent" />
-        <div className="relative h-full flex flex-col justify-end gap-5 p-8">
+        <div className="relative h-full flex flex-col justify-end gap-5 p-8 pb-28">
           <div className="flex items-center gap-4">
             <TvPlaceGlyph place={place} size="lg" />
             <p className="text-2xl font-semibold uppercase tracking-[0.12em] text-[#FFC83D]">

@@ -21,6 +21,8 @@ import {
   placeCopyFor,
   allPlaceCopyIds,
   queueByPlace,
+  isStaleQueued,
+  QUEUE_STALE_MIN,
   responsibleVisitTips,
   visitWindowFor,
 } from '../src/lib/public-attractions';
@@ -268,10 +270,34 @@ describe('situação agora', () => {
     const [card] = buildAttractionIndex(
       [makePlace({ id: ID_CEICA, todayVisitsCount: 1, currentOccupancy: 1 })],
       [visit(ID_CEICA, 'queued', 4)],
+      Date.parse('2026-12-12T13:30:00.000Z'),
     );
     assert.equal(card.situation.queueGroups, 1);
     assert.equal(card.situation.queuePax, 4);
     assert.equal(card.situation.level, 'movimentado');
+  });
+
+  it('grupo na fila há mais de 3 h é registro esquecido: fora da fila pública', () => {
+    // visit() chega às 13:00Z; às 16:01Z já passou de QUEUE_STALE_MIN.
+    const stale = Date.parse('2026-12-12T16:01:00.000Z');
+    const fresh = Date.parse('2026-12-12T15:59:00.000Z');
+    const visits = [visit('a', 'queued', 4)];
+    assert.equal(isStaleQueued(visits[0], stale), true);
+    assert.equal(isStaleQueued(visits[0], fresh), false);
+    assert.equal(queueByPlace(visits, stale).has('a'), false);
+    assert.deepEqual(queueByPlace(visits, fresh).get('a'), { groups: 1, pax: 4 });
+    assert.equal(QUEUE_STALE_MIN, 180);
+  });
+
+  it('fila só de grupos esquecidos não deixa o atrativo "Movimentado" (Ceiça 13/12)', () => {
+    const place = makePlace({ id: ID_CEICA, todayVisitsCount: 2, currentOccupancy: 0 });
+    const visits = [visit(ID_CEICA, 'queued', 4), visit(ID_CEICA, 'queued', 4)];
+    const nowMs = Date.parse('2026-12-12T18:00:00.000Z');
+    const map = buildSituationMap([place], visits, nowMs);
+    assert.equal(map[ID_CEICA].queueGroups, 0);
+    assert.equal(map[ID_CEICA].level, 'sem_registro');
+    const [card] = buildAttractionIndex([place], visits, nowMs);
+    assert.equal(card.situation.level, map[ID_CEICA].level);
   });
 });
 
