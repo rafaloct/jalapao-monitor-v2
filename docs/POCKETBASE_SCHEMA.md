@@ -61,6 +61,7 @@ Cadastro de atrativos. Escrito pelo app (GestorScreen) e lido por todos.
 | `community_approved_by` | string | não | Identificação da associação e referência de ata CLPI |
 | `community_approved_at` | datetime | não | Timestamp UTC da deliberação comunitária |
 | `public_layer_visibility` | select | não | `public_approved \| restricted_community \| blocked_private_residence` (AUD-5) |
+| `live_source` | json | não | **Proposto — ADR 0002, sem migration.** Câmera do atrativo: `{kind: youtube \| snapshot \| hls, ref, enabled, interval_min, consent_ref, health: {state, checked_at, last_frame_at, reason}}`. `ref` é identificador público (id do vídeo, prefixo do snapshot ou *path* do relay), **nunca** endereço, usuário ou senha de câmera. `health` é escrito só pelo health check; projeção pública expõe só `kind`, `ref` e `health.state` |
 
 **Índice de locais de campo (2026):**
 
@@ -478,6 +479,56 @@ entrevistados, áudios ou arquivos TCLE brutos.
 
 ---
 
+## Collection: `place_daily_media` (proposta — ADR 0002)
+
+> **Proposta, sem migration.** Especificada na
+> [ADR 0002](adr/0002-midia-do-dia-e-camera-ao-vivo.md) (`PROPOSTA`); não
+> existe no schema observado. Bloqueada para imagem real até o protocolo de
+> privacidade de mídia (#95) e as decisões D2/D3.
+
+Foto do dia por atrativo (produto C da ADR 0002). Só metadados: os bytes
+ficam no Cloud Storage (`daily/` público quando aprovada, `held/` privado em
+moderação). Criada só pelo servidor (`media-process`); o tablet nunca escreve
+aqui.
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `id` | string | sim | Auto PocketBase |
+| `created` | autodate | não | Timestamp de criação no servidor — **UTC** |
+| `updated` | autodate | não | Timestamp da última escrita no servidor — **UTC** |
+| `place_id` | text (máx 64) | sim | ID do local em `places` |
+| `day_brt` | text (`YYYY-MM-DD`) | sim | Dia civil em BRT, calculado no servidor (regra de `hub/src/lib/tz.ts`) |
+| `kind` | select | sim | `photo` (reservado para futuro `video`) |
+| `status` | select | sim | `processando \| pendente \| aprovada \| rejeitada \| substituida \| expirada \| erro` |
+| `variants` | json | não | Nomes de objeto por largura: `{"1920": "...", "960": "...", "480": "..."}`. Nunca URL; vazio após expirar/rejeitar |
+| `width` | number | não | Largura da maior variante (px) |
+| `height` | number | não | Altura da maior variante (px) |
+| `byte_size` | number | não | Tamanho da maior variante (bytes) |
+| `content_sha256` | text (64) | não | SHA-256 da maior variante publicada |
+| `captured_at` | datetime | não | Momento da captura informado pelo app — **UTC** |
+| `received_at` | datetime | sim | Momento em que o objeto chegou ao bucket — **UTC** |
+| `expires_at` | datetime | sim | `received_at` + 30 dias — **UTC** |
+| `device_id` | text (máx 64) | sim | Dispositivo do inventário que enviou; sem nome de pessoa |
+| `client_media_id` | text (máx 64) | sim | ID gerado no tablet para idempotência; único por `device_id` |
+| `credit` | text (máx 120) | não | Crédito público (o do atrativo) |
+| `license` | text (máx 120) | sim | Licença do termo de adesão (ex.: autorização de uso, CC BY 4.0) |
+| `moderation` | json | não | `{"feature": "OBJECT_LOCALIZATION", "detected": true, "count": 2, "threshold": 0.5, "reviewed_by": "<user id>", "reviewed_at": "<UTC>", "reason": "pessoa identificável"}`. Nunca caixas, pontos faciais, emoções ou resposta bruta do Vision |
+
+Índices propostos: único parcial `(place_id, day_brt) WHERE status = 'aprovada'`;
+único `(device_id, client_media_id)`; `(place_id, status, expires_at)`.
+
+Regras propostas:
+
+- `createRule = null` (só superuser de automação do `media-process`).
+- `listRule`/`viewRule` públicos só para `status = "aprovada" && expires_at > @now`;
+  gestor/coordenador/admin veem também `pendente` dos seus atrativos.
+- `updateRule`: gestor/coordenador/admin, só a transição de moderação
+  `pendente -> aprovada | rejeitada`; demais transições pelo superuser.
+- `deleteRule = null` (expiração muda o status e apaga a imagem; o registro
+  fica para auditoria).
+
+---
+
 ## Regras de autenticação (observadas)
 
 | Collection | create | list/view | update | delete |
@@ -490,6 +541,7 @@ entrevistados, áudios ou arquivos TCLE brutos.
 | `community_associations` | lideranca/coord/admin | `""` | lideranca/coord/admin | `null` (só superuser) |
 | `community_approvals` | lideranca/coord/gestor/admin | `""` (sem PII/TCLE) | `null` (imutável) | `null` (imutável) |
 | `community_vault_manifest` | lideranca/coord/admin (`public_export_allowed = false`) | lideranca/coord/admin (**ZERO acesso público**) | `null` (WORM) | `null` (WORM) |
+| `place_daily_media` *(proposta — ADR 0002)* | `null` (só superuser de automação) | público só `aprovada` e não expirada; gestor/coord/admin veem `pendente` | gestor/coord/admin: `pendente -> aprovada \| rejeitada` | `null` |
 | `visits` | `""` | `""` | `""` | `""` |
 | `place_visits` | `""` | `""` | `""` | `null` (só superuser) |
 | `reservations` | `""` | `""` | `""` | `""` |
