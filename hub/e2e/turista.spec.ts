@@ -54,3 +54,17 @@ test.describe('páginas do turista (celular)', () => {
     await semRolagemLateral(page);
   });
 });
+
+test.describe('telão (1920×1080)', () => {
+  test.use({ viewport: { width: 1920, height: 1080 }, isMobile: false, hasTouch: false });
+
+  test('mesma situação da página: Ceiça movimentado, Velha sem registro', async ({ page }) => {
+    await page.goto('/tv');
+    const ceica = page.locator(`li[data-board-row="${CEICA}"]`);
+    await expect(ceica).toContainText(/movimentado/i, { timeout: 15_000 });
+    await expect(ceica).not.toContainText(/livre/i);
+    const velha = page.locator(`li[data-board-row="${VELHA}"]`);
+    await expect(velha).toContainText(/sem registro/i);
+    await expect(velha).not.toContainText(/livre/i);
+  });
+});
