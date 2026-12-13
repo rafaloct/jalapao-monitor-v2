@@ -58,6 +58,7 @@ class AuthService extends ChangeNotifier {
 
   bool get isLoggedIn => _isLoggedIn;
   String? get gestorName => _gestorName;
+  String? get gestorRole => pb.authStore.record?.data['role'] as String?;
 
   Future<void> _initAsync() async {
     // Purga o PIN local de instalações anteriores (fallback removido na #24).
