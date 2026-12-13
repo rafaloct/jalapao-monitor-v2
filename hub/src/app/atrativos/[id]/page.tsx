@@ -39,6 +39,7 @@ import { loadPublicAttractionsSnapshot } from '@/lib/public-attractions-data';
 import { placeSubtitle } from '@/lib/place-media';
 import { requestSiteUrl } from '@/lib/site-url';
 import { PLACE_TYPE_CONFIG } from '@/lib/types';
+import { fmtTimeBRT } from '@/lib/tz';
 
 export const dynamic = 'force-dynamic';
 
@@ -122,6 +123,7 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
   // ícone/gradiente de fallback não viram `image`.
   const jsonLd = buildTouristAttractionJsonLd(place, { visual, siteUrl: requestSiteUrl() });
   const hoursLabel = operatingHoursLabel(place.operating_hours);
+  const offers = snap.offers.filter((offer) => offer.place.placeId === place.id);
 
   return (
     <LiveSituationProvider
@@ -232,6 +234,43 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
               isFervedouro={place.type === 'fervedouro'}
             />
           </div>
+
+          {offers.length > 0 && (
+            <section
+              aria-labelledby="avisos-do-dia"
+              className="rounded-2xl border border-amber-200 bg-amber-50 p-5 sm:p-6"
+            >
+              <h2
+                id="avisos-do-dia"
+                className="font-display text-xl font-bold text-jalapao-text"
+              >
+                No Jalapão hoje
+              </h2>
+              <ul className="mt-3 divide-y divide-amber-200">
+                {offers.map((offer, index) => (
+                  <li
+                    key={`${offer.validTo}-${index}`}
+                    className="py-3 first:pt-0 last:pb-0"
+                  >
+                    <p className="font-display text-lg font-bold text-jalapao-text">
+                      {offer.title}
+                      {offer.priceText ? ` · ${offer.priceText}` : ''}
+                    </p>
+                    {offer.body && (
+                      <p className="mt-1 text-jalapao-text">{offer.body}</p>
+                    )}
+                    <p className="mt-1 text-sm text-jalapao-textMuted">
+                      {offer.meetingPoint
+                        ? `${offer.contactLabel} · ${offer.meetingPoint}`
+                        : offer.contactLabel}
+                      {' · '}até {fmtTimeBRT(new Date(offer.validTo))}
+                      {offer.maxPax ? ` · ${offer.maxPax} vagas informativas` : ''}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {/* Horário de funcionamento cadastrado: o mesmo que decide "Fechado
               agora" e que vai nos dados estruturados. Sem formato

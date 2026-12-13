@@ -12,6 +12,7 @@ import '../models/ephemeral_group_code.dart';
 import '../models/manual_adjustment_event.dart';
 import '../models/normative_capacity.dart';
 import '../models/place.dart';
+import '../models/place_offer.dart';
 import '../models/place_visit.dart';
 import '../models/tourist_origin.dart';
 import '../models/reservation.dart';
@@ -32,6 +33,7 @@ class PlaceProvider extends ChangeNotifier {
   final Box<Reservation> _reservationsBox;
   final Box _configBox; // tabletId e outras configurações locais
   late final SyncService _syncService;
+  late final PlaceOfferStore _offerStore;
   final PocketBase _pb = PocketBase(AppConfig.pbUrl);
   Timer? _syncDownTimer;
   Timer? _peerTimer;
@@ -54,6 +56,7 @@ class PlaceProvider extends ChangeNotifier {
     Box<Visit>? visitsBox,
     ConnectivityProbe? connectivityProbe,
   }) {
+    _offerStore = PlaceOfferStore(_configBox);
     _loadNormativeCapacitiesFromCache();
     // Recebe todas as boxes: o mutex de dreno é compartilhado e a instância
     // que vencer precisa varrer/marcar `isSynced` de qualquer entidade (SYNC-01).
@@ -193,6 +196,90 @@ class PlaceProvider extends ChangeNotifier {
 
   Place? getPlace(String placeId) => _placesBox.get(placeId);
 
+  List<PlaceOffer> dailyOffersForPlace(String placeId) =>
+      _offerStore
+          .forPlace(placeId)
+          .where((offer) => offer.isActiveAt(DateTime.now()))
+          .toList()
+        ..sort((a, b) => a.validTo.compareTo(b.validTo));
+
+  Future<PlaceOffer> publishDailyOffer({
+    required String placeId,
+    required PlaceOfferTemplate template,
+    DateTime? validTo,
+    String? priceText,
+    String? meetingPoint,
+    int? maxPax,
+  }) async {
+    final offer = PlaceOffer.structured(
+      placeId: placeId,
+      template: template,
+      deviceId: tabletId,
+      validTo: validTo,
+      priceText: priceText,
+      meetingPoint: meetingPoint,
+      maxPax: maxPax,
+    );
+    if (offer.deviceId.isEmpty) {
+      throw ArgumentError('Configure o identificador do tablet.');
+    }
+    await _offerStore.put(offer);
+    await _syncService.recordMutation(
+      SyncMutation.upsert(
+        OutboxStore.entityPlaceOffer,
+        offer.id,
+        offer.toJson(),
+      ),
+    );
+    notifyListeners();
+    return offer;
+  }
+
+  Future<void> revokeDailyOffer(PlaceOffer offer) async {
+    final revoked = offer.copyWith(
+      state: 'revoked',
+      isSynced: false,
+      updatedAt: DateTime.now().toUtc(),
+    );
+    await _offerStore.put(revoked);
+    await _syncService.recordMutation(
+      SyncMutation.upsert(
+        OutboxStore.entityPlaceOffer,
+        revoked.id,
+        revoked.toJson(),
+      ),
+    );
+    notifyListeners();
+  }
+
+  Future<void> syncDownDailyOffers() async {
+    final placeId = activeSessionPlaceId;
+    if (placeId == null) return;
+    try {
+      final records = await _pb
+          .collection('place_offers')
+          .getFullList(
+            filter:
+                'place_id = "$placeId" && state = "published" && valid_to >= "${DateTime.now().toUtc().toIso8601String()}"',
+            sort: 'valid_to',
+          );
+      final offers = records.map(
+        (record) => PlaceOffer.fromJson({
+          'id': record.id,
+          ...record.data,
+          'updated_at':
+              record.data['updated_at'] ??
+              record.data['updated'] ??
+              DateTime.now().toUtc().toIso8601String(),
+        }),
+      );
+      await _offerStore.mergeRemote(offers);
+      notifyListeners();
+    } catch (e) {
+      debugPrint('[PlaceProvider] SyncDown place_offers skipped: $e');
+    }
+  }
+
   // ── ID Generator ─────────────────────────────────────
   /// SYNC-01: `Random.secure()` em vez de `Random()` não criptográfico.
   String _generateId() => SecureIds.short();
@@ -272,6 +359,7 @@ class PlaceProvider extends ChangeNotifier {
     }
 
     await syncDownNormativeCapacities();
+    await syncDownDailyOffers();
   }
 
   /// Campos que o servidor pode mudar num place já salvo no tablet.

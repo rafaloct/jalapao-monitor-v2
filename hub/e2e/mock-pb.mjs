@@ -16,6 +16,7 @@ const COORDS = {
 };
 
 const pbDate = (msAgo) => new Date(Date.now() - msAgo).toISOString().replace('T', ' ');
+const pbFuture = (msAhead) => new Date(Date.now() + msAhead).toISOString().replace('T', ' ');
 const min = 60_000;
 
 function place(id, name, type, capacity) {
@@ -46,6 +47,17 @@ function scenario() {
     places: [{ ...place(CEICA, 'Fervedouro do Ceiça', 'fervedouro', 10), operating_hours: '8h às 17h' }, place(VELHA, 'Cachoeira da Velha', 'cachoeira', 40), place(BURITIS, 'Fervedouro dos Buritis', 'fervedouro', 10)],
     visits, place_visits,
     reservations: [], normative_capacities: [], manual_adjustment_events: [], place_events: [],
+    place_offers: [{
+      id: 'ofere2e00000001', op_id: 'offer-e2e-01', place_id: CEICA,
+      category: 'meal_today', title: 'Almoço hoje', body: '',
+      price_text: 'R$ 40 por pessoa', valid_from: pbDate(2 * min), valid_to: pbFuture(2 * 60 * min),
+      meeting_point: 'Portaria', max_pax: 20, contact_channel: 'on_site',
+      broadcast_channels: ['fila_page', 'tv', 'hub_feed', 'guide_feed'],
+      origin: 'structured', template_ref: 'almoco_hoje', source_role: 'operador',
+      state: 'published', verification_status: 'unverified', source_ref: '',
+      verified_by: '', notes: '', device_id: 'TAB-E2E', source: 'app_tablet',
+      updated_at: pbDate(2 * min),
+    }],
     community_associations: [], community_approvals: [],
   };
 }

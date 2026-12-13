@@ -16,6 +16,10 @@ import {
   mergeDayVisits,
 } from './places-service';
 import type { PlaceVisit, PlaceWithStats, Reservation } from './types';
+import {
+  fetchActivePublicOffers,
+  type PublicDailyOffer,
+} from './daily-offers';
 
 export interface PublicAttractionsSnapshot {
   places: PlaceWithStats[];
@@ -24,6 +28,7 @@ export interface PublicAttractionsSnapshot {
   /** Reservas do dia: check-in e check-out também são movimento. */
   todayReservations: Reservation[];
   generatedAt: Date;
+  offers: PublicDailyOffer[];
 }
 
 const STRICT = { strict: true } as const;
@@ -51,5 +56,12 @@ export async function loadPublicAttractionsSnapshot(): Promise<PublicAttractions
     normativeCaps,
   );
 
-  return { places, todayVisits, todayReservations: todayRes, generatedAt: new Date() };
+  let offers: PublicDailyOffer[] = [];
+  try {
+    offers = await fetchActivePublicOffers(rawP, 'hub_feed');
+  } catch {
+    // Conteúdo espontâneo não pode derrubar a situação operacional do território.
+  }
+
+  return { places, todayVisits, todayReservations: todayRes, generatedAt: new Date(), offers };
 }

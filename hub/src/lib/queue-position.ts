@@ -24,7 +24,12 @@
 import pb from './pb';
 import { rethrowIfUnavailable } from './fetch-opts';
 import { todayBRTRange, todayBRT } from './tz';
+import {
+  fetchPublicOffersForPlace,
+  type PublicDailyOffer,
+} from './daily-offers';
 import { isEphemeralGroupCode, toPublicGroupCode } from './ephemeral-code';
+import type { Place } from './types';
 
 // ── Constantes do contrato ──────────────────────────────────────────────────
 
@@ -126,6 +131,7 @@ export interface QueuePositionView {
   /** EVT-1: programação do dia do atrativo (projeção sanitizada) — o turista
    * vê "hoje tem churrasco/luau" na página da fila. Vazio quando não há. */
   todayEvents: QueueTodayEvent[];
+  todayOffers: PublicDailyOffer[];
   updatedAtIso: string;
 }
 
@@ -156,6 +162,7 @@ const NOT_FOUND: QueuePositionView = {
   token: null,
   positionsAdvanced: null,
   todayEvents: [],
+  todayOffers: [],
   updatedAtIso: new Date().toISOString(),
 };
 
@@ -413,6 +420,7 @@ export interface QueueDataSource {
   /** EVT-1: eventos ativos do dia civil BRT do atrativo (por nome — a
    * collection `place_events` chaveia por place_id, resolvido via `places`). */
   fetchTodayEvents(atrativo: string, todayKey: string): Promise<QueueTodayEvent[]>;
+  fetchTodayOffers?(atrativo: string, now?: Date): Promise<PublicDailyOffer[]>;
 }
 
 function escapeFilter(value: string): string {
@@ -496,6 +504,21 @@ export const pocketbaseQueueSource: QueueDataSource = {
       return [];
     }
   },
+
+  async fetchTodayOffers(atrativo) {
+    try {
+      const place = await pb
+        .collection('places')
+        .getFirstListItem<Place>(
+          `name ~ "${escapeFilter(atrativo)}" && status = "active"`,
+        )
+        .catch(() => null);
+      if (!place) return [];
+      return fetchPublicOffersForPlace(place, 'fila_page');
+    } catch {
+      return [];
+    }
+  },
 };
 
 // ── Resolução pública ───────────────────────────────────────────────────────
@@ -572,6 +595,9 @@ export async function resolveQueuePosition(
     token: anchor.queue_token ?? (isValidQueueToken(token) ? token! : null),
     positionsAdvanced: pos.positionsAdvanced,
     todayEvents: await source.fetchTodayEvents(atrativo, todayBRT()),
+    todayOffers: source.fetchTodayOffers
+      ? await source.fetchTodayOffers(atrativo)
+      : [],
     updatedAtIso: now,
   };
 }

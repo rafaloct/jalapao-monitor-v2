@@ -9,6 +9,7 @@ import 'package:hive/hive.dart';
 import 'package:jalapao_monitor/db/app_database.dart';
 import 'package:jalapao_monitor/db/outbox_store.dart';
 import 'package:jalapao_monitor/models/manual_adjustment_event.dart';
+import 'package:jalapao_monitor/models/place_offer.dart';
 import 'package:jalapao_monitor/models/visit.dart';
 import 'package:jalapao_monitor/services/sync_service.dart';
 import 'package:jalapao_monitor/services/sync_sink.dart';
@@ -123,6 +124,25 @@ void main() {
   });
 
   group('dreno da outbox', () {
+    test('oferta pendente usa place_offers e recebe ACK local', () async {
+      final offer = PlaceOffer.structured(
+        placeId: 'placefervedor01',
+        template: PlaceOfferTemplates.all.first,
+        deviceId: 'TAB-01',
+        validFrom: DateTime.now().toUtc(),
+        validTo: DateTime.now().toUtc().add(const Duration(hours: 1)),
+      );
+      final store = PlaceOfferStore(configBox);
+      await store.put(offer);
+      final svc = buildService();
+
+      await svc.syncAll();
+
+      expect(sink.applied.single.collection, 'place_offers');
+      expect(sink.applied.single.operation, OutboxStore.opUpsert);
+      expect(store.pending(), isEmpty);
+    });
+
     test('varredura de reconciliação migra registros Hive !isSynced e marca após ACK', () async {
       await visitsBox.put('v1', unsyncedVisit('v1'));
       final svc = buildService();

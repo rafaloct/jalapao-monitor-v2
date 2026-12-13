@@ -472,3 +472,18 @@ produção, não o piloto nem esta spec** (decisão d).
 - Envio real de WhatsApp/Meta Cloud API, Web Push backend, ranking/IA,
   reserva de vagas, pagamento da oferta — §15 e decisões `#manual`.
 - Cartografia/DRP — domínio separado.
+
+## Addendum de execução — v1 estrutural do tablet/Hub
+
+- O app publica somente templates estruturados (`origin=structured`) por outbox
+  offline, sem texto livre e sem `offer_subscriber`/WhatsApp.
+- O cadastro local guarda estado/pendência; a outbox usa
+  `entity_type=place_offer` e reconcilia com a collection `place_offers`.
+- O Hub projeta ofertas vigentes em `/atrativos`, detalhe do atrativo,
+  `/fila/<token>` e `/tv`, mantendo somente campos públicos.
+- A mesma governança de `nearby-places` decide se o local pode aparecer: local
+  restrito, bloqueado, barreira ou CLPI pendente/rejeitado não projeta oferta.
+- `place_events` permanece programação operacional legada; `place_notice`
+  continua exclusivo para avisos operacionais e `media_snapshot` não participa.
+- Revisão futura continua separada: texto livre/verificação, opt-in WhatsApp,
+  feed autenticado do guia e telemetria `offer_event`.

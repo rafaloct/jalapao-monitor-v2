@@ -57,6 +57,17 @@ test.describe('páginas do turista (celular)', () => {
     await semRolagemLateral(page);
   });
 
+  test('avisos do dia aparecem no índice e no detalhe do atrativo', async ({ page }) => {
+    await page.goto('/atrativos');
+    await expect(page.getByRole('heading', { name: 'No Jalapão hoje' })).toBeVisible();
+    await expect(page.getByText('Almoço hoje')).toBeVisible();
+    await expect(page.getByText('R$ 40 por pessoa', { exact: false })).toBeVisible();
+
+    await page.goto(`/atrativos/${CEICA}`);
+    await expect(page.getByRole('heading', { name: 'No Jalapão hoje' })).toBeVisible();
+    await expect(page.getByText('Portaria', { exact: false })).toBeVisible();
+  });
+
   test('detalhe: situação na primeira tela, sem rolar a foto (W03)', async ({ page }) => {
     await page.goto(`/atrativos/${CEICA}`);
     const atalho = page.locator('a[href="#situacao"]');
