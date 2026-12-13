@@ -48,6 +48,15 @@ android {
         create("production") {
             dimension = "env"
         }
+        // E2E da cadeia (docs/operations/E2E_CHAIN.md): pacote .e2e próprio —
+        // Hive, secure storage e outbox separados do app de campo instalado no
+        // mesmo tablet. Fala só com o PocketBase local via `adb reverse`.
+        // Não altera os flavors staging/production.
+        create("e2e") {
+            dimension = "env"
+            applicationIdSuffix = ".e2e"
+            versionNameSuffix = "-e2e"
+        }
     }
 
     buildTypes {

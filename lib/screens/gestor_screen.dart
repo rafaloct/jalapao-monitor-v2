@@ -8,6 +8,7 @@ import '../services/payments/entrance_charge_service.dart';
 import '../theme/jalapao_theme.dart';
 import '../theme/place_type_style.dart';
 import '../widgets/place_events_dialog.dart';
+import '../widgets/place_merge_dialog.dart';
 import '../widgets/field_status_widgets.dart';
 import 'catalog_manage_screen.dart';
 import 'place_form_screen.dart';
@@ -745,8 +746,10 @@ class _ActivePlaceCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               OutlinedButton.icon(
                 onPressed: () => PlaceEventsDialog.open(
@@ -762,7 +765,16 @@ class _ActivePlaceCard extends StatelessWidget {
                   minimumSize: const Size(0, 40),
                 ),
               ),
-              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                onPressed: () => showPlaceMergeDialog(context, source: place),
+                icon: const Icon(Icons.merge_type, size: 18),
+                label: const Text('CONSOLIDAR'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: JalapaoTheme.warn,
+                  side: const BorderSide(color: JalapaoTheme.warn),
+                  minimumSize: const Size(0, 40),
+                ),
+              ),
               OutlinedButton.icon(
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute(

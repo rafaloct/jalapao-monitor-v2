@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Flavor e2e (docs/operations/E2E_CHAIN.md): nome distinto na gaveta de
+         apps para o monitor nunca confundir com o app de campo, e cleartext
+         só para o loopback (PocketBase local alcançado por `adb reverse`). -->
+    <application
+        android:label="Jalapão E2E"
+        android:networkSecurityConfig="@xml/network_security_config"
+        tools:replace="android:label" />
+</manifest>

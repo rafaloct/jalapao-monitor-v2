@@ -207,7 +207,7 @@ function BoardRow({
         ) : (
           <FlapDigits key={insidePax} value={insidePax} size="sm" tone={tone.text} delayMs={delay} />
         )}
-        <span className="text-[20px] font-semibold text-[#6E6C68] tabular-nums">/{place.capacity_total}</span>
+        <span className="text-[20px] font-semibold text-[#8B8A86] tabular-nums">/{place.capacity_total}</span>
       </div>
       <div className="flex items-center gap-3">
         <Segments ratio={place.occupancyRatio} level={SITUATION_LEVEL[situation.level] ?? 'ok'} />
@@ -219,7 +219,7 @@ function BoardRow({
         {queuePax > 0 ? (
           <FlapDigits key={queuePax} value={queuePax} size="sm" tone="text-[#FFC83D]" delayMs={delay} />
         ) : (
-          <span className="text-[24px] text-[#4A4945]">—</span>
+          <span className="text-[24px] text-[#8B8A86]">—</span>
         )}
       </div>
       <div className="flex justify-end items-center gap-2.5">
@@ -352,7 +352,7 @@ export function TvTerritoryView({
 
   // Totais do recorte filtrado (é o que a TV está mostrando).
   const totals = useMemo(() => {
-    let inside = 0;
+    let onSite = 0;
     let queue = 0;
     let today = 0;
     let full = 0;
@@ -361,12 +361,12 @@ export function TvTerritoryView({
     const counted = filters.tipos.length ? rows : rows.filter((r) => isAttraction(r.place.type));
     for (const r of counted) {
       // Lotação = no recurso + na fila do local (decisão 12/12).
-      inside += r.insidePax + r.queuePax;
+      onSite += r.insidePax + r.queuePax;
       queue += r.queuePax;
       today += r.place.todayPax;
       if (r.situation.level === 'lotado') full += 1;
     }
-    return { inside, queue, today, full };
+    return { onSite, queue, today, full };
   }, [rows, filters.tipos]);
 
   const ticker = useMemo(() => {
@@ -495,7 +495,7 @@ export function TvTerritoryView({
           <div className="flex items-center justify-between gap-6 px-6 h-[50px] bg-[#0B0B0C]">
             <p className="text-[22px] font-semibold text-[#ECEAE6] truncate">
               <span className="text-[#FFC83D]">▸</span> {describeFilters(filters)}
-              <span className="ml-3 text-[#6E6C68] tabular-nums">{rows.length} locais</span>
+              <span className="ml-3 text-[#8B8A86] tabular-nums">{rows.length} locais</span>
               <span className="ml-3 text-[#FFC83D]/85 font-medium">· toque num atrativo para ver de perto</span>
             </p>
             {scenes.length > 1 && <SceneDots scenes={scenes} active={sceneIdx % scenes.length} />}
@@ -596,8 +596,8 @@ export function TvTerritoryView({
       <footer className="shrink-0 mt-4 border-t border-[#24262B] bg-[#0B0B0C]">
         <div className="flex items-center gap-12 px-8 h-[74px]">
           <Total
-            label="Agora"
-            value={totals.inside}
+            label="No local (água + fila)"
+            value={totals.onSite}
             unit="pessoas"
             tone={totals.full > 0 ? 'text-[#FF8A80]' : 'text-[#34D399]'}
           />

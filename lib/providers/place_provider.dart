@@ -461,6 +461,35 @@ class PlaceProvider extends ChangeNotifier {
     }
   }
 
+  /// Reconciliação local após uma consolidação confirmada no PocketBase.
+  /// O cadastro antigo deixa de ser oferecido aos operadores, e os registros
+  /// locais já baixados passam a pertencer ao cadastro canônico.
+  Future<void> markPlaceMerged({
+    required String sourcePlaceId,
+    required String targetPlaceId,
+  }) async {
+    final source = _placesBox.get(sourcePlaceId);
+    if (source != null) {
+      await _placesBox.put(
+        sourcePlaceId,
+        source.copyWith(status: 'archived', isSynced: true),
+      );
+    }
+
+    for (final visit in _placeVisitsBox.values.toList()) {
+      if (visit.placeId == sourcePlaceId) {
+        visit.placeId = targetPlaceId;
+        visit.isSynced = true;
+        await visit.save();
+      }
+    }
+
+    if (activeSessionPlaceId == sourcePlaceId) {
+      await clearActiveSession();
+    }
+    notifyListeners();
+  }
+
   // ── Gestão de Aprovação (Gestor only) ─────────────────
 
   /// Aprova um place: confirma no PocketBase **antes** de mutar o status local.

@@ -148,11 +148,15 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent"
+              data-photo-text-overlay
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black via-black/85 to-black/60"
             />
             <div className="absolute inset-x-0 bottom-0">
               <div className="mx-auto max-w-4xl px-4 pb-6 sm:px-6 sm:pb-10">
-                <p className="text-sm font-semibold uppercase tracking-wide text-white/90">
+                <p
+                  data-photo-title-label
+                  className="text-sm font-semibold uppercase tracking-wide text-white/90"
+                >
                   {typeLabel(place.type)}
                   {municipio && ` · ${municipio}`}
                 </p>

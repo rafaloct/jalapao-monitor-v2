@@ -243,8 +243,9 @@ export function TvControls({ filters, places, focusedPlaceId, page }: TvControls
 
       {/* Dock: aparece com atividade */}
       <div
-        className={`fixed bottom-6 right-6 z-[1200] flex items-center gap-2 transition-opacity duration-300 ${
-          showDock ? 'opacity-100' : 'opacity-0 pointer-events-none'
+        aria-hidden={!showDock}
+        className={`fixed bottom-6 right-6 z-[1200] flex items-center gap-2 ${
+          showDock ? 'visible opacity-100' : 'invisible opacity-0 pointer-events-none'
         }`}
       >
         {page && page.total > 1 && !open && (
@@ -341,7 +342,7 @@ export function TvControls({ filters, places, focusedPlaceId, page }: TvControls
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Buscar atrativo pelo nome ou tipo…"
-                    className="w-full rounded-lg bg-[#17181B] ring-1 ring-[#2C2E33] focus:ring-[#FFC83D] outline-none pl-11 pr-3 py-3 text-base placeholder:text-[#6E6C68]"
+                    className="w-full rounded-lg bg-[#17181B] ring-1 ring-[#2C2E33] focus:ring-[#FFC83D] outline-none pl-11 pr-3 py-3 text-base placeholder:text-[#8B8A86]"
                   />
                 </label>
                 <ul className="max-h-64 overflow-y-auto rounded-lg ring-1 ring-[#24262B] divide-y divide-[#1E2024]">
