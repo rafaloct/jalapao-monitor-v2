@@ -106,7 +106,7 @@ export function TvKioskClient() {
     try {
       const [rawP, normativeCaps, todayPvRaw, activeRes, todayRes, legacy] =
         await Promise.all([
-          fetchActivePlaces(),
+          fetchActivePlaces({ strict: true }),
           fetchNormativeCapacities(),
           fetchAllPlaceVisits(true),
           fetchActiveReservations(),
@@ -320,10 +320,12 @@ export function TvKioskClient() {
             <Tv className="w-8 h-8" />
           </span>
           <h1 className="font-display text-3xl font-bold text-[#FAF6F3]">
-            Nenhum atrativo ativo sincronizado
+            {syncError ? 'Sem conexão com o servidor' : 'Nenhum atrativo ativo no momento'}
           </h1>
           <p className="text-base text-[#CFC3BC] max-w-xl">
-            Este painel atualiza automaticamente a cada {pollIntervalSeconds}&nbsp;s assim que houver atrativos ativos disponíveis no servidor PocketBase.
+            {syncError
+              ? `Tentando de novo a cada ${pollIntervalSeconds} s. Os dados aparecem assim que a conexão voltar.`
+              : `Este painel atualiza sozinho a cada ${pollIntervalSeconds} s.`}
           </p>
         </main>
       ) : hasPlaceParam && !focusedSummary ? (

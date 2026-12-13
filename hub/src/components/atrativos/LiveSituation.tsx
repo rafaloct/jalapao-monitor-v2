@@ -18,6 +18,8 @@ const REFRESH_MS = 60_000;
 interface LiveState {
   situacoes: Record<string, AttractionSituation>;
   updatedAt: string;
+  /** A última tentativa de atualizar falhou (sem rede ou servidor fora). */
+  failed: boolean;
 }
 
 const LiveContext = createContext<LiveState | null>(null);
@@ -31,23 +33,24 @@ export function LiveSituationProvider({
   initialUpdatedAt: string;
   children: ReactNode;
 }) {
-  const [state, setState] = useState<LiveState>({ situacoes: initial, updatedAt: initialUpdatedAt });
+  const [state, setState] = useState<LiveState>({ situacoes: initial, updatedAt: initialUpdatedAt, failed: false });
 
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
       try {
         const res = await fetch('/api/atrativos/situacao', { cache: 'no-store' });
-        if (!res.ok) return;
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const body = (await res.json()) as {
           generatedAt?: string;
           situacoes?: Record<string, AttractionSituation>;
         };
-        if (!cancelled && body.situacoes && body.generatedAt) {
-          setState({ situacoes: body.situacoes, updatedAt: body.generatedAt });
-        }
+        if (!body.situacoes || !body.generatedAt) throw new Error('resposta incompleta');
+        if (!cancelled) setState({ situacoes: body.situacoes, updatedAt: body.generatedAt, failed: false });
       } catch {
-        // Sem rede: mantém o último dado e o horário dele (nunca finge atualização).
+        // Sem rede: mantém o último dado e o horário dele (nunca finge
+        // atualização) e avisa que a atualização falhou.
+        if (!cancelled) setState((prev) => (prev.failed ? prev : { ...prev, failed: true }));
       }
     };
     let id: ReturnType<typeof setInterval> | null = setInterval(() => void load(), REFRESH_MS);
@@ -121,11 +124,26 @@ export function UpdatedAt() {
   const ctx = useContext(LiveContext);
   const t = timeBRT(ctx?.updatedAt);
   if (!t) return null;
+  if (ctx?.failed) {
+    return (
+      <p className="text-xs font-medium text-jalapao-warn" role="status">
+        Não foi possível atualizar. Dados de {t} (horário de Brasília); tentando de novo a cada minuto.
+      </p>
+    );
+  }
   return (
     <p className="text-xs text-jalapao-textMuted" aria-live="polite">
       Atualizado às {t} (horário de Brasília). Atualiza sozinho a cada minuto.
     </p>
   );
+}
+
+/** "último às HH:MM" curto, para ficar ao lado do selo sobre a foto. */
+export function LastActivityShort({ id, fallback }: { id: string; fallback: AttractionSituation }) {
+  const s = useSituation(id, fallback);
+  const t = timeBRT(s.lastActivityAt);
+  if (!t) return null;
+  return <span className="text-sm font-medium text-white drop-shadow">último movimento às {t}</span>;
 }
 
 export function SituationPanel({

@@ -80,7 +80,7 @@ export function TvHeader({
             {syncError ? (
               <p className="inline-flex items-center gap-2 text-[20px] font-semibold text-[#FF8A80]">
                 <WifiOff className="w-5 h-5" aria-hidden="true" />
-                Sem conexão · dados de {fmtTimeBRT(lastUpdate)}
+                {lastUpdate ? `Sem conexão · dados de ${fmtTimeBRT(lastUpdate)}` : 'Sem conexão'}
               </p>
             ) : (
               <p className="inline-flex items-center gap-2.5 text-[20px] font-semibold text-[#34D399]">
