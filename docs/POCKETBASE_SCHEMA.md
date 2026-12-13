@@ -451,7 +451,8 @@ entrevistados, áudios ou arquivos TCLE brutos.
 ## Collection: `place_daily_media` (proposta — ADR 0002)
 
 > **Proposta, sem migration.** Especificada na
-> [ADR 0002](adr/0002-midia-do-dia-e-camera-ao-vivo.md) (`PROPOSTA`); não
+> [ADR 0002](adr/0002-midia-do-dia-e-camera-ao-vivo.md) (`PROPOSTA`) e no
+> [contrato v1 do Momento do dia](contracts/moment-of-day.md); não
 > existe no schema observado. Bloqueada para imagem real até o protocolo de
 > privacidade de mídia (#95) e as decisões D2/D3.
 
@@ -481,7 +482,7 @@ aqui.
 | `client_media_id` | text (máx 64) | sim | ID gerado no tablet para idempotência; único por `device_id` |
 | `credit` | text (máx 120) | não | Crédito público (o do atrativo) |
 | `license` | text (máx 120) | sim | Licença do termo de adesão (ex.: autorização de uso, CC BY 4.0) |
-| `moderation` | json | não | `{"feature": "OBJECT_LOCALIZATION", "detected": true, "count": 2, "threshold": 0.5, "reviewed_by": "<user id>", "reviewed_at": "<UTC>", "reason": "pessoa identificável"}`. Nunca caixas, pontos faciais, emoções ou resposta bruta do Vision |
+| `moderation` | json | não | Revisão humana v1: decisão, motivo, `reviewed_by`, `reviewed_at`. Triagem futura, se autorizada, guarda só `feature/version/detected/count/threshold`; nunca caixas, pontos faciais, emoções, identidade ou resposta bruta |
 
 Índices propostos: único parcial `(place_id, day_brt) WHERE status = 'aprovada'`;
 único `(device_id, client_media_id)`; `(place_id, status, expires_at)`.

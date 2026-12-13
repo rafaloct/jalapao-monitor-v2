@@ -12,6 +12,8 @@
   Monitoramento turístico apenas; cartografia/DRP é outro domínio.
 - **Relaciona-se com:** [`../contracts/media-snapshot.md`](../contracts/media-snapshot.md)
   (`PROPOSED`, `BLOCKED`), [`../contracts/public-place-content.md`](../contracts/public-place-content.md),
+  [`../contracts/moment-of-day.md`](../contracts/moment-of-day.md) (contrato
+  executável futuro da v1 somente-foto),
   [`../security/THREAT_MODEL.md`](../security/THREAT_MODEL.md) §3.5,
   [`../security/RETENTION_POLICY.md`](../security/RETENTION_POLICY.md) R8 / D2 / D3,
   [`../security/ACCESS_MATRIX.md`](../security/ACCESS_MATRIX.md),
@@ -23,6 +25,11 @@
 - **Schema:** collection nova `place_daily_media` e campo `places.live_source`
   descritos em [`../POCKETBASE_SCHEMA.md`](../POCKETBASE_SCHEMA.md) como
   **propostos (sem migration)**.
+- **Navegação de execução:** o
+  [`contrato do Momento do dia`](../contracts/moment-of-day.md) estreita a
+  primeira entrega para foto enviada pelo operador com moderação manual. Vídeo
+  e câmera ao vivo continuam nesta ADR como alternativas futuras, não como
+  dependência da v1.
 
 ---
 
