@@ -9,8 +9,7 @@ import { projectMapMarkers } from '@/lib/map-projection';
 import { resolveCanonicalRoadSlug } from '@/lib/jalapao-roads';
 import {
   buildHourlyFlowData,
-  convertLegacyVisits,
-  dropMirroredPlaceVisits,
+  mergeDayVisits,
   enrichPlacesWithStats,
   fetchActivePlaces,
   fetchActiveReservations,
@@ -18,7 +17,6 @@ import {
   fetchNormativeCapacities,
   fetchTodayLegacyVisits,
   fetchTodayReservations,
-  filterActiveVisits,
   type LegacyVisit,
 } from '@/lib/places-service';
 import type { Place, PlaceVisit, PlaceWithStats, Reservation } from '@/lib/types';
@@ -115,16 +113,9 @@ export function TvKioskClient() {
           fetchTodayReservations(),
           fetchTodayLegacyVisits(),
         ]);
-      const todayPv = dropMirroredPlaceVisits(todayPvRaw, legacy);
-
       if (!mountedRef.current) return;
 
-      const active = filterActiveVisits(todayPv);
-      const legacyAsVisits = convertLegacyVisits(legacy, rawP);
-      const legacyActiveVisits = legacyAsVisits.filter((v) => v.status === 'visiting');
-
-      const mergedToday = [...todayPv, ...legacyAsVisits];
-      const mergedActive = [...active, ...legacyActiveVisits];
+      const { today: mergedToday, active: mergedActive } = mergeDayVisits(todayPvRaw, legacy, rawP);
 
       setRawPlaces(rawP);
       setTodayVisits(mergedToday);

@@ -7,7 +7,7 @@ import {
   fetchActivePlaces,
   fetchNormativeCapacities,
   fetchAllPlaceVisits,
-  filterActiveVisits,
+  mergeDayVisits,
   fetchActiveReservations,
   fetchTodayReservations,
   fetchManualAdjustmentEvents,
@@ -104,14 +104,7 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
         fetchTodayLegacyVisits(),
         fetchManualAdjustmentEvents(),
       ]);
-      const todayPv = dropMirroredPlaceVisits(todayPvRaw, legacy);
-
-      const active = filterActiveVisits(todayPv);
-      const legacyAsVisits = convertLegacyVisits(legacy, rawP);
-      const legacyActiveVisits = legacyAsVisits.filter((v) => v.status === 'visiting');
-
-      const mergedToday = [...todayPv, ...legacyAsVisits];
-      const mergedActive = [...active, ...legacyActiveVisits];
+      const { today: mergedToday, active: mergedActive } = mergeDayVisits(todayPvRaw, legacy, rawP);
 
       setRawPlaces(rawP);
       setTodayVisits(mergedToday);

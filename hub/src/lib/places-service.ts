@@ -166,6 +166,25 @@ export function dropMirroredPlaceVisits<T extends { id: string }>(
   return placeVisits.filter((pv) => !ids.has(pv.id));
 }
 
+/**
+ * Visitas do dia prontas para as contas (painel, telão, mapa, fila e páginas
+ * públicas): `place_visits` sem o espelho do fervedouro + legado convertido.
+ * Única montagem — antes havia cinco cópias e a das páginas públicas não
+ * descartava o espelho, contando cada grupo do fervedouro duas vezes.
+ */
+export function mergeDayVisits(
+  placeVisits: PlaceVisit[],
+  legacy: LegacyVisit[],
+  places: Place[],
+): { today: PlaceVisit[]; active: PlaceVisit[] } {
+  const pv = dropMirroredPlaceVisits(placeVisits, legacy);
+  const legacyAsVisits = convertLegacyVisits(legacy, places);
+  return {
+    today: [...pv, ...legacyAsVisits],
+    active: [...filterActiveVisits(pv), ...legacyAsVisits.filter((v) => v.status === 'visiting')],
+  };
+}
+
 export function convertLegacyVisits(
   legacyVisits: LegacyVisit[],
   places: Place[],
