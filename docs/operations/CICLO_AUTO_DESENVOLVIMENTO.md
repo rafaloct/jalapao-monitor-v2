@@ -15,8 +15,9 @@ Cada ciclo trabalha **uma única tarefa** da fila
 
 ## 1. Antes de implementar
 
-1. `git checkout develop && git pull` — trabalhar sempre sobre `develop`
-   atualizado. Se `develop` não existir, criar a partir de `origin/main`.
+1. `git fetch origin && git checkout -b agent/<tarefa> origin/main` —
+   trabalhar sempre numa branch `agent/*` criada a partir de `main`
+   atualizado. `develop` não é mais branch de integração (2026-12-13).
 2. Ler a linha da tarefa na fila e os arquivos que ela referencia.
 3. Quando a tarefa tocar issues/ADRs, ler a issue no GitHub
    (`gh issue view <n>`) e os docs de coordenação indicados no AGENTS.md.
@@ -50,19 +51,19 @@ Se a ferramenta não existir no ambiente (`NOT_RUN`), registrar explicitamente
 
 1. **Stage cirúrgico:** `git add` apenas dos arquivos da tarefa + a linha da
    fila. PROIBIDO `git add -A` / `git add .`.
-2. Commit em `develop` com mensagem descritiva → `git push origin develop`.
-3. Manter um PR `develop → main` aberto e atualizado (criar com
-   `gh pr create` se não existir).
+2. Commit na branch `agent/<tarefa>` com mensagem descritiva →
+   `git push -u origin agent/<tarefa>`.
+3. Abrir PR `agent/<tarefa> → main` com `gh pr create`.
 4. **Merge:** quando o PR acumular commits, aguardar CI (`gh pr checks`).
    - Se **todos** os checks verdes, tentar `gh pr merge --merge`.
    - O ruleset `main-human-review` exige **1 aprovação humana**: se o merge
      for bloqueado por revisão/policy, isso é o comportamento esperado —
      deixar o PR aberto, registrar "aguardando aprovação humana" no resumo
      do ciclo e **não** tentar novamente. O mantenedor aprova/mergeia.
-   - Se CI falhar: corrigir em `develop` ou reverter o commit problemático;
+   - Se CI falhar: corrigir na branch da tarefa ou reverter o commit problemático;
      NUNCA mergear com check vermelho, NUNCA `--admin`/bypass.
-5. Marcar a tarefa `- [x]` na fila com ` → commit <sha-curto>` e commitar a
-   própria marcação em `develop`.
+5. Marcar a tarefa `- [x]` na fila com ` → commit <sha-curto>` no mesmo PR
+   da tarefa (ou num PR curto de docs, se o PR já tiver sido mesclado).
 
 ## 5. Quando a tarefa exige humano
 
@@ -72,7 +73,7 @@ hardware de campo, dados reais ou decisão de produto:
 1. NÃO improvisar nem contornar.
 2. Mover a linha para "Bloqueadas — exigem humano" em
    `FILA-AUTO-DESENVOLVIMENTO.md`, adicionar `#manual` e o motivo.
-3. Commitar só a movimentação da fila em `develop`.
+3. Commitar só a movimentação da fila numa branch `agent/*` e abrir PR para `main`.
 4. Encerrar o ciclo e imprimir o resumo.
 
 ## 6. Resumo do ciclo (obrigatório)
@@ -83,7 +84,7 @@ Ao final, imprimir:
 Ciclo N · tarefa: <linha da fila>
 arquivos: <lista>
 testes: <comandos + PASS/FAIL/NOT_RUN>
-PR: <url ou "develop à frente de main">
+PR: <url do PR agent/* → main>
 merge em main: <feito/aguardando CI/não aplicável>
 consumo AWS: <se aplicável>
 próxima tarefa: <linha>
