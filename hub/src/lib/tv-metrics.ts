@@ -15,6 +15,7 @@ import {
   type OperationalDirective,
 } from './places-service';
 import {
+  QUEUE_STALE_MIN,
   computeSituation,
   lastActivityByPlace,
   type AttractionSituation,
@@ -26,12 +27,8 @@ export const LAST_HOUR_WINDOW_MS = 60 * 60 * 1000;
 export const FERVEDOURO_CYCLE_MIN = 20;
 export const FERVEDOURO_OVERSTAY_MIN = 30;
 export const QUEUE_WAIT_WARN_MIN = 20;
-/**
- * Grupo na fila há mais que isso é registro esquecido (o monitor não tirou
- * da fila), não espera real: sai da espera e da situação e vira alerta.
- * Visto em 12/12/2026: "espera de até 556 min" no telão.
- */
-export const QUEUE_STALE_MIN = 180;
+/** Mesma regra da situação pública (public-attractions). */
+export { QUEUE_STALE_MIN };
 
 export interface TvFlowWindowMetrics {
   entriesLastHour: number;

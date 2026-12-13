@@ -244,11 +244,30 @@ export interface QueueSummary {
   pax: number;
 }
 
-/** Fila agregada por atrativo (place_visits `queued` + legado `fila` convertido). */
-export function queueByPlace(visits: readonly PlaceVisit[]): Map<string, QueueSummary> {
+/**
+ * Grupo na fila há mais que isso é registro esquecido (o monitor não tirou
+ * da fila), não espera real: sai da espera e da situação e vira alerta.
+ * Visto em 12/12/2026: "espera de até 556 min" no telão.
+ */
+export const QUEUE_STALE_MIN = 180;
+
+/** Grupo na fila desde antes de QUEUE_STALE_MIN: registro esquecido. */
+export function isStaleQueued(v: Pick<PlaceVisit, 'status' | 'arrival_time'>, nowMs: number): boolean {
+  if (v.status !== 'queued' || !v.arrival_time) return false;
+  const ms = Date.parse(v.arrival_time.replace(' ', 'T'));
+  return Number.isFinite(ms) && nowMs - ms > QUEUE_STALE_MIN * 60000;
+}
+
+/**
+ * Fila agregada por atrativo (place_visits `queued` + legado `fila` convertido).
+ * Com `nowMs`, grupos esquecidos (isStaleQueued) ficam fora: a situação
+ * pública é a mesma do telão.
+ */
+export function queueByPlace(visits: readonly PlaceVisit[], nowMs?: number): Map<string, QueueSummary> {
   const out = new Map<string, QueueSummary>();
   for (const v of visits) {
     if (v.status !== 'queued') continue;
+    if (nowMs !== undefined && isStaleQueued(v, nowMs)) continue;
     const cur = out.get(v.place_id) ?? { groups: 0, pax: 0 };
     cur.groups += 1;
     cur.pax += Number.isFinite(v.pax_qty) ? v.pax_qty : 0;
@@ -359,7 +378,7 @@ export function buildAttractionIndex(
   nowMs: number = Date.now(),
   reservations: readonly ReservationActivity[] = [],
 ): AttractionCard[] {
-  const queues = queueByPlace(visits);
+  const queues = queueByPlace(visits, nowMs);
   const last = lastActivityByPlace(visits, reservations);
   return places
     .filter(isPublicAttraction)
@@ -374,7 +393,7 @@ export function buildSituationMap(
   nowMs: number = Date.now(),
   reservations: readonly ReservationActivity[] = [],
 ): Record<string, AttractionSituation> {
-  const queues = queueByPlace(visits);
+  const queues = queueByPlace(visits, nowMs);
   const last = lastActivityByPlace(visits, reservations);
   const out: Record<string, AttractionSituation> = {};
   for (const p of places) {
