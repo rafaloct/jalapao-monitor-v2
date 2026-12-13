@@ -1,17 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Outfit } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+// Fontes servidas do próprio pacote (OFL 1.1), não baixadas do Google no
+// build: o download falhava de vez em quando e derrubava o CI.
+const inter = localFont({
+  src: "../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
+  weight: "100 900",
   display: "swap",
   variable: "--font-sans",
 });
 
-const outfit = Outfit({
-  subsets: ["latin"],
-  weight: ["600", "700"],
+const outfit = localFont({
+  src: "../../node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2",
+  weight: "100 900",
   display: "swap",
   variable: "--font-display",
 });
