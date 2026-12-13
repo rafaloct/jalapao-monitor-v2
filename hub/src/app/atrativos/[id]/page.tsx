@@ -21,6 +21,7 @@ import {
   isPublicAttraction,
   mapLinkFor,
   municipioFor,
+  operatingHoursLabel,
   photoLicense,
   pickAttractionVisual,
   placeCopyFor,
@@ -44,12 +45,14 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
   // Local inexistente ou bloqueado pela governança: metadado neutro, sem nome.
   if (!place) return { title: 'Atrativo não encontrado', robots: { index: false } };
 
+  const siteUrl = requestSiteUrl();
   const title = attractionTitle(place);
   const description = attractionMetaDescription(place);
   const visual = pickAttractionVisual(place, HERO_PHOTO_THUMB);
   return {
     title,
     description,
+    ...(siteUrl ? { alternates: { canonical: `${siteUrl}/atrativos/${encodeURIComponent(place.id)}` } } : {}),
     openGraph: {
       title: `${title} · Jalapão`,
       description,
@@ -97,6 +100,7 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
   // Dados estruturados (schema.org TouristAttraction) — mesma foto do hero;
   // ícone/gradiente de fallback não viram `image`.
   const jsonLd = buildTouristAttractionJsonLd(place, { visual, siteUrl: requestSiteUrl() });
+  const hoursLabel = operatingHoursLabel(place.operating_hours);
 
   return (
     <LiveSituationProvider
@@ -203,6 +207,21 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
               isFervedouro={place.type === 'fervedouro'}
             />
           </div>
+
+          {/* Horário de funcionamento cadastrado: o mesmo que decide "Fechado
+              agora" e que vai nos dados estruturados. Sem formato
+              reconhecível, não aparece (nada inventado). */}
+          {hoursLabel && (
+            <section aria-labelledby="funcionamento" className="rounded-2xl border border-jalapao-border bg-jalapao-surface p-5 sm:p-6">
+              <h2 id="funcionamento" className="font-display text-xl font-bold text-jalapao-text">
+                Horário de funcionamento
+              </h2>
+              <p className="mt-2 text-lg font-semibold text-jalapao-text">{hoursLabel}</p>
+              <p className="mt-1 text-sm text-jalapao-textMuted">
+                Horário de Brasília, conforme cadastro do local. Pode mudar em feriados e na época de chuvas.
+              </p>
+            </section>
+          )}
 
           {/* Melhor horário — só quando o roteiro indica um período de fato;
               "qualquer horário" não ajuda a decidir e parecia recomendação. */}

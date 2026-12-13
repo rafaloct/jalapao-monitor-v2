@@ -36,7 +36,6 @@
     "src/data/place-media.json",
     "src/data/place-copy.json",
     "src/lib/attraction-seo.ts",
-    "src/data/place-price-reference.json",
     "tests/**/*.ts"
   ],
   "exclude": ["node_modules", ".next"]

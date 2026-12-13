@@ -169,3 +169,30 @@ test.describe('fila honesta: falha de conexão não é código errado', () => {
     await expect(page.getByLabel('Atrativo')).toBeVisible();
   });
 });
+
+test.describe('busca: dados fiéis ao que a página mostra', () => {
+  test('detalhe tem canonical, JSON-LD sem preço e o horário visível', async ({ page }) => {
+    await page.goto(`/atrativos/${CEICA}`);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', new RegExp(`/atrativos/${CEICA}$`));
+    const raw = await page.locator('script[type="application/ld+json"]').textContent();
+    const ld = JSON.parse(raw ?? '{}');
+    expect(ld['@type']).toBe('TouristAttraction');
+    expect(raw).not.toMatch(/pre[çc]o|price|BRL/i);
+    expect(ld.openingHoursSpecification?.[0]?.opens).toBe('08:00:00-03:00');
+    // O horário do JSON-LD está na página.
+    await expect(page.getByRole('heading', { name: 'Horário de funcionamento' })).toBeVisible();
+    await expect(page.getByText('08:00–17:00')).toBeVisible();
+  });
+
+  test('sitemap lista os atrativos publicáveis; robots fecha o painel', async ({ request }) => {
+    const sm = await request.get('/sitemap.xml');
+    expect(sm.status()).toBe(200);
+    const xml = await sm.text();
+    expect(xml).toContain(`/atrativos/${CEICA}`);
+    expect(xml).toContain(`/atrativos/${VELHA}`);
+    const robots = await (await request.get('/robots.txt')).text();
+    expect(robots).toMatch(/Allow: \/atrativos/);
+    expect(robots).toMatch(/Sitemap: .*\/sitemap\.xml/);
+  });
+});
+

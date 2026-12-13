@@ -89,11 +89,6 @@ export function isoTimeBRT(hhmm: string): string | null {
   return `${String(h).padStart(2, '0')}:${m[2]}:00${BRT_OFFSET}`;
 }
 
-/** Data "YYYY-MM-DD" (já em BRT) → "DD/MM/AAAA" para texto público. */
-export function fmtDateBRDisplay(isoDate: string): string | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
-  return m ? `${m[3]}/${m[2]}/${m[1]}` : null;
-}
 
 /** Extrai a data BRT como YYYY-MM-DD de um Date. */
 export function dateBRTStr(d: Date): string {

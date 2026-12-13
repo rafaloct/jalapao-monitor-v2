@@ -12,115 +12,44 @@
  *   (contrato `docs/contracts/public-place-content.md` §3).
  * - `image` só quando o visual é foto (`visual.kind === 'photo'`); ícone e
  *   gradiente de fallback nunca viram imagem estruturada.
- * - Preço é sempre "referência a confirmar", com data da consulta e
- *   confiança (`ops/places-media/precos-referencia.json`, pesquisa de
- *   12/12/2026). Comunidade e local sem fonte não recebem preço.
- * - Horas e datas via `tz.ts` (BRT).
+ * - Só o que a página mostra (diretriz do Google para dados estruturados):
+ *   horário sai do mesmo `operatingTimeRanges` da página e do "Fechado
+ *   agora"; preço de referência, que a página não mostra, fica de fora.
+ * - Horas via `tz.ts` (BRT).
  */
 
 import type { MetadataRoute } from 'next';
 
-import prices from '../data/place-price-reference.json';
 import {
   attractionMetaDescription,
   attractionTitle,
   isPublicAttraction,
   mapLinkFor,
   municipioFor,
+  hhmmFromMinutes,
+  operatingTimeRanges,
   type AttractionVisual,
 } from './public-attractions';
-import { fmtDateBRDisplay, isoTimeBRT } from './tz';
+import { isoTimeBRT } from './tz';
 import type { PlaceWithStats } from './types';
-
-// ── Preço de referência ────────────────────────────────────────────────────
-
-export interface PriceReference {
-  status: 'referencia' | 'faixa';
-  inteira_centavos: number | null;
-  meia_centavos: number | null;
-  faixa_centavos: [number, number | null] | null;
-  confianca: 'alta' | 'media' | 'baixa' | null;
-  /** Data da consulta, YYYY-MM-DD (BRT). */
-  consultado_em: string;
-}
-
-const PRICES = prices as unknown as Record<string, PriceReference>;
-
-export function priceReferenceFor(placeId: string): PriceReference | null {
-  return PRICES[placeId] ?? null;
-}
-
-const CONFIANCA_LABEL: Record<string, string> = { alta: 'alta', media: 'média', baixa: 'baixa' };
-
-function priceNote(ref: PriceReference): string {
-  const when = fmtDateBRDisplay(ref.consultado_em);
-  const conf = ref.confianca ? `, confiança ${CONFIANCA_LABEL[ref.confianca] ?? ref.confianca}` : '';
-  return (
-    `Valor de pesquisa em fontes públicas${when ? ` consultadas em ${when}` : ''}${conf}. ` +
-    'Confirme com o atrativo antes da visita.'
-  );
-}
-
-/** Preço de referência como `PropertyValue` (TouristAttraction não tem `offers`/`priceRange`). */
-export function priceReferenceProperties(ref: PriceReference | null): Record<string, unknown>[] {
-  if (!ref) return [];
-  const base = { '@type': 'PropertyValue', unitText: 'BRL', description: priceNote(ref) };
-  const out: Record<string, unknown>[] = [];
-  if (ref.inteira_centavos) {
-    out.push({
-      ...base,
-      propertyID: 'preco_referencia_inteira',
-      name: 'Preço de referência da entrada inteira (a confirmar)',
-      value: ref.inteira_centavos / 100,
-    });
-  } else if (ref.faixa_centavos && ref.faixa_centavos[0]) {
-    const lo = ref.faixa_centavos[0];
-    const hi = ref.faixa_centavos[1] ?? lo;
-    out.push({
-      ...base,
-      propertyID: 'preco_referencia_faixa',
-      name: 'Faixa de preço de referência da entrada (a confirmar)',
-      minValue: lo / 100,
-      maxValue: hi / 100,
-    });
-  }
-  if (out.length > 0 && ref.meia_centavos) {
-    out.push({
-      ...base,
-      propertyID: 'preco_referencia_meia',
-      name: 'Preço de referência da meia-entrada (a confirmar)',
-      value: ref.meia_centavos / 100,
-    });
-  }
-  return out;
-}
 
 // ── Horário de funcionamento ───────────────────────────────────────────────
 
-const HOUR_TOKEN = String.raw`(\d{1,2})(?:[:h](\d{2}))?h?`;
-const HOURS_RE = new RegExp(
-  `^\\s*${HOUR_TOKEN}\\s*(?:-|–|—|às|as|a|até|ate)\\s*${HOUR_TOKEN}\\s*$`,
-  'i',
-);
-
 /**
- * `places.operating_hours` ("08:00-18:00", "8h às 17h", "08h-17h30") →
- * horas ISO com offset BRT. Formato não reconhecido, hora inválida ou
- * abertura depois do fechamento → null (omissão honesta, nada inventado).
+ * Faixas do cadastro como `OpeningHoursSpecification` (horas ISO com offset
+ * BRT). Horário desconhecido ou faixa que cruza a meia-noite → nada.
  */
-export function parseOperatingHours(
+export function openingHoursSpecification(
   raw: string | null | undefined,
-): { opens: string; closes: string } | null {
-  if (!raw) return null;
-  const m = HOURS_RE.exec(raw);
-  if (!m) return null;
-  const hhmm = (h: string, mm: string | undefined) => `${h.padStart(2, '0')}:${mm ?? '00'}`;
-  const opensHm = hhmm(m[1], m[2]);
-  const closesHm = hhmm(m[3], m[4]);
-  if (opensHm >= closesHm) return null;
-  const opens = isoTimeBRT(opensHm);
-  const closes = isoTimeBRT(closesHm);
-  return opens && closes ? { opens, closes } : null;
+): { '@type': 'OpeningHoursSpecification'; opens: string; closes: string }[] {
+  const out: { '@type': 'OpeningHoursSpecification'; opens: string; closes: string }[] = [];
+  for (const [start, end] of operatingTimeRanges(raw)) {
+    if (start >= end) continue;
+    const opens = isoTimeBRT(hhmmFromMinutes(start));
+    const closes = isoTimeBRT(hhmmFromMinutes(end));
+    if (opens && closes) out.push({ '@type': 'OpeningHoursSpecification', opens, closes });
+  }
+  return out;
 }
 
 // ── JSON-LD TouristAttraction ──────────────────────────────────────────────
@@ -165,18 +94,13 @@ export function buildTouristAttractionJsonLd(
     ld.geo = { '@type': 'GeoCoordinates', latitude: place.latitude, longitude: place.longitude };
   }
 
-  const hours = parseOperatingHours(place.operating_hours);
-  if (hours) {
-    ld.openingHoursSpecification = { '@type': 'OpeningHoursSpecification', ...hours };
-  }
+  const hours = openingHoursSpecification(place.operating_hours);
+  if (hours.length > 0) ld.openingHoursSpecification = hours;
 
   if (opts.visual.kind === 'photo') {
     const img = absoluteUrl(opts.visual.url, opts.siteUrl);
     if (img) ld.image = img;
   }
-
-  const priceProps = priceReferenceProperties(priceReferenceFor(place.id));
-  if (priceProps.length > 0) ld.additionalProperty = priceProps;
 
   return ld;
 }

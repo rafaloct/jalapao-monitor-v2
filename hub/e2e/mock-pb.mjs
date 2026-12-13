@@ -35,7 +35,8 @@ function scenario() {
       status: 'visiting', tablet_id: 'TAB-E2E', notes: '', group_name: 'G-008' },
   ];
   return {
-    places: [place(CEICA, 'Fervedouro do Ceiça', 'fervedouro', 10), place(VELHA, 'Cachoeira da Velha', 'cachoeira', 40)],
+    // Ceiça com horário cadastrado em texto livre; tem gente, nunca "fechado".
+    places: [{ ...place(CEICA, 'Fervedouro do Ceiça', 'fervedouro', 10), operating_hours: '8h às 17h' }, place(VELHA, 'Cachoeira da Velha', 'cachoeira', 40)],
     visits, place_visits,
     reservations: [], normative_capacities: [], manual_adjustment_events: [], place_events: [],
     community_associations: [], community_approvals: [],

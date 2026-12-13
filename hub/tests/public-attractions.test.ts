@@ -229,12 +229,12 @@ describe('situação agora', () => {
   });
 
   it('horário com trecho não reconhecido vira desconhecido, nunca expediente menor', () => {
-    assert.deepEqual(operatingTimeRanges('08:00-12:00; 14h-18h'), []);
+    assert.deepEqual(operatingTimeRanges('08:00-12:00; tarde sob consulta'), []);
     assert.deepEqual(operatingTimeRanges('Diariamente, 8h às 17h'), []);
     assert.deepEqual(operatingTimeRanges(''), []);
     assert.deepEqual(operatingTimeRanges(undefined), []);
     // 15h BRT: com o trecho da tarde ilegível, não pode dizer fechado.
-    assert.equal(isOutsideOperatingHours('08:00-12:00; 14h-18h', Date.parse('2026-12-12T18:00:00Z')), false);
+    assert.equal(isOutsideOperatingHours('08:00-12:00; tarde sob consulta', Date.parse('2026-12-12T18:00:00Z')), false);
   });
 
   it('metade do limite ou fila → Movimentado', () => {

@@ -1,22 +1,17 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 
 import type { PlaceWithStats } from '../src/lib/types';
 import {
   buildAtrativosRobots,
   buildAtrativosSitemap,
   buildTouristAttractionJsonLd,
-  parseOperatingHours,
-  priceReferenceFor,
-  priceReferenceProperties,
+  openingHoursSpecification,
   resolveSiteUrl,
   serializeJsonLd,
 } from '../src/lib/attraction-seo';
-import { mapLinkFor, pickAttractionVisual } from '../src/lib/public-attractions';
-import { fmtDateBRDisplay, isoTimeBRT } from '../src/lib/tz';
-import prices from '../src/data/place-price-reference.json';
+import { mapLinkFor, operatingHoursLabel, pickAttractionVisual } from '../src/lib/public-attractions';
+import { isoTimeBRT } from '../src/lib/tz';
 
 const SITE = 'https://hub.exemplo.org';
 // Ids reais do pacote de mídia.
@@ -59,82 +54,41 @@ function makePlace(o: Partial<PlaceWithStats> = {}): PlaceWithStats {
     communityApprovalStatus: 'not_required',
     capacityVersion: null,
     maxPaxPerGuide: null,
-  } as PlaceWithStats;
+  } as unknown as PlaceWithStats;
 }
 
 function ld(place: PlaceWithStats, siteUrl: string | null = SITE) {
   return buildTouristAttractionJsonLd(place, { visual: pickAttractionVisual(place, '1200x0'), siteUrl });
 }
 
-describe('tz.ts — horas e datas para dados estruturados', () => {
+describe('tz.ts — horas para dados estruturados', () => {
   it('hora local vira ISO com offset de Brasília', () => {
     assert.equal(isoTimeBRT('8:00'), '08:00:00-03:00');
     assert.equal(isoTimeBRT('17:30'), '17:30:00-03:00');
     assert.equal(isoTimeBRT('24:00'), null);
     assert.equal(isoTimeBRT('8h'), null);
   });
-  it('data YYYY-MM-DD vira DD/MM/AAAA sem passar por Date', () => {
-    assert.equal(fmtDateBRDisplay('2026-12-12'), '12/12/2026');
-    assert.equal(fmtDateBRDisplay('12/12/2026'), null);
-  });
 });
 
-describe('parseOperatingHours', () => {
+describe('horário: uma leitura só para página, "Fechado agora" e JSON-LD', () => {
   it('aceita os formatos usados no cadastro', () => {
-    const exp = { opens: '08:00:00-03:00', closes: '17:00:00-03:00' };
-    assert.deepEqual(parseOperatingHours('08:00-17:00'), exp);
-    assert.deepEqual(parseOperatingHours('8h às 17h'), exp);
-    assert.deepEqual(parseOperatingHours('08h - 17h'), exp);
-    assert.deepEqual(parseOperatingHours('06:00–18:30'), { opens: '06:00:00-03:00', closes: '18:30:00-03:00' });
+    const exp = [{ '@type': 'OpeningHoursSpecification', opens: '08:00:00-03:00', closes: '17:00:00-03:00' }];
+    assert.deepEqual(openingHoursSpecification('08:00-17:00'), exp);
+    assert.deepEqual(openingHoursSpecification('8h às 17h'), exp);
+    assert.deepEqual(openingHoursSpecification('08h - 17h'), exp);
+    assert.equal(openingHoursSpecification('06:00–18:30')[0].closes, '18:30:00-03:00');
+    assert.equal(operatingHoursLabel('8h às 17h'), '08:00–17:00');
+    assert.equal(operatingHoursLabel('08:00-12:00; 14h-18h'), '08:00–12:00 e 14:00–18:00');
   });
   it('omite o que não reconhece, em vez de inventar', () => {
-    for (const raw of ['', 'Todos os dias', '08:00', '18:00-08:00', '25:00-26:00', 'seg a sex 8-17']) {
-      assert.equal(parseOperatingHours(raw), null, raw);
+    for (const raw of ['Diariamente, 8h às 17h', 'sob consulta', '25:00-26:00', '']) {
+      assert.deepEqual(openingHoursSpecification(raw), [], raw);
+      assert.equal(operatingHoursLabel(raw), null, raw);
     }
-    assert.equal(parseOperatingHours(null), null);
+    assert.deepEqual(openingHoursSpecification(null), []);
   });
-});
-
-describe('preço de referência', () => {
-  it('fica em sincronia com ops/places-media/precos-referencia.json', () => {
-    const ops = JSON.parse(
-      readFileSync(join(process.cwd(), '..', 'ops', 'places-media', 'precos-referencia.json'), 'utf8'),
-    ) as Array<Record<string, unknown>>;
-    const esperado = ops.filter(
-      (it) =>
-        !it.comunidade &&
-        (it.status === 'referencia' || it.status === 'faixa') &&
-        (it.inteira_centavos || (Array.isArray(it.faixa_centavos) && it.faixa_centavos[0])),
-    );
-    const hub = prices as Record<string, Record<string, unknown>>;
-    assert.deepEqual(Object.keys(hub).sort(), esperado.map((it) => it.place_id as string).sort());
-    for (const it of esperado) {
-      const h = hub[it.place_id as string];
-      assert.equal(h.inteira_centavos, it.inteira_centavos ?? null);
-      assert.deepEqual(h.faixa_centavos, it.faixa_centavos ?? null);
-      assert.equal(h.consultado_em, it.consultado_em);
-      assert.equal(h.confianca, it.confianca ?? null);
-    }
-  });
-  it('sai como PropertyValue marcado "a confirmar", com data e confiança', () => {
-    const props = priceReferenceProperties(priceReferenceFor(ID_FORMIGA));
-    assert.equal(props.length, 1);
-    assert.equal(props[0]['@type'], 'PropertyValue');
-    assert.equal(props[0].value, 75);
-    assert.equal(props[0].unitText, 'BRL');
-    assert.match(String(props[0].name), /a confirmar/);
-    assert.match(String(props[0].description), /12\/12\/2026, confiança média/);
-  });
-  it('faixa vira minValue/maxValue', () => {
-    const p = priceReferenceProperties({
-      status: 'faixa', inteira_centavos: null, meia_centavos: null,
-      faixa_centavos: [2000, 2500], confianca: 'baixa', consultado_em: '2026-12-12',
-    });
-    assert.equal(p[0].minValue, 20);
-    assert.equal(p[0].maxValue, 25);
-  });
-  it('sem referência, sem preço', () => {
-    assert.deepEqual(priceReferenceProperties(priceReferenceFor('nao-existe')), []);
+  it('faixa que cruza a meia-noite fica fora do JSON-LD', () => {
+    assert.deepEqual(openingHoursSpecification('18:00-02:00'), []);
   });
 });
 
@@ -172,15 +126,15 @@ describe('JSON-LD TouristAttraction', () => {
   });
   it('horário quando o cadastro tem formato reconhecível', () => {
     const d = ld(makePlace({ operating_hours: '08:00-17:00' }))!;
-    assert.deepEqual(d.openingHoursSpecification, {
-      '@type': 'OpeningHoursSpecification', opens: '08:00:00-03:00', closes: '17:00:00-03:00',
-    });
+    assert.deepEqual(d.openingHoursSpecification, [
+      { '@type': 'OpeningHoursSpecification', opens: '08:00:00-03:00', closes: '17:00:00-03:00' },
+    ]);
     assert.equal(ld(makePlace({ operating_hours: '' }))!.openingHoursSpecification, undefined);
   });
-  it('preço de referência entra como additionalProperty', () => {
+  it('preço não entra: a página não mostra preço (diretriz do Google)', () => {
     const d = ld(makePlace({ id: ID_FORMIGA, name: 'Cachoeira do Formiga', type: 'cachoeira' }))!;
-    const props = d.additionalProperty as Array<Record<string, unknown>>;
-    assert.equal(props[0].value, 75);
+    assert.equal(d.additionalProperty, undefined);
+    assert.doesNotMatch(serializeJsonLd(d), /pre[çc]o|price|BRL/i);
   });
   it('nunca expõe responsável, telefone ou dados operacionais', () => {
     const s = serializeJsonLd(ld(makePlace({ operating_hours: '08:00-17:00', image: 'a.jpg' })));
