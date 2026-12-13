@@ -24,6 +24,6 @@ export async function GET() {
       { status: 200, headers: NO_STORE },
     );
   } catch {
-    return NextResponse.json({ error: 'situacao_indisponivel' }, { status: 502, headers: NO_STORE });
+    return NextResponse.json({ error: 'situacao_indisponivel' }, { status: 503, headers: NO_STORE });
   }
 }

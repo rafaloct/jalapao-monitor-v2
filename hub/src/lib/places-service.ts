@@ -120,14 +120,35 @@ export interface LegacyVisit {
   group_name?: string | null;
 }
 
-export async function fetchTodayLegacyVisits(dateFilter?: string): Promise<LegacyVisit[]> {
+/** Opção das buscas que alimentam telas públicas. */
+export interface FetchOpts {
+  /**
+   * Servidor fora (rede, 5xx) sobe como erro em vez de virar lista vazia:
+   * quem mostra a situação precisa distinguir "fora do ar" de "nada hoje".
+   * Coleção ausente (404, servidor sem a migration) continua vazia.
+   */
+  strict?: boolean;
+}
+
+/** Relança a falha quando ela é indisponibilidade e a busca é estrita. */
+export function rethrowIfUnavailable(err: unknown, opts: FetchOpts): void {
+  if (!opts.strict) return;
+  const status = (err as { status?: unknown } | null)?.status;
+  if (typeof status !== 'number' || status === 0 || status >= 500) throw err;
+}
+
+export async function fetchTodayLegacyVisits(
+  dateFilter?: string,
+  opts: FetchOpts = {},
+): Promise<LegacyVisit[]> {
   try {
     const [start, end] = dateBRTRange(dateFilter ?? todayBRT());
     return await pb.collection('visits').getFullList<LegacyVisit>({
       filter: `arrival_time >= "${start}" && arrival_time <= "${end}" && status != "removido"`,
       sort: '-arrival_time',
     });
-  } catch {
+  } catch (err) {
+    rethrowIfUnavailable(err, opts);
     return [];
   }
 }
@@ -360,7 +381,7 @@ export function getOperationalDirective(
  * `{ strict: true }` o erro sobe: quem mostra "sem conexão" (o telão)
  * precisa distinguir "servidor fora" de "nenhum atrativo ativo".
  */
-export async function fetchActivePlaces(opts: { strict?: boolean } = {}): Promise<Place[]> {
+export async function fetchActivePlaces(opts: FetchOpts = {}): Promise<Place[]> {
   try {
     const records = await pb.collection('places').getFullList<Place>({
       filter: 'status = "active"',
@@ -370,7 +391,7 @@ export async function fetchActivePlaces(opts: { strict?: boolean } = {}): Promis
     // pontos comunitarios restritos e registros sob veto comunitario.
     return filterPublicSafePlaces(records);
   } catch (err) {
-    if (opts.strict) throw err;
+    rethrowIfUnavailable(err, opts);
     return [];
   }
 }
@@ -433,7 +454,11 @@ export async function approvePlaceWithClpi(
  * Os visitantes ativos são derivados filtrando status="visiting" no resultado —
  * assim evitamos duas queries concorrentes ao mesmo collection.
  */
-export async function fetchAllPlaceVisits(todayOnly = true, dateFilter?: string): Promise<PlaceVisit[]> {
+export async function fetchAllPlaceVisits(
+  todayOnly = true,
+  dateFilter?: string,
+  opts: FetchOpts = {},
+): Promise<PlaceVisit[]> {
   try {
     const options: Record<string, string> = { sort: '-arrival_time' };
     if (dateFilter) {
@@ -445,7 +470,8 @@ export async function fetchAllPlaceVisits(todayOnly = true, dateFilter?: string)
     }
     const records = await pb.collection('place_visits').getFullList<PlaceVisit>(options);
     return records;
-  } catch {
+  } catch (err) {
+    rethrowIfUnavailable(err, opts);
     return [];
   }
 }
@@ -511,20 +537,24 @@ export async function fetchEstimatedExitVisitIds(sinceDate: string): Promise<Set
 // ── Reservations (pousadas / restaurantes) ───────────────────────────────────
 
 /** Reservas com check-in feito e grupo ainda no local (status = no_local). */
-export async function fetchActiveReservations(): Promise<Reservation[]> {
+export async function fetchActiveReservations(opts: FetchOpts = {}): Promise<Reservation[]> {
   try {
     const records = await pb.collection('reservations').getFullList<Reservation>({
       filter: 'status = "no_local"',
       sort: '-arrival_time',
     });
     return records;
-  } catch {
+  } catch (err) {
+    rethrowIfUnavailable(err, opts);
     return [];
   }
 }
 
 /** Todas as reservas do dia (por scheduled_time ou arrival_time). */
-export async function fetchTodayReservations(dateFilter?: string): Promise<Reservation[]> {
+export async function fetchTodayReservations(
+  dateFilter?: string,
+  opts: FetchOpts = {},
+): Promise<Reservation[]> {
   try {
     const [start, end] = dateBRTRange(dateFilter ?? todayBRT());
     const filter =
@@ -535,7 +565,8 @@ export async function fetchTodayReservations(dateFilter?: string): Promise<Reser
       sort: '-scheduled_time',
     });
     return records;
-  } catch {
+  } catch (err) {
+    rethrowIfUnavailable(err, opts);
     return [];
   }
 }

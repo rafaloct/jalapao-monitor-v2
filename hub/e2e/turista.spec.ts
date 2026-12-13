@@ -1,7 +1,14 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 
 const CEICA = 'gc8g1v2cvo6kj82';
 const VELHA = 'szmnj01fymt9rxn';
+const MOCK_PB = `http://127.0.0.1:${process.env.MOCK_PB_PORT || 8099}`;
+
+/** Liga/desliga o PocketBase falso (o hub busca nele pelo servidor). */
+async function pocketbase(request: APIRequestContext, state: 'up' | 'down') {
+  const res = await request.post(`${MOCK_PB}/__e2e/${state}`);
+  expect(res.status()).toBe(204);
+}
 
 async function semRolagemLateral(page: Page) {
   const { scroll, width } = await page.evaluate(() => ({
@@ -96,5 +103,35 @@ test.describe('telão (1920×1080)', () => {
     await page.goto('/tv');
     await expect(page.getByRole('heading', { name: 'Sem conexão com o servidor' })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('PocketBase')).toHaveCount(0);
+  });
+});
+
+test.describe('servidor de dados fora do ar: falha não é vazio', () => {
+  test.afterEach(async ({ request }) => pocketbase(request, 'up'));
+
+  test('API de situação responde 503, não 200 com lista vazia', async ({ request }) => {
+    await pocketbase(request, 'down');
+    const res = await request.get('/api/atrativos/situacao');
+    expect(res.status()).toBe(503);
+  });
+
+  test('atrativo que existe não vira 404: página diz indisponível', async ({ page, request }) => {
+    await pocketbase(request, 'down');
+    const res = await page.goto(`/atrativos/${CEICA}`);
+    expect(res?.status()).not.toBe(404);
+    await expect(page.getByRole('heading', { name: 'Situação temporariamente indisponível' })).toBeVisible();
+    await expect(page.getByText(/Atrativo não encontrado|não tem página pública/)).toHaveCount(0);
+  });
+
+  test('página aberta: queda do servidor dispara o aviso e mantém os números', async ({ page, request }) => {
+    await page.goto(`/atrativos/${CEICA}`);
+    await expect(page.getByText(/^Atualizado às/)).toBeVisible();
+    await pocketbase(request, 'down');
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect(page.getByText(/Não foi possível atualizar\. Dados de \d{2}:\d{2}/)).toBeVisible();
+    await expect(page.getByText(/^Atualizado às/)).toHaveCount(0);
+    await expect(page.locator('dt', { hasText: 'Na água agora' }).locator('xpath=following-sibling::dd[1]')).toContainText(
+      /^\s*4\s*banhistas/,
+    );
   });
 });
