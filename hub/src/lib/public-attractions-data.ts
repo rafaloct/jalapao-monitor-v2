@@ -6,7 +6,6 @@
  */
 
 import {
-  convertLegacyVisits,
   enrichPlacesWithStats,
   fetchActivePlaces,
   fetchActiveReservations,
@@ -14,7 +13,7 @@ import {
   fetchNormativeCapacities,
   fetchTodayLegacyVisits,
   fetchTodayReservations,
-  filterActiveVisits,
+  mergeDayVisits,
 } from './places-service';
 import type { PlaceVisit, PlaceWithStats } from './types';
 
@@ -35,12 +34,7 @@ export async function loadPublicAttractionsSnapshot(): Promise<PublicAttractions
     fetchTodayLegacyVisits(),
   ]);
 
-  const legacyAsVisits = convertLegacyVisits(legacy, rawP);
-  const todayVisits = [...todayPv, ...legacyAsVisits];
-  const activeVisits = [
-    ...filterActiveVisits(todayPv),
-    ...legacyAsVisits.filter((v) => v.status === 'visiting'),
-  ];
+  const { today: todayVisits, active: activeVisits } = mergeDayVisits(todayPv, legacy, rawP);
 
   const places = enrichPlacesWithStats(
     rawP,

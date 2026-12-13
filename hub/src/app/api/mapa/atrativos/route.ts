@@ -17,9 +17,7 @@ import {
   fetchActiveReservations,
   fetchTodayReservations,
   fetchTodayLegacyVisits,
-  convertLegacyVisits,
-  dropMirroredPlaceVisits,
-  filterActiveVisits,
+  mergeDayVisits,
   enrichPlacesWithStats,
   fetchNormativeCapacities,
 } from '@/lib/places-service';
@@ -39,11 +37,7 @@ export async function GET() {
       fetchTodayReservations(),
       fetchTodayLegacyVisits(),
     ]);
-    const todayPv = dropMirroredPlaceVisits(todayPvRaw, legacy);
-
-    const legacyAsVisits = convertLegacyVisits(legacy, rawP);
-    const mergedToday = [...todayPv, ...legacyAsVisits];
-    const mergedActive = [...filterActiveVisits(todayPv), ...legacyAsVisits.filter((v) => v.status === 'visiting')];
+    const { today: mergedToday, active: mergedActive } = mergeDayVisits(todayPvRaw, legacy, rawP);
 
     const enriched = enrichPlacesWithStats(
       rawP,
