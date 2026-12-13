@@ -19,7 +19,7 @@ export async function GET() {
     return NextResponse.json(
       {
         generatedAt: snap.generatedAt.toISOString(),
-        situacoes: buildSituationMap(snap.places, snap.todayVisits),
+        situacoes: buildSituationMap(snap.places, snap.todayVisits, undefined, snap.todayReservations),
       },
       { status: 200, headers: NO_STORE },
     );

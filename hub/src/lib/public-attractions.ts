@@ -26,7 +26,13 @@ import { resolveCanonicalRoadSlug, isValidJalapaoCoordinate } from './jalapao-ro
 import { JALAPAO_PLACE_CLUSTER_ENTRIES, type VisitWindowHint } from './jalapao-clusters';
 import { isCuratedMapPlace } from './map-public-places';
 import { placeIconUrl, placePhotoCredit, placePhotoUrl } from './place-media';
-import { PLACE_TYPE_CONFIG, type PlaceType, type PlaceVisit, type PlaceWithStats } from './types';
+import {
+  PLACE_TYPE_CONFIG,
+  type PlaceType,
+  type PlaceVisit,
+  type PlaceWithStats,
+  type Reservation,
+} from './types';
 import { minutesSinceMidnightBRT } from './tz';
 import {
   PUBLIC_ATTRACTION_TYPES,
@@ -154,15 +160,29 @@ export const SITUATION_LABEL: Record<SituationLevel, string> = {
  */
 export const FRESH_ACTIVITY_MIN = 90;
 
-/** Último movimento (chegada, entrada ou saída) por atrativo, em ms. */
-export function lastActivityByPlace(visits: readonly PlaceVisit[]): Map<string, number> {
+type ReservationActivity = Pick<Reservation, 'place_id' | 'arrival_time' | 'exit_time'>;
+
+/**
+ * Último movimento por atrativo, em ms: chegada, entrada ou saída de
+ * visitas, e check-in ou check-out de reservas. Fazendas e chácaras operam
+ * por reservas: sem elas, a ocupação viria das reservas e o "último
+ * movimento" diria que não houve nenhum.
+ */
+export function lastActivityByPlace(
+  visits: readonly PlaceVisit[],
+  reservations: readonly ReservationActivity[] = [],
+): Map<string, number> {
   const out = new Map<string, number>();
+  const note = (placeId: string, t: string | null | undefined) => {
+    if (!t) return;
+    const ms = Date.parse(t.replace(' ', 'T'));
+    if (Number.isFinite(ms) && ms > (out.get(placeId) ?? -Infinity)) out.set(placeId, ms);
+  };
   for (const v of visits) {
-    for (const t of [v.arrival_time, v.entry_time, v.exit_time]) {
-      if (!t) continue;
-      const ms = Date.parse(t.replace(' ', 'T'));
-      if (Number.isFinite(ms) && ms > (out.get(v.place_id) ?? -Infinity)) out.set(v.place_id, ms);
-    }
+    for (const t of [v.arrival_time, v.entry_time, v.exit_time]) note(v.place_id, t);
+  }
+  for (const r of reservations) {
+    for (const t of [r.arrival_time, r.exit_time]) note(r.place_id, t);
   }
   return out;
 }
@@ -323,9 +343,10 @@ export function buildAttractionIndex(
   places: readonly PlaceWithStats[],
   visits: readonly PlaceVisit[] = [],
   nowMs: number = Date.now(),
+  reservations: readonly ReservationActivity[] = [],
 ): AttractionCard[] {
   const queues = queueByPlace(visits);
-  const last = lastActivityByPlace(visits);
+  const last = lastActivityByPlace(visits, reservations);
   return places
     .filter(isPublicAttraction)
     .map((p) => buildAttractionCard(p, queues.get(p.id), { lastMs: last.get(p.id), nowMs }))
@@ -337,9 +358,10 @@ export function buildSituationMap(
   places: readonly PlaceWithStats[],
   visits: readonly PlaceVisit[] = [],
   nowMs: number = Date.now(),
+  reservations: readonly ReservationActivity[] = [],
 ): Record<string, AttractionSituation> {
   const queues = queueByPlace(visits);
-  const last = lastActivityByPlace(visits);
+  const last = lastActivityByPlace(visits, reservations);
   const out: Record<string, AttractionSituation> = {};
   for (const p of places) {
     if (isPublicAttraction(p)) {

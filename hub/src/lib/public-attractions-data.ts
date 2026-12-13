@@ -15,12 +15,14 @@ import {
   fetchTodayReservations,
   mergeDayVisits,
 } from './places-service';
-import type { PlaceVisit, PlaceWithStats } from './types';
+import type { PlaceVisit, PlaceWithStats, Reservation } from './types';
 
 export interface PublicAttractionsSnapshot {
   places: PlaceWithStats[];
   /** Visitas do dia (v2 + legado convertido) — usado para fila agregada. */
   todayVisits: PlaceVisit[];
+  /** Reservas do dia: check-in e check-out também são movimento. */
+  todayReservations: Reservation[];
   generatedAt: Date;
 }
 
@@ -45,5 +47,5 @@ export async function loadPublicAttractionsSnapshot(): Promise<PublicAttractions
     normativeCaps,
   );
 
-  return { places, todayVisits, generatedAt: new Date() };
+  return { places, todayVisits, todayReservations: todayRes, generatedAt: new Date() };
 }
