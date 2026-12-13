@@ -204,7 +204,7 @@ function BoardRow({
         ) : (
           <FlapDigits key={insidePax} value={insidePax} size="sm" tone={tone.text} delayMs={delay} />
         )}
-        <span className="text-[20px] font-semibold text-[#6E6C68] tabular-nums">/{place.capacity_total}</span>
+        <span className="text-[20px] font-semibold text-[#8B8A86] tabular-nums">/{place.capacity_total}</span>
       </div>
       <div className="flex items-center gap-3">
         <Segments ratio={place.occupancyRatio} level={SITUATION_LEVEL[situation.level] ?? 'ok'} />
@@ -216,7 +216,7 @@ function BoardRow({
         {queuePax > 0 ? (
           <FlapDigits key={queuePax} value={queuePax} size="sm" tone="text-[#FFC83D]" delayMs={delay} />
         ) : (
-          <span className="text-[24px] text-[#4A4945]">—</span>
+          <span className="text-[24px] text-[#8B8A86]">—</span>
         )}
       </div>
       <div className="flex justify-end items-center gap-2.5">
@@ -482,7 +482,7 @@ export function TvTerritoryView({
           <div className="flex items-center justify-between gap-6 px-6 h-[50px] bg-[#0B0B0C]">
             <p className="text-[22px] font-semibold text-[#ECEAE6] truncate">
               <span className="text-[#FFC83D]">▸</span> {describeFilters(filters)}
-              <span className="ml-3 text-[#6E6C68] tabular-nums">{rows.length} locais</span>
+              <span className="ml-3 text-[#8B8A86] tabular-nums">{rows.length} locais</span>
               <span className="ml-3 text-[#FFC83D]/85 font-medium">· toque num atrativo para ver de perto</span>
             </p>
             {scenes.length > 1 && <SceneDots scenes={scenes} active={sceneIdx % scenes.length} />}
