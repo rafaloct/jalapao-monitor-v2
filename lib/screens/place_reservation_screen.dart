@@ -1606,7 +1606,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                     occupancy: occupancy,
                     capacity: capacity,
                   ),
-                // Banner de check-ins obsoletos (>4h) com alvo ≥48dp
+                // Banner de check-ins que passaram da saída prevista, alvo ≥48dp
                 if (stale.isNotEmpty)
                   Container(
                     width: double.infinity,
@@ -1633,7 +1633,9 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            '${stale.length} grupo(s) no local há mais de 4h sem check-out.',
+                            _selectedPlace!.type == 'pousada'
+                                ? '${stale.length} hospedagem(ns) passaram do check-out previsto sem registro de saída.'
+                                : '${stale.length} grupo(s) passaram da saída prevista sem check-out.',
                             style: const TextStyle(
                               fontSize: 13,
                               color: JalapaoTheme.warn,
@@ -1643,9 +1645,9 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                         ),
                         OutlinedButton(
                           onPressed: () {
-                            for (final r in stale) {
-                              provider.checkOut(r.id, isEstimated: true);
-                            }
+                            provider.closeStaleCheckInsEstimated(
+                              _selectedPlace!.id,
+                            );
                             HapticFeedback.mediumImpact();
                           },
                           style: OutlinedButton.styleFrom(
@@ -2119,7 +2121,7 @@ class _ReservationCard extends StatelessWidget {
                     Icon(timeIcon, size: 16, color: timeColor),
                     const SizedBox(width: 4),
                     Text(
-                      DateFormat('HH:mm').format(reservation.scheduledTime),
+                      brtHm(reservation.scheduledTime),
                       style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.w700,
@@ -2332,7 +2334,7 @@ class _OnSiteCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '${reservation.channel == 'walk_in' ? 'Entrada rápida' : 'Reserva'}: ${DateFormat('HH:mm').format(reservation.scheduledTime)} · Entrada: ${DateFormat('HH:mm').format(checkInTime)}'
+                          '${reservation.channel == 'walk_in' ? 'Entrada rápida' : 'Reserva'}: ${brtHm(reservation.scheduledTime)} · Entrada: ${brtHm(checkInTime)}'
                           '${reservation.tableLabel != null ? ' · ${reservation.tableLabel}' : ''}',
                           style: const TextStyle(
                             fontSize: 12,
