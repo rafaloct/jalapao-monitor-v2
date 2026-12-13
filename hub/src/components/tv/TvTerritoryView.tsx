@@ -178,7 +178,7 @@ function BoardRow({
         data-row-button={place.id}
         onClick={() => onSelect(place.id)}
         aria-label={`${place.name} — ${tone.label}. Ver de perto`}
-        className={`w-full text-left grid items-center gap-5 px-6 h-[76px] ${index % 2 ? 'bg-[#111214]' : 'bg-[#0D0E10]'} ${
+        className={`w-full text-left grid items-center gap-5 px-6 h-[66px] ${index % 2 ? 'bg-[#111214]' : 'bg-[#0D0E10]'} ${
           wide ? GRID_WIDE : GRID_NARROW
         } hover:bg-[#1A1B1E] focus-visible:outline-none focus-visible:ring-[5px] focus-visible:ring-inset focus-visible:ring-[#FFC83D] motion-safe:animate-[tvrow_.5s_cubic-bezier(.2,.7,.3,1)_both]`}
         style={{ animationDelay: `${delay}ms` }}
@@ -475,11 +475,11 @@ export function TvTerritoryView({
         {/* Quadro */}
         <section
           aria-label="Quadro de atrativos"
-          className={`min-h-0 flex flex-col rounded-2xl overflow-hidden ring-1 ring-[#24262B] bg-[#0D0E10] ${
+          className={`min-h-0 flex flex-col overflow-hidden ring-1 ring-[#2C2E33] bg-[#0D0E10] ${
             wide ? 'flex-1' : 'w-[1290px] shrink-0'
           }`}
         >
-          <div className="flex items-center justify-between gap-6 px-6 h-[60px] bg-[#0B0B0C]">
+          <div className="flex items-center justify-between gap-6 px-6 h-[50px] bg-[#0B0B0C]">
             <p className="text-[22px] font-semibold text-[#ECEAE6] truncate">
               <span className="text-[#FFC83D]">▸</span> {describeFilters(filters)}
               <span className="ml-3 text-[#6E6C68] tabular-nums">{rows.length} locais</span>
@@ -541,7 +541,7 @@ export function TvTerritoryView({
         {/* Mapa */}
         {!wide && (
           <section aria-label="Mapa do território" className="flex-1 min-w-0 min-h-0 flex flex-col gap-3">
-            <div className="flex-1 min-h-0 rounded-2xl overflow-hidden ring-1 ring-[#24262B]">
+            <div className="flex-1 min-h-0 overflow-hidden ring-1 ring-[#2C2E33]">
               {filteredMarkers.length > 0 ? (
                 <TerritoryMap
                   markers={filteredMarkers}
@@ -557,10 +557,10 @@ export function TvTerritoryView({
                 </div>
               )}
             </div>
-            <div className="flex items-center gap-6 text-[18px] text-[#BDBAB4]">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[16px] text-[#BDBAB4]">
               {/* Legenda = mesmas cores dos marcadores (situação da lista). */}
               {(['livre', 'movimentado', 'lotado', 'sem_registro', 'fechado'] as SituationLevel[]).map((lvl) => (
-                <span key={lvl} className="inline-flex items-center gap-2">
+                <span key={lvl} className="inline-flex items-center gap-2 whitespace-nowrap">
                   <span
                     className="w-3.5 h-3.5 rounded-full"
                     style={{
@@ -580,7 +580,7 @@ export function TvTerritoryView({
       )}
 
       {/* Totais + avisos */}
-      <footer className="shrink-0 mt-5 border-t border-[#24262B] bg-[#0B0B0C]">
+      <footer className="shrink-0 mt-4 border-t border-[#24262B] bg-[#0B0B0C]">
         <div className="flex items-center gap-12 px-8 h-[74px]">
           <Total
             label="Agora"

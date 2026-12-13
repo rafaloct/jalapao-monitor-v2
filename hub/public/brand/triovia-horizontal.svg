@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 96" role="img" aria-label="TrioVia">
+  <rect x="4" y="4" width="88" height="88" rx="20" fill="#0B4F59"/>
+  <path d="M22 68 L74 28" stroke="#FBF9F5" stroke-width="5.5" stroke-linecap="round" fill="none"/>
+  <circle cx="37" cy="58.5" r="6" fill="#C85A17"/>
+  <circle cx="56" cy="42.5" r="6" fill="#D99B26"/>
+  <circle cx="73" cy="30" r="6" fill="#1F7A5C"/>
+  <circle cx="73" cy="30" r="2.6" fill="#FBF9F5"/>
+  <text x="112" y="55" font-family="Fraunces, Georgia, serif" font-size="44" font-weight="700" fill="#141E22">Trio<tspan fill="#C85A17">Via</tspan></text>
+  <text x="114" y="76" font-family="Inter, system-ui, sans-serif" font-size="13" letter-spacing="2.5" fill="#0B4F59">GESTAO E TECNOLOGIA</text>
+</svg>

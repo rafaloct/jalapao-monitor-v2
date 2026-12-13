@@ -56,7 +56,7 @@ export function TvHeader({
       <div className="w-full px-8 h-[118px] flex items-center justify-between gap-8">
         <div className="flex items-center gap-5 min-w-0">
           <span
-            className="w-[76px] h-[76px] rounded-xl bg-[#FFC83D] text-[#14110A] grid place-items-center shrink-0"
+            className="w-[76px] h-[76px] bg-[#FFC83D] text-[#14110A] grid place-items-center shrink-0"
             aria-hidden="true"
           >
             <svg viewBox="0 0 48 48" className="w-11 h-11" fill="none" stroke="currentColor" strokeWidth="3.2">
@@ -67,7 +67,7 @@ export function TvHeader({
           </span>
           <div className="min-w-0">
             <p className="text-[15px] font-bold uppercase tracking-[0.32em] text-[#FFC83D]">
-              Território do Jalapão · Tocantins
+              Jalapão Monitor <span className="text-[#8B8A86]">·</span> Território do Jalapão · Tocantins
             </p>
             <p className="text-[52px] leading-none font-extrabold uppercase tracking-[0.04em] text-[#F4F1EA]">
               {title}
