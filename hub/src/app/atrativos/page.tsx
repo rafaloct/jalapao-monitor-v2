@@ -13,6 +13,7 @@ import { loadPublicAttractionsSnapshot } from '@/lib/public-attractions-data';
 import { isPublicAttraction } from '@/lib/public-attractions';
 import { projectMapMarkers } from '@/lib/map-projection';
 import { AtrativosMapa } from '@/components/atrativos/AtrativosMapa';
+import { fmtTimeBRT } from '@/lib/tz';
 
 // Situação ao vivo: sem cache de página.
 export const dynamic = 'force-dynamic';
@@ -95,6 +96,41 @@ export default async function AtrativosIndexPage({
       </section>
 
       <div className="mx-auto max-w-6xl px-4 pb-12 sm:px-6">
+        {snap.offers.length > 0 && (
+          <section aria-labelledby="ofertas-hoje" className="mb-8">
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+              <h2
+                id="ofertas-hoje"
+                className="font-display text-2xl font-bold text-jalapao-text"
+              >
+                No Jalapão hoje
+              </h2>
+              <p className="text-sm text-jalapao-textMuted">
+                Avisos declarados pelos locais, válidos até o horário indicado.
+              </p>
+            </div>
+            <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+              {snap.offers.slice(0, 6).map((offer, index) => (
+                <li
+                  key={`${offer.place.placeId}-${offer.validTo}-${index}`}
+                  className="rounded-2xl border border-amber-200 bg-amber-50 p-4"
+                >
+                  <p className="text-xs font-semibold uppercase tracking-wide text-amber-900">
+                    {offer.place.name}
+                  </p>
+                  <p className="mt-1 font-display text-lg font-bold text-jalapao-text">
+                    {offer.title}
+                  </p>
+                  <p className="mt-1 text-sm text-jalapao-textMuted">
+                    {offer.priceText ? `${offer.priceText} · ` : ''}
+                    {offer.contactLabel} · até {fmtTimeBRT(new Date(offer.validTo))}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <AtrativosMapa markers={mapMarkers} total={all.length} />
 
         <nav aria-label="Filtrar por tipo" className="mt-8 -mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">

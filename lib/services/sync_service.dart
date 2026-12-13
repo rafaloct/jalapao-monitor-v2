@@ -11,6 +11,7 @@ import '../db/outbox_store.dart';
 import '../models/manual_adjustment_event.dart';
 import '../models/visit.dart';
 import '../models/place.dart';
+import '../models/place_offer.dart';
 import '../models/place_visit.dart';
 import '../models/reservation.dart';
 import 'sync_sink.dart';
@@ -431,6 +432,16 @@ class SyncService {
           ),
         );
       }
+      for (final offer in PlaceOfferStore(config).pending()) {
+        mutations.add(
+          SyncMutation.upsert(
+            OutboxStore.entityPlaceOffer,
+            offer.id,
+            offer.toJson(),
+            priority: 1,
+          ),
+        );
+      }
     }
 
     await _outbox!.recordMutations(mutations);
@@ -472,6 +483,11 @@ class SyncService {
           final config = _configBox;
           if (config != null) {
             await ManualAdjustmentStore.markSynced(config, op.entityId);
+          }
+        case OutboxStore.entityPlaceOffer:
+          final config = _configBox;
+          if (config != null) {
+            await PlaceOfferStore(config).markSynced(op.entityId);
           }
       }
     } catch (e) {
@@ -553,6 +569,8 @@ class SyncService {
         return 'Reserva não sincronizada — verifique conexão';
       case OutboxStore.entityManualAdjustment:
         return 'Evento de auditoria não sincronizado — verifique conexão';
+      case OutboxStore.entityPlaceOffer:
+        return 'Aviso do dia não sincronizado — verifique conexão';
     }
     return 'Registro não sincronizado — verifique conexão';
   }
@@ -576,6 +594,7 @@ class SyncService {
     }
     if (_configBox != null) {
       await _syncManualAdjustments();
+      await _syncPlaceOffers();
     }
   }
 
@@ -746,6 +765,35 @@ class SyncService {
       } catch (e) {
         _registerFailure(
           'Evento de auditoria não sincronizado — verifique conexão',
+          e,
+        );
+      }
+    }
+  }
+
+  /// Fallback legado: ofertas locais saem do config box por upsert quando a
+  /// outbox SQLite não está disponível.
+  Future<void> _syncPlaceOffers() async {
+    final config = _configBox;
+    if (config == null) return;
+    final store = PlaceOfferStore(config);
+    for (final offer in store.pending()) {
+      try {
+        try {
+          await _pb
+              .collection('place_offers')
+              .update(offer.id, body: offer.toJson());
+        } on ClientException catch (e) {
+          if (e.statusCode == 404) {
+            await _pb.collection('place_offers').create(body: offer.toJson());
+          } else {
+            rethrow;
+          }
+        }
+        await store.markSynced(offer.id);
+      } catch (e) {
+        _registerFailure(
+          'Aviso do dia não sincronizado — verifique conexão',
           e,
         );
       }

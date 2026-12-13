@@ -6,11 +6,14 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:pocketbase/pocketbase.dart';
+import 'package:provider/provider.dart';
 
 import '../config/app_config.dart';
 import '../models/place_event.dart';
+import '../providers/place_provider.dart';
 import '../services/events/place_events_service.dart';
 import '../theme/jalapao_theme.dart';
+import 'place_offers_dialog.dart';
 
 class TodayEventsBanner extends StatefulWidget {
   final String placeId;
@@ -72,7 +75,11 @@ class _TodayEventsBannerState extends State<TodayEventsBanner> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_loaded || _events.isEmpty) return const SizedBox.shrink();
+    if (!_loaded) return const SizedBox.shrink();
+    final provider = context.watch<PlaceProvider>();
+    final place = provider.getPlace(widget.placeId);
+    if (place == null) return const SizedBox.shrink();
+    final offerCount = provider.dailyOffersForPlace(widget.placeId).length;
     return Container(
       width: double.infinity,
       color: JalapaoTheme.surface,
@@ -82,15 +89,16 @@ class _TodayEventsBannerState extends State<TodayEventsBanner> {
         runSpacing: 4,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          const Text(
-            'HOJE:',
-            style: TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 12,
-              letterSpacing: 1.1,
-              color: JalapaoTheme.secondaryDeep,
+          if (_events.isNotEmpty)
+            const Text(
+              'HOJE:',
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 12,
+                letterSpacing: 1.1,
+                color: JalapaoTheme.secondaryDeep,
+              ),
             ),
-          ),
           for (final e in _events)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -119,6 +127,13 @@ class _TodayEventsBannerState extends State<TodayEventsBanner> {
                 ],
               ),
             ),
+          ActionChip(
+            avatar: const Icon(Icons.campaign, size: 16),
+            label: Text(
+              offerCount == 0 ? 'Avisar hoje' : 'Avisos do dia ($offerCount)',
+            ),
+            onPressed: () => showPlaceOffersDialog(context, place),
+          ),
         ],
       ),
     );

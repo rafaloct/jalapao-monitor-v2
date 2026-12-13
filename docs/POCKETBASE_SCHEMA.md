@@ -23,7 +23,9 @@ trilha imutável do ciclo de vida dos jobs de impressão térmica — PRN-01) e
 RES-01: `reservations.table_label`/`channel` + collections `receipts`,
 `daily_closes` e `close_divergences`) e
 `1796500000_sync02_server_autodate_fields.js` (campos autodate de servidor
-`created`/`updated` nas collections de campo usadas pela outbox — SYNC-02).
+`created`/`updated` nas collections de campo usadas pela outbox — SYNC-02) e
+`1797400000_ofr1_place_offers.js` (`place_offers` para avisos/ofertas
+espontâneos do dia — OFR-01).
 Última auditoria de drift: `docs/operations/POCKETBASE_MIGRATION_AUDIT.md`
 (2026-11-17) — este documento reflete o schema **observado** nas migrations.
 
@@ -333,6 +335,36 @@ baseline para modelos preditivos futuros (Edital FAPT/SEPLAN nº 02/2024).
 
 ---
 
+## Collection: `place_offers` (OFR-01 — avisos do dia)
+
+Ofertas espontâneas e estruturadas publicadas pelo tablet de campo. São
+separadas de `place_events`/`place_notice`; não carregam PII nem opt-in de
+WhatsApp na v1.
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `id` | string | sim | Identificador PocketBase opaco |
+| `op_id` | string | sim | Chave de idempotência da outbox; único |
+| `place_id` | string | sim | Cadastro do local |
+| `category` | select | sim | `meal_today \| activity \| event \| day_use \| transport \| craft \| other` |
+| `title` | string | sim | Título padrão do template (máx. 80) |
+| `body` | string | não | Texto livre futuro/verificado (v1 do app envia vazio) |
+| `price_text` | string | não | Preço informativo sem iniciar pagamento |
+| `valid_from` / `valid_to` | datetime | sim | Janela em **UTC**; UI converte BRT |
+| `meeting_point` | string | não | Ponto de encontro informado |
+| `max_pax` | number | não | Vagas apenas informativas |
+| `contact_channel` | select | sim | `on_site \| whatsapp_business \| via_guide` |
+| `broadcast_channels` | select múltiplo | sim | `/fila`, telão, Hub territorial e guia |
+| `origin` | select | sim | `structured \| free_text` |
+| `template_ref` | string | não | Template usado pelo operador |
+| `state` | select | sim | `pending_verification \| published \| revoked \| expired` |
+| `verification_status` | select | sim | `unverified \| verified` |
+| `source_role` | select | sim | Papel emissor |
+| `device_id` | string | sim | Tablet emissor |
+| `updated_at` | datetime | sim | Instante cliente/UTC usado no read-model |
+
+---
+
 ## Collection: `print_jobs` (PRN-01 — append-only)
 
 Trilha imutável do ciclo de vida dos jobs de impressão térmica do tablet
@@ -455,6 +487,7 @@ entrevistados, áudios ou arquivos TCLE brutos.
 | `places` | `pending` aberto; `active` exige auth + CLPI | oculta `blocked_private_residence` e `restricted_community` do público | `pending -> active` exige auth + registro CLPI + sem veto/residência privada | `@request.auth.id != ""` |
 | `normative_capacities` | gestor/coord/admin | `""` | gestor/coord/admin | `null` (só superuser) |
 | `manual_adjustment_events` | `""` (append-only) | `""` | `null` (imutável) | `null` (imutável) |
+| `place_offers` | `""` (tablet, outbox) | `""` | `""` (revogar/ajustar) | `null` (não apagar) |
 | `print_jobs` | `""` (append-only) | `""` | `null` (imutável) | `null` (imutável) |
 | `community_associations` | lideranca/coord/admin | `""` | lideranca/coord/admin | `null` (só superuser) |
 | `community_approvals` | lideranca/coord/gestor/admin | `""` (sem PII/TCLE) | `null` (imutável) | `null` (imutável) |

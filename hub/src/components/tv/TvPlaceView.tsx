@@ -25,6 +25,8 @@ import { placePhotoCredit, placePhotoUrl, placeSubtitle } from '@/lib/place-medi
 import { TvPlaceGlyph } from './TvPlaceGlyph';
 import { LEVEL_TONE } from './TvTerritoryView';
 import { SITUATION_LABEL } from '@/lib/public-attractions';
+import type { PublicDailyOffer } from '@/lib/daily-offers';
+import { fmtTimeBRT } from '@/lib/tz';
 
 interface TvPlaceViewProps {
   summary: TvPlaceSummary;
@@ -34,6 +36,7 @@ interface TvPlaceViewProps {
   mapMarkers?: MapMarkerProjection[];
   anchorSlug?: string;
   anchorClusterId?: string;
+  offers?: PublicDailyOffer[];
 }
 
 const HERO_STATUS: Record<CapacityLevel, string> = {
@@ -99,7 +102,12 @@ function GroupList({
   );
 }
 
-export function TvPlaceView({ summary, hourlyFlow, nearby = [] }: TvPlaceViewProps) {
+export function TvPlaceView({
+  summary,
+  hourlyFlow,
+  nearby = [],
+  offers = [],
+}: TvPlaceViewProps) {
   const {
     place,
     directive,
@@ -124,6 +132,7 @@ export function TvPlaceView({ summary, hourlyFlow, nearby = [] }: TvPlaceViewPro
   const subtitle = placeSubtitle(place.id);
   const alert = alerts.find((a) => a.severity === 'critical') ?? alerts.find((a) => a.severity === 'warn');
   const maxHourly = Math.max(1, ...hourlyFlow.map((h) => h.pax));
+  const offer = offers.find((item) => item.place.placeId === place.id);
 
   return (
     <main id="conteudo-tv" className="flex-1 min-h-0 grid grid-cols-12 gap-6 px-8 pb-8 pt-6">
@@ -170,6 +179,22 @@ export function TvPlaceView({ summary, hourlyFlow, nearby = [] }: TvPlaceViewPro
 
       {/* Números e grupos */}
       <section aria-label="Situação agora" className="col-span-7 min-h-0 flex flex-col gap-5">
+        {offer && (
+          <div className="flex items-center justify-between gap-5 rounded-2xl bg-[#33270A] px-6 py-4 ring-1 ring-[#F7C948]/50">
+            <div className="min-w-0">
+              <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#F7C948]">
+                No Jalapão hoje
+              </p>
+              <p className="truncate text-2xl font-bold text-[#FFF8DA]">
+                {offer.title}
+                {offer.priceText ? ` · ${offer.priceText}` : ''}
+              </p>
+            </div>
+            <p className="shrink-0 text-xl font-semibold text-[#FDE68A]">
+              até {fmtTimeBRT(new Date(offer.validTo))}
+            </p>
+          </div>
+        )}
         {alert && (
           <div
             role="status"

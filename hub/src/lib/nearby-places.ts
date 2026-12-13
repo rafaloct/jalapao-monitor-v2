@@ -261,12 +261,14 @@ const PUBLIC_VIS_BLOCKLIST = new Set(['restricted_community', 'blocked_private_r
  * Filtro de governança pública sem noção de âncora — compartilhado pelo
  * motor PROX-01 e pela projeção do mapa MAP-01 (mesma fonte, zero divergência).
  */
-export function passesPublicGovernanceFilter(candidate: PlaceWithStats): boolean {
+export function passesPublicGovernanceFilter(candidate: Place | PlaceWithStats): boolean {
   if (candidate.status !== 'active') return false;
   if (candidate.type === 'barreira_controle') return false;
   const vis = candidate.public_layer_visibility;
   if (vis && PUBLIC_VIS_BLOCKLIST.has(vis)) return false;
-  const approval = resolveCommunityApprovalStatus(candidate, candidate.managingAuthority);
+  const managingAuthority =
+    'managingAuthority' in candidate ? candidate.managingAuthority : undefined;
+  const approval = resolveCommunityApprovalStatus(candidate, managingAuthority);
   if (approval === 'rejected' || approval === 'pending') return false;
   return true;
 }

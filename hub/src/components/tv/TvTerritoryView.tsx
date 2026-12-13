@@ -34,6 +34,8 @@ import { placeIdForSlug, takeLastFocusedPlace, useTvFocus } from './tv-focus';
 import { isAttraction } from '@/lib/territory-totals';
 import { TvFlowScene, TvNumbersScene, TvOriginScene, TvPressureScene } from './TvScenes';
 import type { ArrivalRecord } from '@/lib/tv-insights';
+import type { PublicDailyOffer } from '@/lib/daily-offers';
+import { fmtTimeBRT } from '@/lib/tz';
 
 interface TvTerritoryViewProps {
   snapshot: TvTerritorySnapshot;
@@ -43,6 +45,7 @@ interface TvTerritoryViewProps {
   markerPhotos?: Record<string, string>;
   /** Chegadas dos últimos 30 dias (origem, fluxo comparado). */
   arrivals?: ArrivalRecord[];
+  offers?: PublicDailyOffer[];
   nowMs: number;
 }
 
@@ -289,6 +292,7 @@ export function TvTerritoryView({
   mapMarkers = [],
   markerPhotos,
   arrivals = [],
+  offers = [],
   nowMs,
 }: TvTerritoryViewProps) {
   const wide = filters.layout === 'quadro';
@@ -381,6 +385,15 @@ export function TvTerritoryView({
         });
       }
     }
+    const visible = new Set(rows.map((r) => r.place.id));
+    for (const offer of offers.filter((item) => visible.has(item.place.placeId))) {
+      items.push({
+        id: `o-${offer.place.placeId}-${offer.validTo}`,
+        text: `${offer.place.name}: ${offer.title}${
+          offer.priceText ? ` · ${offer.priceText}` : ''
+        } · até ${fmtTimeBRT(new Date(offer.validTo))}`,
+      });
+    }
     if (items.length === 0) {
       // "Livres" só quando todos foram medidos há pouco; senão, sem afirmar.
       const allFree = rows.length > 0 && rows.every((r) => r.situation.level === 'livre');
@@ -393,7 +406,7 @@ export function TvTerritoryView({
     }
     items.push({ id: 'src', text: 'Lotação ao vivo registrada pelos monitores de campo do Jalapão Monitor' });
     return items;
-  }, [rows]);
+  }, [rows, offers]);
 
   const visibleIds = useMemo(() => new Set(rows.map((r) => r.place.id)), [rows]);
   const scopedArrivals = useMemo(() => arrivals.filter((a) => visibleIds.has(a.placeId)), [arrivals, visibleIds]);

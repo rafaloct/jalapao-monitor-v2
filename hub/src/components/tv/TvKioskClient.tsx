@@ -36,8 +36,18 @@ import { TvControls } from './TvControls';
 import { parseTvFilters } from '@/lib/tv-filters';
 import { TV_HISTORY_REFRESH_MS, fetchArrivalHistory } from '@/lib/tv-history';
 import type { ArrivalRecord } from '@/lib/tv-insights';
+import {
+  fetchActivePublicOffers,
+  type PublicDailyOffer,
+} from '@/lib/daily-offers';
 
-const REALTIME_COLLECTIONS = ['places', 'place_visits', 'visits', 'reservations'] as const;
+const REALTIME_COLLECTIONS = [
+  'places',
+  'place_visits',
+  'visits',
+  'reservations',
+  'place_offers',
+] as const;
 
 /** Servidor fora = "Sem conexão", nunca zeros (ver FetchOpts). */
 const STRICT = { strict: true } as const;
@@ -102,6 +112,7 @@ export function TvKioskClient() {
   const [clockNow, setClockNow] = useState<Date>(() => new Date());
 
   const [arrivals, setArrivals] = useState<ArrivalRecord[]>([]);
+  const [offers, setOffers] = useState<PublicDailyOffer[]>([]);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mountedRef = useRef(true);
 
@@ -119,8 +130,17 @@ export function TvKioskClient() {
       if (!mountedRef.current) return;
 
       const { today: mergedToday, active: mergedActive } = mergeDayVisits(todayPvRaw, legacy, rawP);
+      let nextOffers: PublicDailyOffer[] = [];
+      try {
+        nextOffers = await fetchActivePublicOffers(rawP, 'tv');
+      } catch {
+        // Ofertas são enriquecimento: a situação operacional nunca some se
+        // a nova collection ainda não estiver migrada ou a consulta falhar.
+      }
+      if (!mountedRef.current) return;
 
       setRawPlaces(rawP);
+      setOffers(nextOffers);
       setTodayVisits(mergedToday);
       setActiveVisits(mergedActive);
       setActiveReservations(activeRes);
@@ -381,6 +401,7 @@ export function TvKioskClient() {
           mapMarkers={mapMarkers}
           anchorSlug={anchorSlug}
           anchorClusterId={anchorClusterId}
+          offers={offers.filter((offer) => offer.place.placeId === focusedSummary.place.id)}
         />
       ) : (
         <TvTerritoryView
@@ -389,6 +410,7 @@ export function TvKioskClient() {
           mapMarkers={mapMarkers}
           markerPhotos={markerPhotos}
           arrivals={arrivals}
+          offers={offers}
           nowMs={clockNow.getTime()}
         />
       )}

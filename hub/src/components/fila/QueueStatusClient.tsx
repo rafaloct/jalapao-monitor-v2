@@ -454,6 +454,41 @@ export default function QueueStatusClient({ lookup }: Props) {
       </section>
     ) : null;
 
+  const offersSection =
+    view.todayOffers.length > 0 ? (
+      <section className="mt-5 w-full max-w-sm rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 shadow-sm">
+        <p className="text-xs font-semibold uppercase tracking-widest text-amber-900">
+          {t.offersToday}
+        </p>
+        <ul className="mt-3 flex flex-col gap-4">
+          {view.todayOffers.map((offer, index) => (
+            <li key={`${offer.place.placeId}-${offer.title}-${index}`}>
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="font-display text-xl font-bold text-jalapao-text">
+                  {offer.title}
+                </p>
+                {offer.priceText && (
+                  <span className="shrink-0 font-semibold text-amber-950">
+                    {offer.priceText}
+                  </span>
+                )}
+              </div>
+              {offer.body && (
+                <p className="mt-1 text-jalapao-textMuted">{offer.body}</p>
+              )}
+              <p className="mt-1 text-sm text-jalapao-textMuted">
+                {offer.meetingPoint
+                  ? `${offer.contactLabel} · ${offer.meetingPoint}`
+                  : offer.contactLabel}
+                {` · até ${fmtTimeBRT(new Date(offer.validTo))}`}
+                {offer.maxPax ? ` · ${offer.maxPax} vagas informativas` : ''}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ) : null;
+
   // PROX-01 — região do atrativo (descoberta na espera, sugestão ao sair)
   const regionBlock = view.placeLabel ? (
     <NearbyRegionBlock anchorPlace={view.placeLabel} ticketStatus={view.status} />
@@ -526,10 +561,14 @@ export default function QueueStatusClient({ lookup }: Props) {
       {postWater ? (
         <>
           {eventsSection}
+          {offersSection}
           {regionBlock}
         </>
       ) : (
-        eventsSection
+        <>
+          {eventsSection}
+          {offersSection}
+        </>
       )}
 
       {/* Opt-in de aviso */}
