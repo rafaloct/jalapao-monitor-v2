@@ -56,6 +56,9 @@ describe('QUEUE-01 · validação de entrada pública', () => {
     assert.equal(normalizeGroupCode(' g-042 '), 'G-042');
     assert.equal(normalizeGroupCode('42'), 'G-042');
     assert.equal(normalizeGroupCode('7'), 'G-007');
+    // O app gera até G-1000 no dia; o teclado do campo é numérico.
+    assert.equal(normalizeGroupCode('1000'), 'G-1000');
+    assert.equal(normalizeGroupCode('12345'), null);
     assert.equal(normalizeGroupCode('família veredas'), null);
     assert.equal(normalizeGroupCode(''), null);
     assert.equal(normalizeGroupCode(null), null);

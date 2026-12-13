@@ -22,6 +22,7 @@
  */
 
 import pb from './pb';
+import { rethrowIfUnavailable } from './fetch-opts';
 import { todayBRTRange, todayBRT } from './tz';
 import { isEphemeralGroupCode, toPublicGroupCode } from './ephemeral-code';
 
@@ -159,8 +160,9 @@ const NOT_FOUND: QueuePositionView = {
 export function normalizeGroupCode(raw: string | null | undefined): string | null {
   if (!raw) return null;
   const t = raw.trim().toUpperCase();
-  // Aceita "042"/"42" e normaliza para G-042 (formulário amigável).
-  const digitsOnly = /^(\d{1,3})$/.exec(t);
+  // Aceita "042"/"42"/"1000" e normaliza para G-042/G-1000: o teclado do
+  // campo é numérico e o app gera até G-1000 no dia.
+  const digitsOnly = /^(\d{1,4})$/.exec(t);
   if (digitsOnly) return `G-${digitsOnly[1].padStart(3, '0')}`;
   return isEphemeralGroupCode(t) ? t : null;
 }
@@ -423,7 +425,10 @@ export const pocketbaseQueueSource: QueueDataSource = {
         .getFirstListItem<QueueVisitRecord>(
           `queue_token = "${escapeFilter(token)}"`,
         );
-    } catch {
+    } catch (err) {
+      // Só "não existe" é "não encontrado"; servidor fora sobe (API 503) e
+      // o turista vê "tente de novo", não "código errado".
+      rethrowIfUnavailable(err, { strict: true });
       return null;
     }
   },

@@ -135,3 +135,37 @@ test.describe('servidor de dados fora do ar: falha não é vazio', () => {
     );
   });
 });
+
+test.describe('fila honesta: falha de conexão não é código errado', () => {
+  test.afterEach(async ({ request }) => pocketbase(request, 'up'));
+
+  test('QR com o servidor fora: "tente de novo", nunca "Grupo não encontrado"', async ({ page, request }) => {
+    await pocketbase(request, 'down');
+    await page.goto(`/fila/${'a'.repeat(24)}`);
+    await expect(page.getByRole('heading', { name: 'Não foi possível consultar agora' })).toBeVisible();
+    await expect(page.getByText('Grupo não encontrado')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Tentar de novo' })).toBeVisible();
+  });
+
+  test('posição já mostrada fica, com "sem conexão desde" no lugar de "atualiza"', async ({ page, request }) => {
+    await page.goto('/fila');
+    await page.getByLabel('Código do grupo').fill('9');
+    await page.getByLabel('Atrativo').selectOption('Fervedouro do Ceiça');
+    await page.getByRole('button', { name: 'Ver minha posição' }).click();
+    await expect(page.getByText(/Atualiza automaticamente/)).toBeVisible();
+    await pocketbase(request, 'down');
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect(page.getByText(/Sem conexão desde \d{2}:\d{2}\. Posição das \d{2}:\d{2}\./)).toBeVisible();
+    await expect(page.getByText(/Atualiza automaticamente/)).toHaveCount(0);
+    await expect(page.getByText(/Grupo G-009/)).toBeVisible();
+  });
+
+  test('sem a lista de atrativos, o formulário explica e oferece nova tentativa', async ({ page, request }) => {
+    await pocketbase(request, 'down');
+    await page.goto('/fila');
+    await expect(page.getByText('Não foi possível carregar a lista de atrativos.')).toBeVisible();
+    await pocketbase(request, 'up');
+    await page.getByRole('button', { name: 'Tentar de novo' }).click();
+    await expect(page.getByLabel('Atrativo')).toBeVisible();
+  });
+});

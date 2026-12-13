@@ -58,7 +58,12 @@ const ptDictionary = {
   estimatedWait: 'Espera estimada',
   eventsToday: 'Hoje no atrativo',
   notifyMe: 'Avisar quando chegar minha vez',
-  notifyOn: 'Aviso ativado — pode sair da página, avisamos você.',
+  notifyOn: 'Aviso ativado. Mantenha esta página aberta para ser avisado.',
+  connectionErrorTitle: 'Não foi possível consultar agora',
+  connectionErrorBody: 'Sem conexão com o servidor. Verifique o sinal e tente de novo.',
+  retry: 'Tentar de novo',
+  offlineSince: 'Sem conexão desde {time}. Posição das {data}.',
+  lookupPlacesError: 'Não foi possível carregar a lista de atrativos.',
   autoRefresh: 'Atualiza automaticamente a cada 20 s',
 
   // Notificações da virada de estado
@@ -147,8 +152,12 @@ export const FILA_I18N: Record<FilaLang, FilaDictionary> = {
     estimatedWait: 'Estimated wait',
     eventsToday: 'Today at the attraction',
     notifyMe: "Let me know when it's my turn",
-    notifyOn:
-      "Notifications are on — you can leave this page; we'll let you know.",
+    notifyOn: 'Notifications are on. Keep this page open to be alerted.',
+    connectionErrorTitle: "Couldn't check right now",
+    connectionErrorBody: 'No connection to the server. Check your signal and try again.',
+    retry: 'Try again',
+    offlineSince: 'No connection since {time}. Position as of {data}.',
+    lookupPlacesError: "Couldn't load the list of attractions.",
     autoRefresh: 'Updates automatically every 20 s',
 
     notificationInWater: 'Your group is in the water. Enjoy your swim!',
@@ -227,7 +236,12 @@ export const FILA_I18N: Record<FilaLang, FilaDictionary> = {
     estimatedWait: 'Espera estimada',
     eventsToday: 'Hoy en el atractivo',
     notifyMe: 'Avísame cuando llegue mi turno',
-    notifyOn: 'Aviso activado — puedes salir de la página; te avisaremos.',
+    notifyOn: 'Aviso activado. Mantén esta página abierta para recibir el aviso.',
+    connectionErrorTitle: 'No fue posible consultar ahora',
+    connectionErrorBody: 'Sin conexión con el servidor. Revisa la señal e inténtalo de nuevo.',
+    retry: 'Intentar de nuevo',
+    offlineSince: 'Sin conexión desde {time}. Posición de las {data}.',
+    lookupPlacesError: 'No fue posible cargar la lista de atractivos.',
     autoRefresh: 'Se actualiza automáticamente cada 20 s',
 
     notificationInWater: 'Tu grupo ya está en el agua. ¡Que lo disfrutes!',
