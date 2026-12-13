@@ -399,7 +399,7 @@ A API v1 não existe (GH-116 é scaffold); no interim a camada pública vive
 | P5 | Dunas às 17h20 BRT → item `closed`/`window_expired` ou omitido — nunca sugestão ativa (IN 02/2024, tolerância 15 min) | Teste de borda de janela |
 | P6 | `night_exclusive` exibe selo "exclusivo hóspedes" e não conta como sugestão para não-hóspede | Revisão de filtro + projeção |
 | P7 | Offline: PB inalcançável → app devolve lista do Hive + selo "atualizado às HH:MM"; sem matriz nem coordenada → omissão honesta (não inventa) | Teste offline do `nearbyPlaces` |
-| P8 | Sem GPS do turista em `/fila`: âncora = atrativo do ticket; **nunca** geolocalização do browser (zero-PII, LGPD art. 6º III) | Revisão de código + teste de origem da âncora |
+| P8 | Sem GPS do turista em `/fila`, telão e "Na região": âncora = atrativo; **nunca** geolocalização do browser (zero-PII, LGPD art. 6º III). Única exceção: "Perto de mim" em `/atrativos`, só no navegador ([ADR 0003](../adr/0003-perto-de-mim.md)) | Revisão de código + teste de origem da âncora + e2e de não-vazamento da coordenada |
 | P9 | `barreira_controle` nunca listado (posto fiscal não é atrativo) | Assert no filtro duro |
 | P10 | Massa: snapshot do catálogo ~25 atrativos seedados; cada cluster produz ≥1 candidato válido; resposta API <300 ms local | Teste de massa + medida de latência |
 

@@ -21,7 +21,7 @@ decisão conservadora default ("exibição de mapa exato fica para revisão" —
 | Marcador de atrativo `publico` (fervedouros famosos, cachoeiras, dunas) | baixa — já públicos em CADASTUR/Google/Wikiloc; o turista dirige até eles | **exibir** |
 | Atrativo `restricted_community` / `blocked_private_residence` / CLPI pendente/rejeitado | alta — proteção CLPI | **nunca no mapa** (nem vago) |
 | `barreira_controle` | posto fiscal, não é atrativo | **nunca no mapa** |
-| Posição do turista (GPS do browser) | PII — LGPD art. 6º III | **nunca** (inalterado — P8 do PROX-01) |
+| Posição do turista (GPS do browser) | PII — LGPD art. 6º III | **nunca sai do navegador**. Só `/atrativos` a usa, após toque, em memória, para desenhar "Você" e ordenar por linha reta ([ADR 0003](../adr/0003-perto-de-mim.md)). Servidor, URL, storage e logs nunca a recebem |
 
 **Regra de ouro:** o mapa mostra o que já é publicamente conhecido; a
 governança CLPI decide quem entra. Nenhum atrativo aparece com coordenada

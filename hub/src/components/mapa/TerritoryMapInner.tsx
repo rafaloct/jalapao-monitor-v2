@@ -12,7 +12,7 @@
  */
 
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { MapContainer, TileLayer, GeoJSON, CircleMarker, Marker, Tooltip, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, GeoJSON, Circle, CircleMarker, Marker, Tooltip, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { MapMarkerProjection } from '@/lib/map-projection';
@@ -72,6 +72,11 @@ export interface TerritoryMapProps {
   layerControl?: boolean;
   /** Botão "Legenda": superfícies de estrada + situação dos marcadores. */
   legend?: boolean;
+  /**
+   * Posição do aparelho ("Perto de mim", ADR 0003). Só desenhada: o mapa
+   * nunca a envia nem a guarda. Círculo = raio de incerteza do navegador.
+   */
+  devicePosition?: { lat: number; lon: number; accuracyM: number } | null;
 }
 
 
@@ -385,6 +390,7 @@ export default function TerritoryMapInner({
   clusterBelowZoom,
   layerControl = false,
   legend = false,
+  devicePosition = null,
 }: TerritoryMapProps) {
   const baseLayers = useMemo(() => availableBaseLayers(publicMapLayerEnv()), []);
   const [baseId, setBaseId] = useState<BaseLayerId>(tiles === 'dark' ? 'escuro' : 'claro');
@@ -504,6 +510,26 @@ export default function TerritoryMapInner({
         )}
         {overlays.estradas && roads && (
           <GeoJSON data={roads as never} style={effectiveTiles === 'dark' ? roadStyleDark : roadStyle} />
+        )}
+        {devicePosition && (
+          <>
+            <Circle
+              center={[devicePosition.lat, devicePosition.lon]}
+              radius={devicePosition.accuracyM}
+              interactive={false}
+              pathOptions={{ color: '#1D4ED8', weight: 1, fillColor: '#1D4ED8', fillOpacity: 0.08 }}
+            />
+            <CircleMarker
+              center={[devicePosition.lat, devicePosition.lon]}
+              radius={9}
+              interactive={false}
+              pathOptions={{ color: '#ffffff', weight: 3, fillColor: '#1D4ED8', fillOpacity: 1 }}
+            >
+              <Tooltip permanent direction="top" offset={[0, -10]}>
+                Você
+              </Tooltip>
+            </CircleMarker>
+          </>
         )}
         {overlays.atrativos && clustered && <ClusterMarkers groups={clustered.groups} />}
         {(overlays.atrativos ? (clustered ? clustered.singles : markers) : []).map((m) => {

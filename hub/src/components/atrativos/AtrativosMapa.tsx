@@ -8,10 +8,14 @@
  *   diz uma coisa e o cartão outra.
  * - Toque no marcador mostra um cartão curto com link para a página; listar
  *   não é recomendar e o mapa nunca navega sozinho.
- * - Nenhuma posição do turista: o mapa não pede localização.
+ * - "Perto de mim" (ADR 0003): a posição do aparelho só é pedida depois de
+ *   um toque, fica só em memória neste componente e nunca sai do navegador
+ *   (nenhum fetch, URL, storage ou log a recebe). Um pedido por toque, sem
+ *   acompanhamento contínuo. Distância só em linha reta.
  */
 
 import { useMemo, useState } from 'react';
+import { sortByDistance, stateFromGeoError, stateFromPosition, type PertoState } from '@/lib/perto-de-mim';
 import Link from 'next/link';
 import TerritoryMap from '@/components/mapa/TerritoryMap';
 import type { MapMarkerProjection } from '@/lib/map-projection';
@@ -37,6 +41,29 @@ export function AtrativosMapa({ markers, total }: Props) {
     [markers, live],
   );
   const sel = liveMarkers.find((m) => m.slug === selected) ?? null;
+  const [perto, setPerto] = useState<PertoState>({ kind: 'idle' });
+  const position = perto.kind === 'ativa' || perto.kind === 'imprecisa' ? perto.position : null;
+  const ordered = useMemo(() => (position ? sortByDistance(liveMarkers, position) : []), [liveMarkers, position]);
+
+  const pedirLocalizacao = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setPerto({ kind: 'indisponivel' });
+      return;
+    }
+    setPerto({ kind: 'pedindo' });
+    navigator.geolocation.getCurrentPosition(
+      (pos) =>
+        setPerto(
+          stateFromPosition({
+            lat: pos.coords.latitude,
+            lon: pos.coords.longitude,
+            accuracyM: pos.coords.accuracy,
+          }),
+        ),
+      (err) => setPerto(stateFromGeoError(err.code)),
+      { enableHighAccuracy: false, timeout: 15_000, maximumAge: 60_000 },
+    );
+  };
 
   if (markers.length === 0) return null;
 
@@ -52,8 +79,10 @@ export function AtrativosMapa({ markers, total }: Props) {
             : `${markers.length} de ${total} atrativos têm localização pública no mapa`}
         </p>
       </div>
+      <PertoDeMimBar state={perto} onRequest={pedirLocalizacao} onStop={() => setPerto({ kind: 'idle' })} />
       <div className="mt-3">
         <TerritoryMap
+          devicePosition={position}
           markers={liveMarkers}
           height={380}
           tiles="voyager"
@@ -68,6 +97,35 @@ export function AtrativosMapa({ markers, total }: Props) {
         O mapa mostra a mesma situação da lista. A lista abaixo traz todos os atrativos, inclusive os sem
         posição no mapa.
       </p>
+      {position && (
+        <section aria-labelledby="perto-de-voce" className="mt-4">
+          <h3 id="perto-de-voce" className="font-display text-lg font-bold text-jalapao-text">
+            Perto de você
+          </h3>
+          <p className="text-sm text-jalapao-textMuted">
+            Ordem por distância em linha reta, não por estrada. Listar não é recomendar.
+            {markers.length < total && ` ${total - markers.length} atrativos sem posição pública não entram nesta ordem.`}
+          </p>
+          <ol className="mt-2 divide-y divide-jalapao-border rounded-xl border border-jalapao-border bg-jalapao-surface">
+            {ordered.map(({ item, km }) => (
+              <li key={item.slug}>
+                <Link
+                  href={`/atrativos/${item.placeId}`}
+                  className="flex min-h-[52px] items-center justify-between gap-3 px-4 py-2"
+                >
+                  <span>
+                    <span className="block font-semibold text-jalapao-text">{item.name}</span>
+                    <span className="block text-sm text-jalapao-textMuted">
+                      {km.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} km em linha reta
+                    </span>
+                  </span>
+                  <span className="text-sm font-semibold text-jalapao-text">{SITUATION_LABEL[item.situation]}</span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
       {sel && (
         <div
           role="status"
@@ -86,5 +144,55 @@ export function AtrativosMapa({ markers, total }: Props) {
         </div>
       )}
     </section>
+  );
+}
+
+function PertoDeMimBar({
+  state,
+  onRequest,
+  onStop,
+}: {
+  state: PertoState;
+  onRequest: () => void;
+  onStop: () => void;
+}) {
+  const btn =
+    'inline-flex min-h-[44px] items-center rounded-lg border border-jalapao-borderStrong bg-jalapao-surface px-4 text-sm font-semibold text-jalapao-text';
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-3" aria-live="polite">
+      {(state.kind === 'idle' || state.kind === 'negada' || state.kind === 'indisponivel') && (
+        <button type="button" onClick={onRequest} className={btn}>
+          Usar minha localização
+        </button>
+      )}
+      {state.kind === 'idle' && (
+        <p className="text-xs text-jalapao-textMuted">
+          Fica só no seu celular: não enviamos nem guardamos a sua posição.
+        </p>
+      )}
+      {state.kind === 'pedindo' && <p className="text-sm text-jalapao-textMuted">Procurando sua localização…</p>}
+      {(state.kind === 'ativa' || state.kind === 'imprecisa') && (
+        <>
+          <p className="text-sm font-semibold text-jalapao-text">
+            {state.kind === 'ativa'
+              ? 'Usando sua localização (só neste aparelho).'
+              : `Localização imprecisa (cerca de ${Math.round(state.position.accuracyM / 1000)} km): a ordem pode não ser exata.`}
+          </p>
+          <button type="button" onClick={onStop} className={btn}>
+            Parar de usar
+          </button>
+        </>
+      )}
+      {state.kind === 'negada' && (
+        <p className="text-sm text-jalapao-textMuted">
+          Você não permitiu o acesso à localização. Tudo bem: o mapa e a lista seguem iguais.
+        </p>
+      )}
+      {state.kind === 'indisponivel' && (
+        <p className="text-sm text-jalapao-textMuted">
+          Não foi possível obter sua localização agora (sinal ou GPS). O mapa e a lista seguem iguais.
+        </p>
+      )}
+    </div>
   );
 }

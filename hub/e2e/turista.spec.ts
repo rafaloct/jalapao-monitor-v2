@@ -212,6 +212,71 @@ test.describe('mapa do turista', () => {
   });
 });
 
+test.describe('perto de mim (ADR 0003): só no navegador', () => {
+  // Ao lado do Fervedouro dos Buritis, com coordenadas distintivas para
+  // procurar vazamento nas requisições.
+  const AQUI = { latitude: -10.414731, longitude: -46.515847 };
+
+  test.beforeEach(async ({ page }) => {
+    await page.route(/basemaps\.cartocdn\.com|tile\.openstreetmap\.org/, (r) => r.abort());
+  });
+
+  test('não pede nada ao abrir; ao tocar, ordena por linha reta e nada sai do aparelho', async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ ...AQUI, accuracy: 30 });
+    const vazou: string[] = [];
+    page.on('request', (r) => {
+      const blob = `${r.url()} ${r.postData() ?? ''} ${JSON.stringify(r.headers())}`;
+      if (/-10\.41|-46\.51|414731|515847/.test(blob)) vazou.push(r.url());
+    });
+
+    await page.goto('/atrativos');
+    await expect(page.getByText('Fica só no seu celular')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Perto de você' })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Usar minha localização' }).click();
+    await expect(page.getByText('Usando sua localização (só neste aparelho).')).toBeVisible();
+    const itens = page.locator('section[aria-labelledby="perto-de-voce"] li');
+    await expect(itens).toHaveCount(3);
+    await expect(itens.nth(0)).toContainText('Fervedouro dos Buritis');
+    await expect(itens.nth(1)).toContainText('Fervedouro do Ceiça');
+    await expect(itens.nth(2)).toContainText('Cachoeira da Velha');
+    await expect(itens.nth(1)).toContainText(/km em linha reta/);
+    await expect(itens.nth(1)).toContainText('Movimentado');
+    await expect(page.locator('section[aria-labelledby="perto-de-voce"]')).not.toContainText(/min\b|pela estrada/);
+    await expect(page).toHaveURL(/\/atrativos$/);
+
+    // Atualização ao vivo da situação acontece com a posição ativa: nada pode levar a coordenada.
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await page.waitForTimeout(500);
+    const guardado = await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }) + document.cookie);
+    expect(guardado).not.toMatch(/-10\.41|-46\.51/);
+    expect(vazou).toEqual([]);
+
+    await page.getByRole('button', { name: 'Parar de usar' }).click();
+    await expect(page.getByRole('heading', { name: 'Perto de você' })).toHaveCount(0);
+  });
+
+  test('precisão ruim é dita como imprecisa', async ({ page, context }) => {
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ ...AQUI, accuracy: 5000 });
+    await page.goto('/atrativos');
+    await page.getByRole('button', { name: 'Usar minha localização' }).click();
+    await expect(page.getByText(/Localização imprecisa \(cerca de 5 km\)/)).toBeVisible();
+  });
+
+  test('negada: a página segue igual e explica', async ({ page, context }) => {
+    await context.clearPermissions();
+    await page.goto('/atrativos');
+    await page.getByRole('button', { name: 'Usar minha localização' }).click();
+    await expect(page.getByText(/Você não permitiu o acesso à localização/)).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'No mapa' })).toBeVisible();
+  });
+});
+
 test.describe('uma só situação: mapa, região e lista concordam', () => {
   test('marcador do mapa tem a mesma situação do cartão da lista', async ({ request }) => {
     const lista = await (await request.get('/api/atrativos/situacao')).json();
