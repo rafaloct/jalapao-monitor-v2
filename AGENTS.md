@@ -117,10 +117,12 @@ Desenvolve TO. Aplica-se enquanto `FILA-AUTO-DESENVOLVIMENTO.md` declarar
 - **Fila:** `FILA-AUTO-DESENVOLVIMENTO.md` (raiz) define as tarefas
   (`- [ ]`). Linhas marcadas `#manual` ou na seção "Bloqueadas" nunca são
   executadas pelo agente — exigem ação humana.
-- **Branch de integração:** `develop`. Cada ciclo commita a tarefa concluída
-  diretamente em `develop` e faz push. `main` só recebe código via PR
-  `develop → main`.
-- **Merge:** o loop tenta mergear o PR `develop → main` quando TODOS os
+- **Branch de integração:** `main`, sempre via PR. Cada ciclo cria uma
+  branch `agent/<tarefa>` a partir de `origin/main` atualizado, commita a
+  tarefa nela, faz push e abre PR `agent/<tarefa> → main`. `develop` deixou
+  de ser branch de integração (decisão do mantenedor, 2026-12-13) e fica
+  apenas alinhada a `main`; não commitar nela.
+- **Merge:** o loop tenta mergear o PR `agent/<tarefa> → main` quando TODOS os
   checks do CI estiverem verdes e os gates locais do protocolo
   (`docs/operations/CICLO_AUTO_DESENVOLVIMENTO.md`) passarem. O ruleset
   `main-human-review` foi DESATIVADO pelo mantenedor (2026-11-18) — o merge
