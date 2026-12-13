@@ -38,6 +38,8 @@ import type { ArrivalRecord } from '@/lib/tv-insights';
 
 const REALTIME_COLLECTIONS = ['places', 'place_visits', 'visits', 'reservations'] as const;
 
+/** Servidor fora = "Sem conexão", nunca zeros (ver FetchOpts). */
+const STRICT = { strict: true } as const;
 export function TvKioskSkeleton() {
   return (
     <div
@@ -106,12 +108,12 @@ export function TvKioskClient() {
     try {
       const [rawP, normativeCaps, todayPvRaw, activeRes, todayRes, legacy] =
         await Promise.all([
-          fetchActivePlaces({ strict: true }),
+          fetchActivePlaces(STRICT),
           fetchNormativeCapacities(),
-          fetchAllPlaceVisits(true),
-          fetchActiveReservations(),
-          fetchTodayReservations(),
-          fetchTodayLegacyVisits(),
+          fetchAllPlaceVisits(true, undefined, STRICT),
+          fetchActiveReservations(STRICT),
+          fetchTodayReservations(undefined, STRICT),
+          fetchTodayLegacyVisits(undefined, STRICT),
         ]);
       if (!mountedRef.current) return;
 

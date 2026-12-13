@@ -42,8 +42,17 @@ function scenario() {
   };
 }
 
+// Interruptor dos testes: POST /__e2e/down simula o servidor fora do ar
+// (503 em toda coleção) até POST /__e2e/up.
+let down = false;
+
 http.createServer((req, res) => {
   const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
+  if (url.pathname === '/__e2e/down' || url.pathname === '/__e2e/up') {
+    down = url.pathname === '/__e2e/down';
+    res.statusCode = 204;
+    return res.end();
+  }
   const m = url.pathname.match(/^\/api\/collections\/([^/]+)\/records\/?$/);
   res.setHeader('Content-Type', 'application/json');
   // O telão e o SDK no navegador chamam o PB direto (outra origem).
@@ -53,6 +62,7 @@ http.createServer((req, res) => {
   // Realtime (SSE) não é simulado: o telão cai no polling.
   if (url.pathname === '/api/realtime') { res.statusCode = 404; return res.end('{}'); }
   if (url.pathname === '/api/health') return res.end('{"code":200,"message":"ok"}');
+  if (down && m) { res.statusCode = 503; return res.end('{"code":503,"message":"unavailable","data":{}}'); }
   if (!m) { res.statusCode = 404; return res.end('{"code":404,"message":"not found","data":{}}'); }
   const items = scenario()[m[1]] ?? [];
   const perPage = Number(url.searchParams.get('perPage') || 30);
