@@ -119,6 +119,7 @@ export function TvPlaceView({
     queueGroups,
     insideGroups,
     alerts,
+    situation,
   } = summary;
 
   const meta = PLACE_TYPE_CONFIG[place.type as PlaceType];
@@ -170,6 +171,9 @@ export function TvPlaceView({
               {directive.badge}
             </span>
             <p className="text-2xl font-medium text-white [text-wrap:balance]">{directive.action}</p>
+            <p className="text-xl text-[#D6D3CE]">
+              Situação pública: <span className="font-semibold text-white">{SITUATION_LABEL[situation.level]}</span>
+            </p>
           </div>
           {photo && credit && (
             <p className="absolute top-4 right-5 rounded-md bg-black/60 px-2.5 py-1 text-sm text-white/90">Foto: {credit}</p>
