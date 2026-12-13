@@ -1,0 +1,159 @@
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+// Fonte única do cenário: os mesmos ids que o seed grava no PB local.
+import { E2E, PLACES } from '../../tooling/e2e-chain/fixtures.mjs';
+
+/**
+ * E2E da cadeia, elo PocketBase → Hub. Roda SÓ via e2e/run-cadeia.sh, contra o
+ * PocketBase LOCAL com schema real (ops/pocketbase/pb_migrations) e o cenário
+ * "situacao" de tooling/e2e-chain/seed.mjs. O resultado esperado de cada
+ * atrativo está na matriz de docs/operations/E2E_CHAIN.md §6 (linhas H-*).
+ *
+ * Ao contrário de turista.spec.ts (mock que ignora filtros), aqui os filtros
+ * reais do PocketBase (dia BRT, status != "removido", regras de API) contam.
+ */
+
+const PB = process.env.E2E_PB_URL || 'http://127.0.0.1:8090';
+const A = PLACES.fervedouroA;
+const B = PLACES.fervedouroB;
+
+type Situacao = { level: string; occupancy: number; limit: number | null; queueGroups: number; queuePax: number };
+
+/** Minutos desde a meia-noite BRT — o cenário é relativo a "agora". */
+function minutosBRT(): number {
+  const [h, m] = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hour12: false,
+  }).format(new Date()).split(':').map(Number);
+  return (h % 24) * 60 + m;
+}
+
+test.beforeAll(async ({ request }) => {
+  // Guarda: só roda contra PB de loopback com o cenário sintético semeado.
+  expect(new URL(PB).hostname).toBe('127.0.0.1');
+  const res = await request.get(`${PB}/api/collections/places/records/${A.id}`);
+  expect(res.ok(), 'PB local sem o cenário — rode via e2e/run-cadeia.sh').toBeTruthy();
+});
+
+test.beforeEach(() => {
+  // Registros de até 80 min atrás precisam cair no MESMO dia BRT.
+  test.skip(minutosBRT() < 90, 'logo após a meia-noite BRT o cenário cruza a virada do dia');
+});
+
+async function situacoes(page: Page): Promise<Record<string, Situacao>> {
+  const res = await page.request.get('/api/atrativos/situacao');
+  expect(res.status()).toBe(200);
+  return (await res.json()).situacoes;
+}
+
+test.describe('H-1 situação pública (API) = dados semeados no PB real', () => {
+  test('cada atrativo com o nível e os números esperados', async ({ page }) => {
+    const s = await situacoes(page);
+    // Fervedouro A: G-001 na água (legado + espelho em place_visits = 4, não 8);
+    // fila G-002 (3) + G-006 (2); G-005 removido não conta.
+    expect(s[A.id]).toMatchObject({ level: 'movimentado', occupancy: 4, limit: 10, queueGroups: 2, queuePax: 5 });
+    // Fervedouro B: só um grupo na fila há 4 h → esquecido, fora da fila pública.
+    if (minutosBRT() >= 250) {
+      expect(s[B.id]).toMatchObject({ level: 'sem_registro', occupancy: 0, queueGroups: 0 });
+    }
+    expect(s[PLACES.cachoeiraA.id]).toMatchObject({ level: 'livre', occupancy: 4, limit: 20, queueGroups: 0 });
+    expect(s[PLACES.cachoeiraB.id]).toMatchObject({ level: 'lotado', occupancy: 10, limit: 10 });
+    // D-01 virada BRT: grupo "no local" desde ontem 23:30 BRT (02:30 UTC de
+    // hoje) não é de hoje. Filtro por meia-noite UTC daria ocupação 2.
+    expect(s[PLACES.cachoeiraC.id]).toMatchObject({ level: 'sem_registro', occupancy: 0 });
+    // Pousada e restaurante não têm página pública nesta entrega.
+    expect(s[PLACES.pousada.id]).toBeUndefined();
+    expect(s[PLACES.restaurante.id]).toBeUndefined();
+  });
+});
+
+test.describe('H-2 páginas do turista', () => {
+  test('/atrativos: selo de cada atrativo', async ({ page }) => {
+    await page.goto('/atrativos');
+    await expect(page.getByRole('link', { name: new RegExp(A.name) })).toContainText('Movimentado');
+    await expect(page.getByRole('link', { name: new RegExp(PLACES.cachoeiraA.name) })).toContainText('Livre');
+    await expect(page.getByRole('link', { name: new RegExp(PLACES.cachoeiraB.name) })).toContainText('Lotado');
+    await expect(page.getByRole('link', { name: new RegExp(PLACES.cachoeiraC.name) })).toContainText('Sem registro recente');
+    await expect(page.getByRole('link', { name: new RegExp(PLACES.pousada.name) })).toHaveCount(0);
+  });
+
+  test('/atrativos/<fervedouro>: água e fila sem dupla contagem nem removido', async ({ page }) => {
+    await page.goto(`/atrativos/${A.id}`);
+    const dd = (rotulo: string) => page.locator('dt', { hasText: rotulo }).locator('xpath=following-sibling::dd[1]');
+    await expect(dd('Na água agora')).toContainText(/^\s*4\s*banhistas/);
+    await expect(dd('Na fila')).toContainText(/^\s*2\s*grupos/);
+    await expect(page.getByText('5 pessoas aguardando')).toBeVisible();
+  });
+
+  test('/fila/<token>: QR do G-002 mostra 1º da fila', async ({ page }) => {
+    const api = await page.request.get(`/api/fila/posicao?token=${E2E.queueToken}`);
+    expect(api.status()).toBe(200);
+    expect(await api.json()).toMatchObject({ status: 'queued', code: 'G-002', position: 1, groupsAhead: 0 });
+
+    await page.goto(`/fila/${E2E.queueToken}`);
+    await expect(page.getByText('Grupo G-002')).toBeVisible();
+    await expect(page.getByText(/^Você é o próximo|próximo/i).first()).toBeVisible();
+  });
+
+  test('/fila por código: G-006 é o 2º, com 1 grupo (3 pessoas) à frente', async ({ page }) => {
+    const api = await page.request.get(`/api/fila/posicao?code=G-006&place=${encodeURIComponent(A.name)}`);
+    expect(api.status()).toBe(200);
+    expect(await api.json()).toMatchObject({ status: 'queued', code: 'G-006', position: 2, groupsAhead: 1, paxAhead: 3 });
+  });
+
+  test('/fila por código: G-005 removido não está na fila', async ({ page }) => {
+    const api = await page.request.get(`/api/fila/posicao?code=G-005&place=${encodeURIComponent(A.name)}`);
+    const body = await api.json();
+    expect(body.status).not.toBe('queued');
+  });
+});
+
+test.describe('H-3 telão (1920×1080)', () => {
+  test.use({ viewport: { width: 1920, height: 1080 }, isMobile: false, hasTouch: false });
+
+  test('quadro: mesma situação da página pública', async ({ page }) => {
+    await page.goto('/tv?layout=quadro');
+    const linha = (id: string) => page.locator(`li[data-board-row="${id}"]`);
+    await expect(linha(A.id)).toContainText(/movimentado/i, { timeout: 15_000 });
+    await expect(linha(PLACES.cachoeiraA.id)).toContainText(/livre/i);
+    await expect(linha(PLACES.cachoeiraB.id)).toContainText(/lotado/i);
+    await expect(linha(PLACES.cachoeiraC.id)).toContainText(/sem registro/i);
+    await expect(linha(PLACES.cachoeiraC.id)).not.toContainText(/livre/i);
+    await expect(linha(B.id)).not.toContainText(/movimentado/i);
+  });
+});
+
+test.describe('H-5 PocketBase fora do ar e de volta (N-05)', () => {
+  // Para o processo real do PB local (dados preservados) e o retoma.
+  const PB_SH = path.resolve(__dirname, '../../tooling/e2e-chain/pb-local.sh');
+  const pb = (acao: 'pausar' | 'retomar') => execFileSync('bash', [PB_SH, acao], { stdio: 'pipe' });
+  test.describe.configure({ mode: 'serial' });
+  test.afterEach(() => pb('retomar'));
+
+  test('fora: API 503 e página "indisponível", nunca zeros; de volta: mesma situação', async ({ page }) => {
+    pb('pausar');
+    const fora = await page.request.get('/api/atrativos/situacao');
+    expect(fora.status()).toBe(503);
+    const res = await page.goto(`/atrativos/${A.id}`);
+    expect(res?.status()).not.toBe(404);
+    await expect(page.getByRole('heading', { name: 'Situação temporariamente indisponível' })).toBeVisible();
+
+    pb('retomar');
+    const s = await situacoes(page);
+    expect(s[A.id]).toMatchObject({ level: 'movimentado', occupancy: 4, queueGroups: 2 });
+  });
+});
+
+test.describe('H-4 painel do coordenador (/)', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false });
+
+  test('ocupação por atrativo, inclusive pousada e restaurante', async ({ page }) => {
+    await page.goto('/');
+    const barra = (nome: string) => page.getByRole('progressbar', { name: new RegExp(`^${nome}: \\d+% da capacidade$`) });
+    await expect(barra(A.name)).toHaveAttribute('aria-valuenow', '40', { timeout: 20_000 });
+    await expect(barra(PLACES.cachoeiraA.name)).toHaveAttribute('aria-valuenow', '20');
+    await expect(barra(PLACES.cachoeiraB.name)).toHaveAttribute('aria-valuenow', '100');
+    await expect(barra(PLACES.pousada.name)).toHaveAttribute('aria-valuenow', '13');
+    await expect(barra(PLACES.restaurante.name)).toHaveAttribute('aria-valuenow', '15');
+  });
+});

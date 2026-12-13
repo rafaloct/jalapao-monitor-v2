@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Flavor e2e: cleartext APENAS para o loopback do tablet, que o
+     `adb reverse tcp:8090 tcp:8090` liga ao PocketBase local da máquina de
+     teste. Os flavors production e staging não recebem este arquivo. -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+</network-security-config>
