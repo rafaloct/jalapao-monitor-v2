@@ -105,6 +105,10 @@ const pt = {
       'Ordem por distância em linha reta, não por estrada. Listar não é recomendar.',
     withoutPosition: '{count} atrativos sem posição pública não entram nesta ordem.',
     straightKm: '{km} km em linha reta',
+    hospitalityNearYou: 'Hospedagem e restaurantes perto de você',
+    hospitalityNote: 'Estabelecimentos com localização própria cadastrada. Sem monitoramento ao vivo.',
+    lodging: 'Hospedagem',
+    restaurant: 'Restaurante',
     precision: 'Localização ligada — precisão de ~{meters} m',
     imprecise:
       'Localização imprecisa (cerca de {km} km): a ordem pode não ser exata.',
@@ -298,6 +302,10 @@ export const ATRATIVOS_I18N: Record<AtrativosLang, AtrativosDictionary> = {
         'Ordered by straight-line distance, not by road. Listing is not a recommendation.',
       withoutPosition: '{count} attractions without a public position are not in this order.',
       straightKm: '{km} km straight-line',
+      hospitalityNearYou: 'Lodging and restaurants near you',
+      hospitalityNote: 'Places with their own registered location. No live monitoring.',
+      lodging: 'Lodging',
+      restaurant: 'Restaurant',
       precision: 'Location on — accuracy of about {meters} m',
       imprecise:
         'Imprecise location (about {km} km): the order may not be exact.',
@@ -486,6 +494,10 @@ export const ATRATIVOS_I18N: Record<AtrativosLang, AtrativosDictionary> = {
         'Orden por distancia en línea recta, no por carretera. Listar no es recomendar.',
       withoutPosition: '{count} atractivos sin posición pública no entran en este orden.',
       straightKm: '{km} km en línea recta',
+      hospitalityNearYou: 'Alojamientos y restaurantes cerca de ti',
+      hospitalityNote: 'Establecimientos con ubicación propia registrada. Sin monitoreo en vivo.',
+      lodging: 'Alojamiento',
+      restaurant: 'Restaurante',
       precision: 'Ubicación activada — precisión de unos {meters} m',
       imprecise:
         'Ubicación imprecisa (unos {km} km): el orden puede no ser exacto.',

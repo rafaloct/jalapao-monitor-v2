@@ -17,7 +17,7 @@ import { getOperationalDirective } from '@/lib/places-service';
 import type { ExceptionKey } from './OccupancyGrid';
 import { useMemo } from 'react';
 import { fmtTimeBRT } from '@/lib/tz';
-import { projectMapMarkers } from '@/lib/map-projection';
+import { hospitalityNeedingCoordinates, projectHospitalityMarkers, projectMapMarkers } from '@/lib/map-projection';
 import TerritoryMap from '@/components/mapa/TerritoryMap';
 
 interface TerritoryOverviewProps {
@@ -90,6 +90,8 @@ export function TerritoryOverview({
     [places, lastUpdate, situations],
   );
   const markerPhotos = useMemo(() => markerPhotoIndex(places), [places]);
+  const hospitalityMarkers = useMemo(() => projectHospitalityMarkers(places), [places]);
+  const hospitalityToFix = useMemo(() => hospitalityNeedingCoordinates(places), [places]);
 
   return (
     <section aria-labelledby="titulo-territorio" className="space-y-5">
@@ -308,7 +310,9 @@ export function TerritoryOverview({
           <div className="panel overflow-hidden p-0">
             <TerritoryMap
               markers={mapMarkers}
+              hospitality={hospitalityMarkers}
               markerPhotos={markerPhotos}
+              layerControl
               height={440}
               variant="kiosk"
               tiles="voyager"
@@ -318,6 +322,17 @@ export function TerritoryOverview({
               }}
             />
           </div>
+          {hospitalityToFix.length > 0 && (
+            <details className="text-sm text-jalapao-textMuted">
+              <summary className="cursor-pointer font-medium">
+                {hospitalityToFix.length} pousadas/restaurantes fora do mapa: coordenada ausente ou
+                aproximada (centro da cidade) — corrigir no cadastro
+              </summary>
+              <p className="mt-2">
+                {hospitalityToFix.map((p) => p.name).join(' · ')}
+              </p>
+            </details>
+          )}
         </section>
       )}
 

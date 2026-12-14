@@ -8,6 +8,8 @@ import {
   projectMapMarkers,
   buildMapProjectionEnvelope,
   isMapMarkerEligible,
+  projectHospitalityMarkers,
+  hospitalityNeedingCoordinates,
 } from '../src/lib/map-projection';
 import { MAP_PUBLIC_PLACES } from '../src/lib/map-public-places';
 import { getCapacityLevel } from '../src/lib/places-service';
@@ -214,5 +216,48 @@ describe('MAP-01 geometrias estáticas — integridade dos assets', () => {
       const source = fs.readFileSync(path.join(process.cwd(), '..', 'data', 'geo', name));
       assert.ok(hubCopy.equals(source), `${name} divergente do artefato fonte`);
     }
+  });
+});
+
+
+describe('Camada hospedagem e gastronomia (2026-12-14)', () => {
+  const pousada = (id: string, lat: number, lon: number, extra: Partial<PlaceWithStats> = {}) =>
+    makePlace({ id, name: `Pousada ${id}`, type: 'pousada', latitude: lat, longitude: lon, ...extra });
+  const centro = { lat: -10.546, lon: -46.417 };
+
+  it('pousada/restaurante ativo com coordenada própria aparece', () => {
+    const out = projectHospitalityMarkers([
+      pousada('a', -10.61, -46.3),
+      makePlace({ id: 'r', name: 'Restaurante R', type: 'restaurante', latitude: -10.7, longitude: -46.2 }),
+    ]);
+    assert.deepEqual(out.map((m) => [m.placeId, m.type]), [['a', 'pousada'], ['r', 'restaurante']]);
+  });
+
+  it('coordenada repetida em 3+ cadastros (centro da cidade) fica fora e vai para correção', () => {
+    const places = [
+      pousada('c1', centro.lat, centro.lon),
+      pousada('c2', centro.lat, centro.lon),
+      pousada('c3', centro.lat + 0.0001, centro.lon),
+      pousada('ok', -10.61, -46.3),
+    ];
+    assert.deepEqual(projectHospitalityMarkers(places).map((m) => m.placeId), ['ok']);
+    assert.deepEqual(
+      hospitalityNeedingCoordinates(places).map((p) => p.id).sort(),
+      ['c1', 'c2', 'c3'],
+    );
+  });
+
+  it('atrativo nunca entra na camada; residência privada e inativo ficam fora', () => {
+    const out = projectHospitalityMarkers([
+      makePlace({ id: 'f', type: 'fervedouro' }),
+      pousada('priv', -10.6, -46.3, { public_layer_visibility: 'blocked_private_residence' }),
+      pousada('arq', -10.62, -46.31, { status: 'archived' }),
+    ]);
+    assert.deepEqual(out, []);
+  });
+
+  it('atrativos continuam fora dos marcadores de hospedagem e vice-versa', () => {
+    const markers = projectMapMarkers([pousada('a', -10.61, -46.3)]);
+    assert.equal(markers.length, 0);
   });
 });

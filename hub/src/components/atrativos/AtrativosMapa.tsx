@@ -18,7 +18,7 @@ import { useMemo, useState } from 'react';
 import { sortByDistance, stateFromGeoError, stateFromPosition, type PertoState } from '@/lib/perto-de-mim';
 import Link from 'next/link';
 import TerritoryMap from '@/components/mapa/TerritoryMap';
-import type { MapMarkerProjection } from '@/lib/map-projection';
+import type { HospitalityMarker, MapMarkerProjection } from '@/lib/map-projection';
 import { atrativosLocale, formatAtrativosKm, interpolate } from '@/lib/atrativos-i18n';
 import { SituationGlyph } from './LiveSituation';
 import { useLiveSituations } from './LiveSituation';
@@ -28,9 +28,11 @@ interface Props {
   markers: MapMarkerProjection[];
   /** Total de atrativos da lista — para dizer quantos estão no mapa. */
   total: number;
+  /** Pousadas e restaurantes com coordenada própria (camada à parte). */
+  hospitality?: HospitalityMarker[];
 }
 
-export function AtrativosMapa({ markers, total }: Props) {
+export function AtrativosMapa({ markers, total, hospitality = [] }: Props) {
   const live = useLiveSituations();
   const { lang, t } = useAtrativosLang();
   const [selected, setSelected] = useState<string | null>(null);
@@ -48,6 +50,10 @@ export function AtrativosMapa({ markers, total }: Props) {
   const [perto, setPerto] = useState<PertoState>({ kind: 'idle' });
   const position = perto.kind === 'ativa' || perto.kind === 'imprecisa' ? perto.position : null;
   const ordered = useMemo(() => (position ? sortByDistance(liveMarkers, position) : []), [liveMarkers, position]);
+  const orderedHospitality = useMemo(
+    () => (position ? sortByDistance(hospitality, position).slice(0, 8) : []),
+    [hospitality, position],
+  );
 
   const pedirLocalizacao = () => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
@@ -114,6 +120,7 @@ export function AtrativosMapa({ markers, total }: Props) {
         <TerritoryMap
           devicePosition={position}
           markers={liveMarkers}
+          hospitality={hospitality}
           height={380}
           tiles="voyager"
           tapToExplore
@@ -172,6 +179,33 @@ export function AtrativosMapa({ markers, total }: Props) {
                     {t.situation[item.situation]}
                   </span>
                 </Link>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {position && orderedHospitality.length > 0 && (
+        <section aria-labelledby="hospedagem-perto" className="mt-4">
+          <h3 id="hospedagem-perto" className="font-display text-lg font-bold text-[#161D22]">
+            {t.map.hospitalityNearYou}
+          </h3>
+          <p className="text-sm text-[#667069]">{t.map.hospitalityNote}</p>
+          <ol className="mt-3 space-y-2">
+            {orderedHospitality.map(({ item, km }) => (
+              <li
+                key={item.placeId}
+                className="flex min-h-[48px] items-center justify-between gap-3 border-2 border-[#161D22] bg-[#FFFDF8] px-4 py-2"
+              >
+                <span>
+                  <span className="block font-semibold text-[#161D22]">{item.name}</span>
+                  <span className="block text-sm text-[#667069]">
+                    {interpolate(t.map.straightKm, { km: formatAtrativosKm(km, lang) })}
+                  </span>
+                </span>
+                <span className="text-sm font-semibold text-[#161D22]">
+                  {item.type === 'pousada' ? t.map.lodging : t.map.restaurant}
+                </span>
               </li>
             ))}
           </ol>
