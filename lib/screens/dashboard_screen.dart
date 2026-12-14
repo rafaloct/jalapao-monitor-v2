@@ -252,6 +252,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void _showAddToQueueDialog() {
     int selected = 1;
     int convoyGroups = 1;
+    // Trava de envio: o diálogo só fecha depois de `addToQueue`; sem ela,
+    // um segundo toque nessa janela registrava o grupo duas vezes.
+    bool submitting = false;
     // Valores capturados via onChanged; TextField gerencia o controller
     // internamente, evitando dispose prematuro durante a animação de saída.
     var origins = <OriginShare>[];
@@ -414,8 +417,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       Expanded(
                         flex: 2,
                         child: ElevatedButton(
-                          onPressed: selected > 0
+                          onPressed: selected > 0 && !submitting
                               ? () async {
+                                  setDialogState(() => submitting = true);
                                   HapticFeedback.mediumImpact();
                                   final vp = context.read<VisitProvider>();
                                   final fixed = TouristOrigins.scale(
@@ -428,20 +432,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   final originsJson = TouristOrigins.encode(
                                     fixed,
                                   );
-                                  final visits = convoyGroups > 1
-                                      ? await vp.addConvoyToQueue(
-                                          groups: convoyGroups,
-                                          paxPerGroup: selected,
-                                          originCity: originCity,
-                                          originsJson: originsJson,
-                                        )
-                                      : [
-                                          await vp.addToQueue(
-                                            selected,
+                                  final List<Visit> visits;
+                                  try {
+                                    visits = convoyGroups > 1
+                                        ? await vp.addConvoyToQueue(
+                                            groups: convoyGroups,
+                                            paxPerGroup: selected,
                                             originCity: originCity,
                                             originsJson: originsJson,
-                                          ),
-                                        ];
+                                          )
+                                        : [
+                                            await vp.addToQueue(
+                                              selected,
+                                              originCity: originCity,
+                                              originsJson: originsJson,
+                                            ),
+                                          ];
+                                  } catch (_) {
+                                    // Falhou sem registrar: libera o botão.
+                                    if (ctx.mounted) {
+                                      setDialogState(() => submitting = false);
+                                    }
+                                    rethrow;
+                                  }
                                   if (ctx.mounted) Navigator.pop(ctx);
                                   for (final v in visits) {
                                     unawaited(_enqueueQueueTicket(v));

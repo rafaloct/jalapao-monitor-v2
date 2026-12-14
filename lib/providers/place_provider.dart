@@ -361,6 +361,37 @@ class PlaceProvider extends ChangeNotifier {
         }
       }
 
+      // Rebaixa o que saiu da lista ativa do servidor (arquivado, rejeitado,
+      // mesclado): sem isso o tablet seguia oferecendo o local e gravando
+      // contra um id que o Hub já não mostra. Só toca registros já
+      // sincronizados, e só os que o servidor CONFIRMA fora de `active`:
+      // a listRule esconde de clientes anônimos os pontos comunitários
+      // restritos, que continuam ativos e não podem sumir do tablet.
+      final remoteIds = {for (final r in records) r.id};
+      final missing = [
+        for (final p in _placesBox.values)
+          if (p.status == 'active' && p.isSynced && !remoteIds.contains(p.id))
+            p.id,
+      ];
+      if (missing.isNotEmpty) {
+        final params = <String, dynamic>{
+          for (var i = 0; i < missing.length; i++) 'id$i': missing[i],
+        };
+        final idsExpr = [
+          for (var i = 0; i < missing.length; i++) 'id = {:id$i}',
+        ].join(' || ');
+        final inactive = await _pb
+            .collection('places')
+            .getFullList(
+              filter: _pb.filter('status != "active" && ($idsExpr)', params),
+            );
+        final confirmed = {for (final r in inactive) r.id};
+        for (final place in demotedPlaces(_placesBox.values, confirmed)) {
+          await _placesBox.put(place.id, place);
+          changed = true;
+        }
+      }
+
       if (changed && !_disposed) notifyListeners();
       debugPrint('[PlaceProvider] SyncDown: ${records.length} places ativos');
     } catch (e) {
@@ -371,6 +402,21 @@ class PlaceProvider extends ChangeNotifier {
     await syncDownNormativeCapacities();
     await syncDownDailyOffers();
   }
+
+  /// Places ativos e já sincronizados no tablet que o servidor confirmou
+  /// fora de `active` ([serverInactiveIds]), devolvidos como `archived`
+  /// (HomeRouter tira a sessão de um local que deixa de estar ativo). Fica
+  /// só no tablet: `isSynced: true` não reenvia o status ao servidor.
+  static List<Place> demotedPlaces(
+    Iterable<Place> local,
+    Set<String> serverInactiveIds,
+  ) => [
+    for (final p in local)
+      if (p.status == 'active' &&
+          p.isSynced &&
+          serverInactiveIds.contains(p.id))
+        p.copyWith(status: 'archived', isSynced: true),
+  ];
 
   /// Campos que o servidor pode mudar num place já salvo no tablet.
   ///
