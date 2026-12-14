@@ -36,7 +36,7 @@ import 'ticket_verify_screen.dart';
 import '../utils/brt.dart';
 
 /// Tela de monitoramento para cachoeira, praia_fluvial, barreira_controle,
-/// atrativo_cultural, camping e loja.
+/// atrativo_cultural e loja.
 /// Grupos chegam juntos, entram em momentos distintos, saem juntos.
 /// Registra: arrival_time, entry_time (opcional), exit_time via PlaceVisit.
 class CounterScreen extends StatefulWidget {
@@ -621,7 +621,7 @@ class _CounterScreenState extends State<CounterScreen> {
           tooltip: 'Verificar ticket',
         ),
         // GRAFO-PAY5: todo tipo que roteia para o balcao (loja, cachoeira,
-        // cultural, camping, praia) pode vender pelo catalogo — agua,
+        // cultural, praia) pode vender pelo catalogo — agua,
         // artesanato, lanche. Incondicional: aresta nunca e fantasma.
         IconButton(
           onPressed: () => Navigator.of(context).push(

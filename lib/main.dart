@@ -188,7 +188,7 @@ class HomeRouter extends StatelessWidget {
     if (routeState.sessionId == null) {
       // Tablet fervedouro dedicado: sem places ativos no Hub → DashboardScreen
       if (!routeState.hasApproved) {
-        return const DashboardScreen();
+        return const _NoApprovedPlaceFallback();
       }
       return const SessionSelectorScreen();
     }
@@ -210,7 +210,75 @@ class HomeRouter extends StatelessWidget {
     if (_reservationTypes.contains(routeState.type)) {
       return const PlaceReservationScreen();
     }
-    // cachoeira, praia_fluvial, barreira_controle, atrativo_cultural, camping, loja
+    // cachoeira, praia_fluvial, barreira_controle, atrativo_cultural, loja
     return const CounterScreen();
+  }
+}
+
+/// Tablet sem local aprovado: mantém o Dashboard (tablet fervedouro dedicado)
+/// mas exibe o motivo ao operador em vez de um fallback silencioso.
+class _NoApprovedPlaceFallback extends StatelessWidget {
+  const _NoApprovedPlaceFallback();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Material(
+          color: JalapaoTheme.surface,
+          child: SafeArea(
+            bottom: false,
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: const BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(color: JalapaoTheme.warn, width: 2),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.warning_amber_rounded,
+                    color: JalapaoTheme.warn,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Nenhum local aprovado vinculado a este tablet',
+                          style: TextStyle(
+                            color: JalapaoTheme.textPrimary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        const Text(
+                          'Peça ao gestor para aprovar e vincular um local. '
+                          'Enquanto isso, o painel abre no modo padrão de fervedouro.',
+                          style: TextStyle(
+                            color: JalapaoTheme.textMuted,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            child: const DashboardScreen(),
+          ),
+        ),
+      ],
+    );
   }
 }
