@@ -39,8 +39,8 @@ jobs:
           cache: true
       - name: deps reproduziveis — lock imutavel (Via A)
         run: ./tooling/ci/lock_check.sh
-      - name: testes unitarios de modelos
-        run: flutter test test/models
+      - name: testes unitarios de modelos, widgets e enterprise
+        run: flutter test test/models test/widgets test/services/enterprise
 
   flutter-analyze:
     name: ci/flutter-analyze
