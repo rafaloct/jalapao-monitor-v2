@@ -23,10 +23,10 @@ de campo, o painel operacional (`/`), a TV (`/tv`), `/login` ou `/pagamentos`.
 | Páginas `/atrativos` e `/atrativos/[id]` | Existem no `main` | `hub/src/app/atrativos/` |
 | Situação ao vivo (atualiza a cada 60 s) | Existe | `hub/src/components/atrativos/LiveSituation.tsx`, `hub/src/app/api/atrativos/situacao/route.ts` |
 | `sitemap.xml`, `robots.txt`, JSON-LD | **Em desenvolvimento** (outra frente, item B) | — |
-| Web App Manifest (`manifest.webmanifest`) e ícones | **Não existe** | busca no repositório |
-| `/.well-known/assetlinks.json` | **Não existe** | busca no repositório |
-| Projeto Android da TWA (Bubblewrap) | **Não existe** | busca no repositório |
-| Página de política de privacidade | **Não existe** (exigida pela Play) | busca no repositório |
+| Web App Manifest e ícones | Feito na #268 (14/12/2026): `/atrativos/manifest.webmanifest`, ligado só no layout de `/atrativos`; ícones já existiam em `hub/public/` | `hub/src/lib/tourist-twa.ts`, `hub/src/app/atrativos/manifest.webmanifest/route.ts` |
+| `/.well-known/assetlinks.json` | Feito na #268; lê `TWA_PACKAGE` e `TWA_SHA256_FINGERPRINTS` do ambiente e devolve `[]` sem elas. **Variáveis ainda não definidas** | `hub/src/app/.well-known/assetlinks.json/route.ts` |
+| Projeto Android da TWA (Bubblewrap) | `twa-manifest.json` com placeholders na #268; projeto Gradle gerado fora do git; **sem keystore** | `apps/tourist-twa/` |
+| Página de política de privacidade | Feita na #268 em `/privacidade`; contato vem de `PRIVACY_CONTACT_EMAIL` | `hub/src/app/privacidade/page.tsx` |
 | Posição na fila `/fila/<token>` | Existe, mas fica **fora** desta primeira versão (ver §9) | `docs/contracts/queue-notification.md` |
 
 ## 1. Título (máx. 30 caracteres)
@@ -172,7 +172,7 @@ Respostas propostas:
 1. **O app coleta ou compartilha algum dos tipos de dados exigidos?** Não.
 2. **Os dados são criptografados em trânsito?** Sim (HTTPS é obrigatório para a TWA verificar o domínio).
 3. **Há como pedir exclusão de dados?** Não se aplica: não há conta nem dados do usuário guardados pelo app.
-4. **Política de privacidade:** URL obrigatória. **A criar** (página Privacidade/LGPD prevista no item A). Precisa dizer que o app não pede cadastro, não usa análise, quais registros técnicos o servidor guarda e por quanto tempo, e quem é o responsável (UFT/FAPT/SEPLAN, a confirmar).
+4. **Política de privacidade:** URL obrigatória: `https://<ORIGEM_PUBLICA>/privacidade` (criada na #268; falta confirmar retenção dos registros do servidor e o e-mail de contato). Precisa dizer que o app não pede cadastro, não usa análise, quais registros técnicos o servidor guarda e por quanto tempo, e quem é o responsável (UFT/FAPT/SEPLAN, a confirmar).
 
 Pontos a confirmar antes de enviar (podem mudar a resposta 1):
 
@@ -193,9 +193,9 @@ Pontos a confirmar antes de enviar (podem mudar a resposta 1):
 
 ### Site (repositório `hub/`)
 
-- [ ] Criar o manifesto (ex.: `hub/src/app/manifest.ts` do Next.js) com `name: "Atrativos do Jalapão"`, `short_name: "Jalapão"`, `start_url: "/atrativos"`, `scope: "/atrativos"`, `display: "standalone"`, `theme_color: "#9C4A1E"` (mesmo do `viewport` atual), `background_color: "#FAF6F3"` (cor `jalapao-ground` de `hub/tailwind.config.ts`), `lang: "pt-BR"`, ícones 192 e 512 px, inclusive `purpose: "maskable"`.
-- [ ] Ligar o manifesto só no layout de `/atrativos`, sem afetar `/fila`, `/tv` e o painel.
-- [ ] Publicar `/.well-known/assetlinks.json` na raiz da origem escolhida, com `Content-Type: application/json`, HTTP 200, sem redirecionamento:
+- [x] Criar o manifesto (feito na #268 em `/atrativos/manifest.webmanifest`) com `name: "Atrativos do Jalapão"`, `short_name: "Jalapão"`, `start_url: "/atrativos"`, `scope: "/atrativos"`, `display: "standalone"`, `theme_color: "#9C4A1E"` (mesmo do `viewport` atual), `background_color: "#FAF6F3"` (cor `jalapao-ground` de `hub/tailwind.config.ts`), `lang: "pt-BR"`, ícones 192 e 512 px, inclusive `purpose: "maskable"`.
+- [x] Ligar o manifesto só no layout de `/atrativos`, sem afetar `/fila`, `/tv` e o painel.
+- [x] Publicar `/.well-known/assetlinks.json` (rota pronta na #268; falta definir `TWA_PACKAGE` e `TWA_SHA256_FINGERPRINTS` no serviço) na raiz da origem escolhida, com `Content-Type: application/json`, HTTP 200, sem redirecionamento:
 
 ```json
 [{
@@ -209,13 +209,13 @@ Pontos a confirmar antes de enviar (podem mudar a resposta 1):
 ```
 
 - [ ] Usar a impressão digital da **chave de assinatura do app gerenciada pela Play** (Play Console → Integridade do app), e incluir também a da chave de upload se for testar o APK assinado localmente. Nenhuma chave privada entra no repositório.
-- [ ] Página de erro sem rede no escopo da TWA (hoje, sem rede, a página mantém o último dado e o horário dele; a abertura do app sem rede ainda mostraria o erro do Chrome).
-- [ ] Coordenar com o item B: `robots.txt` não pode bloquear `/.well-known/`.
+- [x] Página de erro sem rede no escopo da TWA (#268: `/atrativos/offline`, servida pelo `hub/public/sw-atrativos.js` quando a navegação falha) (hoje, sem rede, a página mantém o último dado e o horário dele; a abertura do app sem rede ainda mostraria o erro do Chrome).
+- [x] Coordenar com o item B: `robots.txt` não pode bloquear `/.well-known/` (liberado na #268, junto com `/privacidade`).
 
 ### Projeto Android (Bubblewrap)
 
-- [ ] `bubblewrap init --manifest=https://<ORIGEM_PUBLICA>/manifest.webmanifest` em pasta própria (ex.: `apps/tourist-twa/`), fora do projeto Flutter.
-- [ ] Conferir `packageId`, `host`, `startUrl=/atrativos`, `themeColor`, `navigationColor`, ícones e `fallbackType` (custom tabs).
+- [x] Projeto em `apps/tourist-twa/` (#268), fora do projeto Flutter, com `twa-manifest.json` apontando para `https://<ORIGEM_PUBLICA>/atrativos/manifest.webmanifest`. Comandos no README da pasta.
+- [ ] Conferir (depois das decisões) `packageId`, `host`, `startUrl=/atrativos`, `themeColor`, `navigationColor`, ícones e `fallbackType` (custom tabs).
 - [ ] `targetSdkVersion` no mínimo exigido pela Play na data do envio.
 - [ ] Gerar AAB; chave de upload guardada fora do repositório e fora de qualquer documento.
 

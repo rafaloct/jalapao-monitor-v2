@@ -1,0 +1,43 @@
+{
+  "packageId": "<PACOTE_TWA>",
+  "host": "<ORIGEM_PUBLICA>",
+  "name": "Atrativos do Jalapão",
+  "launcherName": "Jalapão",
+  "display": "standalone",
+  "orientation": "portrait",
+  "themeColor": "#9C4A1E",
+  "themeColorDark": "#9C4A1E",
+  "navigationColor": "#FAF6F3",
+  "navigationColorDark": "#FAF6F3",
+  "navigationDividerColor": "#FAF6F3",
+  "navigationDividerColorDark": "#FAF6F3",
+  "backgroundColor": "#FAF6F3",
+  "enableNotifications": false,
+  "startUrl": "/atrativos",
+  "iconUrl": "https://<ORIGEM_PUBLICA>/android-chrome-512x512.png",
+  "maskableIconUrl": "https://<ORIGEM_PUBLICA>/android-chrome-maskable-512x512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "<CAMINHO_FORA_DO_REPOSITORIO>/atrativos-upload.jks",
+    "alias": "atrativos-upload"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://<ORIGEM_PUBLICA>/atrativos/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://<ORIGEM_PUBLICA>/atrativos",
+  "minSdkVersion": 21,
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "appVersion": "1.0.0"
+}

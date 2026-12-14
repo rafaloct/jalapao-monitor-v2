@@ -171,7 +171,16 @@ export function buildAtrativosRobots(siteUrl: string | null): MetadataRoute.Robo
     rules: [
       {
         userAgent: '*',
-        allow: ['/atrativos', '/_next/static/', '/_next/image', '/api/atrativos/', '/favicon.ico'],
+        allow: [
+          '/atrativos',
+          '/_next/static/',
+          '/_next/image',
+          '/api/atrativos/',
+          '/favicon.ico',
+          // Digital Asset Links da TWA do turista (#268) e a política exigida pela Play.
+          '/.well-known/',
+          '/privacidade',
+        ],
         disallow: '/',
       },
     ],
