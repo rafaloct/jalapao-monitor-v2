@@ -1,5 +1,7 @@
 import PocketBase from 'pocketbase';
 
+import { ServiceTokenCache, serviceCredentialsFromEnv, withAuthorization } from './pb-service';
+
 // URL do PocketBase — configure via NEXT_PUBLIC_PB_URL (ver .env.example).
 // Sem fallback para endereço de produção: ausente aponta para localhost
 // (valor de desenvolvimento não sensível, mesma convenção do app Flutter).
@@ -20,9 +22,25 @@ pb.autoCancellation(false);
 // 'no-store'` explícito em cada request desliga o Data Cache para todas as
 // leituras server-side do SDK; no browser o mesmo comportamento já é o
 // desejado para dados operacionais em tempo real.
-pb.beforeSend = (url, options) => ({
-  url,
-  options: { ...options, cache: 'no-store' },
-});
+//
+// Conta de serviço (fase 2 do fechamento do acesso anônimo): só no servidor
+// e só com PB_SERVICE_EMAIL/PB_SERVICE_PASSWORD definidas, as leituras levam
+// o token dessa conta. No navegador essas variáveis não existem (sem
+// NEXT_PUBLIC_), então nada muda lá.
+const serviceTokens =
+  typeof window === 'undefined'
+    ? new ServiceTokenCache(PB_URL, serviceCredentialsFromEnv(process.env))
+    : null;
+
+pb.beforeSend = async (url, options) => {
+  const next = { ...options, cache: 'no-store' as const };
+  if (serviceTokens) {
+    next.headers = withAuthorization(
+      next.headers as Record<string, string> | undefined,
+      await serviceTokens.get(),
+    );
+  }
+  return { url, options: next };
+};
 
 export default pb;

@@ -43,6 +43,7 @@
     "src/lib/attraction-seo.ts",
     "src/lib/atrativos-i18n.ts",
     "src/lib/portal.ts",
+    "src/lib/pb-service.ts",
     "tests/**/*.ts"
   ],
   "exclude": ["node_modules", ".next"]
