@@ -25,7 +25,7 @@ import {
 } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import type { MapMarkerProjection } from '@/lib/map-projection';
+import type { HospitalityMarker, MapMarkerProjection } from '@/lib/map-projection';
 import { SITUATION_LABEL } from '@/lib/public-attractions';
 import { SITUATION_MARKER, situationMarkerSvg } from '@/lib/situation-colors';
 import { TRIOVIA } from '@/lib/triovia-palette';
@@ -41,6 +41,12 @@ import { placeIconUrl, placeSubtitle } from '@/lib/place-media';
 
 export interface TerritoryMapProps {
   markers: MapMarkerProjection[];
+  /**
+   * Camada "Hospedagem e gastronomia": pousadas e restaurantes com
+   * coordenada própria. Sem situação ao vivo, fora do enquadramento
+   * automático (o mapa continua centrado nos atrativos).
+   */
+  hospitality?: HospitalityMarker[];
   /**
    * placeId → miniatura da foto do lugar (ver markerPhotoIndex). Com foto,
    * o marcador mostra a foto; sem, o ícone; sem ícone, o círculo. Fica fora
@@ -418,6 +424,18 @@ function FitBounds({
   return null;
 }
 
+/** Marcador discreto de pousada/restaurante: quadrado neutro com glifo. */
+function hospitalityIcon(type: 'pousada' | 'restaurante', size: number): L.DivIcon {
+  const glyph = type === 'pousada' ? '🛏' : '🍴';
+  const bg = type === 'pousada' ? TRIOVIA.mineral : TRIOVIA.copper;
+  return L.divIcon({
+    className: '',
+    html: `<span style="display:flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:6px;background:${bg};border:2px solid ${TRIOVIA.paper};box-shadow:0 1px 3px rgba(0,0,0,.35);font-size:${Math.round(size * 0.55)}px;line-height:1">${glyph}</span>`,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+  });
+}
+
 export default function TerritoryMapInner({
   markers,
   anchorSlug,
@@ -433,6 +451,7 @@ export default function TerritoryMapInner({
   layerControl = false,
   legend = false,
   devicePosition = null,
+  hospitality = [],
 }: TerritoryMapProps) {
   const baseLayers = useMemo(() => availableBaseLayers(publicMapLayerEnv()), []);
   const [baseId, setBaseId] = useState<BaseLayerId>(tiles === 'dark' ? 'escuro' : 'claro');
@@ -440,6 +459,7 @@ export default function TerritoryMapInner({
     estradas: true,
     divisa: true,
     atrativos: true,
+    hospedagem: true,
   });
   const [panel, setPanel] = useState<'camadas' | 'legenda' | null>(null);
   const [layerLoading, setLayerLoading] = useState(false);
@@ -643,6 +663,32 @@ export default function TerritoryMapInner({
               </CircleMarker>
             </>
           )}
+          {overlays.hospedagem &&
+            hospitality.map((h) => {
+              const kind = h.type === 'pousada' ? 'Hospedagem' : 'Restaurante';
+              const size = variant === 'kiosk' ? 26 : 24;
+              return (
+                <Marker
+                  key={`hosp-${h.placeId}`}
+                  position={[h.lat, h.lon]}
+                  icon={hospitalityIcon(h.type, size)}
+                  zIndexOffset={-200}
+                  eventHandlers={{
+                    add: (e) => {
+                      const el = (e.target as L.Marker).getElement();
+                      el?.setAttribute('aria-label', `${h.name} · ${kind}`);
+                      el?.setAttribute('role', 'img');
+                    },
+                  }}
+                >
+                  <Tooltip direction="top" offset={[0, -8]} className="territory-label">
+                    <span className="text-xs font-semibold">
+                      {h.name} · {kind}
+                    </span>
+                  </Tooltip>
+                </Marker>
+              );
+            })}
           {overlays.atrativos && clustered && <ClusterMarkers groups={clustered.groups} />}
           {(overlays.atrativos ? (clustered ? clustered.singles : markers) : []).map((m) => {
             const isAnchor = m.slug === anchorSlug;
@@ -774,6 +820,9 @@ export default function TerritoryMapInner({
                     ['estradas', 'Estradas por superfície'],
                     ['divisa', 'Divisa do parque'],
                     ['atrativos', 'Atrativos'],
+                    ...(hospitality.length > 0
+                      ? ([['hospedagem', 'Hospedagem e gastronomia']] as const)
+                      : []),
                   ] as const
                 ).map(([k, label]) => (
                   <label key={k} className="flex min-h-[40px] items-center gap-2">

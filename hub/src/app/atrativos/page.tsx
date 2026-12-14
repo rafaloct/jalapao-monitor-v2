@@ -14,7 +14,7 @@ import {
 } from '@/lib/public-attractions';
 import { loadPublicAttractionsSnapshot } from '@/lib/public-attractions-data';
 import { isPublicAttraction } from '@/lib/public-attractions';
-import { projectMapMarkers } from '@/lib/map-projection';
+import { projectHospitalityMarkers, projectMapMarkers } from '@/lib/map-projection';
 import { AtrativosMapa } from '@/components/atrativos/AtrativosMapa';
 import { fmtTimeBRT } from '@/lib/tz';
 import { ATRATIVOS_I18N, interpolate, type AtrativosDictionary } from '@/lib/atrativos-i18n';
@@ -192,7 +192,11 @@ export default async function AtrativosIndexPage({
           </section>
         )}
 
-        <AtrativosMapa markers={mapMarkers} total={all.length} />
+        <AtrativosMapa
+          markers={mapMarkers}
+          total={all.length}
+          hospitality={projectHospitalityMarkers(snap.places)}
+        />
 
         <nav aria-label={t.index.filterByType} className="mt-8 -mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
           <ul className="flex gap-2">

@@ -122,3 +122,98 @@ export function buildMapProjectionEnvelope(
     markers: projectMapMarkers(places, options),
   };
 }
+
+// ── Hospedagem e gastronomia (camada própria, 2026-12-14) ───────────────────
+//
+// Pousadas e restaurantes não são atrativos (sem situação ao vivo, fora dos
+// totais), mas o turista quer ver o mais perto de si. Decisão do mantenedor:
+// todo estabelecimento ativo que passa no filtro de governança aparece; os
+// que têm coordenada aproximada (o centro da cidade, repetido em vários
+// cadastros) ficam fora do mapa até serem corrigidos — senão viram uma pilha
+// num ponto só e o "mais perto" mente.
+
+export const HOSPITALITY_MAP_TYPES = ['pousada', 'restaurante'] as const;
+export type HospitalityMapType = (typeof HOSPITALITY_MAP_TYPES)[number];
+
+export interface HospitalityMarker {
+  placeId: string;
+  name: string;
+  type: HospitalityMapType;
+  lat: number;
+  lon: number;
+}
+
+/** Mesma coordenada (≈110 m) em pelo menos este número de cadastros = aproximada. */
+export const APPROXIMATE_COORD_MIN_SHARED = 3;
+
+function coordKey(lat: number, lon: number): string {
+  return `${lat.toFixed(3)},${lon.toFixed(3)}`;
+}
+
+function hasFiniteCoords(p: Place): p is Place & { latitude: number; longitude: number } {
+  return (
+    typeof p.latitude === 'number' &&
+    typeof p.longitude === 'number' &&
+    Number.isFinite(p.latitude) &&
+    Number.isFinite(p.longitude) &&
+    !(p.latitude === 0 && p.longitude === 0)
+  );
+}
+
+/** Chaves de coordenada repetidas em vários cadastros (qualquer tipo). */
+export function approximateCoordinateKeys(
+  places: readonly Place[],
+  minShared = APPROXIMATE_COORD_MIN_SHARED,
+): Set<string> {
+  const counts = new Map<string, number>();
+  for (const p of places) {
+    if (!hasFiniteCoords(p)) continue;
+    const k = coordKey(p.latitude, p.longitude);
+    counts.set(k, (counts.get(k) ?? 0) + 1);
+  }
+  const out = new Set<string>();
+  counts.forEach((n, k) => {
+    if (n >= minShared) out.add(k);
+  });
+  return out;
+}
+
+function isHospitalityType(t: string): t is HospitalityMapType {
+  return (HOSPITALITY_MAP_TYPES as readonly string[]).includes(t);
+}
+
+/** Pousada/restaurante ativo, público e com coordenada própria. */
+export function isHospitalityMarkerEligible(place: Place, approximate: ReadonlySet<string>): boolean {
+  if (!isHospitalityType(place.type) || place.status !== 'active') return false;
+  if (!passesPublicGovernanceFilter(place)) return false;
+  if (!hasFiniteCoords(place)) return false;
+  return !approximate.has(coordKey(place.latitude, place.longitude));
+}
+
+/** Marcadores da camada "Hospedagem e gastronomia" — pura, sem IO. */
+export function projectHospitalityMarkers(places: readonly Place[]): HospitalityMarker[] {
+  const approximate = approximateCoordinateKeys(places);
+  return places
+    .filter((p) => isHospitalityMarkerEligible(p, approximate))
+    .map((p) => ({
+      placeId: p.id,
+      name: p.name,
+      type: p.type as HospitalityMapType,
+      lat: p.latitude as number,
+      lon: p.longitude as number,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+}
+
+/** Pousadas/restaurantes ativos fora do mapa por coordenada aproximada (para o gestor corrigir). */
+export function hospitalityNeedingCoordinates(places: readonly Place[]): Place[] {
+  const approximate = approximateCoordinateKeys(places);
+  return places
+    .filter(
+      (p) =>
+        isHospitalityType(p.type) &&
+        p.status === 'active' &&
+        (!hasFiniteCoords(p) || approximate.has(coordKey(p.latitude, p.longitude))),
+    )
+    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+}

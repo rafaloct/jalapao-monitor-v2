@@ -28,6 +28,7 @@ import '../widgets/screen_header.dart';
 import 'daily_close_history_screen.dart';
 import 'gestor_login_screen.dart';
 import 'menu_comanda_screen.dart';
+import '../widgets/sales_actions.dart';
 import '../utils/brt.dart';
 
 class PlaceReservationScreen extends StatefulWidget {
@@ -1787,6 +1788,8 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
               unitLabel: _unitLabel(_selectedPlace!.type).toLowerCase(),
             ),
             const SizedBox(width: 4),
+            // Venda avulsa de bilhete em qualquer local (2026-12-14).
+            SalesActionButtons(place: _selectedPlace!, showComanda: false),
             // GRAFO-PAY5: aresta de consumo — o operador de restaurante/pousada
             // vende pelo catálogo (menu_items) sem sair do fluxo de reservas.
             IconButton(

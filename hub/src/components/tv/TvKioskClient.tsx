@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { MapPin, RefreshCw, Tv } from 'lucide-react';
 import pb from '@/lib/pb';
 import { resolveNearbyPlaces } from '@/lib/nearby-places';
-import { projectMapMarkers } from '@/lib/map-projection';
+import { projectHospitalityMarkers, projectMapMarkers } from '@/lib/map-projection';
 import { resolveCanonicalRoadSlug } from '@/lib/jalapao-roads';
 import {
   buildHourlyFlowData,
@@ -305,6 +305,8 @@ export function TvKioskClient() {
     [places, clockNow, situations],
   );
 
+  const hospitalityMarkers = useMemo(() => projectHospitalityMarkers(places), [places]);
+
   const anchorSlug = useMemo(
     () => (focusedSummary ? resolveCanonicalRoadSlug(focusedSummary.place.name) : undefined),
     [focusedSummary],
@@ -408,6 +410,7 @@ export function TvKioskClient() {
           snapshot={snapshot}
           filters={filters}
           mapMarkers={mapMarkers}
+          hospitalityMarkers={hospitalityMarkers}
           markerPhotos={markerPhotos}
           arrivals={arrivals}
           offers={offers}

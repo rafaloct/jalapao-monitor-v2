@@ -15,7 +15,7 @@ import type { CapacityLevel } from '@/lib/types';
 import type { SituationLevel } from '@/lib/public-attractions';
 import { PLACE_TYPE_CONFIG, type PlaceType } from '@/lib/types';
 import type { TvPlaceSummary, TvTerritorySnapshot } from '@/lib/tv-metrics';
-import type { MapMarkerProjection } from '@/lib/map-projection';
+import type { HospitalityMarker, MapMarkerProjection } from '@/lib/map-projection';
 import {
   OUTRAS_REGIOES,
   TV_SCENES,
@@ -41,6 +41,8 @@ interface TvTerritoryViewProps {
   snapshot: TvTerritorySnapshot;
   filters: TvFilters;
   mapMarkers?: MapMarkerProjection[];
+  /** Pousadas/restaurantes com coordenada própria (camada à parte). */
+  hospitalityMarkers?: HospitalityMarker[];
   /** placeId → miniatura da foto, para o marcador do mapa e a linha do quadro. */
   markerPhotos?: Record<string, string>;
   /** Chegadas dos últimos 30 dias (origem, fluxo comparado). */
@@ -293,6 +295,7 @@ export function TvTerritoryView({
   snapshot,
   filters,
   mapMarkers = [],
+  hospitalityMarkers = [],
   markerPhotos,
   arrivals = [],
   offers = [],
@@ -417,6 +420,15 @@ export function TvTerritoryView({
   const filteredMarkers = useMemo(
     () => mapMarkers.filter((m) => visibleIds.has(m.placeId)),
     [mapMarkers, visibleIds],
+  );
+  // Hospedagem/gastronomia: sem filtro de tipo aparece tudo; com filtro,
+  // só os tipos escolhidos (ex.: só pousadas).
+  const filteredHospitality = useMemo(
+    () =>
+      filters.tipos.length === 0
+        ? hospitalityMarkers
+        : hospitalityMarkers.filter((h) => filters.tipos.includes(h.type)),
+    [hospitalityMarkers, filters.tipos],
   );
 
   // Voltando do foco ("Ver território inteiro"/Esc): o foco de teclado volta à
@@ -561,6 +573,7 @@ export function TvTerritoryView({
               {filteredMarkers.length > 0 ? (
                 <TerritoryMap
                   markers={filteredMarkers}
+                  hospitality={filteredHospitality}
                   markerPhotos={markerPhotos}
                   height="100%"
                   variant="kiosk"
