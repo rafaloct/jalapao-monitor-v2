@@ -144,3 +144,12 @@ export function guideSummary(cards: readonly AttractionCard[]): GuideSummary {
   }
   return { total: cards.length, withQueue, queuePax, full, unmeasured };
 }
+
+/** Host do app do turista (TWA). `TWA_PUBLIC_HOST` vazio desliga. */
+export const DEFAULT_TWA_HOST = 'guia.triovia.org';
+
+export function isTouristAppHost(host: string | null | undefined, configured: string | undefined = undefined): boolean {
+  const twa = (configured ?? DEFAULT_TWA_HOST).trim().toLowerCase();
+  if (!twa || !host) return false;
+  return host.trim().toLowerCase().replace(/:\d+$/, '') === twa;
+}

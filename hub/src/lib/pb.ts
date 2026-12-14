@@ -1,5 +1,6 @@
 import PocketBase from 'pocketbase';
 
+import { rewriteForPainel } from './painel-access';
 import { ServiceTokenCache, serviceCredentialsFromEnv, withAuthorization } from './pb-service';
 
 // URL do PocketBase — configure via NEXT_PUBLIC_PB_URL (ver .env.example).
@@ -32,8 +33,14 @@ const serviceTokens =
     ? new ServiceTokenCache(PB_URL, serviceCredentialsFromEnv(process.env))
     : null;
 
-pb.beforeSend = async (url, options) => {
+pb.beforeSend = async (rawUrl, options) => {
   const next = { ...options, cache: 'no-store' as const };
+  // Painel (/painel, com login): leituras passam pelo proxy /api/pb, que
+  // envia o token da sessão. Fora do painel, nada muda.
+  const url =
+    typeof window !== 'undefined'
+      ? rewriteForPainel(rawUrl, PB_URL, window.location.origin, window.location.pathname)
+      : rawUrl;
   if (serviceTokens) {
     next.headers = withAuthorization(
       next.headers as Record<string, string> | undefined,

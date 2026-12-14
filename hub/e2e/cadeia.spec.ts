@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 // Fonte única do cenário: os mesmos ids que o seed grava no PB local.
-import { E2E, PLACES } from '../../tooling/e2e-chain/fixtures.mjs';
+import { E2E, PLACES, USERS } from '../../tooling/e2e-chain/fixtures.mjs';
 
 /**
  * E2E da cadeia, elo PocketBase → Hub. Roda SÓ via e2e/run-cadeia.sh, contra o
@@ -148,7 +148,13 @@ test.describe('H-4 painel do coordenador (/painel)', () => {
   test.use({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false });
 
   test('ocupação por atrativo, inclusive pousada e restaurante', async ({ page }) => {
+    // /painel exige login de gestão: entra com a conta sintética do PB local.
     await page.goto('/painel');
+    await expect(page).toHaveURL(/\/login\?next=%2Fpainel/);
+    await page.getByLabel('E-mail').fill(USERS[0].email);
+    await page.getByLabel('Senha').fill(USERS[0].password);
+    await page.getByRole('button', { name: 'Entrar' }).click();
+    await expect(page).toHaveURL(/\/painel$/);
     const barra = (nome: string) => page.getByRole('progressbar', { name: new RegExp(`^${nome}: \\d+% da capacidade$`) });
     await expect(barra(A.name)).toHaveAttribute('aria-valuenow', '40', { timeout: 20_000 });
     await expect(barra(PLACES.cachoeiraA.name)).toHaveAttribute('aria-valuenow', '20');

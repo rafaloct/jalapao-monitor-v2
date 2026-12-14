@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
+import { headers } from 'next/headers';
 import { AtrativosLanguageToggle, AtrativosLangProvider } from '@/components/atrativos/AtrativosLang';
 import { ATRATIVOS_I18N } from '@/lib/atrativos-i18n';
 import { currentAtrativosLang } from '@/lib/atrativos-lang-server';
+import { isTouristAppHost } from '@/lib/portal';
 import { AtrativosServiceWorker } from '@/components/atrativos/AtrativosServiceWorker';
 import { TWA_MANIFEST_PATH } from '@/lib/tourist-twa';
 import type { AtrativosLang } from '@/lib/atrativos-i18n';
@@ -40,6 +42,9 @@ export const viewport: Viewport = {
 export default function AtrativosLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const lang = currentAtrativosLang();
   const t = ATRATIVOS_I18N[lang].common;
+  // No host do app do turista (TWA) a raiz redireciona para /atrativos:
+  // o link "Início" voltaria para a mesma página.
+  const showHome = !isTouristAppHost(headers().get('host'), process.env.TWA_PUBLIC_HOST);
   return (
     <AtrativosLangProvider lang={lang}>
       <div className="flex min-h-screen flex-col bg-jalapao-ground text-jalapao-text">
@@ -56,12 +61,14 @@ export default function AtrativosLayout({ children }: Readonly<{ children: React
               {t.brandName}
             </Link>
             <div className="flex items-center gap-3">
-              <Link
-                href="/"
-                className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-semibold text-jalapao-primaryDeep underline decoration-jalapao-primary/40 underline-offset-2"
-              >
-                {t.homeLink}
-              </Link>
+              {showHome && (
+                <Link
+                  href="/"
+                  className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-semibold text-jalapao-primaryDeep underline decoration-jalapao-primary/40 underline-offset-2"
+                >
+                  {t.homeLink}
+                </Link>
+              )}
               <Link
                 href="/fila"
                 className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-semibold text-jalapao-primaryDeep underline decoration-jalapao-primary/40 underline-offset-2"

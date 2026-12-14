@@ -53,13 +53,26 @@ Migrations novas sobem na reconstrução; as já aplicadas não rodam de novo.
 ## Contas de gestão e de posto
 
 `ops/pocketbase/criar-contas.py` cria (ou troca a senha de) contas `gestor`,
-`coordenador` e de posto (`posto-NN@jalapao-monitor.invalid`, papel
-`operador`). Pede a senha do superuser no terminal e mostra as senhas
-geradas uma única vez — guarde-as no gerenciador de senhas ou nas variáveis
-do Dokploy. Nada é gravado em disco.
+`coordenador`, de posto (`posto-NN@jalapao-monitor.invalid`, papel
+`operador`) e a conta de serviço do Hub (`--servico`).
+
+Recomendado: rodar no Cloud Shell com `--gcp-project`, que guarda cada senha
+no **Google Secret Manager** e não mostra nenhuma na tela.
+`--trocar-superuser` também troca a senha do superuser na VM (pelo túnel
+IAP; a senha vai pela entrada padrão) e guarda em `jalapao-pb-superuser` —
+depois disso o script não pergunta mais nada.
 
 ```bash
-python3 /opt/jalapao/ops/pocketbase/criar-contas.py \
-  --pb https://pb-jalapao.ipexdesenvolvimento.cloud \
-  --gestor <seu-email> --postos 4
+python3 ops/pocketbase/criar-contas.py \
+  --pb https://pb-jalapao.ipexdesenvolvimento.cloud --gcp-project jalapao-monitor-v2 \
+  --trocar-superuser <email-superuser> --gestor <seu-email> --postos 4 --servico
 ```
+
+Consultar uma senha depois:
+
+```bash
+gcloud secrets versions access latest --secret=jalapao-conta-posto-01 --project=jalapao-monitor-v2
+```
+
+(ou console do Google Cloud → Segurança → Secret Manager). Cada troca vira
+uma versão nova do secret; as antigas ficam no histórico.

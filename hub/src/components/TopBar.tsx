@@ -68,6 +68,16 @@ export function TopBar({ onRefresh, onOpenBackup, refreshing = false }: TopBarPr
           </a>
           <button
             type="button"
+            onClick={async () => {
+              await fetch('/api/auth/logout', { method: 'POST' }).catch(() => undefined);
+              window.location.href = '/';
+            }}
+            className="px-3 min-h-[44px] inline-flex items-center text-sm font-medium text-jalapao-textMuted hover:text-jalapao-text rounded-lg"
+          >
+            Sair
+          </button>
+          <button
+            type="button"
             onClick={onRefresh}
             className="btn-secondary px-3"
             aria-label="Atualizar dados agora"
