@@ -15,6 +15,7 @@ import {
   type LegacyVisit,
 } from '../src/lib/places-service';
 import type { Place, Reservation } from '../src/lib/types';
+import { deriveFlowBand } from '../src/lib/nearby-places';
 
 const pousada = {
   id: 'pous',
@@ -102,6 +103,7 @@ describe('capacidade ausente não vira "fluxo livre" (#206)', () => {
     const d = getOperationalDirective(p);
     assert.equal(d.level, 'warn');
     assert.equal(d.badge, 'Sem capacidade cadastrada');
+    assert.equal(deriveFlowBand(p), 'unknown');
   });
 
   it('com capacidade e vazio continua fluxo livre', () => {

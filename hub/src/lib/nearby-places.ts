@@ -53,7 +53,7 @@ export const ENTRY_TOLERANCE_MIN = 15;
 export type NearbyMode = 'discovery' | 'suggest';
 
 export type NearbyOperatingState = 'open' | 'paused' | 'full' | 'closed' | 'unknown';
-export type NearbyFlowBand = 'calm' | 'moderate' | 'busy' | 'at_limit';
+export type NearbyFlowBand = 'calm' | 'moderate' | 'busy' | 'at_limit' | 'unknown';
 
 /** Projeção pública sanitizada — espelho de `QueuePositionView` (§3 da spec). */
 /**
@@ -240,17 +240,21 @@ export function deriveFlowBand(place: PlaceWithStats): NearbyFlowBand {
   ) {
     return 'at_limit';
   }
+  // Sem capacidade cadastrada não há lotação medida: só a cota diária informa,
+  // e o restante não vira "tranquilo" por ausência de dado.
+  if (place.occupancyRatio === null) {
+    if (place.dailyQuotaRatio !== null && place.dailyQuotaRatio > MAX_SUGGEST_DAILY_QUOTA_RATIO) return 'busy';
+    if (place.dailyQuotaRatio !== null && place.dailyQuotaRatio >= 0.4) return 'moderate';
+    return 'unknown';
+  }
   if (
     place.capacityLevel === 'warn' ||
-    (place.occupancyRatio !== null && place.occupancyRatio >= MAX_SUGGEST_OCCUPANCY_RATIO) ||
+    place.occupancyRatio >= MAX_SUGGEST_OCCUPANCY_RATIO ||
     (place.dailyQuotaRatio !== null && place.dailyQuotaRatio > MAX_SUGGEST_DAILY_QUOTA_RATIO)
   ) {
     return 'busy';
   }
-  if (
-    (place.occupancyRatio !== null && place.occupancyRatio >= 0.3) ||
-    (place.dailyQuotaRatio !== null && place.dailyQuotaRatio >= 0.4)
-  ) {
+  if (place.occupancyRatio >= 0.3 || (place.dailyQuotaRatio !== null && place.dailyQuotaRatio >= 0.4)) {
     return 'moderate';
   }
   return 'calm';
