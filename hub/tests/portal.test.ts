@@ -6,6 +6,7 @@ import {
   guideOrder,
   guideSummary,
   parseStoredProfile,
+  isTouristAppHost,
 } from '../src/lib/portal';
 import type { AttractionCard, SituationLevel } from '../src/lib/public-attractions';
 
@@ -100,5 +101,16 @@ describe('portal: visão do guia', () => {
       card('E', 'livre'),
     ]);
     assert.deepEqual(s, { total: 5, withQueue: 2, queuePax: 12, full: 1, unmeasured: 2 });
+  });
+});
+
+describe('portal: host do app do turista', () => {
+  it('reconhece o host configurado, com ou sem porta e maiúsculas', () => {
+    assert.equal(isTouristAppHost('guia.triovia.org'), true);
+    assert.equal(isTouristAppHost('GUIA.triovia.org:443'), true);
+    assert.equal(isTouristAppHost('jalapao.ipexdesenvolvimento.cloud'), false);
+    assert.equal(isTouristAppHost(null), false);
+    assert.equal(isTouristAppHost('app.exemplo', 'app.exemplo'), true);
+    assert.equal(isTouristAppHost('guia.triovia.org', ''), false);
   });
 });
