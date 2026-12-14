@@ -34,7 +34,6 @@ import 'history_screen.dart';
 import 'records_screen.dart';
 import '../models/tourist_origin.dart';
 import '../widgets/origin_picker.dart';
-import 'place_reservation_screen.dart';
 import 'ticket_verify_screen.dart';
 import 'place_visits_screen.dart';
 
@@ -1071,16 +1070,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
               TicketVerifyScreen.openLocal(context, placeName: placeName),
           icon: const Icon(Icons.qr_code_scanner, color: JalapaoTheme.info),
           tooltip: 'Verificar ticket',
-        ),
-        IconButton(
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const PlaceReservationScreen()),
-          ),
-          icon: const Icon(
-            Icons.calendar_month,
-            color: JalapaoTheme.primaryDeep,
-          ),
-          tooltip: 'Reservas de Locais',
         ),
         IconButton(
           onPressed: () => Navigator.of(

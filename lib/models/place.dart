@@ -5,11 +5,13 @@ part 'place.g.dart';
 @HiveType(typeId: 1)
 class Place extends HiveObject {
   /// Tipos canônicos de local reconhecidos pelo schema PocketBase, app e Hub.
+  /// Espelha o select `places.type` da migration AUD-2; `camping` não está no
+  /// select, então não deve ser adicionado sem migration.
   static const List<String> validTypes = [
     'fervedouro',
     'cachoeira',
     'praia_fluvial',
-    'barreira_controle',
+    'barreira_controle', // posto fiscal, não é atrativo: nunca público
     'restaurante',
     'pousada',
     'fazenda',
