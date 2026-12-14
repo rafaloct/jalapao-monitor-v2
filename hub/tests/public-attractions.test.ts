@@ -7,6 +7,7 @@ import {
   attractionFacets,
   attractionMetaDescription,
   buildAttractionIndex,
+  buildHospitalityIndex,
   buildSituationMap,
   computeSituation,
   lastActivityByPlace,
@@ -390,6 +391,32 @@ describe('página do atrativo', () => {
     const d = attractionMetaDescription({ id: ID_CEICA, name: 'Fervedouro do Ceiça', type: 'fervedouro' });
     assert.match(d, /Fervedouro em Mateiros/);
     assert.ok(d.length <= 300);
+  });
+});
+
+describe('aba de hospedagem e gastronomia (#234 etapa 2)', () => {
+  it('pousada e restaurante publicáveis entram só na aba de hospedagem', () => {
+    const places = [
+      makePlace({ id: 'p1', name: 'Pousada A', type: 'pousada' }),
+      makePlace({ id: 'r1', name: 'Restaurante B', type: 'restaurante' }),
+      makePlace({ id: 'c1', name: 'Cachoeira C', type: 'cachoeira' }),
+    ];
+    assert.deepEqual(buildHospitalityIndex(places).map((h) => h.id).sort(), ['p1', 'r1']);
+    assert.deepEqual(buildAttractionIndex(places).map((c) => c.id), ['c1']);
+  });
+
+  it('governança CLPI e status inativo continuam barrando hospedagem', () => {
+    const places = [
+      makePlace({
+        id: 'p2',
+        name: 'Pousada pendente',
+        type: 'pousada',
+        requires_community_approval: true,
+        community_approval_status: 'pending',
+      }),
+      makePlace({ id: 'r2', name: 'Restaurante inativo', type: 'restaurante', status: 'archived' }),
+    ];
+    assert.deepEqual(buildHospitalityIndex(places), []);
   });
 });
 
