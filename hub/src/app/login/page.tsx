@@ -31,8 +31,8 @@ function LoginForm() {
         setError(typeof data.error === 'string' ? data.error : 'Falha no login.');
         return;
       }
-      const next = params.get('next') ?? '/pagamentos';
-      router.push(next.startsWith('/') && !next.startsWith('//') ? next : '/pagamentos');
+      const next = params.get('next') ?? '/painel';
+      router.push(next.startsWith('/') && !next.startsWith('//') ? next : '/painel');
       router.refresh();
     } catch {
       setError('Sem conexão com o servidor.');
