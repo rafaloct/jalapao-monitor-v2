@@ -4,7 +4,9 @@ import { LiveSituationProvider, SituationBadge, UpdatedAt } from '@/components/a
 import {
   attractionFacets,
   buildAttractionIndex,
+  buildHospitalityIndex,
   filterAttractionCards,
+  parseAtrativosTab,
   parseIndexFilters,
   type AttractionCard,
   type IndexFilters,
@@ -76,6 +78,8 @@ export default async function AtrativosIndexPage({
 }) {
   const snap = await loadPublicAttractionsSnapshot();
   const t = ATRATIVOS_I18N[currentAtrativosLang()];
+  const aba = parseAtrativosTab(searchParams.aba);
+  const hospitality = buildHospitalityIndex(snap.places);
   const all = buildAttractionIndex(snap.places, snap.todayVisits, undefined, snap.todayReservations);
   const facets = attractionFacets(all);
   const filters = parseIndexFilters(
@@ -104,6 +108,54 @@ export default async function AtrativosIndexPage({
       </section>
 
       <div className="mx-auto max-w-6xl px-4 pb-12 sm:px-6">
+        <nav aria-label={t.index.filterByType} className="mt-6 flex gap-2 border-b border-jalapao-border pb-3">
+          <Link
+            href="/atrativos#lista"
+            aria-current={aba === 'atrativos' ? 'page' : undefined}
+            className={`inline-flex min-h-[44px] items-center rounded-full border px-4 text-sm font-semibold ${
+              aba === 'atrativos'
+                ? 'border-jalapao-primaryDeep bg-jalapao-primaryDeep text-white'
+                : 'border-jalapao-border bg-jalapao-surface text-jalapao-text hover:border-jalapao-borderStrong'
+            }`}
+          >
+            {t.index.tabAtrativos}
+          </Link>
+          <Link
+            href="/atrativos?aba=hospedagem#lista"
+            aria-current={aba === 'hospedagem' ? 'page' : undefined}
+            className={`inline-flex min-h-[44px] items-center rounded-full border px-4 text-sm font-semibold ${
+              aba === 'hospedagem'
+                ? 'border-jalapao-primaryDeep bg-jalapao-primaryDeep text-white'
+                : 'border-jalapao-border bg-jalapao-surface text-jalapao-text hover:border-jalapao-borderStrong'
+            }`}
+          >
+            {t.index.tabHospitality} ({hospitality.length})
+          </Link>
+        </nav>
+
+        {aba === 'hospedagem' ? (
+          <section id="lista" className="mt-6">
+            <p className="text-sm text-jalapao-textMuted">{t.index.hospitalityNote}</p>
+            {hospitality.length === 0 ? (
+              <p className="mt-6 rounded-2xl border border-jalapao-border bg-jalapao-surface p-6 text-jalapao-textMuted">
+                {t.index.hospitalityEmpty}
+              </p>
+            ) : (
+              <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {hospitality.map((h) => (
+                  <li key={h.id} className="rounded-2xl border border-jalapao-border bg-jalapao-surface p-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-jalapao-primaryDeep">
+                      {t.placeType[h.type]?.singular ?? h.typeLabel}
+                      {h.municipio && <span className="font-medium text-jalapao-textMuted"> · {h.municipio}</span>}
+                    </p>
+                    <h2 className="mt-1 font-display text-lg font-bold leading-snug text-jalapao-text">{h.title}</h2>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ) : (
+        <>
         {snap.offers.length > 0 && (
           <section aria-labelledby="ofertas-hoje" className="mb-8">
             <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
@@ -224,6 +276,8 @@ export default async function AtrativosIndexPage({
               <Card key={c.id} card={c} eager={i < 2} t={t} />
             ))}
           </ul>
+        )}
+        </>
         )}
       </div>
     </LiveSituationProvider>

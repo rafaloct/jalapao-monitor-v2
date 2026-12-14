@@ -386,6 +386,49 @@ export function buildAttractionIndex(
     .sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
 }
 
+// ── Hospedagem e gastronomia (aba própria: sem situação ao vivo nem página de atrativo) ──
+
+export const PUBLIC_HOSPITALITY_TYPES = ['pousada', 'restaurante'] as const;
+export type PublicHospitalityType = (typeof PUBLIC_HOSPITALITY_TYPES)[number];
+
+export interface HospitalityCard {
+  id: string;
+  title: string;
+  type: PublicHospitalityType;
+  typeLabel: string;
+  municipio: string | null;
+}
+
+export function isPublicHospitality(place: PlaceWithStats): boolean {
+  return (
+    (place.type === 'pousada' || place.type === 'restaurante') &&
+    place.status === 'active' &&
+    passesPublicGovernanceFilter(place)
+  );
+}
+
+export type AtrativosTab = 'atrativos' | 'hospedagem';
+
+/** Lê `?aba=`; qualquer valor desconhecido cai na aba de atrativos. */
+export function parseAtrativosTab(value: string | string[] | undefined): AtrativosTab {
+  const v = Array.isArray(value) ? value[0] : value;
+  return v === 'hospedagem' ? 'hospedagem' : 'atrativos';
+}
+
+/** Lista da aba de hospedagem e gastronomia: sem monitoramento, sem link para página de atrativo. */
+export function buildHospitalityIndex(places: readonly PlaceWithStats[]): HospitalityCard[] {
+  return places
+    .filter(isPublicHospitality)
+    .map((p) => ({
+      id: p.id,
+      title: attractionTitle(p),
+      type: p.type as PublicHospitalityType,
+      typeLabel: typeLabel(p.type),
+      municipio: municipioFor(p.id),
+    }))
+    .sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
+}
+
 /** id → situação, só para atrativos publicáveis (payload do polling ao vivo). */
 export function buildSituationMap(
   places: readonly PlaceWithStats[],
