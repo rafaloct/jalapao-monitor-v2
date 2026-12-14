@@ -90,6 +90,18 @@ jobs:
             echo "KEY_ALIAS=$alias"
           } >> "$GITHUB_ENV"
 
+      # O Bubblewrap só aceita o SDK com `tools/` ou `bin/` na raiz (layout
+      # antigo); no runner o sdkmanager fica em cmdline-tools/latest/bin. E
+      # ele assina com o build-tools fixo da versão (36.1.0 no 1.28.1).
+      - name: Android SDK no formato do Bubblewrap
+        run: |
+          sm="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$sm" ] || { echo "::error::sdkmanager não encontrado em $sm"; exit 1; }
+          yes | "$sm" --licenses > /dev/null || true
+          "$sm" --install "build-tools;36.1.0" > /dev/null
+          [ -e "$ANDROID_HOME/tools" ] || ln -s "$ANDROID_HOME/cmdline-tools/latest" "$ANDROID_HOME/tools"
+          ls "$ANDROID_HOME/tools/bin/sdkmanager" "$ANDROID_HOME/build-tools/36.1.0/apksigner"
+
       - name: gerar o projeto Android (Bubblewrap)
         working-directory: apps/tourist-twa
         run: |
