@@ -2,8 +2,9 @@
 
 import { buildSituationMap } from '@/lib/public-attractions';
 import { attractionTotals } from '@/lib/territory-totals';
-import { useEffect, useState, useCallback, useMemo } from 'react';
+import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { MethodologyFooter } from './MethodologyFooter';
+import { PlaceDrawer } from './PlaceDrawer';
 import { MapPin, RefreshCw } from 'lucide-react';
 import {
   fetchActivePlaces,
@@ -37,7 +38,7 @@ import type {
 } from '@/lib/types';
 import { todayBRT } from '@/lib/tz';
 import { TerritoryOverview } from './TerritoryOverview';
-import { OccupancyGrid } from './OccupancyGrid';
+import { OccupancyGrid, type ExceptionKey, type GridDensity } from './OccupancyGrid';
 import { FervedouroPipeline } from './FervedouroPipeline';
 import { FlowAnalytics } from './FlowAnalytics';
 import { VisitsLedger } from './VisitsLedger';
@@ -136,6 +137,26 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
     sync();
     window.addEventListener('hashchange', sync);
     return () => window.removeEventListener('hashchange', sync);
+  }, []);
+
+  const [search, setSearch] = useState('');
+  const [exceptions, setExceptions] = useState<ExceptionKey[]>([]);
+  const [density, setDensity] = useState<GridDensity>('cards');
+  const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))) return;
+      e.preventDefault();
+      setTab('capacidade');
+      window.history.replaceState(null, '', '#aba-capacidade');
+      requestAnimationFrame(() => searchInputRef.current?.focus());
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, []);
 
   const fetchData = useCallback(async () => {
@@ -342,6 +363,20 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
     return rows;
   }, [activeVisits, activeReservations, places]);
 
+  const visiblePlaces = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return places.filter((p) => {
+      if (filterType !== 'all' && p.type !== filterType) return false;
+      if (q && !p.name.toLowerCase().includes(q)) return false;
+      if (exceptions.includes('movimento') && p.todayPax <= 0) return false;
+      if (exceptions.includes('alerta') && p.capacityLevel !== 'critical' && p.capacityLevel !== 'warn') return false;
+      if (exceptions.includes('sem_cota') && p.occupancyRatio !== null) return false;
+      return true;
+    });
+  }, [places, filterType, search, exceptions]);
+
+  const selectedPlace = places.find((p) => p.id === selectedPlaceId) ?? null;
+
   if (loading) {
     return (
       <div className="space-y-8 min-h-[820px]" aria-busy="true" aria-label="Carregando dados territoriais">
@@ -412,7 +447,21 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
       </div>
 
       <div id="gestor-capacidade" hidden={tab !== 'capacidade'}>
-        <OccupancyGrid places={places} />
+        <OccupancyGrid
+          places={places}
+          visiblePlaces={visiblePlaces}
+          filterType={filterType}
+          onFilterTypeChange={setFilterType}
+          search={search}
+          onSearchChange={setSearch}
+          searchInputRef={searchInputRef}
+          exceptions={exceptions}
+          onExceptionsChange={setExceptions}
+          density={density}
+          onDensityChange={setDensity}
+          selectedPlaceId={selectedPlaceId}
+          onSelectPlace={setSelectedPlaceId}
+        />
       </div>
 
       <div id="gestor-fluxo" hidden={tab !== 'fluxo'}>
@@ -447,6 +496,9 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
       <div id="gestor-governanca" hidden={tab !== 'governanca'}>
         <MethodologyFooter />
       </div>
+      {selectedPlace && (
+        <PlaceDrawer place={selectedPlace} allPlaces={places} onClose={() => setSelectedPlaceId(null)} />
+      )}
     </div>
   );
 }
