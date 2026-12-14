@@ -3,6 +3,9 @@ import Link from 'next/link';
 import { AtrativosLanguageToggle, AtrativosLangProvider } from '@/components/atrativos/AtrativosLang';
 import { ATRATIVOS_I18N } from '@/lib/atrativos-i18n';
 import { currentAtrativosLang } from '@/lib/atrativos-lang-server';
+import { AtrativosServiceWorker } from '@/components/atrativos/AtrativosServiceWorker';
+import { TWA_MANIFEST_PATH } from '@/lib/tourist-twa';
+import type { AtrativosLang } from '@/lib/atrativos-i18n';
 
 export const metadata: Metadata = {
   title: {
@@ -18,6 +21,14 @@ export const metadata: Metadata = {
     locale: 'pt_BR',
     type: 'website',
   },
+  // App do turista (TWA, #268): manifesto próprio, com escopo /atrativos.
+  manifest: TWA_MANIFEST_PATH,
+};
+
+const PRIVACY_LABEL: Record<AtrativosLang, string> = {
+  pt: 'Política de privacidade',
+  en: 'Privacy policy',
+  es: 'Política de privacidad',
 };
 
 export const viewport: Viewport = {
@@ -68,8 +79,14 @@ export default function AtrativosLayout({ children }: Readonly<{ children: React
           <div className="mx-auto max-w-6xl space-y-2 px-4 py-6 text-sm text-jalapao-textMuted sm:px-6">
             <p>{t.footerProject}</p>
             <p>{t.footerDisclaimer}</p>
+            <p>
+              <a href="/privacidade" className="underline decoration-jalapao-primary/40 underline-offset-2">
+                {PRIVACY_LABEL[lang]}
+              </a>
+            </p>
           </div>
         </footer>
+        <AtrativosServiceWorker />
       </div>
     </AtrativosLangProvider>
   );

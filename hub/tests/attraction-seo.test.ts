@@ -182,6 +182,9 @@ describe('sitemap.xml e robots.txt', () => {
     const rule = Array.isArray(r.rules) ? r.rules[0] : r.rules;
     assert.ok((rule.allow as string[]).includes('/atrativos'));
     assert.ok((rule.allow as string[]).includes('/_next/static/'));
+    // TWA do turista (#268): o Asset Links e a política não podem ficar bloqueados.
+    assert.ok((rule.allow as string[]).includes('/.well-known/'));
+    assert.ok((rule.allow as string[]).includes('/privacidade'));
     assert.equal(rule.disallow, '/');
     assert.equal(r.sitemap, `${SITE}/sitemap.xml`);
     assert.equal(buildAtrativosRobots(null).sitemap, undefined);

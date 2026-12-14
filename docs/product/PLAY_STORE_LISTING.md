@@ -9,7 +9,7 @@
 | | App do turista (esta ficha) | App de campo dos monitores |
 |---|---|---|
 | O que é | TWA (Trusted Web Activity) que abre as páginas públicas `/atrativos` e `/atrativos/[id]` do hub | App Flutter offline-first dos tablets |
-| Pacote | `<PACOTE_TWA>` — **a decidir**, obrigatoriamente diferente do app de campo | `br.gov.to.jalapao.jalapao_monitor` (e `.staging`) |
+| Pacote | `org.triovia.jalapao.atrativos` (decidido em 14/12/2026), diferente do app de campo | `br.gov.to.jalapao.jalapao_monitor` (e `.staging`) |
 | Público | Turista, agência, gestor público | Monitores de campo |
 | Distribuição | Play Store (ficha pública) | Fora da Play Store, pelo MDM Headwind (`docs/operations/HEADWIND-MDM-SETUP.md`) |
 
@@ -23,10 +23,10 @@ de campo, o painel operacional (`/`), a TV (`/tv`), `/login` ou `/pagamentos`.
 | Páginas `/atrativos` e `/atrativos/[id]` | Existem no `main` | `hub/src/app/atrativos/` |
 | Situação ao vivo (atualiza a cada 60 s) | Existe | `hub/src/components/atrativos/LiveSituation.tsx`, `hub/src/app/api/atrativos/situacao/route.ts` |
 | `sitemap.xml`, `robots.txt`, JSON-LD | **Em desenvolvimento** (outra frente, item B) | — |
-| Web App Manifest (`manifest.webmanifest`) e ícones | **Não existe** | busca no repositório |
-| `/.well-known/assetlinks.json` | **Não existe** | busca no repositório |
-| Projeto Android da TWA (Bubblewrap) | **Não existe** | busca no repositório |
-| Página de política de privacidade | **Não existe** (exigida pela Play) | busca no repositório |
+| Web App Manifest e ícones | Feito na #268 (14/12/2026): `/atrativos/manifest.webmanifest`, ligado só no layout de `/atrativos`; ícones já existiam em `hub/public/` | `hub/src/lib/tourist-twa.ts`, `hub/src/app/atrativos/manifest.webmanifest/route.ts` |
+| `/.well-known/assetlinks.json` | Feito na #268; lê `TWA_PACKAGE` e `TWA_SHA256_FINGERPRINTS` do ambiente e devolve `[]` sem elas. **Variáveis ainda não definidas** | `hub/src/app/.well-known/assetlinks.json/route.ts` |
+| Projeto Android da TWA (Bubblewrap) | `twa-manifest.json` com placeholders na #268; projeto Gradle gerado fora do git; **sem keystore** | `apps/tourist-twa/` |
+| Página de política de privacidade | Feita na #268 em `/privacidade`; contato vem de `PRIVACY_CONTACT_EMAIL` | `hub/src/app/privacidade/page.tsx` |
 | Posição na fila `/fila/<token>` | Existe, mas fica **fora** desta primeira versão (ver §9) | `docs/contracts/queue-notification.md` |
 
 ## 1. Título (máx. 30 caracteres)
@@ -166,13 +166,15 @@ Base: o que as páginas `/atrativos` fazem hoje no código.
 | Fontes servidas pelo próprio site (`next/font`) | `hub/src/app/layout.tsx` |
 | Fotos carregadas do PocketBase do projeto | `AttractionMedia.tsx`, `place-media.ts` |
 | "Abrir no Google Maps" é link externo; o Google só recebe dados se a pessoa tocar nele | `public-attractions.ts` (`mapLinkFor`) |
+| "Perto de mim" pede a localização do aparelho só quando tocado; a ordenação por distância é feita no aparelho e a posição não é enviada ao servidor | `AtrativosMapa.tsx` (`navigator.geolocation`, `sortByDistance`) |
+| Mapas usam imagens do OpenStreetMap e da CARTO, que recebem o IP e a área visível (não a posição do usuário) | `map-tiles.ts`, `TerritoryMapInner.tsx` |
 
 Respostas propostas:
 
-1. **O app coleta ou compartilha algum dos tipos de dados exigidos?** Não.
+1. **O app coleta ou compartilha algum dos tipos de dados exigidos?** Não. A localização usada por "Perto de mim" é processada só no aparelho e não sai dele, o que a Play não conta como coleta; mesmo assim a política de privacidade explica o uso, porque o Chrome mostra o pedido de permissão dentro do app.
 2. **Os dados são criptografados em trânsito?** Sim (HTTPS é obrigatório para a TWA verificar o domínio).
 3. **Há como pedir exclusão de dados?** Não se aplica: não há conta nem dados do usuário guardados pelo app.
-4. **Política de privacidade:** URL obrigatória. **A criar** (página Privacidade/LGPD prevista no item A). Precisa dizer que o app não pede cadastro, não usa análise, quais registros técnicos o servidor guarda e por quanto tempo, e quem é o responsável (UFT/FAPT/SEPLAN, a confirmar).
+4. **Política de privacidade:** URL obrigatória: `https://guia.triovia.org/privacidade` (criada na #268; falta confirmar retenção dos registros do servidor e o e-mail de contato). Precisa dizer que o app não pede cadastro, não usa análise, quais registros técnicos o servidor guarda e por quanto tempo, e quem é o responsável (UFT/FAPT/SEPLAN, a confirmar).
 
 Pontos a confirmar antes de enviar (podem mudar a resposta 1):
 
@@ -186,42 +188,42 @@ Pontos a confirmar antes de enviar (podem mudar a resposta 1):
 
 ### Decisões antes de começar
 
-- [ ] **Origem pública.** A TWA verifica a origem inteira, não um caminho. Hoje a raiz `/` do hub é o painel operacional e `/tv`, `/login` e `/pagamentos` estão no mesmo domínio. Recomendação: servir as páginas públicas em uma origem própria do turista (subdomínio só com `/atrativos`, `/api/atrativos/situacao` e os arquivos públicos) ou redirecionar `/` para `/atrativos` nessa origem. Não colocar o domínio do painel nesta ficha.
-- [ ] **Nome do pacote** `<PACOTE_TWA>`: diferente de `br.gov.to.jalapao.jalapao_monitor`; usar um domínio que o projeto controle; ele não pode ser trocado depois de publicado.
-- [ ] **Conta de desenvolvedor** na Play: de quem é (projeto, universidade ou pessoa) — decisão do mantenedor. Abrir conta e aceitar termos é passo dele.
+- [x] **Origem pública:** `guia.triovia.org` (decidido em 14/12/2026; a raiz desse host redireciona para `/atrativos`, ver `hub/next.config.mjs`). A TWA verifica a origem inteira, não um caminho. Hoje a raiz `/` do hub é o painel operacional e `/tv`, `/login` e `/pagamentos` estão no mesmo domínio. Recomendação: servir as páginas públicas em uma origem própria do turista (subdomínio só com `/atrativos`, `/api/atrativos/situacao` e os arquivos públicos) ou redirecionar `/` para `/atrativos` nessa origem. Não colocar o domínio do painel nesta ficha.
+- [x] **Nome do pacote** `org.triovia.jalapao.atrativos` (decidido em 14/12/2026): diferente de `br.gov.to.jalapao.jalapao_monitor`; usar um domínio que o projeto controle; ele não pode ser trocado depois de publicado.
+- [x] **Conta de desenvolvedor** na Play: conta do mantenedor (decidido em 14/12/2026). Abrir conta e aceitar termos é passo dele.
 - [ ] **Escopo da 1ª versão:** só `/atrativos`. `/fila/<token>` fica para depois, porque o turista chega nela por QR no navegador, a notificação com a aba fechada depende de backend VAPID que ainda não existe (`queue-notification.md`), e ela mudaria o formulário de dados.
 
 ### Site (repositório `hub/`)
 
-- [ ] Criar o manifesto (ex.: `hub/src/app/manifest.ts` do Next.js) com `name: "Atrativos do Jalapão"`, `short_name: "Jalapão"`, `start_url: "/atrativos"`, `scope: "/atrativos"`, `display: "standalone"`, `theme_color: "#9C4A1E"` (mesmo do `viewport` atual), `background_color: "#FAF6F3"` (cor `jalapao-ground` de `hub/tailwind.config.ts`), `lang: "pt-BR"`, ícones 192 e 512 px, inclusive `purpose: "maskable"`.
-- [ ] Ligar o manifesto só no layout de `/atrativos`, sem afetar `/fila`, `/tv` e o painel.
-- [ ] Publicar `/.well-known/assetlinks.json` na raiz da origem escolhida, com `Content-Type: application/json`, HTTP 200, sem redirecionamento:
+- [x] Criar o manifesto (feito na #268 em `/atrativos/manifest.webmanifest`) com `name: "Atrativos do Jalapão"`, `short_name: "Jalapão"`, `start_url: "/atrativos"`, `scope: "/atrativos"`, `display: "standalone"`, `theme_color: "#9C4A1E"` (mesmo do `viewport` atual), `background_color: "#FAF6F3"` (cor `jalapao-ground` de `hub/tailwind.config.ts`), `lang: "pt-BR"`, ícones 192 e 512 px, inclusive `purpose: "maskable"`.
+- [x] Ligar o manifesto só no layout de `/atrativos`, sem afetar `/fila`, `/tv` e o painel.
+- [x] Publicar `/.well-known/assetlinks.json` (rota pronta na #268; falta definir `TWA_PACKAGE` e `TWA_SHA256_FINGERPRINTS` no serviço) na raiz da origem escolhida, com `Content-Type: application/json`, HTTP 200, sem redirecionamento:
 
 ```json
 [{
   "relation": ["delegate_permission/common.handle_all_urls"],
   "target": {
     "namespace": "android_app",
-    "package_name": "<PACOTE_TWA>",
+    "package_name": "org.triovia.jalapao.atrativos",
     "sha256_cert_fingerprints": ["<SHA256_DA_CHAVE_DE_ASSINATURA_DO_APP_NA_PLAY>"]
   }
 }]
 ```
 
 - [ ] Usar a impressão digital da **chave de assinatura do app gerenciada pela Play** (Play Console → Integridade do app), e incluir também a da chave de upload se for testar o APK assinado localmente. Nenhuma chave privada entra no repositório.
-- [ ] Página de erro sem rede no escopo da TWA (hoje, sem rede, a página mantém o último dado e o horário dele; a abertura do app sem rede ainda mostraria o erro do Chrome).
-- [ ] Coordenar com o item B: `robots.txt` não pode bloquear `/.well-known/`.
+- [x] Página de erro sem rede no escopo da TWA (#268: `/atrativos/offline`, servida pelo `hub/public/sw-atrativos.js` quando a navegação falha) (hoje, sem rede, a página mantém o último dado e o horário dele; a abertura do app sem rede ainda mostraria o erro do Chrome).
+- [x] Coordenar com o item B: `robots.txt` não pode bloquear `/.well-known/` (liberado na #268, junto com `/privacidade`).
 
 ### Projeto Android (Bubblewrap)
 
-- [ ] `bubblewrap init --manifest=https://<ORIGEM_PUBLICA>/manifest.webmanifest` em pasta própria (ex.: `apps/tourist-twa/`), fora do projeto Flutter.
-- [ ] Conferir `packageId`, `host`, `startUrl=/atrativos`, `themeColor`, `navigationColor`, ícones e `fallbackType` (custom tabs).
+- [x] Projeto em `apps/tourist-twa/` (#268), fora do projeto Flutter, com `twa-manifest.json` apontando para `https://guia.triovia.org/atrativos/manifest.webmanifest`. Comandos no README da pasta.
+- [ ] Conferir (depois das decisões) `packageId`, `host`, `startUrl=/atrativos`, `themeColor`, `navigationColor`, ícones e `fallbackType` (custom tabs).
 - [ ] `targetSdkVersion` no mínimo exigido pela Play na data do envio.
 - [ ] Gerar AAB; chave de upload guardada fora do repositório e fora de qualquer documento.
 
 ### Verificação
 
-- [ ] Ferramenta oficial do Google: `https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://<ORIGEM_PUBLICA>&relation=delegate_permission/common.handle_all_urls` deve listar o pacote.
+- [ ] Ferramenta oficial do Google: `https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://guia.triovia.org&relation=delegate_permission/common.handle_all_urls` deve listar o pacote.
 - [ ] Instalar o AAB de teste interno e confirmar que **não aparece barra de endereço**. Se aparecer, o Asset Links falhou.
 - [ ] Testar em aparelho com e sem Chrome atualizado; testar link externo do Google Maps abrindo fora da TWA.
 - [ ] Faixa de teste interno → teste fechado → produção. Nenhuma publicação sem o "sim" do mantenedor.
