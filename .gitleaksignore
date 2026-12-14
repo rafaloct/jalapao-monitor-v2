@@ -1,2 +1,4 @@
 # False positive on synthetic RFC-4122 example UUID in idempotency_key (commit 1d1e0c9; superseded in HEAD without rewriting history).
 1d1e0c9f35b6f335d7cc78ee631dae10deed3c4b:docs/contracts/maintenance-events.md:generic-api-key:469
+# Falso positivo: `external_key` (slug de catálogo) no triage da #234; já removido do HEAD sem reescrever histórico (commit 1a7b5c3).
+1a7b5c390653cc575ea0407dfda99986cf9bc6ca:data/catalog/jalapao_serras_2026/triage_v1.json:generic-api-key:800

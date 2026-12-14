@@ -1,1 +1,2 @@
 *.sh text eol=lf
+data/catalog/jalapao_serras_2026/source/*.json text eol=lf
