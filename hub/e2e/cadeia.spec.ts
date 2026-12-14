@@ -144,11 +144,11 @@ test.describe('H-5 PocketBase fora do ar e de volta (N-05)', () => {
   });
 });
 
-test.describe('H-4 painel do coordenador (/)', () => {
+test.describe('H-4 painel do coordenador (/painel)', () => {
   test.use({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false });
 
   test('ocupação por atrativo, inclusive pousada e restaurante', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/painel');
     const barra = (nome: string) => page.getByRole('progressbar', { name: new RegExp(`^${nome}: \\d+% da capacidade$`) });
     await expect(barra(A.name)).toHaveAttribute('aria-valuenow', '40', { timeout: 20_000 });
     await expect(barra(PLACES.cachoeiraA.name)).toHaveAttribute('aria-valuenow', '20');

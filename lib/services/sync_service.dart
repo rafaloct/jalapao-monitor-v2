@@ -6,7 +6,6 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:hive/hive.dart';
 import 'package:pocketbase/pocketbase.dart';
 
-import '../config/app_config.dart';
 import '../db/outbox_store.dart';
 import '../models/manual_adjustment_event.dart';
 import '../models/visit.dart';
@@ -15,6 +14,7 @@ import '../models/place_offer.dart';
 import '../models/place_visit.dart';
 import '../models/reservation.dart';
 import 'sync_sink.dart';
+import 'device_session.dart';
 
 /// Handle de cancelamento devolvido por [SyncScheduler].
 typedef ScheduleHandle = void Function();
@@ -112,7 +112,7 @@ class SyncService {
   static const Duration backoffCap = Duration(seconds: 180);
   static const Duration reconnectJitterMax = Duration(seconds: 15);
 
-  final PocketBase _pb = PocketBase(AppConfig.pbUrl);
+  final PocketBase _pb = DeviceSession.client();
 
   /// Callback acionado quando um erro de sync ocorre.
   /// Permite que Providers exibam o erro na UI sem acoplamento.
@@ -172,7 +172,7 @@ class SyncService {
        _reservationsBox = reservationsBox,
        _configBox = configBox,
        _outbox = outbox,
-       _sink = sink ?? PocketBaseSyncSink(PocketBase(AppConfig.pbUrl)),
+       _sink = sink ?? PocketBaseSyncSink(DeviceSession.client()),
        _probe = probe ?? ConnectivityPlusProbe(),
        _jitter = jitter ?? Random.secure(),
        _scheduler = scheduler ?? _defaultScheduler;
@@ -186,7 +186,7 @@ class SyncService {
       _reservationsBox = null,
       _configBox = configBox,
       _outbox = null,
-      _sink = PocketBaseSyncSink(PocketBase(AppConfig.pbUrl)),
+      _sink = PocketBaseSyncSink(DeviceSession.client()),
       _probe = ConnectivityPlusProbe(),
       _jitter = Random.secure(),
       _scheduler = _defaultScheduler;
@@ -280,6 +280,9 @@ class SyncService {
     _emitStats();
     _Outcome outcome;
     try {
+      // Conta do posto: renova o token antes de enviar, se estiver perto de
+      // vencer. Sem conta vinculada é no-op; sem sinal, tenta no próximo ciclo.
+      await DeviceSession.instance.ensureFresh();
       outcome = await _drain();
     } catch (e) {
       _registerFailure('Falha geral de sincronização', e);

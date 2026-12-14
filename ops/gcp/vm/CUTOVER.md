@@ -34,3 +34,32 @@ Cópia do `pb_data` original da VM (pré-corte) em `/root/pb_data_vm_antes`; dum
 
 - Remover os containers antigos do Dokploy após o campo (≥ 14 dias estáveis).
 - Hub continua no Dokploy (lê `pb-jalapao` por nome).
+
+## Atualizar a VM a partir da `main`
+
+Desde 14/12/2026 `/opt/jalapao` deve ser um clone git do repositório público
+(antes era uma cópia de arquivos, o que exigia colar arquivos à mão). Os
+segredos ficam em `ops/gcp/vm/.env`, ignorado pelo git.
+
+```bash
+# backup consistente do banco antes de qualquer atualização
+sudo mkdir -p /root/backups && sudo python3 -c "import sqlite3,datetime;s=sqlite3.connect('file:/var/lib/docker/volumes/vm_pb_data/_data/data.db?mode=ro',uri=True);d=sqlite3.connect('/root/backups/data-%s.db'%datetime.datetime.utcnow().strftime('%Y%m%dT%H%M%SZ'));s.backup(d);d.close();print('backup ok')"
+cd /opt/jalapao && sudo git pull --ff-only
+cd ops/gcp/vm && sudo docker compose up -d --build pocketbase
+```
+
+Migrations novas sobem na reconstrução; as já aplicadas não rodam de novo.
+
+## Contas de gestão e de posto
+
+`ops/pocketbase/criar-contas.py` cria (ou troca a senha de) contas `gestor`,
+`coordenador` e de posto (`posto-NN@jalapao-monitor.invalid`, papel
+`operador`). Pede a senha do superuser no terminal e mostra as senhas
+geradas uma única vez — guarde-as no gerenciador de senhas ou nas variáveis
+do Dokploy. Nada é gravado em disco.
+
+```bash
+python3 /opt/jalapao/ops/pocketbase/criar-contas.py \
+  --pb https://pb-jalapao.ipexdesenvolvimento.cloud \
+  --gestor <seu-email> --postos 4
+```

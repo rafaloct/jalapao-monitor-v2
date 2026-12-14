@@ -5,15 +5,14 @@
 library;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:pocketbase/pocketbase.dart';
 import 'package:provider/provider.dart';
 
-import '../config/app_config.dart';
 import '../models/place_event.dart';
 import '../providers/place_provider.dart';
 import '../services/events/place_events_service.dart';
 import '../theme/jalapao_theme.dart';
 import 'place_offers_dialog.dart';
+import '../services/device_session.dart';
 
 class TodayEventsBanner extends StatefulWidget {
   final String placeId;
@@ -52,9 +51,7 @@ class _TodayEventsBannerState extends State<TodayEventsBanner> {
 
   Future<void> _load() async {
     try {
-      final svc = await PlaceEventsService.open(
-        pb: PocketBase(AppConfig.pbUrl),
-      );
+      final svc = await PlaceEventsService.open(pb: DeviceSession.client());
       final result = await svc.loadToday(widget.placeId);
       if (!mounted) return;
       setState(() {

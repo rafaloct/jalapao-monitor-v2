@@ -13,9 +13,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:pocketbase/pocketbase.dart';
 
-import '../config/app_config.dart';
 import '../db/outbox_store.dart';
 import '../models/menu_item.dart';
 
@@ -27,6 +25,7 @@ import '../services/payments/menu_service.dart';
 import '../services/payments/order_charge_service.dart';
 import '../services/payments/pay_api_client.dart';
 import '../theme/jalapao_theme.dart';
+import '../services/device_session.dart';
 
 class MenuComandaScreen extends StatefulWidget {
   final String placeId;
@@ -71,7 +70,7 @@ class _MenuComandaScreenState extends State<MenuComandaScreen> {
     if (!mounted) return;
     final outbox = context.read<OutboxStore?>();
     _menu = MenuService(
-      pb: PocketBase(AppConfig.pbUrl),
+      pb: DeviceSession.client(),
       charge: OrderChargeService(api: _api),
       cache: cache,
       outbox: outbox,

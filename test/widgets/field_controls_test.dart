@@ -49,6 +49,13 @@ Color _chipFill(WidgetTester tester, Finder chip, Color surface) {
 }
 
 class _PlaceProviderStub extends ChangeNotifier implements PlaceProvider {
+  // Aviso de sync (PlaceSyncBadge): fila vazia, sem erro.
+  @override
+  int get pendingOutboxCount => 0;
+
+  @override
+  String? get lastSyncError => null;
+
   _PlaceProviderStub(this.place);
 
   final Place place;

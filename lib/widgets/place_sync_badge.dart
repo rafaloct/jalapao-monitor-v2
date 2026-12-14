@@ -1,0 +1,28 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../providers/place_provider.dart';
+import 'screen_header.dart';
+
+/// Aviso de sync ligado ao [PlaceProvider] para as telas de contador e de
+/// reservas, que antes não mostravam se algo ficou sem subir. Mesmo rótulo
+/// do fervedouro: `Sync OK`, `N pend.` ou `Offline`. Tocar sincroniza agora.
+class PlaceSyncBadge extends StatelessWidget {
+  const PlaceSyncBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final pp = context.watch<PlaceProvider>();
+    final error = pp.lastSyncError;
+    return SyncBadge(
+      pending: pp.pendingOutboxCount,
+      hasError: error != null,
+      onTap: () {
+        HapticFeedback.selectionClick();
+        pp.forceSync();
+      },
+      tooltip: error ?? 'Sincronizar',
+    );
+  }
+}

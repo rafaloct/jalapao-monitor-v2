@@ -1,3 +1,15 @@
+import java.io.FileInputStream
+import java.util.Properties
+
+// Assinatura de release: android/key.properties (fora do git) com storeFile,
+// storePassword, keyAlias e keyPassword. O workflow release-apk.yml cria esse
+// arquivo a partir dos secrets do GitHub. Sem ele, o build local continua
+// assinando com a chave de debug da máquina, como antes.
+val releaseKeyProps = Properties().apply {
+    val f = rootProject.file("key.properties")
+    if (f.exists()) FileInputStream(f).use { load(it) }
+}
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
@@ -59,11 +71,24 @@ android {
         }
     }
 
+    signingConfigs {
+        if (!releaseKeyProps.isEmpty) {
+            create("release") {
+                storeFile = file(releaseKeyProps.getProperty("storeFile"))
+                storePassword = releaseKeyProps.getProperty("storePassword")
+                keyAlias = releaseKeyProps.getProperty("keyAlias")
+                keyPassword = releaseKeyProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (releaseKeyProps.isEmpty) {
+                signingConfigs.getByName("debug")
+            } else {
+                signingConfigs.getByName("release")
+            }
         }
     }
 }

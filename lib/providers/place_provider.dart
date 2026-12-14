@@ -6,7 +6,6 @@ import 'package:hive/hive.dart';
 import 'package:pocketbase/pocketbase.dart';
 
 import '../utils/brt.dart';
-import '../config/app_config.dart';
 import '../db/outbox_store.dart';
 import '../models/ephemeral_group_code.dart';
 import '../models/manual_adjustment_event.dart';
@@ -24,6 +23,7 @@ import '../services/visits/stale_visits.dart';
 import '../services/reservations/stale_reservations.dart';
 import '../services/sync_service.dart';
 import '../utils/secure_id.dart';
+import '../services/device_session.dart';
 
 class PlaceProvider extends ChangeNotifier {
   static const String _normativeCacheKey = 'normativeCapacitiesCache';
@@ -34,7 +34,7 @@ class PlaceProvider extends ChangeNotifier {
   final Box _configBox; // tabletId e outras configurações locais
   late final SyncService _syncService;
   late final PlaceOfferStore _offerStore;
-  final PocketBase _pb = PocketBase(AppConfig.pbUrl);
+  final PocketBase _pb = DeviceSession.client();
   Timer? _syncDownTimer;
   Timer? _peerTimer;
   late final PeerPuller _peers;
@@ -157,6 +157,15 @@ class PlaceProvider extends ChangeNotifier {
 
   /// Falhas consecutivas de sincronização — contador visível (SYNC-01).
   int get syncFailureCount => _syncService.stats.consecutiveFailures;
+
+  /// Sincroniza agora (toque no aviso de sync). Limpa o erro anterior: se a
+  /// tentativa falhar de novo, `_handleSyncError` volta a marcá-lo.
+  Future<void> forceSync() async {
+    _lastSyncError = null;
+    notifyListeners();
+    await _syncService.syncAll();
+    notifyListeners();
+  }
 
   void clearSyncError() {
     _lastSyncError = null;
