@@ -2,6 +2,22 @@ import 'package:hive/hive.dart';
 
 part 'place.g.dart';
 
+/// Fluxo operacional que atende um tipo de local — a matriz do HomeRouter.
+/// Telas genéricas (seletores de local) só devem oferecer locais do próprio
+/// fluxo: um fervedouro operado pela tela de reservas ou pelo rastreio
+/// genérico perde fila → água → concluído e grava em `place_visits`/
+/// `reservations` em vez de `visits` (incidente Soninho/Encanto, 2026-12-13).
+enum PlaceFlow {
+  /// DashboardScreen: fila → água → concluído (`visits`).
+  fervedouro,
+
+  /// PlaceReservationScreen: reservas + check-in/out.
+  reservation,
+
+  /// CounterScreen: contador de chegada/saída (`place_visits`).
+  counter,
+}
+
 @HiveType(typeId: 1)
 class Place extends HiveObject {
   /// Tipos canônicos de local reconhecidos pelo schema PocketBase, app e Hub.
@@ -19,6 +35,24 @@ class Place extends HiveObject {
     'loja',
     'atrativo_cultural',
   ];
+
+  /// Tipos atendidos pela tela de reservas (PlaceReservationScreen).
+  static const Set<String> reservationTypes = {
+    'restaurante',
+    'pousada',
+    'fazenda',
+    'chacaras',
+  };
+
+  /// Fluxo do tipo; tipo ausente ou desconhecido cai no contador, como o
+  /// default histórico do HomeRouter.
+  static PlaceFlow flowOf(String? type) {
+    if (type == 'fervedouro') return PlaceFlow.fervedouro;
+    if (reservationTypes.contains(type)) return PlaceFlow.reservation;
+    return PlaceFlow.counter;
+  }
+
+  PlaceFlow get flow => flowOf(type);
 
   @HiveField(0)
   String id; // 15 chars, gerado locally

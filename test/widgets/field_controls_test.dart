@@ -181,7 +181,9 @@ void main() {
     final place = Place(
       id: 'synthetic-place',
       name: 'Local sintético',
-      type: 'fervedouro',
+      // A tela de reservas só oferece locais do fluxo de reservas (fervedouro
+      // tem tela própria — ver place_flow_guard_test).
+      type: 'restaurante',
       latitude: 0,
       longitude: 0,
       capacityTotal: 30,

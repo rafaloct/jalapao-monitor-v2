@@ -33,7 +33,12 @@ class _PlaceVisitsScreenState extends State<PlaceVisitsScreen> {
       ),
       body: Consumer<PlaceProvider>(
         builder: (context, placeProvider, _) {
-          final approvedPlaces = placeProvider.approvedPlaces;
+          // Rastreio genérico = fluxo de contador. Fervedouro (fila → água)
+          // e reservas têm telas próprias; oferecê-los aqui gravava
+          // `place_visits` paralelos ao fluxo desenhado.
+          final approvedPlaces = placeProvider.approvedPlaces
+              .where((p) => p.flow == PlaceFlow.counter)
+              .toList();
           final activeVisits = placeProvider.activeVisits;
 
           if (approvedPlaces.isEmpty) {
@@ -43,8 +48,10 @@ class _PlaceVisitsScreenState extends State<PlaceVisitsScreen> {
                 children: [
                   const FieldEmptyState(
                     icon: Icons.location_off,
-                    title: 'Nenhum local aprovado ainda',
-                    subtitle: 'Aguarde a aprovação de locais pelo gestor.',
+                    title: 'Nenhum atrativo de contador aprovado',
+                    subtitle:
+                        'Fervedouros e reservas usam as telas próprias. '
+                        'Aguarde a aprovação de atrativos pelo gestor.',
                     color: JalapaoTheme.textMuted,
                   ),
                   const SizedBox(height: 16),

@@ -238,4 +238,41 @@ void main() {
       expect(rejected.approvedAt, isNull);
     });
   });
+
+  group('Place.flowOf — matriz tipo → tela do HomeRouter', () {
+    test('fervedouro usa o fluxo fila → água (DashboardScreen)', () {
+      expect(Place.flowOf('fervedouro'), PlaceFlow.fervedouro);
+    });
+
+    test('restaurante, pousada, fazenda e chácaras usam reservas', () {
+      for (final t in ['restaurante', 'pousada', 'fazenda', 'chacaras']) {
+        expect(Place.flowOf(t), PlaceFlow.reservation, reason: t);
+      }
+    });
+
+    test('demais tipos, ausente ou desconhecido caem no contador', () {
+      for (final t in [
+        'cachoeira',
+        'praia_fluvial',
+        'barreira_controle',
+        'atrativo_cultural',
+        'loja',
+        'tipo_inexistente',
+        null,
+      ]) {
+        expect(Place.flowOf(t), PlaceFlow.counter, reason: '$t');
+      }
+    });
+
+    test('todo tipo canônico tem fluxo e o fervedouro é exclusivo', () {
+      final fervedouros = Place.validTypes
+          .where((t) => Place.flowOf(t) == PlaceFlow.fervedouro)
+          .toList();
+      expect(fervedouros, ['fervedouro']);
+      expect(
+        Place.validTypes.toSet().containsAll(Place.reservationTypes),
+        isTrue,
+      );
+    });
+  });
 }
