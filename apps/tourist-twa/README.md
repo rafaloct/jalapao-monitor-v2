@@ -71,6 +71,13 @@ do serviço (Dokploy, serviço do Hub):
 | `TWA_PACKAGE` | `org.triovia.jalapao.atrativos` |
 | `TWA_SHA256_FINGERPRINTS` | impressões digitais SHA-256, separadas por vírgula: a da chave de assinatura do app na Play (Play Console → Integridade do app) e, para testar o APK local, a da chave de upload |
 
+Os valores atuais já são o padrão em `ops/dokploy/docker-compose.yml` (são
+públicos: o próprio assetlinks.json os mostra); o env do Dokploy só precisa
+deles para trocar:
+
+- assinatura de apps da Play (Google): `7B:4F:EC:3D:FF:D8:2C:5C:FA:F9:08:ED:60:7E:9E:17:2E:02:B3:89:57:07:0B:69:BF:75:34:45:A3:E0:00:E1`
+- chave de upload: `5F:2B:3F:5E:8A:E5:35:6F:33:F8:2B:8C:E9:F0:16:72:72:E3:E9:D5:2B:BD:73:92:BE:07:AA:92:C6:2E:E8:49`
+
 Sem as duas, a resposta é `[]` e o app abre com barra de endereço. Para ver a
 impressão digital da chave de upload:
 

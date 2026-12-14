@@ -69,6 +69,21 @@ services:
       # X-Device-Key; segredo só no env do Dokploy, nunca no git.
       - PAY_API_INTERNAL_URL=${PAY_API_INTERNAL_URL:-}
       - PAY_API_DEVICE_KEY=${PAY_API_DEVICE_KEY:-}
+      # Conta de serviço do Hub (leituras do servidor, #270). Segredo só no
+      # env do Dokploy; vazias = leituras anônimas como antes.
+      - PB_SERVICE_EMAIL=${PB_SERVICE_EMAIL:-}
+      - PB_SERVICE_PASSWORD=${PB_SERVICE_PASSWORD:-}
+      # /baixar (#267): link https do APK de campo e versão exibida.
+      - APP_APK_URL=${APP_APK_URL:-}
+      - APP_APK_VERSION=${APP_APK_VERSION:-}
+      # Contato em /privacidade e /termos.
+      - PRIVACY_CONTACT_EMAIL=${PRIVACY_CONTACT_EMAIL:-}
+      # App do turista na Play (TWA, #268). Pacote e impressões digitais são
+      # públicos (o próprio assetlinks.json os publica): assinatura de apps
+      # da Play (Google) e chave de upload.
+      - TWA_PUBLIC_HOST=${TWA_PUBLIC_HOST:-guia.triovia.org}
+      - TWA_PACKAGE=${TWA_PACKAGE:-org.triovia.jalapao.atrativos}
+      - TWA_SHA256_FINGERPRINTS=${TWA_SHA256_FINGERPRINTS:-7B:4F:EC:3D:FF:D8:2C:5C:FA:F9:08:ED:60:7E:9E:17:2E:02:B3:89:57:07:0B:69:BF:75:34:45:A3:E0:00:E1,5F:2B:3F:5E:8A:E5:35:6F:33:F8:2B:8C:E9:F0:16:72:72:E3:E9:D5:2B:BD:73:92:BE:07:AA:92:C6:2E:E8:49}
     networks:
       - dokploy-network
 
