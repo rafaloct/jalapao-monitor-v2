@@ -27,6 +27,12 @@ export const metadata: Metadata = {
   manifest: TWA_MANIFEST_PATH,
 };
 
+const TERMS_LABEL: Record<AtrativosLang, string> = {
+  pt: 'Termos de uso',
+  en: 'Terms of use',
+  es: 'Términos de uso',
+};
+
 const PRIVACY_LABEL: Record<AtrativosLang, string> = {
   pt: 'Política de privacidade',
   en: 'Privacy policy',
@@ -89,6 +95,10 @@ export default function AtrativosLayout({ children }: Readonly<{ children: React
             <p>
               <a href="/privacidade" className="underline decoration-jalapao-primary/40 underline-offset-2">
                 {PRIVACY_LABEL[lang]}
+              </a>
+              {' · '}
+              <a href="/termos" className="underline decoration-jalapao-primary/40 underline-offset-2">
+                {TERMS_LABEL[lang]}
               </a>
             </p>
           </div>
