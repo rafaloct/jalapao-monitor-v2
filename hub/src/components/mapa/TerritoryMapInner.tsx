@@ -790,7 +790,7 @@ export default function TerritoryMapInner({
           </div>
         )}
         <div
-          className="pointer-events-none absolute left-2 top-2 z-[1000] flex max-w-[60%] flex-col gap-2"
+          className="pointer-events-none absolute left-14 top-2 z-[1000] flex max-w-[60%] flex-col gap-2"
           role="status"
         >
           {!online && (

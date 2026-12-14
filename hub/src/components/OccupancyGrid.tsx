@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import type { RefObject } from 'react';
 import type { PlaceType, PlaceWithStats } from '@/lib/types';
 import { PLACE_TYPE_CONFIG } from '@/lib/types';
 import {
@@ -10,8 +10,29 @@ import {
 } from '@/lib/places-service';
 import { PlaceIcon } from './PlaceIcon';
 
+export type ExceptionKey = 'movimento' | 'alerta' | 'sem_cota';
+export type GridDensity = 'cards' | 'tabela';
+
+const EXCEPTION_OPTIONS: { key: ExceptionKey; label: string }[] = [
+  { key: 'movimento', label: 'Com movimento hoje' },
+  { key: 'alerta', label: 'Alertas / Fila' },
+  { key: 'sem_cota', label: 'Sem cota' },
+];
+
 interface OccupancyGridProps {
   places: PlaceWithStats[];
+  visiblePlaces: PlaceWithStats[];
+  filterType: string;
+  onFilterTypeChange: (v: string) => void;
+  search: string;
+  onSearchChange: (v: string) => void;
+  searchInputRef: RefObject<HTMLInputElement>;
+  exceptions: ExceptionKey[];
+  onExceptionsChange: (v: ExceptionKey[]) => void;
+  density: GridDensity;
+  onDensityChange: (v: GridDensity) => void;
+  selectedPlaceId: string | null;
+  onSelectPlace: (id: string) => void;
 }
 
 function levelStyles(level: PlaceWithStats['capacityLevel']) {
@@ -36,13 +57,29 @@ function levelStyles(level: PlaceWithStats['capacityLevel']) {
   };
 }
 
-export function OccupancyGrid({ places }: OccupancyGridProps) {
-  const [selectedType, setSelectedType] = useState<string>('all');
+export function OccupancyGrid({
+  places,
+  visiblePlaces,
+  filterType,
+  onFilterTypeChange,
+  search,
+  onSearchChange,
+  searchInputRef,
+  exceptions,
+  onExceptionsChange,
+  density,
+  onDensityChange,
+  selectedPlaceId,
+  onSelectPlace,
+}: OccupancyGridProps) {
+  const selectedType = filterType;
+  const setSelectedType = onFilterTypeChange;
 
   const availableTypes = Array.from(new Set(places.map((p) => p.type)));
-  const sortedPlaces = [...places]
-    .filter((p) => selectedType === 'all' || p.type === selectedType)
-    .sort((a, b) => (b.occupancyRatio ?? -1) - (a.occupancyRatio ?? -1));
+  const sortedPlaces = [...visiblePlaces].sort((a, b) => (b.occupancyRatio ?? -1) - (a.occupancyRatio ?? -1));
+
+  const toggleException = (key: ExceptionKey) =>
+    onExceptionsChange(exceptions.includes(key) ? exceptions.filter((k) => k !== key) : [...exceptions, key]);
 
   return (
     <section id="capacidade" aria-labelledby="titulo-capacidade" className="space-y-4 scroll-mt-20">
@@ -96,6 +133,64 @@ export function OccupancyGrid({ places }: OccupancyGridProps) {
         </div>
       </div>
 
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="block">
+            <span className="sr-only">Buscar atrativo por nome</span>
+            <input
+              ref={searchInputRef}
+              type="search"
+              value={search}
+              onChange={(e) => onSearchChange(e.target.value)}
+              placeholder="Buscar atrativo ( / )"
+              className="min-h-[44px] w-56 rounded-lg border border-jalapao-border bg-jalapao-surface px-3 text-sm text-jalapao-text"
+            />
+          </label>
+          {EXCEPTION_OPTIONS.map((opt) => {
+            const on = exceptions.includes(opt.key);
+            return (
+              <button
+                key={opt.key}
+                type="button"
+                onClick={() => toggleException(opt.key)}
+                aria-pressed={on}
+                className={`min-h-[44px] px-3 rounded-lg text-xs sm:text-sm font-semibold border whitespace-nowrap transition-colors ${
+                  on
+                    ? 'bg-jalapao-primaryDeep text-white border-jalapao-primaryDeep'
+                    : 'bg-jalapao-surface text-jalapao-textMuted border-jalapao-border hover:bg-jalapao-terra'
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex gap-1.5" role="group" aria-label="Formato de exibição">
+          {(['cards', 'tabela'] as const).map((d) => (
+            <button
+              key={d}
+              type="button"
+              onClick={() => onDensityChange(d)}
+              aria-pressed={density === d}
+              className={`min-h-[44px] px-3 rounded-lg text-xs sm:text-sm font-semibold border whitespace-nowrap ${
+                density === d
+                  ? 'bg-jalapao-text text-white border-jalapao-text'
+                  : 'bg-jalapao-surface text-jalapao-textMuted border-jalapao-border hover:bg-jalapao-terra'
+              }`}
+            >
+              {d === 'cards' ? 'Cards' : 'Tabela densa'}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {sortedPlaces.length === 0 && (
+        <p className="text-sm text-jalapao-textMuted">Nenhum atrativo corresponde aos filtros marcados.</p>
+      )}
+
+      {density === 'tabela' ? (
+        <PlaceTable places={sortedPlaces} allPlaces={places} selectedPlaceId={selectedPlaceId} onSelectPlace={onSelectPlace} />
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         {sortedPlaces.map((place) => {
           const meta = PLACE_TYPE_CONFIG[place.type as PlaceType] ?? {
@@ -187,6 +282,15 @@ export function OccupancyGrid({ places }: OccupancyGridProps) {
                 </div>
               </div>
 
+              <button
+                type="button"
+                onClick={() => onSelectPlace(place.id)}
+                aria-pressed={selectedPlaceId === place.id}
+                className="self-start min-h-[44px] text-xs font-semibold text-jalapao-primaryDeep underline underline-offset-2"
+              >
+                Ver detalhes
+              </button>
+
               {/* Rodapé de pressão ambiental (Sarigiannidis 2024/2025) + fonte normativa */}
               <div className="pt-3 border-t border-jalapao-border space-y-2">
                 <dl className="grid grid-cols-3 gap-2 text-xs tabular-nums">
@@ -231,6 +335,67 @@ export function OccupancyGrid({ places }: OccupancyGridProps) {
           );
         })}
       </div>
+      )}
     </section>
+  );
+}
+
+function PlaceTable({
+  places,
+  allPlaces,
+  selectedPlaceId,
+  onSelectPlace,
+}: {
+  places: PlaceWithStats[];
+  allPlaces: PlaceWithStats[];
+  selectedPlaceId: string | null;
+  onSelectPlace: (id: string) => void;
+}) {
+  return (
+    <div className="panel overflow-x-auto">
+      <table className="w-full text-sm tabular-nums">
+        <thead className="text-left text-xs text-jalapao-textMuted border-b border-jalapao-border">
+          <tr>
+            <th scope="col" className="py-2 pr-3 font-semibold">Atrativo</th>
+            <th scope="col" className="py-2 pr-3 font-semibold">Tipo</th>
+            <th scope="col" className="py-2 pr-3 font-semibold text-right">Ocupação</th>
+            <th scope="col" className="py-2 pr-3 font-semibold text-right">Capacidade</th>
+            <th scope="col" className="py-2 pr-3 font-semibold text-right">Hoje (pax)</th>
+            <th scope="col" className="py-2 font-semibold">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {places.map((place) => {
+            const meta = PLACE_TYPE_CONFIG[place.type as PlaceType];
+            const pct = place.occupancyRatio === null ? null : Math.round(place.occupancyRatio * 100);
+            const styles = levelStyles(place.capacityLevel);
+            return (
+              <tr
+                key={place.id}
+                className={`border-b border-jalapao-border/60 ${selectedPlaceId === place.id ? 'bg-jalapao-terra/60' : ''}`}
+              >
+                <td className="py-2 pr-3">
+                  <button
+                    type="button"
+                    onClick={() => onSelectPlace(place.id)}
+                    className="min-h-[44px] text-left font-semibold text-jalapao-text underline-offset-2 hover:underline"
+                  >
+                    {place.name}
+                  </button>
+                </td>
+                <td className="py-2 pr-3 text-jalapao-textMuted">{meta?.singular ?? place.type}</td>
+                <td className={`py-2 pr-3 text-right font-bold ${styles.value}`}>
+                  {place.currentOccupancy}
+                  {pct === null ? '' : ` · ${pct}%`}
+                </td>
+                <td className="py-2 pr-3 text-right">{place.capacity_total}</td>
+                <td className="py-2 pr-3 text-right">{place.todayPax}</td>
+                <td className="py-2">{getOperationalDirective(place, allPlaces).badge}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }

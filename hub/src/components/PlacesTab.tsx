@@ -2,7 +2,9 @@
 
 import { buildSituationMap } from '@/lib/public-attractions';
 import { attractionTotals } from '@/lib/territory-totals';
-import { useEffect, useState, useCallback, useMemo } from 'react';
+import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import { MethodologyFooter } from './MethodologyFooter';
+import { PlaceDrawer } from './PlaceDrawer';
 import { MapPin, RefreshCw } from 'lucide-react';
 import {
   fetchActivePlaces,
@@ -36,7 +38,7 @@ import type {
 } from '@/lib/types';
 import { todayBRT } from '@/lib/tz';
 import { TerritoryOverview } from './TerritoryOverview';
-import { OccupancyGrid } from './OccupancyGrid';
+import { OccupancyGrid, type ExceptionKey, type GridDensity } from './OccupancyGrid';
 import { FervedouroPipeline } from './FervedouroPipeline';
 import { FlowAnalytics } from './FlowAnalytics';
 import { VisitsLedger } from './VisitsLedger';
@@ -44,6 +46,42 @@ import type { ActiveRow } from './VisitsLedger';
 
 interface PlacesTabProps {
   onRefreshingChange?: (refreshing: boolean) => void;
+}
+
+const GESTOR_TABS = [
+  { key: 'cockpit', label: 'Cockpit' },
+  { key: 'capacidade', label: 'Capacidade' },
+  { key: 'fluxo', label: 'Fluxo & Heatmap' },
+  { key: 'registros', label: 'Registros & Auditoria' },
+  { key: 'governanca', label: 'Governança' },
+] as const;
+
+type GestorTab = (typeof GESTOR_TABS)[number]['key'];
+
+function tabFromHash(hash: string): GestorTab {
+  const key = hash.replace(/^#aba-/, '');
+  return GESTOR_TABS.some((t) => t.key === key) ? (key as GestorTab) : 'cockpit';
+}
+
+function GestorTabNav({ active }: { active: GestorTab }) {
+  return (
+    <nav aria-label="Abas do painel" className="flex gap-1 overflow-x-auto border-b border-jalapao-border">
+      {GESTOR_TABS.map((t) => (
+        <a
+          key={t.key}
+          href={`#aba-${t.key}`}
+          aria-current={active === t.key ? 'page' : undefined}
+          className={`px-3 min-h-[44px] inline-flex items-center whitespace-nowrap text-sm font-medium border-b-2 -mb-px ${
+            active === t.key
+              ? 'border-jalapao-primaryDeep text-jalapao-text'
+              : 'border-transparent text-jalapao-textMuted hover:text-jalapao-text'
+          }`}
+        >
+          {t.label}
+        </a>
+      ))}
+    </nav>
+  );
 }
 
 function reservationToRow(r: Reservation, place: PlaceWithStats): ActiveRow {
@@ -92,6 +130,34 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
   const [lastUpdate, setLastUpdate] = useState<Date>(() => new Date());
 
   const today = todayBRT();
+
+  const [tab, setTab] = useState<GestorTab>('cockpit');
+  useEffect(() => {
+    const sync = () => setTab(tabFromHash(window.location.hash));
+    sync();
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  }, []);
+
+  const [search, setSearch] = useState('');
+  const [exceptions, setExceptions] = useState<ExceptionKey[]>([]);
+  const [density, setDensity] = useState<GridDensity>('cards');
+  const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))) return;
+      e.preventDefault();
+      setTab('capacidade');
+      window.history.replaceState(null, '', '#aba-capacidade');
+      requestAnimationFrame(() => searchInputRef.current?.focus());
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const fetchData = useCallback(async () => {
     onRefreshingChange?.(true);
@@ -297,6 +363,20 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
     return rows;
   }, [activeVisits, activeReservations, places]);
 
+  const visiblePlaces = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return places.filter((p) => {
+      if (filterType !== 'all' && p.type !== filterType) return false;
+      if (q && !p.name.toLowerCase().includes(q)) return false;
+      if (exceptions.includes('movimento') && p.todayPax <= 0) return false;
+      if (exceptions.includes('alerta') && p.capacityLevel !== 'critical' && p.capacityLevel !== 'warn') return false;
+      if (exceptions.includes('sem_cota') && p.occupancyRatio !== null) return false;
+      return true;
+    });
+  }, [places, filterType, search, exceptions]);
+
+  const selectedPlace = places.find((p) => p.id === selectedPlaceId) ?? null;
+
   if (loading) {
     return (
       <div className="space-y-8 min-h-[820px]" aria-busy="true" aria-label="Carregando dados territoriais">
@@ -345,7 +425,9 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
+      <GestorTabNav active={tab} />
+      <div id="gestor-cockpit" hidden={tab !== 'cockpit'} className="space-y-8">
       <TerritoryOverview
         places={places}
         visitorsNow={visitorsNow}
@@ -359,12 +441,36 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
         lastUpdate={lastUpdate}
         syncError={syncError}
         situations={buildSituationMap(places, todayVisits, lastUpdate.getTime(), todayReservations)}
+        onOpenCapacity={(ex) => {
+          setExceptions(ex);
+          setTab('capacidade');
+          window.history.replaceState(null, '', '#aba-capacidade');
+        }}
+        onOpenPlace={setSelectedPlaceId}
       />
 
-      <OccupancyGrid places={places} />
-
       <FervedouroPipeline items={fervedouroData} />
+      </div>
 
+      <div id="gestor-capacidade" hidden={tab !== 'capacidade'}>
+        <OccupancyGrid
+          places={places}
+          visiblePlaces={visiblePlaces}
+          filterType={filterType}
+          onFilterTypeChange={setFilterType}
+          search={search}
+          onSearchChange={setSearch}
+          searchInputRef={searchInputRef}
+          exceptions={exceptions}
+          onExceptionsChange={setExceptions}
+          density={density}
+          onDensityChange={setDensity}
+          selectedPlaceId={selectedPlaceId}
+          onSelectPlace={setSelectedPlaceId}
+        />
+      </div>
+
+      <div id="gestor-fluxo" hidden={tab !== 'fluxo'}>
       <FlowAnalytics
         chartData={chartData}
         heatmap={heatmap}
@@ -378,6 +484,9 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
         onFilterPlaceChange={setFilterPlace}
       />
 
+      </div>
+
+      <div id="gestor-registros" hidden={tab !== 'registros'}>
       <VisitsLedger
         activeRows={activeRows}
         places={places}
@@ -388,6 +497,14 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
         manualAdjustments={historyAdjustments}
         estimatedVisitIds={historyDate === today ? undefined : otherDateEstimatedIds}
       />
+      </div>
+
+      <div id="gestor-governanca" hidden={tab !== 'governanca'}>
+        <MethodologyFooter />
+      </div>
+      {selectedPlace && (
+        <PlaceDrawer place={selectedPlace} allPlaces={places} onClose={() => setSelectedPlaceId(null)} />
+      )}
     </div>
   );
 }

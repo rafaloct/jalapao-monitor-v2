@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { TopBar } from '@/components/TopBar';
 import { PlacesTab } from '@/components/PlacesTab';
 import { BackupModal } from '@/components/BackupModal';
-import { MethodologyFooter } from '@/components/MethodologyFooter';
 
 export default function DashboardPage() {
   const [refreshKey, setRefreshKey] = useState(0);
@@ -25,8 +24,6 @@ export default function DashboardPage() {
       >
         <PlacesTab key={refreshKey} onRefreshingChange={setRefreshing} />
       </main>
-
-      <MethodologyFooter />
 
       {showBackup && <BackupModal onClose={() => setShowBackup(false)} />}
     </div>

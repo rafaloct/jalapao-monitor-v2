@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import type { PlaceWithStats } from '@/lib/types';
 import { getOperationalDirective } from '@/lib/places-service';
+import type { ExceptionKey } from './OccupancyGrid';
 import { useMemo } from 'react';
 import { fmtTimeBRT } from '@/lib/tz';
 import { projectMapMarkers } from '@/lib/map-projection';
@@ -33,6 +34,10 @@ interface TerritoryOverviewProps {
   syncError: boolean;
   /** Mesma situação da lista pública (buildSituationMap) para os marcadores. */
   situations?: Readonly<Record<string, { level: SituationLevel }>>;
+  /** Abre a aba Capacidade com as exceções do KPI já marcadas. */
+  onOpenCapacity?: (exceptions: ExceptionKey[]) => void;
+  /** Abre o drawer de detalhes do local (clique no marcador do mapa). */
+  onOpenPlace?: (placeId: string) => void;
 }
 
 export function TerritoryOverview({
@@ -48,6 +53,8 @@ export function TerritoryOverview({
   lastUpdate,
   syncError,
   situations,
+  onOpenCapacity,
+  onOpenPlace,
 }: TerritoryOverviewProps) {
   const territoryRatio = totalCapacity > 0 ? visitorsNow / totalCapacity : 0;
   const territoryPct = Math.round(territoryRatio * 100);
@@ -149,7 +156,13 @@ export function TerritoryOverview({
       {/* 4 KPIs de governança e decisão (Bollenbach 2024 + Putjorn 2025 + Sarigiannidis 2024/2025) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* KPI 1: Carga territorial vs capacidade (Bollenbach + Putjorn) */}
-        <article className="panel p-5 flex flex-col justify-between gap-3">
+        <article
+          role="button"
+          tabIndex={0}
+          onClick={() => onOpenCapacity?.([])}
+          onKeyDown={(e) => { if (e.key === 'Enter') onOpenCapacity?.([]); }}
+          className="panel p-5 flex flex-col justify-between gap-3 cursor-pointer"
+        >
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-medium text-jalapao-textMuted">
               Ocupação agora
@@ -194,7 +207,13 @@ export function TerritoryOverview({
         </article>
 
         {/* KPI 2: Fila nos fervedouros (Bollenbach + Neubig) */}
-        <article className="panel p-5 flex flex-col justify-between gap-3">
+        <article
+          role="button"
+          tabIndex={0}
+          onClick={() => onOpenCapacity?.(['alerta'])}
+          onKeyDown={(e) => { if (e.key === 'Enter') onOpenCapacity?.(['alerta']); }}
+          className="panel p-5 flex flex-col justify-between gap-3 cursor-pointer"
+        >
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-medium text-jalapao-textMuted">
               Fila nos fervedouros
@@ -217,7 +236,13 @@ export function TerritoryOverview({
         </article>
 
         {/* KPI 3: Pressão diária / giro ambiental (Sarigiannidis 2024/2025) */}
-        <article className="panel p-5 flex flex-col justify-between gap-3">
+        <article
+          role="button"
+          tabIndex={0}
+          onClick={() => onOpenCapacity?.(['movimento'])}
+          onKeyDown={(e) => { if (e.key === 'Enter') onOpenCapacity?.(['movimento']); }}
+          className="panel p-5 flex flex-col justify-between gap-3 cursor-pointer"
+        >
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-medium text-jalapao-textMuted">
               Pressão diária (giro)
@@ -238,7 +263,13 @@ export function TerritoryOverview({
         </article>
 
         {/* KPI 4: Permanência média & alertas ativos (Putjorn + Sarigiannidis) */}
-        <article className="panel p-5 flex flex-col justify-between gap-3">
+        <article
+          role="button"
+          tabIndex={0}
+          onClick={() => onOpenCapacity?.(['alerta'])}
+          onKeyDown={(e) => { if (e.key === 'Enter') onOpenCapacity?.(['alerta']); }}
+          className="panel p-5 flex flex-col justify-between gap-3 cursor-pointer"
+        >
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-medium text-jalapao-textMuted">
               Permanência e alertas
@@ -281,6 +312,10 @@ export function TerritoryOverview({
               height={440}
               variant="kiosk"
               tiles="voyager"
+              onMarkerClick={(slug) => {
+                const marker = mapMarkers.find((m) => m.slug === slug);
+                if (marker) onOpenPlace?.(marker.placeId);
+              }}
             />
           </div>
         </section>
