@@ -1163,7 +1163,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
-          child: Row(
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               const Icon(
                 Icons.groups,
@@ -1180,7 +1183,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   letterSpacing: 1.0,
                 ),
               ),
-              const Spacer(),
               StatusPill(
                 label:
                     '${queue.length} GRUPOS${queuePax > 0 ? ' · $queuePax pax' : ''}',
