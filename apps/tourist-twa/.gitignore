@@ -1,0 +1,13 @@
+# Projeto Android gerado pelo Bubblewrap a partir de twa-manifest.json.
+# Só twa-manifest.json, README.md e este arquivo entram no git.
+*
+!.gitignore
+!README.md
+!twa-manifest.json
+
+# Nunca versionar chaves nem artefatos assinados (redundante, de propósito).
+*.jks
+*.keystore
+*.apk
+*.aab
+*.idsig
