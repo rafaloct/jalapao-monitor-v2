@@ -5,14 +5,18 @@ Gerado por `tooling/catalog/triage_catalog.py`. Não publica nada e não vincula
 ## Funil
 
 - Registros no catálogo de revisão: **80**
-- Atrativos naturais (aba 1): **69**
+- Aba **Atrativos**: **74**
   - com monitoramento ao vivo (seed ativo): **17**
-  - sem monitoramento (catálogo sem cobertura do telão): **52**
-- Experiência comunitária (fora das duas abas, decisão pendente): **5**
-- Categoria pendente de confirmação: **6**
-- Hospedagem e gastronomia (aba 2): **0** — o catálogo de revisão não tem essa categoria; ela está no seed operacional (pousadas e restaurantes).
+  - sem monitoramento (selo neutro "Catálogo · sem monitoramento ao vivo"): **57**
+  - destes, experiência comunitária com publicação bloqueada até aprovação CLPI: **5**
+- Categoria pendente (fora das abas até confirmação): **6**
+- Aba **Hospedagem & Gastronomia**: **0** no catálogo de revisão. No PocketBase de produção há 66 registros ativos de pousada e restaurante, fora do escopo deste catálogo; a aba fica condicional até haver itens publicáveis.
 
 O funil `80 → 47 → 37` citado na #234 não tem fonte no repositório e não é reproduzido aqui.
+
+## Vitrine pública `/atrativos` (37 itens)
+
+A vitrine lista registros ativos de `fervedouro`, `cachoeira`, `praia_fluvial`, `atrativo_cultural`, `fazenda` e `chacaras` que passam em `isPublicAttraction` (governança CLPI). Em produção são 42 registros ativos desses tipos; 5 ficam de fora por aprovação CLPI pendente (Memorial Quilombo Mumbuca — Capim Dourado, Fervedouro e Prainha Mumbuca, Povoado do Prata, Comunidade Quilombola Rio Novo, Prainha do Rio Novo). Pousadas e restaurantes ficam fora por tipo.
 
 ## Conflitos W18 (tipo no seed × natureza no catálogo)
 

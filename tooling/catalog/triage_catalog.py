@@ -19,7 +19,7 @@ SEED = ROOT / "data" / "catalog" / "atrativos_jalapao_seed_v1.json"
 OUT_JSON = DATASET / "triage_v1.json"
 OUT_MD = DATASET / "reports" / "triage_v1.md"
 
-TAB_NATURAL = "atrativo_natural"
+TAB_NATURAL = "atrativos"
 TAB_COMUNITARIO = "experiencia_comunitaria"
 TAB_PENDENTE = "categoria_pendente"
 
@@ -77,6 +77,12 @@ def main():
     for r in records:
         category = r["category"]
         tab = CATEGORY_TAB.get(category, TAB_PENDENTE)
+        subcategory = None
+        publication_gate = "revisao_humana"
+        if tab == TAB_COMUNITARIO:
+            tab = TAB_NATURAL
+            subcategory = "experiencia_comunitaria"
+            publication_gate = "requer_aprovacao_clpi"
         canonical = r["names"]["canonical"]
         names = [canonical] + r["names"].get("aliases", [])
         match = next((seed_monitored[norm(n)] for n in names if norm(n) in seed_monitored), None)
@@ -86,6 +92,8 @@ def main():
             "map_number": r.get("map_number"),
             "category_original": category,
             "tab": tab,
+            "subcategory": subcategory,
+            "publication_gate": publication_gate,
             "live_monitoring": {
                 "linked": match is not None,
                 "seed_name": match["name"] if match else None,
@@ -107,17 +115,18 @@ def main():
         tabs[t["tab"]] = tabs.get(t["tab"], 0) + 1
     live_natural = sum(1 for t in triaged if t["tab"] == TAB_NATURAL and t["live_monitoring"]["linked"])
     natural_total = tabs.get(TAB_NATURAL, 0)
+    comunitarias = sum(1 for t in triaged if t["subcategory"] == "experiencia_comunitaria")
 
     funnel = {
         "registros_catalogo": len(triaged),
-        "atrativo_natural": natural_total,
-        "atrativo_natural_com_monitoramento": live_natural,
-        "atrativo_natural_sem_monitoramento": natural_total - live_natural,
-        "experiencia_comunitaria": tabs.get(TAB_COMUNITARIO, 0),
-        "categoria_pendente": tabs.get(TAB_PENDENTE, 0),
-        "hospedagem_gastronomia": 0,
+        "atrativos": natural_total,
+        "atrativos_com_monitoramento": live_natural,
+        "atrativos_sem_monitoramento": natural_total - live_natural,
+        "dos_atrativos_experiencia_comunitaria_requer_clpi": comunitarias,
+        "categoria_pendente_fora_das_abas": tabs.get(TAB_PENDENTE, 0),
+        "hospedagem_gastronomia_no_catalogo": 0,
     }
-    if sum(tabs.values()) != len(triaged) or funnel["atrativo_natural_com_monitoramento"] + funnel["atrativo_natural_sem_monitoramento"] != natural_total:
+    if sum(tabs.values()) != len(triaged) or funnel["atrativos_com_monitoramento"] + funnel["atrativos_sem_monitoramento"] != natural_total:
         print("funil não fecha", file=sys.stderr)
         return 1
 
@@ -158,14 +167,18 @@ def main():
         "## Funil",
         "",
         f"- Registros no catálogo de revisão: **{funnel['registros_catalogo']}**",
-        f"- Atrativos naturais (aba 1): **{natural_total}**",
-        f"  - com monitoramento ao vivo (seed ativo): **{live_natural}**",
-        f"  - sem monitoramento (catálogo sem cobertura do telão): **{funnel['atrativo_natural_sem_monitoramento']}**",
-        f"- Experiência comunitária (fora das duas abas, decisão pendente): **{funnel['experiencia_comunitaria']}**",
-        f"- Categoria pendente de confirmação: **{funnel['categoria_pendente']}**",
-        f"- Hospedagem e gastronomia (aba 2): **{funnel['hospedagem_gastronomia']}** — o catálogo de revisão não tem essa categoria; ela está no seed operacional (pousadas e restaurantes).",
+        f"- Aba **Atrativos**: **{funnel['atrativos']}**",
+        f"  - com monitoramento ao vivo (seed ativo): **{funnel['atrativos_com_monitoramento']}**",
+        f"  - sem monitoramento (selo neutro \"Catálogo · sem monitoramento ao vivo\"): **{funnel['atrativos_sem_monitoramento']}**",
+        f"  - destes, experiência comunitária com publicação bloqueada até aprovação CLPI: **{funnel['dos_atrativos_experiencia_comunitaria_requer_clpi']}**",
+        f"- Categoria pendente (fora das abas até confirmação): **{funnel['categoria_pendente_fora_das_abas']}**",
+        f"- Aba **Hospedagem & Gastronomia**: **{funnel['hospedagem_gastronomia_no_catalogo']}** no catálogo de revisão. No PocketBase de produção há 66 registros ativos de pousada e restaurante, fora do escopo deste catálogo; a aba fica condicional até haver itens publicáveis.",
         "",
         "O funil `80 → 47 → 37` citado na #234 não tem fonte no repositório e não é reproduzido aqui.",
+        "",
+        "## Vitrine pública `/atrativos` (37 itens)",
+        "",
+        "A vitrine lista registros ativos de `fervedouro`, `cachoeira`, `praia_fluvial`, `atrativo_cultural`, `fazenda` e `chacaras` que passam em `isPublicAttraction` (governança CLPI). Em produção são 42 registros ativos desses tipos; 5 ficam de fora por aprovação CLPI pendente (Memorial Quilombo Mumbuca — Capim Dourado, Fervedouro e Prainha Mumbuca, Povoado do Prata, Comunidade Quilombola Rio Novo, Prainha do Rio Novo). Pousadas e restaurantes ficam fora por tipo.",
         "",
         "## Conflitos W18 (tipo no seed × natureza no catálogo)",
         "",
