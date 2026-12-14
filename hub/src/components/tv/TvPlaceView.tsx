@@ -126,7 +126,7 @@ export function TvPlaceView({
   const unit = meta?.unit ?? 'pessoas';
   const isFervedouro = place.type === 'fervedouro';
   const tone = LEVEL_TONE[place.capacityLevel];
-  const occPct = Math.min(100, Math.round(place.occupancyRatio * 100));
+  const occPct = place.occupancyRatio === null ? null : Math.min(100, Math.round(place.occupancyRatio * 100));
   const free = Math.max(0, place.capacity_total - insidePax);
   const photo = placePhotoUrl(place);
   const credit = placePhotoCredit(place.id);
@@ -230,10 +230,16 @@ export function TvPlaceView({
               <span className="text-2xl text-[#BDBAB4]">/ {place.capacity_total}</span>
             </p>
             <div className="mt-3 h-3 rounded-full bg-[#1E2024] overflow-hidden" aria-hidden="true">
-              <div className={`h-full rounded-full ${tone.bar}`} style={{ width: `${occPct}%` }} />
+              {occPct !== null && (
+                <div className={`h-full rounded-full ${tone.bar}`} style={{ width: `${occPct}%` }} />
+              )}
             </div>
             <p className="mt-2 text-lg text-[#BDBAB4]">
-              {free > 0 ? `${free} ${free === 1 ? 'vaga livre' : 'vagas livres'}` : 'Sem vagas agora'}
+              {place.capacity_total <= 0
+                ? 'Capacidade não cadastrada'
+                : free > 0
+                  ? `${free} ${free === 1 ? 'vaga livre' : 'vagas livres'}`
+                  : 'Sem vagas agora'}
             </p>
           </div>
 

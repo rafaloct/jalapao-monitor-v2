@@ -234,7 +234,7 @@ export function evaluateRedirectCandidate(
   }
 
   // Trava 3A: Lotação instantânea livre (< 70%) e capacidade física válida.
-  if (candidate.capacity_total <= 0 || candidate.occupancyRatio >= maxInstantaneousRatio) {
+  if (candidate.capacity_total <= 0 || candidate.occupancyRatio === null || candidate.occupancyRatio >= maxInstantaneousRatio) {
     reasons.push('instantaneous_occupancy_high');
   }
 
@@ -287,10 +287,10 @@ export function evaluateRedirectCandidate(
   const eligible = reasons.length === 0 && travel !== null;
   let score: number | null = null;
 
-  if (eligible && travel) {
+  if (eligible && travel && candidate.occupancyRatio !== null && candidate.dailyTurnover !== null) {
     // Pontuação anti-concentração algorítmica (menor = melhor):
     // prioriza menor consumo de cota/pressão diária (40%), menor tempo 4x4 (35%)
-    // e menor lotação instantânea (25%).
+    // e menor lotação instantânea (25%). Sem capacidade não há pontuação.
     const dailyPressure =
       dailyQuotaRatio !== null
         ? Math.min(1, Math.max(0, dailyQuotaRatio))
@@ -405,7 +405,8 @@ export function selectEcologicalRedirect(
 }
 
 export function formatRedirectAction(rec: RedirectRecommendation): string {
-  const occPct = Math.round(rec.target.occupancyRatio * 100);
+  const occPct = rec.target.occupancyRatio === null ? null : Math.round(rec.target.occupancyRatio * 100);
+  const occLabel = occPct === null ? '' : `${occPct}% agora · `;
   const distStr = Number.isInteger(rec.roadDistanceKm)
     ? `${rec.roadDistanceKm} km`
     : `${rec.roadDistanceKm.toFixed(1).replace('.', ',')} km`;
@@ -414,8 +415,8 @@ export function formatRedirectAction(rec: RedirectRecommendation): string {
 
   if (rec.dailyQuotaRatio !== null && rec.remainingDailyQuota !== null) {
     const quotaPct = Math.round(rec.dailyQuotaRatio * 100);
-    return `Redirecionar para ${rec.target.name} (${occPct}% agora · cota hoje ${quotaPct}%, restam ${rec.remainingDailyQuota} · ${routeDetail})`;
+    return `Redirecionar para ${rec.target.name} (${occLabel}cota hoje ${quotaPct}%, restam ${rec.remainingDailyQuota} · ${routeDetail})`;
   }
 
-  return `Redirecionar para ${rec.target.name} (${occPct}% agora · ${routeDetail})`;
+  return `Redirecionar para ${rec.target.name} (${occLabel}${routeDetail})`;
 }

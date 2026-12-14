@@ -139,7 +139,8 @@ export function describeFilters(f: TvFilters): string {
 }
 
 /** Barra de ocupação em segmentos, como medidor de painel. */
-function Segments({ ratio, level }: { ratio: number; level: CapacityLevel }) {
+function Segments({ ratio, level }: { ratio: number | null; level: CapacityLevel }) {
+  if (ratio === null) return null;
   const lit = ratio <= 0 ? 0 : Math.max(1, Math.min(SEGMENTS, Math.round(ratio * SEGMENTS)));
   return (
     <span className="flex gap-[3px]" aria-hidden="true">
@@ -169,7 +170,7 @@ function BoardRow({
   const { place, insidePax, queuePax, situation } = item;
   const tone = situationTone(situation.level);
   const noRecord = (situation.level === 'sem_registro' || situation.level === 'fechado') && insidePax === 0;
-  const pct = Math.min(999, Math.round(place.occupancyRatio * 100));
+  const pct = place.occupancyRatio === null ? null : Math.min(999, Math.round(place.occupancyRatio * 100));
   const delay = index * 55;
   const regionId = placeRegion(place.id);
   const region = regionId === OUTRAS_REGIOES ? null : regionShortLabel(regionId);
@@ -212,7 +213,9 @@ function BoardRow({
       <div className="flex items-center gap-3">
         <Segments ratio={place.occupancyRatio} level={SITUATION_LEVEL[situation.level] ?? 'ok'} />
         {wide && (
-          <span className="w-[56px] text-right text-[20px] font-semibold text-[#BDBAB4] tabular-nums">{pct}%</span>
+          <span className="w-[56px] text-right text-[20px] font-semibold text-[#BDBAB4] tabular-nums">
+            {pct === null ? '' : `${pct}%`}
+          </span>
         )}
       </div>
       <div className="text-right">

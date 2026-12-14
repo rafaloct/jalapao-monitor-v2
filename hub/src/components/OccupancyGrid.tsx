@@ -42,7 +42,7 @@ export function OccupancyGrid({ places }: OccupancyGridProps) {
   const availableTypes = Array.from(new Set(places.map((p) => p.type)));
   const sortedPlaces = [...places]
     .filter((p) => selectedType === 'all' || p.type === selectedType)
-    .sort((a, b) => b.occupancyRatio - a.occupancyRatio);
+    .sort((a, b) => (b.occupancyRatio ?? -1) - (a.occupancyRatio ?? -1));
 
   return (
     <section id="capacidade" aria-labelledby="titulo-capacidade" className="space-y-4 scroll-mt-20">
@@ -105,7 +105,7 @@ export function OccupancyGrid({ places }: OccupancyGridProps) {
             flowRule: 'Chegada -> No local -> Saida',
           };
           const styles = levelStyles(place.capacityLevel);
-          const pct = Math.round(place.occupancyRatio * 100);
+          const pct = place.occupancyRatio === null ? null : Math.round(place.occupancyRatio * 100);
           const directive = getOperationalDirective(place, places);
           const clpiBadge = communityApprovalBadgeLabel(
             place.communityApprovalStatus,
@@ -154,22 +154,24 @@ export function OccupancyGrid({ places }: OccupancyGridProps) {
                       </span>
                     </div>
                     <span className={`text-sm font-bold ${styles.value}`}>
-                      {pct}%
+                      {pct === null ? 'sem capacidade' : `${pct}%`}
                     </span>
                   </div>
-                  <div
-                    className="w-full h-2 rounded-full bg-jalapao-terra mt-2 overflow-hidden"
-                    role="progressbar"
-                    aria-valuenow={Math.min(100, pct)}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-label={`${place.name}: ${pct}% da capacidade`}
-                  >
+                  {pct !== null && (
                     <div
-                      className={`h-full rounded-full transition-all duration-300 ${styles.bar}`}
-                      style={{ width: `${Math.min(100, pct)}%` }}
-                    />
-                  </div>
+                      className="w-full h-2 rounded-full bg-jalapao-terra mt-2 overflow-hidden"
+                      role="progressbar"
+                      aria-valuenow={Math.min(100, pct)}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-label={`${place.name}: ${pct}% da capacidade`}
+                    >
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${styles.bar}`}
+                        style={{ width: `${Math.min(100, pct)}%` }}
+                      />
+                    </div>
+                  )}
                 </div>
 
                 {/* Diretriz operacional explícita com trava ecológica (Putjorn SAFER + Neubig + Anexo XII) */}
@@ -199,7 +201,9 @@ export function OccupancyGrid({ places }: OccupancyGridProps) {
                   <div>
                     <dt className="text-jalapao-textMuted">Giro / cap.</dt>
                     <dd className="font-semibold text-jalapao-text mt-0.5">
-                      {place.dailyTurnover.toFixed(1).replace('.', ',')}x
+                      {place.dailyTurnover === null
+                        ? '—'
+                        : `${place.dailyTurnover.toFixed(1).replace('.', ',')}x`}
                     </dd>
                   </div>
                   <div>

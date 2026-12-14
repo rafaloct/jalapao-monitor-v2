@@ -97,6 +97,7 @@ const ptDictionary = {
   flowModerate: 'moderado',
   flowBusy: 'movimentado',
   flowAtLimit: 'no limite',
+  flowUnknown: 'sem capacidade cadastrada',
   situationLivre: 'Livre',
   situationMovimentado: 'Movimentado',
   situationLotado: 'Lotado',
@@ -200,6 +201,7 @@ export const FILA_I18N: Record<FilaLang, FilaDictionary> = {
     flowModerate: 'moderate',
     flowBusy: 'busy',
     flowAtLimit: 'at capacity',
+  flowUnknown: 'capacity not registered',
     situationLivre: 'Room available',
     situationMovimentado: 'Busy',
     situationLotado: 'Full',
@@ -295,6 +297,7 @@ export const FILA_I18N: Record<FilaLang, FilaDictionary> = {
     flowModerate: 'moderado',
     flowBusy: 'concurrido',
     flowAtLimit: 'en el límite',
+    flowUnknown: 'capacidad no registrada',
     situationLivre: 'Libre',
     situationMovimentado: 'Concurrido',
     situationLotado: 'Lleno',
@@ -385,6 +388,8 @@ export function nearbyFlowLabel(t: FilaDictionary, flowBand: string): string {
       return t.flowBusy;
     case 'at_limit':
       return t.flowAtLimit;
+    case 'unknown':
+      return t.flowUnknown;
     default:
       return flowBand;
   }

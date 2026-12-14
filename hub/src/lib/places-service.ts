@@ -280,7 +280,7 @@ export function getOperationalDirective(
   const dailyQuotaHigh =
     place.dailyQuotaRatio !== null &&
     place.dailyQuotaRatio > MAX_REDIRECT_DAILY_QUOTA_RATIO;
-  const instantaneousFull = place.occupancyRatio >= 1.0;
+  const instantaneousFull = place.occupancyRatio !== null && place.occupancyRatio >= 1.0;
 
   // Sem capacidade cadastrada a razão de ocupação é 0 por construção, não
   // por estar vazio: dizer "fluxo livre" seria afirmar o que não se mediu.
@@ -327,8 +327,8 @@ export function getOperationalDirective(
     };
   }
 
-  if (place.occupancyRatio >= 0.7 || dailyQuotaHigh) {
-    const badge = dailyQuotaHigh && place.occupancyRatio < 0.7
+  if (place.occupancyRatio !== null && place.occupancyRatio >= 0.7 || dailyQuotaHigh) {
+    const badge = dailyQuotaHigh && (place.occupancyRatio === null || place.occupancyRatio < 0.7)
       ? 'Cota diária >80%'
       : 'Capacidade alta';
     const action = dailyQuotaHigh
@@ -620,8 +620,8 @@ export function enrichPlacesWithStats(
         ? durations.reduce((s, d) => s + d, 0) / durations.length
         : null;
 
-    const occupancyRatio = effectiveCapacity > 0 ? currentOccupancy / effectiveCapacity : 0;
-    const dailyTurnover = effectiveCapacity > 0 ? todayPax / effectiveCapacity : 0;
+    const occupancyRatio = effectiveCapacity > 0 ? currentOccupancy / effectiveCapacity : null;
+    const dailyTurnover = effectiveCapacity > 0 ? todayPax / effectiveCapacity : null;
     const dailyQuotaRatio =
       effective.dailyQuota && effective.dailyQuota > 0 ? todayPax / effective.dailyQuota : null;
 
@@ -642,7 +642,7 @@ export function enrichPlacesWithStats(
       avgDurationSamples: durations.length,
       dailyTurnover,
       capacityLevel:
-        effectiveCapacity > 0
+        occupancyRatio !== null
           ? getCapacityLevel(occupancyRatio, dailyQuotaRatio)
           : getCapacityLevel(0, dailyQuotaRatio) === 'critical'
             ? 'critical'

@@ -83,7 +83,8 @@ function reservationStatusMeta(status: Reservation['status']) {
   return map[status] ?? { label: status, cls: 'bg-jalapao-terra text-jalapao-textMuted' };
 }
 
-function occColorClass(ratio: number) {
+function occColorClass(ratio: number | null) {
+  if (ratio === null) return 'text-jalapao-textMuted';
   if (ratio >= 1.0) return 'text-jalapao-danger';
   if (ratio >= 0.7) return 'text-jalapao-warn';
   return 'text-jalapao-ok';

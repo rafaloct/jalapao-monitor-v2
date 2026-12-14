@@ -191,7 +191,8 @@ export interface PressurePlace {
   type: string;
   capacity_total: number;
   todayPax: number;
-  dailyTurnover: number;
+  /** `null` sem capacidade cadastrada. */
+  dailyTurnover: number | null;
   dailyQuotaRatio: number | null;
   capacityDaily: number | null;
   avgDurationMinutes: number | null;
@@ -202,7 +203,7 @@ export interface PressurePlace {
 
 export interface PressureSummary {
   /** Mais pressionados (maior giro diário), só quem recebeu gente hoje. */
-  pressed: PressurePlace[];
+  pressed: (PressurePlace & { dailyTurnover: number })[];
   /** Com folga: menor ocupação agora, para onde redistribuir o fluxo. */
   relaxed: PressurePlace[];
   /** Locais com cota diária normativa e quanto dela já foi usada. */
@@ -217,7 +218,7 @@ export interface PressureSummary {
 export function summarizePressure(places: readonly PressurePlace[], top = 6): PressureSummary {
   const withCap = places.filter((p) => p.capacity_total > 0);
   const pressed = withCap
-    .filter((p) => p.todayPax > 0)
+    .filter((p): p is PressurePlace & { dailyTurnover: number } => p.todayPax > 0 && p.dailyTurnover !== null)
     .sort((a, b) => b.dailyTurnover - a.dailyTurnover || b.todayPax - a.todayPax)
     .slice(0, top);
   const pressedIds = new Set(pressed.map((p) => p.id));

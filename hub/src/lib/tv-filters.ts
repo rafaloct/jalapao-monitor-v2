@@ -176,7 +176,7 @@ export const TV_REGION_IDS: readonly string[] = [
 
 /** O mínimo que o filtro precisa de um item do quadro (TvPlaceSummary cumpre). */
 export interface TvFilterable {
-  place: { id: string; name: string; type: string; capacityLevel: TvLevel; occupancyRatio: number };
+  place: { id: string; name: string; type: string; capacityLevel: TvLevel; occupancyRatio: number | null };
   insidePax: number;
   queuePax: number;
 }
@@ -206,7 +206,7 @@ export function applyTvFilters<T extends TvFilterable>(items: readonly T[], f: T
     (a, b) =>
       LEVEL_RANK[a.place.capacityLevel] - LEVEL_RANK[b.place.capacityLevel] ||
       b.queuePax - a.queuePax ||
-      b.place.occupancyRatio - a.place.occupancyRatio ||
+      (b.place.occupancyRatio ?? -1) - (a.place.occupancyRatio ?? -1) ||
       byName(a, b),
   );
 }
