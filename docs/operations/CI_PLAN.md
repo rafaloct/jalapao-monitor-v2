@@ -74,7 +74,7 @@ e configuração lida de volta (§6).
 | Componente | Comando real | Trigger proposto | Ambiente | Evidência | Estado/condição |
 |---|---|---|---|---|---|
 | Flutter, deps | `flutter pub get` | `pull_request`, `push→main` | `ubuntu-latest` + Flutter 3.44.9 pinado | Exit 0 (PR #27) | Pronto — compõe gate 1 |
-| Flutter, unidade | `flutter test test/models` | `pull_request`, `push→main` | idem | 35/35 PASS (PR #27) | **Gate 1** — candidato a check obrigatório `ci/flutter-unit` |
+| Flutter, unidade | `flutter test test/models test/widgets test/services/enterprise` | `pull_request`, `push→main` | idem | 35/35 PASS em `test/models` (PR #27); suíte completa local 388/388 após guard de `dispose` em `PlaceProvider` | **Gate 1** — check obrigatório `ci/flutter-unit` |
 | Flutter, análise | `flutter analyze` | `pull_request` | idem | Exit 1, 104 achados pré-existentes | Job real sem `continue-on-error`; ratchet falha se achados >104; obrigatório após dívida zerada |
 | Flutter, formato | `dart format --output=none --set-exit-if-changed lib test integration_test` | `pull_request` | idem | `NOT_RUN`; dívida presumida | Mesmo regime do analyze |
 | Flutter, reprodutibilidade do lock | `flutter pub get && git diff --exit-code pubspec.lock` | `pull_request` | idem | Falharia hoje (re-resolve 10 pins) | Só após tarefa de reconciliação lock×SDK |

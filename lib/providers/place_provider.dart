@@ -39,7 +39,12 @@ class PlaceProvider extends ChangeNotifier {
   Timer? _peerTimer;
   late final PeerPuller _peers;
   bool _pullingPeers = false;
+  bool _disposed = false;
   List<NormativeCapacity> _normativeCapacities = const [];
+
+  /// Tarefas de sync em voo não podem tocar nas boxes após o dispose ou o
+  /// fechamento do Hive; sem isso, o encadeamento do construtor lê box fechada.
+  bool get _boxesUsable => !_disposed && _placesBox.isOpen && _configBox.isOpen;
 
   String? _lastSyncError;
   String? get lastSyncError => _lastSyncError;
@@ -253,6 +258,7 @@ class PlaceProvider extends ChangeNotifier {
   }
 
   Future<void> syncDownDailyOffers() async {
+    if (!_boxesUsable) return;
     final placeId = activeSessionPlaceId;
     if (placeId == null) return;
     try {
@@ -274,7 +280,7 @@ class PlaceProvider extends ChangeNotifier {
         }),
       );
       await _offerStore.mergeRemote(offers);
-      notifyListeners();
+      if (!_disposed) notifyListeners();
     } catch (e) {
       debugPrint('[PlaceProvider] SyncDown place_offers skipped: $e');
     }
@@ -301,6 +307,7 @@ class PlaceProvider extends ChangeNotifier {
   /// (fervedouro por nome em `visits`, demais em `place_visits`). Falha de
   /// rede é silenciosa — o tablet segue offline-first com o que tem.
   Future<void> pullPeers() async {
+    if (!_boxesUsable) return;
     final placeId = activeSessionPlaceId;
     if (placeId == null || _pullingPeers) return;
     _pullingPeers = true;
@@ -328,11 +335,13 @@ class PlaceProvider extends ChangeNotifier {
   /// do PocketBase e salva no Hive local.
   /// Permite que tablets de operadores vejam places aprovados e limites unificados.
   Future<void> syncDownActivePlaces() async {
+    if (!_boxesUsable) return;
     try {
       final records = await _pb
           .collection('places')
           .getFullList(filter: 'status = "active"', sort: 'name');
 
+      if (!_boxesUsable) return;
       bool changed = false;
       for (final record in records) {
         final existing = _placesBox.get(record.id);
@@ -352,12 +361,13 @@ class PlaceProvider extends ChangeNotifier {
         }
       }
 
-      if (changed) notifyListeners();
+      if (changed && !_disposed) notifyListeners();
       debugPrint('[PlaceProvider] SyncDown: ${records.length} places ativos');
     } catch (e) {
       debugPrint('[PlaceProvider] SyncDown error: $e');
     }
 
+    if (!_boxesUsable) return;
     await syncDownNormativeCapacities();
     await syncDownDailyOffers();
   }
@@ -393,11 +403,13 @@ class PlaceProvider extends ChangeNotifier {
           )
           .toList();
 
+      if (!_boxesUsable) return;
       _normativeCapacities = parsed;
       await _configBox.put(
         _normativeCacheKey,
         jsonEncode(parsed.map((e) => e.toJson()).toList()),
       );
+      if (_disposed) return;
       notifyListeners();
       debugPrint(
         '[PlaceProvider] SyncDown normative_capacities: ${parsed.length} vigentes',
@@ -1329,6 +1341,7 @@ class PlaceProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _syncDownTimer?.cancel();
     _peerTimer?.cancel();
     _syncService.stopPeriodicSync();
