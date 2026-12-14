@@ -44,6 +44,7 @@
     "src/lib/atrativos-i18n.ts",
     "src/lib/portal.ts",
     "src/lib/pb-service.ts",
+    "src/lib/painel-access.ts",
     "tests/**/*.ts"
   ],
   "exclude": ["node_modules", ".next"]

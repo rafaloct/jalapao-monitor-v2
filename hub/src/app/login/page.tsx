@@ -49,7 +49,12 @@ function LoginForm() {
       >
         <div>
           <h1 className="text-xl font-bold text-stone-900">Jalapão Monitor</h1>
-          <p className="text-sm text-stone-600">Acesso à área comercial</p>
+          <p className="text-sm text-stone-600">Acesso restrito: gestão e coordenação</p>
+          {params.get('motivo') === 'papel' && (
+            <p role="alert" className="mt-2 text-sm font-medium text-red-700">
+              Esta conta não tem acesso ao painel. Entre com uma conta de gestão ou coordenação.
+            </p>
+          )}
         </div>
 
         <label className="block text-sm font-medium text-stone-800">
