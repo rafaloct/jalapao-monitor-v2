@@ -212,7 +212,7 @@ function buildPlaceAlerts(
   const alerts: TvAlertItem[] = [];
   const dailyPct =
     place.dailyQuotaRatio !== null ? Math.round(place.dailyQuotaRatio * 100) : null;
-  const occPct = Math.round(place.occupancyRatio * 100);
+  const occPct = place.occupancyRatio === null ? null : Math.round(place.occupancyRatio * 100);
 
   if (place.dailyQuotaRatio !== null && place.dailyQuotaRatio >= 1.0) {
     alerts.push({
@@ -221,7 +221,7 @@ function buildPlaceAlerts(
       title: 'Cota diária atingida (100%)',
       detail: `${place.todayPax}/${place.capacityDaily} visitantes hoje. ${directive.action}.`,
     });
-  } else if (place.occupancyRatio >= 1.0) {
+  } else if (place.occupancyRatio !== null && place.occupancyRatio >= 1.0) {
     alerts.push({
       id: 'instant-capacity-full',
       severity: 'critical',
@@ -266,7 +266,7 @@ function buildPlaceAlerts(
       detail:
         'Acima de 80% da cota diária: bloqueado para receber redirecionamentos (Anexo XII).',
     });
-  } else if (place.occupancyRatio >= 0.7 && place.occupancyRatio < 1.0) {
+  } else if (place.occupancyRatio !== null && place.occupancyRatio >= 0.7 && place.occupancyRatio < 1.0) {
     alerts.push({
       id: 'instant-capacity-warn',
       severity: 'warn',
@@ -458,7 +458,8 @@ export function buildTvTerritorySnapshot(
   summaries.sort((a, b) => {
     const sevDiff = severityRank(b.place.capacityLevel) - severityRank(a.place.capacityLevel);
     if (sevDiff !== 0) return sevDiff;
-    const occDiff = b.place.occupancyRatio - a.place.occupancyRatio;
+    // null (sem capacidade) não ordena como 0: vai para o fim.
+    const occDiff = (b.place.occupancyRatio ?? -1) - (a.place.occupancyRatio ?? -1);
     if (Math.abs(occDiff) > 0.0001) return occDiff;
     return a.place.name.localeCompare(b.place.name, 'pt-BR');
   });

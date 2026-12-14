@@ -232,14 +232,15 @@ export interface PlaceWithStats extends Place {
    * novo uso nesta versão.
    */
   peopleOnSite: number;
-  occupancyRatio: number;
+  /** Ocupação instantânea / capacidade física. `null` sem capacidade cadastrada (nunca 0). */
+  occupancyRatio: number | null;
   todayPax: number;
   todayVisitsCount: number;
   avgDurationMinutes: number | null;
   /** Quantas permanências medidas entraram em avgDurationMinutes. */
   avgDurationSamples: number;
-  /** Razão de pressão ambiental diária: visitantes acumulados hoje / capacidade física (Sarigiannidis 2024/2025). */
-  dailyTurnover: number;
+  /** Razão de pressão ambiental diária: visitantes acumulados hoje / capacidade física. `null` sem capacidade cadastrada. */
+  dailyTurnover: number | null;
   /** Estado semáforo de capacidade dinâmica (Putjorn 2025 SAFER). */
   capacityLevel: CapacityLevel;
   /** Cota diária normativa vigente (quando definida por norma/licença). */

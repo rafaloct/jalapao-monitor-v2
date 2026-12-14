@@ -217,7 +217,7 @@ export function deriveOperatingState(
 ): NearbyOperatingState {
   // Cheio: lotação instantânea ou cota diária esgotada.
   if (
-    place.occupancyRatio >= 1 ||
+    (place.occupancyRatio !== null && place.occupancyRatio >= 1) ||
     (place.dailyQuotaRatio !== null && place.dailyQuotaRatio >= 1)
   ) {
     return 'full';
@@ -235,19 +235,22 @@ export function deriveOperatingState(
 export function deriveFlowBand(place: PlaceWithStats): NearbyFlowBand {
   if (
     place.capacityLevel === 'critical' ||
-    place.occupancyRatio >= 1 ||
+    (place.occupancyRatio !== null && place.occupancyRatio >= 1) ||
     (place.dailyQuotaRatio !== null && place.dailyQuotaRatio >= 1)
   ) {
     return 'at_limit';
   }
   if (
     place.capacityLevel === 'warn' ||
-    place.occupancyRatio >= MAX_SUGGEST_OCCUPANCY_RATIO ||
+    (place.occupancyRatio !== null && place.occupancyRatio >= MAX_SUGGEST_OCCUPANCY_RATIO) ||
     (place.dailyQuotaRatio !== null && place.dailyQuotaRatio > MAX_SUGGEST_DAILY_QUOTA_RATIO)
   ) {
     return 'busy';
   }
-  if (place.occupancyRatio >= 0.3 || (place.dailyQuotaRatio !== null && place.dailyQuotaRatio >= 0.4)) {
+  if (
+    (place.occupancyRatio !== null && place.occupancyRatio >= 0.3) ||
+    (place.dailyQuotaRatio !== null && place.dailyQuotaRatio >= 0.4)
+  ) {
     return 'moderate';
   }
   return 'calm';
@@ -340,7 +343,11 @@ export function resolveNearbyPlaces(
 
     // Modo suggest: gates AUD-4 (a descoberta mostra a faixa, não esconde).
     if (mode === 'suggest') {
-      if (candidate.capacity_total <= 0 || candidate.occupancyRatio >= MAX_SUGGEST_OCCUPANCY_RATIO) continue;
+      if (
+        candidate.capacity_total <= 0 ||
+        candidate.occupancyRatio === null ||
+        candidate.occupancyRatio >= MAX_SUGGEST_OCCUPANCY_RATIO
+      ) continue;
       if (
         candidate.dailyQuotaRatio !== null &&
         candidate.dailyQuotaRatio > MAX_SUGGEST_DAILY_QUOTA_RATIO
@@ -363,7 +370,7 @@ export function resolveNearbyPlaces(
     if (mode === 'suggest') {
       const quota = candidate.dailyQuotaRatio ?? 0;
       const timeNorm = Math.min(1, travel.travelTimeMin / MAX_SUGGEST_TRAVEL_MIN);
-      score = 0.4 * quota + 0.35 * timeNorm + 0.25 * candidate.occupancyRatio;
+      score = 0.4 * quota + 0.35 * timeNorm + 0.25 * (candidate.occupancyRatio ?? 0);
     }
 
     out.push({

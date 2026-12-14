@@ -96,7 +96,8 @@ describe('capacidade ausente não vira "fluxo livre" (#206)', () => {
   it('sem capacidade: aviso de cadastro, não entrada liberada', () => {
     const semCap = { ...pousada, id: 'x', name: 'Atrativo sem cap', type: 'cachoeira', capacity_total: 0 } as Place;
     const [p] = enrichPlacesWithStats([semCap], [], []);
-    assert.equal(p.occupancyRatio, 0);
+    assert.equal(p.occupancyRatio, null);
+    assert.equal(p.dailyTurnover, null);
     assert.equal(p.capacityLevel, 'warn');
     const d = getOperationalDirective(p);
     assert.equal(d.level, 'warn');

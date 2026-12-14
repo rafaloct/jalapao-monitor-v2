@@ -317,7 +317,7 @@ export function TerritoryOverview({
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-semibold text-jalapao-text">{place.name}</span>
                           <span className="tabular-nums font-bold text-jalapao-danger">
-                            {place.currentOccupancy}/{place.capacity_total} ({Math.round(place.occupancyRatio * 100)}%)
+                            {place.currentOccupancy}/{place.capacity_total} ({place.occupancyRatio === null ? 'sem capacidade' : `${Math.round(place.occupancyRatio * 100)}%`})
                           </span>
                           {place.capacityDaily !== null && place.dailyQuotaRatio !== null && (
                             <span className="tabular-nums text-xs font-semibold text-jalapao-textMuted">
@@ -366,7 +366,7 @@ export function TerritoryOverview({
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-semibold text-jalapao-text">{place.name}</span>
                         <span className="tabular-nums font-bold text-jalapao-warn">
-                          {place.currentOccupancy}/{place.capacity_total} ({Math.round(place.occupancyRatio * 100)}%)
+                          {place.currentOccupancy}/{place.capacity_total} ({place.occupancyRatio === null ? 'sem capacidade' : `${Math.round(place.occupancyRatio * 100)}%`})
                         </span>
                       </div>
                       <span className="text-xs font-medium text-jalapao-textMuted">
