@@ -407,6 +407,14 @@ export function isPublicHospitality(place: PlaceWithStats): boolean {
   );
 }
 
+export type AtrativosTab = 'atrativos' | 'hospedagem';
+
+/** Lê `?aba=`; qualquer valor desconhecido cai na aba de atrativos. */
+export function parseAtrativosTab(value: string | string[] | undefined): AtrativosTab {
+  const v = Array.isArray(value) ? value[0] : value;
+  return v === 'hospedagem' ? 'hospedagem' : 'atrativos';
+}
+
 /** Lista da aba de hospedagem e gastronomia: sem monitoramento, sem link para página de atrativo. */
 export function buildHospitalityIndex(places: readonly PlaceWithStats[]): HospitalityCard[] {
   return places

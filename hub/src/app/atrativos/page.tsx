@@ -6,6 +6,7 @@ import {
   buildAttractionIndex,
   buildHospitalityIndex,
   filterAttractionCards,
+  parseAtrativosTab,
   parseIndexFilters,
   type AttractionCard,
   type IndexFilters,
@@ -77,7 +78,7 @@ export default async function AtrativosIndexPage({
 }) {
   const snap = await loadPublicAttractionsSnapshot();
   const t = ATRATIVOS_I18N[currentAtrativosLang()];
-  const aba = searchParams.aba === 'hospedagem' ? 'hospedagem' : 'atrativos';
+  const aba = parseAtrativosTab(searchParams.aba);
   const hospitality = buildHospitalityIndex(snap.places);
   const all = buildAttractionIndex(snap.places, snap.todayVisits, undefined, snap.todayReservations);
   const facets = attractionFacets(all);

@@ -17,6 +17,7 @@ import {
   findPublicAttraction,
   isPublicAttraction,
   mapLinkFor,
+  parseAtrativosTab,
   parseIndexFilters,
   pickAttractionVisual,
   placeCopyFor,
@@ -417,6 +418,17 @@ describe('aba de hospedagem e gastronomia (#234 etapa 2)', () => {
       makePlace({ id: 'r2', name: 'Restaurante inativo', type: 'restaurante', status: 'archived' }),
     ];
     assert.deepEqual(buildHospitalityIndex(places), []);
+  });
+
+  it('?aba=hospedagem seleciona a aba e mantém pousada/restaurante fora de /atrativos', () => {
+    assert.equal(parseAtrativosTab('hospedagem'), 'hospedagem');
+    assert.equal(parseAtrativosTab(['hospedagem', 'atrativos']), 'hospedagem');
+    assert.equal(parseAtrativosTab('qualquer'), 'atrativos');
+    assert.equal(parseAtrativosTab(undefined), 'atrativos');
+    const places = [makePlace({ id: 'p3', name: 'Pousada Serra', type: 'pousada' })];
+    const hospitality = buildHospitalityIndex(places);
+    assert.deepEqual(hospitality.map((h) => [h.id, h.type]), [['p3', 'pousada']]);
+    assert.deepEqual(buildAttractionIndex(places), []);
   });
 });
 
