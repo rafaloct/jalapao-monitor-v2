@@ -58,7 +58,14 @@ class RecordsScreen extends StatefulWidget {
 }
 
 class _RecordsScreenState extends State<RecordsScreen> {
-  DateTime _day = brtToday();
+  /// `null` = "hoje" (acompanha a virada do dia BRT com a tela aberta).
+  DateTime? _pickedDay;
+
+  DateTime get _day => _pickedDay ?? brtToday();
+
+  void _selectDay(DateTime d) => setState(
+    () => _pickedDay = civilDayKey(d) == civilDayKey(brtToday()) ? null : d,
+  );
   String _filter = 'todos';
 
   bool get _isFervedouro => widget.place.type == 'fervedouro';
@@ -165,7 +172,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
       child: ChoiceChip(
         label: Text(label),
         selected: civilDayKey(_day) == civilDayKey(d),
-        onSelected: (_) => setState(() => _day = d),
+        onSelected: (_) => _selectDay(d),
       ),
     );
     final isOther =
@@ -193,7 +200,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
                 firstDate: today.subtract(const Duration(days: 90)),
                 lastDate: today,
               );
-              if (picked != null) setState(() => _day = picked);
+              if (picked != null) _selectDay(picked);
             },
           ),
           const Spacer(),

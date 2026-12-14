@@ -39,7 +39,14 @@ class PlaceReservationScreen extends StatefulWidget {
 
 class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
   Place? _selectedPlace;
-  DateTime _selectedDate = brtToday();
+
+  /// Dia escolhido no calendário; `null` = "hoje", que acompanha a virada
+  /// do dia BRT. Guardar `brtToday()` na criação do State deixava o tablet
+  /// aberto de um dia para o outro operando o dia anterior (visto no T835:
+  /// "13/12" em 14/12, reservas novas gravadas com a data de ontem).
+  DateTime? _pickedDate;
+
+  DateTime get _selectedDate => _pickedDate ?? brtToday();
 
   /// Ticker de 30s isolado — evita rebuild completo da tela a cada tick.
   final ValueNotifier<DateTime> _clock = ValueNotifier<DateTime>(
@@ -1754,7 +1761,11 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                   firstDate: DateTime.now().subtract(const Duration(days: 30)),
                   lastDate: DateTime.now().add(const Duration(days: 365)),
                 );
-                if (picked != null) setState(() => _selectedDate = picked);
+                if (picked != null) {
+                  setState(
+                    () => _pickedDate = isBrtToday(picked) ? null : picked,
+                  );
+                }
               },
               icon: const Icon(Icons.calendar_today, size: 18),
               label: Text(
