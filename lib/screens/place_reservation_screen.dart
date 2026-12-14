@@ -1560,7 +1560,11 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
       body: SafeArea(
         child: Consumer<PlaceProvider>(
           builder: (context, provider, _) {
-            final places = provider.approvedPlaces;
+            // Só locais do fluxo de reservas: fervedouro e contador têm telas
+            // próprias (HomeRouter) e não podem ser operados por aqui.
+            final places = provider.approvedPlaces
+                .where((p) => p.flow == PlaceFlow.reservation)
+                .toList();
 
             if (_selectedPlace == null) {
               final sessionId = provider.activeSessionPlaceId;
@@ -1568,7 +1572,9 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                   ? provider.getPlace(sessionId)
                   : null;
               final target =
-                  (sessionPlace != null && sessionPlace.status == 'active')
+                  (sessionPlace != null &&
+                      sessionPlace.status == 'active' &&
+                      sessionPlace.flow == PlaceFlow.reservation)
                   ? sessionPlace
                   : (places.isNotEmpty ? places.first : null);
               if (target != null) {

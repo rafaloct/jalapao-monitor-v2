@@ -151,13 +151,6 @@ class JalapaoApp extends StatelessWidget {
 class HomeRouter extends StatelessWidget {
   const HomeRouter({super.key});
 
-  static const _reservationTypes = {
-    'restaurante',
-    'pousada',
-    'fazenda',
-    'chacaras',
-  };
-
   @override
   Widget build(BuildContext context) {
     final isConfigured = context.select<VisitProvider, bool>(
@@ -203,15 +196,16 @@ class HomeRouter extends StatelessWidget {
       return const SessionSelectorScreen();
     }
 
-    // Passo 4: roteia por tipo
-    if (routeState.type == 'fervedouro') {
-      return const DashboardScreen();
+    // Passo 4: roteia por tipo (matriz canônica em Place.flowOf)
+    switch (Place.flowOf(routeState.type)) {
+      case PlaceFlow.fervedouro:
+        return const DashboardScreen();
+      case PlaceFlow.reservation:
+        return const PlaceReservationScreen();
+      case PlaceFlow.counter:
+        // cachoeira, praia_fluvial, barreira_controle, atrativo_cultural, loja
+        return const CounterScreen();
     }
-    if (_reservationTypes.contains(routeState.type)) {
-      return const PlaceReservationScreen();
-    }
-    // cachoeira, praia_fluvial, barreira_controle, atrativo_cultural, loja
-    return const CounterScreen();
   }
 }
 

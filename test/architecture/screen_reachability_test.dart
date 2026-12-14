@@ -177,14 +177,21 @@ void main() {
       // A classe de defeito do incidente PAY-5: aresta estaticamente presente
       // mas condicionada a um type que NUNCA roteia para a tela — o guard de
       // referencias passa e o operador nunca ve o botao. Este teste extrai a
-      // matriz de roteamento de main.dart e exige que as arestas operacionais
-      // das telas-alvo sejam incondicionais ou satisfeitas por um tipo real.
+      // matriz de roteamento (Place.flowOf, usada pelo HomeRouter) e exige
+      // que as arestas operacionais das telas-alvo sejam incondicionais ou
+      // satisfeitas por um tipo real.
       final mainSrc = File('lib/main.dart').readAsStringSync();
+      expect(
+        mainSrc,
+        contains('Place.flowOf('),
+        reason: 'HomeRouter deixou de rotear pela matriz canônica Place.flowOf',
+      );
+      final placeSrc = File('lib/models/place.dart').readAsStringSync();
 
-      // 1) Extrai os tipos de reserva do router (`_reservationTypes`).
-      final resMatch = RegExp(r'_reservationTypes\s*=\s*\{([^}]*)\}')
-          .firstMatch(mainSrc);
-      expect(resMatch, isNotNull, reason: 'router sem _reservationTypes');
+      // 1) Extrai os tipos de reserva da matriz (`reservationTypes`).
+      final resMatch = RegExp(r'reservationTypes\s*=\s*\{([^}]*)\}')
+          .firstMatch(placeSrc);
+      expect(resMatch, isNotNull, reason: 'Place sem reservationTypes');
       final reservationTypes = RegExp("'([a-z_]+)'")
           .allMatches(resMatch!.group(1)!)
           .map((m) => m.group(1)!)
