@@ -180,6 +180,7 @@ export function buildAtrativosRobots(siteUrl: string | null): MetadataRoute.Robo
           // Digital Asset Links da TWA do turista (#268) e a política exigida pela Play.
           '/.well-known/',
           '/privacidade',
+          '/termos',
         ],
         disallow: '/',
       },
