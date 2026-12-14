@@ -20,6 +20,7 @@ const pt = {
     languageNames: { pt: 'Português', en: 'Inglês', es: 'Espanhol' },
     skipLink: 'Pular para o conteúdo',
     brandName: 'Atrativos do Jalapão',
+    homeLink: 'Início',
     queueLink: 'Já está na fila? Ver sua posição',
     footerProject:
       'Jalapão Monitor — pesquisa de extensão UFT / FAPT / SEPLAN para o monitoramento do fluxo turístico e o Plano de Manejo do território.',
@@ -216,6 +217,7 @@ export const ATRATIVOS_I18N: Record<AtrativosLang, AtrativosDictionary> = {
       languageNames: { pt: 'Portuguese', en: 'English', es: 'Spanish' },
       skipLink: 'Skip to content',
       brandName: 'Jalapão Attractions',
+      homeLink: 'Home',
       queueLink: 'Already in line? See your place',
       footerProject:
         'Jalapão Monitor — extension research by UFT / FAPT / SEPLAN to monitor tourist flow and the territory’s Management Plan.',
@@ -408,6 +410,7 @@ export const ATRATIVOS_I18N: Record<AtrativosLang, AtrativosDictionary> = {
       languageNames: { pt: 'Portugués', en: 'Inglés', es: 'Español' },
       skipLink: 'Saltar al contenido',
       brandName: 'Atractivos del Jalapão',
+      homeLink: 'Inicio',
       queueLink: '¿Ya estás en la fila? Ver tu posición',
       footerProject:
         'Jalapão Monitor — investigación de extensión UFT / FAPT / SEPLAN para el monitoreo del flujo turístico y el Plan de Manejo del territorio.',

@@ -60,6 +60,12 @@ export function TopBar({ onRefresh, onOpenBackup, refreshing = false }: TopBarPr
         </nav>
 
         <div className="flex items-center gap-2 shrink-0">
+          <a
+            href="/"
+            className="hidden sm:inline-flex px-3 min-h-[44px] items-center text-sm font-medium text-jalapao-textMuted hover:text-jalapao-text rounded-lg"
+          >
+            Início
+          </a>
           <button
             type="button"
             onClick={onRefresh}
