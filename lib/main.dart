@@ -27,6 +27,7 @@ import 'services/auth_service.dart';
 import 'services/printer/print_queue_service.dart';
 import 'services/printer/printer_manager.dart';
 import 'theme/jalapao_theme.dart';
+import 'services/device_session.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -57,6 +58,14 @@ void main() async {
   final receiptsBox = await Hive.openBox<EnterpriseReceipt>('receipts');
   final dailyClosesBox = await Hive.openBox<DailyClose>('daily_closes');
   final configBox = await Hive.openBox('config');
+
+  // Conta do posto (token enviado por todos os clientes PocketBase do app).
+  // Só lê o armazenamento seguro; sem conta, o app segue como antes.
+  try {
+    await DeviceSession.instance.restore();
+  } catch (e) {
+    debugPrint('Conta do posto indisponível: $e');
+  }
 
   // SYNC-01: outbox transacional SQLite (Drift, isolate, WAL). Sem ela o
   // SyncService degrada para a varredura legada por `isSynced` — o tablet
@@ -104,6 +113,9 @@ void main() async {
           ),
         ),
         ChangeNotifierProvider(create: (_) => AuthService(configBox)),
+        ChangeNotifierProvider<DeviceSession>.value(
+          value: DeviceSession.instance,
+        ),
         // RES-01: recibos + fechamento do empreendimento — compõe com
         // PlaceProvider na tela; ausente nos testes de widget (Provider<T?>).
         ChangeNotifierProvider(

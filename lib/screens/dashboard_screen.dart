@@ -5,7 +5,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pocketbase/pocketbase.dart';
 import 'package:provider/provider.dart';
 
 import '../config/app_config.dart';
@@ -37,6 +36,7 @@ import '../widgets/origin_picker.dart';
 import 'ticket_verify_screen.dart';
 import '../widgets/sales_actions.dart';
 import 'place_visits_screen.dart';
+import '../services/device_session.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -121,7 +121,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           context,
           service: EntranceChargeService(
             api: PayApiClient(),
-            pb: PocketBase(AppConfig.pbUrl),
+            pb: DeviceSession.client(),
           ),
           placeId: chargePlaceId,
           placeName: chargePlace.name,

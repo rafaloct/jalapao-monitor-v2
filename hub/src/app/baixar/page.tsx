@@ -19,6 +19,11 @@ const STEPS: { title: string; body: string }[] = [
       'Toque em "Baixar o app" e abra o arquivo. Se o Android pedir, permita instalar apps desta fonte só para esta instalação.',
   },
   {
+    title: 'Vincule a conta do posto (uma vez)',
+    body:
+      'Na tela de escolha do local, toque no crachá "Conta do posto" e entre com a conta posto-NN que a coordenação entregou. O tablet renova o acesso sozinho depois disso; quem opera o turno não precisa saber a senha.',
+  },
+  {
     title: 'Escolha o seu posto',
     body:
       'Na primeira abertura o app lista os locais ativos. Toque no local onde você está hoje. Fervedouro abre a fila (fila → água → concluído); cachoeira e outros atrativos abrem o contador; pousada e restaurante abrem as reservas.',

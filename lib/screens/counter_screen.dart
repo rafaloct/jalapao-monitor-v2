@@ -2,10 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pocketbase/pocketbase.dart';
 import 'package:provider/provider.dart';
 
-import '../config/app_config.dart';
 import '../models/ephemeral_group_code.dart';
 import '../models/manual_adjustment_event.dart';
 import '../models/normative_capacity.dart';
@@ -36,6 +34,7 @@ import '../widgets/sales_actions.dart';
 import 'records_screen.dart';
 import 'ticket_verify_screen.dart';
 import '../utils/brt.dart';
+import '../services/device_session.dart';
 
 /// Tela de monitoramento para cachoeira, praia_fluvial, barreira_controle,
 /// atrativo_cultural e loja.
@@ -98,7 +97,7 @@ class _CounterScreenState extends State<CounterScreen> {
             context,
             service: EntranceChargeService(
               api: PayApiClient(),
-              pb: PocketBase(AppConfig.pbUrl),
+              pb: DeviceSession.client(),
             ),
             placeId: placeId,
             placeName: chargePlace.name,

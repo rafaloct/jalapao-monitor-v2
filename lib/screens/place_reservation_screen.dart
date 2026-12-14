@@ -4,13 +4,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pocketbase/pocketbase.dart';
 import 'package:provider/provider.dart';
 
 import '../models/tourist_origin.dart';
 import '../widgets/place_sync_badge.dart';
 import '../widgets/origin_picker.dart';
-import '../config/app_config.dart';
 import '../models/daily_close.dart';
 import '../models/enterprise_receipt.dart';
 import '../models/place.dart';
@@ -31,6 +29,7 @@ import 'gestor_login_screen.dart';
 import 'menu_comanda_screen.dart';
 import '../widgets/sales_actions.dart';
 import '../utils/brt.dart';
+import '../services/device_session.dart';
 
 class PlaceReservationScreen extends StatefulWidget {
   const PlaceReservationScreen({super.key});
@@ -584,7 +583,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
   Future<void> _showChargeDailyDialog(Reservation r) async {
     final place = _selectedPlace;
     if (place == null) return;
-    final pb = PocketBase(AppConfig.pbUrl);
+    final pb = DeviceSession.client();
     int rateCents = 0;
     try {
       final rec = await pb.collection('places').getOne(place.id);

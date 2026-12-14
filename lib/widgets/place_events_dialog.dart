@@ -7,12 +7,11 @@
 library;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:pocketbase/pocketbase.dart';
 
-import '../config/app_config.dart';
 import '../models/place_event.dart';
 import '../services/events/place_events_service.dart';
 import '../theme/jalapao_theme.dart';
+import '../services/device_session.dart';
 
 class PlaceEventsDialog extends StatefulWidget {
   final String placeId;
@@ -63,7 +62,7 @@ class _PlaceEventsDialogState extends State<PlaceEventsDialog> {
   }
 
   Future<void> _boot() async {
-    final svc = await PlaceEventsService.open(pb: PocketBase(AppConfig.pbUrl));
+    final svc = await PlaceEventsService.open(pb: DeviceSession.client());
     _svc = svc;
     await _reload();
   }

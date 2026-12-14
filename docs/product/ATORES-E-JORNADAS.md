@@ -97,3 +97,20 @@ Princípios:
 4. App: link "página do turista/guia" e QR do portal no app do posto — próximo.
 5. Porta da liderança comunitária no Hub (aprovação CLPI com login) — depende
    de decisão sobre exposição de dados comunitários; fica registrada aqui.
+
+## Fechamento do acesso anônimo (fases)
+
+Hoje tablets e Hub leem e gravam no PocketBase sem login. Fechar isso sem
+parar o campo exige esta ordem:
+
+1. **Contas de posto** (`ops/pocketbase/criar-contas.py`, papel `operador`)
+   e app com "Conta do posto": o tablet vincula uma vez e todos os clientes
+   PocketBase do app passam a enviar o token, renovado sozinho antes de
+   vencer (senha guardada no armazenamento seguro). Sem conta, o app segue
+   anônimo como antes.
+2. **Hub com conta de serviço** no servidor, para as páginas públicas
+   continuarem mostrando só agregados quando a leitura anônima fechar.
+3. **Regras do PocketBase** exigindo login para criar/editar (e, depois,
+   para ler dados operacionais) — só quando todos os tablets em uso
+   estiverem vinculados. Antes disso, um tablet sem conta pararia de
+   sincronizar.

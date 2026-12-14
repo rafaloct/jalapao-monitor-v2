@@ -1,8 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:pocketbase/pocketbase.dart';
 import 'package:provider/provider.dart';
 
-import '../config/app_config.dart';
 import '../models/normative_capacity.dart';
 import '../models/place.dart';
 import '../providers/place_provider.dart';
@@ -12,6 +10,7 @@ import '../services/payments/entrance_charge_service.dart';
 import '../services/payments/pay_api_client.dart';
 import '../theme/jalapao_theme.dart';
 import 'entrance_charge_sheet.dart';
+import '../services/device_session.dart';
 
 /// Venda disponível em qualquer tela de operação (fervedouro, contador e
 /// reservas): bilhete de entrada e comanda/cardápio do catálogo.
@@ -115,7 +114,7 @@ Future<void> sellTicket(
     context,
     service: EntranceChargeService(
       api: PayApiClient(),
-      pb: PocketBase(AppConfig.pbUrl),
+      pb: DeviceSession.client(),
     ),
     placeId: place.id,
     placeName: place.name,
