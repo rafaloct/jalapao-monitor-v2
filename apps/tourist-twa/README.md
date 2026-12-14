@@ -89,3 +89,27 @@ https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=http
 Criar a conta de desenvolvedor, aceitar termos, preencher a declaração de
 dados e enviar a ficha são passos do mantenedor (§11 da ficha). Ordem:
 teste interno → teste fechado → produção.
+
+## Publicação automática (GitHub Actions)
+
+`.github/workflows/twa-release.yml` gera o `.aab` e envia para a faixa de
+**teste interno** da Play quando uma tag `twa-vX.Y.Z` é criada. Não há
+nenhum secret no GitHub:
+
+- o job entra no Google Cloud por Workload Identity Federation (pool
+  `github`, provider `github-actions`, só este repositório e tags `twa-v*`)
+  como `play-publisher@jalapao-monitor-v2.iam.gserviceaccount.com`;
+- a chave de upload vem do Secret Manager (`jalapao-twa-upload-keystore`,
+  `jalapao-twa-upload-senha`) e é apagada do runner no fim;
+- o envio usa a Play Developer API (`tooling/play/enviar_aab.py`).
+
+Uma vez, no Play Console: **Usuários e permissões → Convidar novos usuários**
+→ o e-mail da conta de serviço acima → acesso ao app "Jalapão Atrativos" com
+permissão para lançar versões nas faixas de teste. Depois:
+
+```bash
+git tag twa-v1.0.0 && git push origin twa-v1.0.0
+```
+
+Enquanto o app nunca foi publicado, a release entra como rascunho; a
+promoção para produção é feita no Console.

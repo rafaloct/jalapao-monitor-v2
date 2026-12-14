@@ -166,10 +166,12 @@ Base: o que as páginas `/atrativos` fazem hoje no código.
 | Fontes servidas pelo próprio site (`next/font`) | `hub/src/app/layout.tsx` |
 | Fotos carregadas do PocketBase do projeto | `AttractionMedia.tsx`, `place-media.ts` |
 | "Abrir no Google Maps" é link externo; o Google só recebe dados se a pessoa tocar nele | `public-attractions.ts` (`mapLinkFor`) |
+| "Perto de mim" pede a localização do aparelho só quando tocado; a ordenação por distância é feita no aparelho e a posição não é enviada ao servidor | `AtrativosMapa.tsx` (`navigator.geolocation`, `sortByDistance`) |
+| Mapas usam imagens do OpenStreetMap e da CARTO, que recebem o IP e a área visível (não a posição do usuário) | `map-tiles.ts`, `TerritoryMapInner.tsx` |
 
 Respostas propostas:
 
-1. **O app coleta ou compartilha algum dos tipos de dados exigidos?** Não.
+1. **O app coleta ou compartilha algum dos tipos de dados exigidos?** Não. A localização usada por "Perto de mim" é processada só no aparelho e não sai dele, o que a Play não conta como coleta; mesmo assim a política de privacidade explica o uso, porque o Chrome mostra o pedido de permissão dentro do app.
 2. **Os dados são criptografados em trânsito?** Sim (HTTPS é obrigatório para a TWA verificar o domínio).
 3. **Há como pedir exclusão de dados?** Não se aplica: não há conta nem dados do usuário guardados pelo app.
 4. **Política de privacidade:** URL obrigatória: `https://guia.triovia.org/privacidade` (criada na #268; falta confirmar retenção dos registros do servidor e o e-mail de contato). Precisa dizer que o app não pede cadastro, não usa análise, quais registros técnicos o servidor guarda e por quanto tempo, e quem é o responsável (UFT/FAPT/SEPLAN, a confirmar).

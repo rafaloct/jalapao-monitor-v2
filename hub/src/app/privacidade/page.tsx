@@ -67,7 +67,8 @@ export default function PrivacidadePage() {
             <h2 className="font-display text-xl font-semibold">O que não coletamos</h2>
             <ul className="mt-2 list-disc space-y-1 pl-6">
               <li>Não há cadastro, conta, login nem formulário.</li>
-              <li>Não pedimos nome, e-mail, telefone, documento, localização, fotos nem contatos.</li>
+              <li>Não pedimos nome, e-mail, telefone, documento, fotos nem contatos.</li>
+              <li>Não enviamos sua localização para nenhum servidor.</li>
               <li>Não usamos ferramentas de análise de uso, rastreamento ou publicidade.</li>
               <li>Não vendemos nem compartilhamos dados com terceiros para publicidade.</li>
             </ul>
@@ -92,6 +93,18 @@ export default function PrivacidadePage() {
               <li>
                 Para mostrar uma página de aviso quando não há internet, o app guarda essa página no seu
                 aparelho. Ela não contém dados seus.
+              </li>
+              <li>
+                <strong>Localização, só se você pedir.</strong> O botão &quot;Perto de mim&quot; pede ao aparelho a
+                sua localização para ordenar os atrativos, pousadas e restaurantes pela distância. O cálculo é
+                feito no próprio aparelho: a localização não é enviada ao nosso servidor nem guardada. Sem
+                tocar no botão, nada é pedido; você pode negar ou retirar a permissão a qualquer momento nas
+                configurações do aparelho.
+              </li>
+              <li>
+                Os mapas são desenhados com imagens dos servidores do OpenStreetMap e da CARTO. Para entregar
+                essas imagens, eles recebem o endereço IP do aparelho e a área do mapa que está na tela (não a
+                sua localização). Cada um tem a própria política de privacidade.
               </li>
               <li>
                 O botão &quot;Abrir no Google Maps&quot; leva ao Google Maps, que tem a própria política de
