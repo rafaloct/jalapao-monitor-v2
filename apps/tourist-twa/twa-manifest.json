@@ -1,6 +1,6 @@
 {
-  "packageId": "<PACOTE_TWA>",
-  "host": "<ORIGEM_PUBLICA>",
+  "packageId": "org.triovia.jalapao.atrativos",
+  "host": "guia.triovia.org",
   "name": "Atrativos do Jalapão",
   "launcherName": "Jalapão",
   "display": "standalone",
@@ -14,8 +14,8 @@
   "backgroundColor": "#FAF6F3",
   "enableNotifications": false,
   "startUrl": "/atrativos",
-  "iconUrl": "https://<ORIGEM_PUBLICA>/android-chrome-512x512.png",
-  "maskableIconUrl": "https://<ORIGEM_PUBLICA>/android-chrome-maskable-512x512.png",
+  "iconUrl": "https://guia.triovia.org/android-chrome-512x512.png",
+  "maskableIconUrl": "https://guia.triovia.org/android-chrome-maskable-512x512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
     "path": "<CAMINHO_FORA_DO_REPOSITORIO>/atrativos-upload.jks",
@@ -25,7 +25,7 @@
   "appVersionCode": 1,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
-  "webManifestUrl": "https://<ORIGEM_PUBLICA>/atrativos/manifest.webmanifest",
+  "webManifestUrl": "https://guia.triovia.org/atrativos/manifest.webmanifest",
   "fallbackType": "customtabs",
   "features": {},
   "alphaDependencies": {
@@ -34,7 +34,7 @@
   "enableSiteSettingsShortcut": true,
   "isChromeOSOnly": false,
   "isMetaQuest": false,
-  "fullScopeUrl": "https://<ORIGEM_PUBLICA>/atrativos",
+  "fullScopeUrl": "https://guia.triovia.org/atrativos",
   "minSdkVersion": 21,
   "fingerprints": [],
   "additionalTrustedOrigins": [],

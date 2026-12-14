@@ -14,20 +14,28 @@ Só `twa-manifest.json`, este README e o `.gitignore`. O projeto Android
 (Gradle) é gerado pelo Bubblewrap a partir do `twa-manifest.json` e não é
 versionado. **Nenhuma chave, keystore, senha, APK ou AAB entra no git.**
 
-## Antes do primeiro build (decisões do mantenedor)
+## Decisões (14/12/2026, mantenedor)
 
-O `twa-manifest.json` usa placeholders até estas decisões serem tomadas
-(ver a tabela "Decisões do mantenedor" na issue #268):
-
-| Placeholder | O que é |
+| Item | Valor |
 |---|---|
-| `<PACOTE_TWA>` | Nome do pacote. Não muda depois de publicado. Nunca o do app de campo (`br.gov.to.jalapao.jalapao_monitor`). |
-| `<ORIGEM_PUBLICA>` | Host público só do turista (ex.: um subdomínio), sem `https://` e sem caminho. |
-| `<CAMINHO_FORA_DO_REPOSITORIO>` | Pasta, **fora deste repositório**, onde fica a chave de upload. |
+| Pacote | `org.triovia.jalapao.atrativos` (não muda depois de publicado; nunca o do app de campo, `br.gov.to.jalapao.jalapao_monitor`) |
+| Origem pública | `guia.triovia.org`, servindo o mesmo Hub; a raiz `/` desse host redireciona para `/atrativos` |
+| Conta na Play | conta do mantenedor; criar a conta, pagar a taxa e aceitar os termos é passo dele |
+| Chave de upload | nova, só deste app, fora do repositório, com Play App Signing ativado |
+
+O único placeholder que sobra no `twa-manifest.json` é
+`<CAMINHO_FORA_DO_REPOSITORIO>`: a pasta, **fora deste repositório**, onde
+fica a chave de upload. Troque só na sua cópia local, sem commitar.
 
 A chave de upload é nova, só deste app, e fica fora do repositório e de
 qualquer documento. Com o Play App Signing ativo, a Play guarda a chave de
-assinatura do app; a chave de upload só envia versões.
+assinatura do app; a chave de upload só envia versões. Para criá-la (o
+`keytool` pede as senhas no terminal; não as escreva em arquivo):
+
+```bash
+keytool -genkeypair -v -keystore <CAMINHO_FORA_DO_REPOSITORIO>/atrativos-upload.jks \
+  -alias atrativos-upload -keyalg RSA -keysize 2048 -validity 10000
+```
 
 ## Build
 
@@ -38,7 +46,7 @@ primeira execução.
 npm install -g @bubblewrap/cli
 cd apps/tourist-twa
 
-# Gera o projeto Android a partir do twa-manifest.json (depois dos placeholders trocados).
+# Gera o projeto Android a partir do twa-manifest.json (depois de trocar o caminho da chave na sua cópia).
 bubblewrap update --skipVersionUpgrade
 
 # Gera app-release-bundle.aab (para a Play) e app-release-signed.apk (teste local).
@@ -50,7 +58,7 @@ Para começar do zero a partir do manifesto publicado, em vez do
 `twa-manifest.json` daqui:
 
 ```bash
-bubblewrap init --manifest=https://<ORIGEM_PUBLICA>/atrativos/manifest.webmanifest
+bubblewrap init --manifest=https://guia.triovia.org/atrativos/manifest.webmanifest
 ```
 
 ## Digital Asset Links
@@ -60,7 +68,7 @@ do serviço (Dokploy, serviço do Hub):
 
 | Variável | Valor |
 |---|---|
-| `TWA_PACKAGE` | o mesmo `<PACOTE_TWA>` |
+| `TWA_PACKAGE` | `org.triovia.jalapao.atrativos` |
 | `TWA_SHA256_FINGERPRINTS` | impressões digitais SHA-256, separadas por vírgula: a da chave de assinatura do app na Play (Play Console → Integridade do app) e, para testar o APK local, a da chave de upload |
 
 Sem as duas, a resposta é `[]` e o app abre com barra de endereço. Para ver a
@@ -73,7 +81,7 @@ keytool -list -v -keystore <CAMINHO_FORA_DO_REPOSITORIO>/atrativos-upload.jks -a
 Verificação oficial do Google:
 
 ```
-https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://<ORIGEM_PUBLICA>&relation=delegate_permission/common.handle_all_urls
+https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://guia.triovia.org&relation=delegate_permission/common.handle_all_urls
 ```
 
 ## Publicação
