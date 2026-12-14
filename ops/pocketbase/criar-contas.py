@@ -56,7 +56,7 @@ def chamar(base: str, metodo: str, caminho: str, token: str | None = None, corpo
             return err.code, {}
 
 
-def plano(gestores: list[str], postos: int, coordenadores: list[str]) -> list[tuple[str, str, str]]:
+def plano(gestores: list[str], postos: int, coordenadores: list[str], servico: bool = False) -> list[tuple[str, str, str]]:
     """(email, papel, nome) de cada conta pedida."""
     contas = [(e.strip().lower(), "gestor", "Gestor") for e in gestores]
     contas += [(e.strip().lower(), "coordenador", "Coordenação") for e in coordenadores]
@@ -64,6 +64,10 @@ def plano(gestores: list[str], postos: int, coordenadores: list[str]) -> list[tu
         (f"posto-{i:02d}@{POSTO_DOMAIN}", "operador", f"Posto {i:02d}")
         for i in range(1, postos + 1)
     ]
+    if servico:
+        # Conta de leitura do Hub (PB_SERVICE_EMAIL/PB_SERVICE_PASSWORD no
+        # servidor do Hub). Papel pesquisador: só leitura na matriz de acesso.
+        contas.append((f"hub-servico@{POSTO_DOMAIN}", "pesquisador", "Hub (serviço)"))
     vistos = set()
     for email, papel, _ in contas:
         if "@" not in email:
@@ -82,14 +86,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--gestor", action="append", default=[], help="e-mail de conta gestor (repita para mais)")
     ap.add_argument("--coordenador", action="append", default=[], help="e-mail de conta coordenador")
     ap.add_argument("--postos", type=int, default=0, help="quantas contas de posto (operador) criar")
+    ap.add_argument("--servico", action="store_true", help="cria/renova a conta de serviço do Hub")
     ap.add_argument("--superuser-email", help="e-mail do superuser (senão, pergunta)")
     args = ap.parse_args(argv)
 
     if args.postos < 0 or args.postos > 99:
         raise SystemExit("--postos deve ficar entre 0 e 99")
-    contas = plano(args.gestor, args.postos, args.coordenador)
+    contas = plano(args.gestor, args.postos, args.coordenador, args.servico)
     if not contas:
-        raise SystemExit("nada a criar: use --gestor, --coordenador e/ou --postos")
+        raise SystemExit("nada a criar: use --gestor, --coordenador, --postos e/ou --servico")
 
     su_email = args.superuser_email or input("E-mail do superuser: ").strip()
     su_senha = getpass.getpass("Senha do superuser: ")
