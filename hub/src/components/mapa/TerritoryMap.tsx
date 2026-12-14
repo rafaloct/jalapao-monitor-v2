@@ -22,5 +22,9 @@ const TerritoryMapInner = dynamic(() => import('./TerritoryMapInner'), {
 });
 
 export default function TerritoryMap(props: TerritoryMapProps) {
-  return <TerritoryMapInner {...props} />;
+  return (
+    <div className="isolate">
+      <TerritoryMapInner {...props} />
+    </div>
+  );
 }

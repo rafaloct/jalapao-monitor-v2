@@ -3,6 +3,7 @@
 import { buildSituationMap } from '@/lib/public-attractions';
 import { attractionTotals } from '@/lib/territory-totals';
 import { useEffect, useState, useCallback, useMemo } from 'react';
+import { MethodologyFooter } from './MethodologyFooter';
 import { MapPin, RefreshCw } from 'lucide-react';
 import {
   fetchActivePlaces,
@@ -44,6 +45,42 @@ import type { ActiveRow } from './VisitsLedger';
 
 interface PlacesTabProps {
   onRefreshingChange?: (refreshing: boolean) => void;
+}
+
+const GESTOR_TABS = [
+  { key: 'cockpit', label: 'Cockpit' },
+  { key: 'capacidade', label: 'Capacidade' },
+  { key: 'fluxo', label: 'Fluxo & Heatmap' },
+  { key: 'registros', label: 'Registros & Auditoria' },
+  { key: 'governanca', label: 'Governança' },
+] as const;
+
+type GestorTab = (typeof GESTOR_TABS)[number]['key'];
+
+function tabFromHash(hash: string): GestorTab {
+  const key = hash.replace(/^#aba-/, '');
+  return GESTOR_TABS.some((t) => t.key === key) ? (key as GestorTab) : 'cockpit';
+}
+
+function GestorTabNav({ active }: { active: GestorTab }) {
+  return (
+    <nav aria-label="Abas do painel" className="flex gap-1 overflow-x-auto border-b border-jalapao-border">
+      {GESTOR_TABS.map((t) => (
+        <a
+          key={t.key}
+          href={`#aba-${t.key}`}
+          aria-current={active === t.key ? 'page' : undefined}
+          className={`px-3 min-h-[44px] inline-flex items-center whitespace-nowrap text-sm font-medium border-b-2 -mb-px ${
+            active === t.key
+              ? 'border-jalapao-primaryDeep text-jalapao-text'
+              : 'border-transparent text-jalapao-textMuted hover:text-jalapao-text'
+          }`}
+        >
+          {t.label}
+        </a>
+      ))}
+    </nav>
+  );
 }
 
 function reservationToRow(r: Reservation, place: PlaceWithStats): ActiveRow {
@@ -92,6 +129,14 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
   const [lastUpdate, setLastUpdate] = useState<Date>(() => new Date());
 
   const today = todayBRT();
+
+  const [tab, setTab] = useState<GestorTab>('cockpit');
+  useEffect(() => {
+    const sync = () => setTab(tabFromHash(window.location.hash));
+    sync();
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  }, []);
 
   const fetchData = useCallback(async () => {
     onRefreshingChange?.(true);
@@ -345,7 +390,9 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
+      <GestorTabNav active={tab} />
+      <div id="gestor-cockpit" hidden={tab !== 'cockpit'} className="space-y-8">
       <TerritoryOverview
         places={places}
         visitorsNow={visitorsNow}
@@ -361,10 +408,14 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
         situations={buildSituationMap(places, todayVisits, lastUpdate.getTime(), todayReservations)}
       />
 
-      <OccupancyGrid places={places} />
-
       <FervedouroPipeline items={fervedouroData} />
+      </div>
 
+      <div id="gestor-capacidade" hidden={tab !== 'capacidade'}>
+        <OccupancyGrid places={places} />
+      </div>
+
+      <div id="gestor-fluxo" hidden={tab !== 'fluxo'}>
       <FlowAnalytics
         chartData={chartData}
         heatmap={heatmap}
@@ -378,6 +429,9 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
         onFilterPlaceChange={setFilterPlace}
       />
 
+      </div>
+
+      <div id="gestor-registros" hidden={tab !== 'registros'}>
       <VisitsLedger
         activeRows={activeRows}
         places={places}
@@ -388,6 +442,11 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
         manualAdjustments={historyAdjustments}
         estimatedVisitIds={historyDate === today ? undefined : otherDateEstimatedIds}
       />
+      </div>
+
+      <div id="gestor-governanca" hidden={tab !== 'governanca'}>
+        <MethodologyFooter />
+      </div>
     </div>
   );
 }
