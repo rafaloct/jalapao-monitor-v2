@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pocketbase/pocketbase.dart';
 import 'package:provider/provider.dart';
 
@@ -129,6 +129,10 @@ Future<bool> _offerEnablePayments(BuildContext context, Place place) async {
   if (!auth.isLoggedIn) {
     await showDialog<void>(
       context: context,
+      // barrierLabel explícito: sem ele o showDialog busca
+      // MaterialLocalizations no contexto do cabeçalho, indisponível nesta
+      // árvore (null-check em produção — mesmo padrão do resto do app).
+      barrierLabel: 'Fechar',
       builder: (ctx) => AlertDialog(
         title: const Text('Cobrança desligada neste local'),
         content: Text(
@@ -149,6 +153,7 @@ Future<bool> _offerEnablePayments(BuildContext context, Place place) async {
 
   final confirmed = await showDialog<bool>(
     context: context,
+    barrierLabel: 'Cancelar',
     builder: (ctx) => AlertDialog(
       title: const Text('Ligar cobrança neste local?'),
       content: Text(
