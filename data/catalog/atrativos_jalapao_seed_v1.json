@@ -272,6 +272,7 @@
   {
    "name": "Pedra Furada",
    "type": "atrativo_cultural",
+   "subtipo": "feicao_natural",
    "municipality": "Ponte Alta do Tocantins",
    "latitude": -10.8776,
    "longitude": -47.38597,
@@ -287,6 +288,7 @@
   {
    "name": "Dunas do Jalapão",
    "type": "atrativo_cultural",
+   "subtipo": "feicao_natural",
    "municipality": "Mateiros",
    "latitude": -10.56434,
    "longitude": -46.66147,
@@ -302,6 +304,7 @@
   {
    "name": "Serra do Espírito Santo",
    "type": "atrativo_cultural",
+   "subtipo": "feicao_natural",
    "municipality": "Mateiros",
    "latitude": -10.60105,
    "longitude": -46.59754,
@@ -527,6 +530,7 @@
   {
    "name": "Morro do Sereno",
    "type": "atrativo_cultural",
+   "subtipo": "feicao_natural",
    "municipality": "Mateiros",
    "latitude": -10.546225,
    "longitude": -46.417423,
@@ -587,6 +591,7 @@
   {
    "name": "Serra da Catedral",
    "type": "atrativo_cultural",
+   "subtipo": "feicao_natural",
    "municipality": "São Félix do Tocantins",
    "latitude": -10.161465,
    "longitude": -46.661786,
