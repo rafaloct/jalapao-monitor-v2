@@ -1,10 +1,13 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:hive/hive.dart';
 import 'package:jalapao_monitor/models/place.dart';
 import 'package:jalapao_monitor/models/reservation.dart';
+import 'package:jalapao_monitor/models/tourist_origin.dart';
 import 'package:jalapao_monitor/providers/place_provider.dart';
 import 'package:jalapao_monitor/screens/place_reservation_screen.dart';
 import 'package:jalapao_monitor/services/auth_service.dart';
@@ -63,6 +66,9 @@ class _PlaceProviderStub extends ChangeNotifier implements PlaceProvider {
   List<Reservation> reservationsByPlace(String placeId, DateTime date) => [];
 
   @override
+  List<OriginShare> frequentOrigins(String placeId) => const [];
+
+  @override
   List<Reservation> onSiteByPlace(String placeId) => [];
 
   @override
@@ -88,6 +94,18 @@ class _AuthServiceStub extends ChangeNotifier implements AuthService {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  late Directory hiveDir;
+
+  setUpAll(() {
+    hiveDir = Directory.systemTemp.createTempSync('hive_field_controls_test');
+    Hive.init(hiveDir.path);
+  });
+
+  tearDownAll(() async {
+    await Hive.close();
+    hiveDir.deleteSync(recursive: true);
+  });
   GoogleFonts.config.allowRuntimeFetching = false;
 
   testWidgets('PaxSelector renders readable chips with 48dp tap targets', (

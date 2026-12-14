@@ -5,10 +5,12 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:hive/hive.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:jalapao_monitor/models/manual_adjustment_event.dart';
 import 'package:jalapao_monitor/models/normative_capacity.dart';
 import 'package:jalapao_monitor/models/place.dart';
+import 'package:jalapao_monitor/models/place_offer.dart';
 import 'package:jalapao_monitor/models/place_visit.dart';
 import 'package:jalapao_monitor/models/reservation.dart';
 import 'package:jalapao_monitor/models/visit.dart';
@@ -117,6 +119,9 @@ class _VisitProviderStub extends ChangeNotifier implements VisitProvider {
   bool get isConfigured => true;
 
   @override
+  List<Visit> get staleVisits => const [];
+
+  @override
   List<Visit> get queueVisits =>
       visits.where((v) => v.status == 'fila').toList();
 
@@ -217,6 +222,12 @@ class _PlaceProviderStub extends ChangeNotifier implements PlaceProvider {
   @override
   List<PlaceVisit> visitsByPlace(String placeId) =>
       visitsByPlaceMap[placeId] ?? [];
+
+  @override
+  List<PlaceOffer> dailyOffersForPlace(String placeId) => const [];
+
+  @override
+  List<PlaceVisit> staleVisitsFor(String placeId) => const [];
 
   @override
   List<PlaceVisit> get activeVisits => visitsByPlaceMap.values
@@ -340,11 +351,20 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   GoogleFonts.config.allowRuntimeFetching = false;
 
+  late Directory hiveDir;
+
   setUpAll(() async {
     await initializeDateFormatting('pt_BR');
+    hiveDir = Directory.systemTemp.createTempSync('hive_capture_test');
+    Hive.init(hiveDir.path);
     if (_capturePrefix.isNotEmpty) {
       await _loadFontsForCapture();
     }
+  });
+
+  tearDownAll(() async {
+    await Hive.close();
+    hiveDir.deleteSync(recursive: true);
   });
 
   final now = DateTime.now();
