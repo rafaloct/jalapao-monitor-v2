@@ -566,7 +566,7 @@ Regras propostas:
 
 | Collection | create | list/view | update | delete |
 |---|---|---|---|---|
-| `places` | `pending` aberto; `active` exige auth + CLPI | oculta `blocked_private_residence` e `restricted_community` do público | `pending -> active` exige auth + registro CLPI + sem veto/residência privada | `@request.auth.id != ""` |
+| `places` | `pending` aberto; `active` exige auth + CLPI | oculta `blocked_private_residence` e `restricted_community` do público | `pending -> active` exige auth + registro CLPI + sem veto/residência privada | coordenador/admin (SEC-2, `1797500000`; arquivar por status é o caminho normal) |
 | `normative_capacities` | gestor/coord/admin | `""` | gestor/coord/admin | `null` (só superuser) |
 | `manual_adjustment_events` | `""` (append-only) | `""` | `null` (imutável) | `null` (imutável) |
 | `place_offers` | `""` (tablet, outbox) | `""` | `""` (revogar/ajustar) | `null` (não apagar) |
@@ -576,9 +576,9 @@ Regras propostas:
 | `community_approvals` | lideranca/coord/gestor/admin | `""` (sem PII/TCLE) | `null` (imutável) | `null` (imutável) |
 | `community_vault_manifest` | lideranca/coord/admin (`public_export_allowed = false`) | lideranca/coord/admin (**ZERO acesso público**) | `null` (WORM) | `null` (WORM) |
 | `place_daily_media` *(proposta — ADR 0002)* | `null` (só superuser de automação) | público só `aprovada` e não expirada; gestor/coord/admin veem `pendente` | gestor/coord/admin: `pendente -> aprovada \| rejeitada` | `null` |
-| `visits` | `""` | `""` | `""` | `""` |
+| `visits` | `""` | `""` | `""` | `null` (só superuser — SEC-2, `1797500000`; correção = status `removido`) |
 | `place_visits` | `""` | `""` | `""` | `null` (só superuser) |
-| `reservations` | `""` | `""` | `""` | `""` |
+| `reservations` | `""` | `""` | `""` | `null` (só superuser — SEC-2, `1797500000`; correção = status `cancelada`) |
 | `receipts` | `""` | `""` | `""` (void/reprint são update de estado) | `null` (nada se apaga) |
 | `daily_closes` | `""` | `""` | `""` (transições de estado) | `null` (revisões preservadas) |
 | `close_divergences` | `""` | `""` | `""` | `null` (nada se apaga) |
@@ -592,7 +592,8 @@ e o Hub por `PAY_API_DEVICE_KEY` (server-side). Vazia = transição, sem checage
 
 Leitura/escrita anônimas seguem abertas nas 4 collections de dados para
 simplificar a operação de campo. Em produção/fase 2, adicionar regras de
-acesso por tablet_id e revisar a assimetria dos deleteRules.
+acesso por tablet_id. A assimetria dos deleteRules foi fechada em SEC-2
+(`1797500000_sec2_bloquear_exclusao_anonima.js`).
 
 ## Collections legadas/órfãs no snapshot
 
