@@ -87,7 +87,7 @@ def main():
         names = [canonical] + r["names"].get("aliases", [])
         match = next((seed_monitored[norm(n)] for n in names if norm(n) in seed_monitored), None)
         triaged.append({
-            "external_key": r["external_key"],
+            "catalog_id": r["external_key"],
             "canonical_name": canonical,
             "map_number": r.get("map_number"),
             "category_original": category,

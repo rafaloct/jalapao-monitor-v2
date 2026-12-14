@@ -19,7 +19,7 @@
   },
   "records": [
     {
-      "external_key": "morro-do-gorgulho",
+      "catalog_id": "morro-do-gorgulho",
       "canonical_name": "Morro do Gorgulho",
       "map_number": 1,
       "category_original": "Formação rochosa / mirante",
@@ -42,7 +42,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "fazenda-rio-vermelho",
+      "catalog_id": "fazenda-rio-vermelho",
       "canonical_name": "Fazenda Rio Vermelho",
       "map_number": 2,
       "category_original": "Outros / confirmar categoria",
@@ -65,7 +65,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "mirante-do-sol",
+      "catalog_id": "mirante-do-sol",
       "canonical_name": "Mirante do Sol",
       "map_number": 3,
       "category_original": "Formação rochosa / mirante",
@@ -88,7 +88,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "cachoeira-do-brejo-da-cama",
+      "catalog_id": "cachoeira-do-brejo-da-cama",
       "canonical_name": "Cachoeira do Brejo da Cama",
       "map_number": 4,
       "category_original": "Cachoeira",
@@ -111,7 +111,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "serra-da-muricoca",
+      "catalog_id": "serra-da-muricoca",
       "canonical_name": "Serra da Muriçoca",
       "map_number": 5,
       "category_original": "Formação rochosa / mirante",
@@ -134,7 +134,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "cachoeira-do-lajeado",
+      "catalog_id": "cachoeira-do-lajeado",
       "canonical_name": "Cachoeira do Lajeado",
       "map_number": 6,
       "category_original": "Cachoeira",
@@ -157,7 +157,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "canion-sussuapara",
+      "catalog_id": "canion-sussuapara",
       "canonical_name": "Cânion Sussuapara",
       "map_number": 7,
       "category_original": "Cânion",
@@ -180,7 +180,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "cachoeira-da-pedra-furada",
+      "catalog_id": "cachoeira-da-pedra-furada",
       "canonical_name": "Cachoeira da Pedra Furada",
       "map_number": 8,
       "category_original": "Cachoeira",
@@ -203,7 +203,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "morro-da-pedra-furada",
+      "catalog_id": "morro-da-pedra-furada",
       "canonical_name": "Morro da Pedra Furada",
       "map_number": 9,
       "category_original": "Formação rochosa / mirante",
@@ -226,7 +226,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "parque-encantado",
+      "catalog_id": "parque-encantado",
       "canonical_name": "Parque Encantado",
       "map_number": 10,
       "category_original": "Outros / confirmar categoria",
@@ -249,7 +249,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "nascente-do-peixinho",
+      "catalog_id": "nascente-do-peixinho",
       "canonical_name": "Nascente do Peixinho",
       "map_number": 11,
       "category_original": "Nascente",
@@ -272,7 +272,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "praia-dos-rios",
+      "catalog_id": "praia-dos-rios",
       "canonical_name": "Praia dos Rios",
       "map_number": 12,
       "category_original": "Praia fluvial",
@@ -295,7 +295,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "serra-catedral",
+      "catalog_id": "serra-catedral",
       "canonical_name": "Serra da Catedral",
       "map_number": 13,
       "category_original": "Serra/mirante",
@@ -318,7 +318,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "prainha-rio-novo",
+      "catalog_id": "prainha-rio-novo",
       "canonical_name": "Prainha do Rio Novo",
       "map_number": 14,
       "category_original": "Praia fluvial",
@@ -341,7 +341,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "cachoeira-velha",
+      "catalog_id": "cachoeira-velha",
       "canonical_name": "Cachoeira da Velha",
       "map_number": 15,
       "category_original": "Cachoeira",
@@ -364,7 +364,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "dunas-jalapao",
+      "catalog_id": "dunas-jalapao",
       "canonical_name": "Dunas do Jalapão",
       "map_number": 16,
       "category_original": "Dunas",
@@ -387,7 +387,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "serra-espirito-santo",
+      "catalog_id": "serra-espirito-santo",
       "canonical_name": "Serra do Espírito Santo",
       "map_number": 17,
       "category_original": "Serra/mirante",
@@ -410,7 +410,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "quilombo-mumbuca",
+      "catalog_id": "quilombo-mumbuca",
       "canonical_name": "Comunidade Quilombola Mumbuca",
       "map_number": 18,
       "category_original": "Turismo comunitário",
@@ -433,7 +433,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "cachoeira-formiga",
+      "catalog_id": "cachoeira-formiga",
       "canonical_name": "Cachoeira do Formiga",
       "map_number": 19,
       "category_original": "Cachoeira",
@@ -456,7 +456,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "cachoeira-do-prata",
+      "catalog_id": "cachoeira-do-prata",
       "canonical_name": "Cachoeira do Prata",
       "map_number": 20,
       "category_original": "Cachoeira",
@@ -479,7 +479,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "morro-do-sereno",
+      "catalog_id": "morro-do-sereno",
       "canonical_name": "Morro do Sereno",
       "map_number": 21,
       "category_original": "Formação rochosa / mirante",
@@ -502,7 +502,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "arco-do-sol",
+      "catalog_id": "arco-do-sol",
       "canonical_name": "Arco do Sol",
       "map_number": 22,
       "category_original": "Formação rochosa / mirante",
@@ -525,7 +525,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "cachoeira-do-pau-d-arco",
+      "catalog_id": "cachoeira-do-pau-d-arco",
       "canonical_name": "Cachoeira do Pau D'arco",
       "map_number": 23,
       "category_original": "Cachoeira",
@@ -548,7 +548,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "lagoa-japones",
+      "catalog_id": "lagoa-japones",
       "canonical_name": "Lagoa do Japonês",
       "map_number": 24,
       "category_original": "Lagoa",
@@ -571,7 +571,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "cachoeira-da-lagoa",
+      "catalog_id": "cachoeira-da-lagoa",
       "canonical_name": "Cachoeira da Lagoa",
       "map_number": 25,
       "category_original": "Cachoeira",
@@ -594,7 +594,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "cachoeira-da-usina",
+      "catalog_id": "cachoeira-da-usina",
       "canonical_name": "Cachoeira da Usina",
       "map_number": 26,
       "category_original": "Cachoeira",
@@ -617,7 +617,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "cachoeira-do-urubu-rei",
+      "catalog_id": "cachoeira-do-urubu-rei",
       "canonical_name": "Cachoeira do Urubu Rei",
       "map_number": 27,
       "category_original": "Cachoeira",
@@ -640,7 +640,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "cachoeira-do-piao",
+      "catalog_id": "cachoeira-do-piao",
       "canonical_name": "Cachoeira do Pião",
       "map_number": 28,
       "category_original": "Cachoeira",
@@ -663,7 +663,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "cachoeira-do-sobrado",
+      "catalog_id": "cachoeira-do-sobrado",
       "canonical_name": "Cachoeira do Sobrado",
       "map_number": 29,
       "category_original": "Cachoeira",
@@ -686,7 +686,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "cachoeira-da-cortina",
+      "catalog_id": "cachoeira-da-cortina",
       "canonical_name": "Cachoeira da Cortina",
       "map_number": 30,
       "category_original": "Cachoeira",
@@ -709,7 +709,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "cachoeira-dos-pelados",
+      "catalog_id": "cachoeira-dos-pelados",
       "canonical_name": "Cachoeira dos Pelados",
       "map_number": 31,
       "category_original": "Cachoeira",
@@ -732,7 +732,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "cidade-de-pedra",
+      "catalog_id": "cidade-de-pedra",
       "canonical_name": "Cidade de Pedra",
       "map_number": 32,
       "category_original": "Formação rochosa / mirante",
@@ -755,7 +755,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "canion-encantado",
+      "catalog_id": "canion-encantado",
       "canonical_name": "Cânion Encantado",
       "map_number": 33,
       "category_original": "Cânion",
@@ -778,7 +778,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "cachoeira-da-fumaca",
+      "catalog_id": "cachoeira-da-fumaca",
       "canonical_name": "Cachoeira da Fumaça",
       "map_number": 34,
       "category_original": "Cachoeira",
@@ -801,7 +801,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "cachoeira-do-pote",
+      "catalog_id": "cachoeira-do-pote",
       "canonical_name": "Cachoeira do Pote",
       "map_number": 35,
       "category_original": "Cachoeira",
@@ -824,7 +824,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "cachoeira-da-capivara",
+      "catalog_id": "cachoeira-da-capivara",
       "canonical_name": "Cachoeira da Capivara",
       "map_number": 36,
       "category_original": "Cachoeira",
@@ -847,7 +847,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "cachoeira-das-tres-quedas",
+      "catalog_id": "cachoeira-das-tres-quedas",
       "canonical_name": "Cachoeira das Três Quedas",
       "map_number": 37,
       "category_original": "Cachoeira",
@@ -870,7 +870,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "trilha-aquatica-das-17-travessias-do-rio-limpo",
+      "catalog_id": "trilha-aquatica-das-17-travessias-do-rio-limpo",
       "canonical_name": "Trilha Aquática das 17 Travessias do Rio Limpo",
       "map_number": 38,
       "category_original": "Trilha",
@@ -893,7 +893,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "morro-da-bigorna",
+      "catalog_id": "morro-da-bigorna",
       "canonical_name": "Morro da Bigorna",
       "map_number": 39,
       "category_original": "Formação rochosa / mirante",
@@ -916,7 +916,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "mirante-do-cerrado",
+      "catalog_id": "mirante-do-cerrado",
       "canonical_name": "Mirante do Cerrado",
       "map_number": 40,
       "category_original": "Formação rochosa / mirante",
@@ -939,7 +939,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "cachoeira-vai-quem-tem",
+      "catalog_id": "cachoeira-vai-quem-tem",
       "canonical_name": "Cachoeira Vai Quem Tem",
       "map_number": 41,
       "category_original": "Cachoeira",
@@ -962,7 +962,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "farinhada-do-preto",
+      "catalog_id": "farinhada-do-preto",
       "canonical_name": "Farinhada do Preto",
       "map_number": 42,
       "category_original": "Experiência comunitária e gastronômica",
@@ -985,7 +985,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "lagoa-da-serra",
+      "catalog_id": "lagoa-da-serra",
       "canonical_name": "Lagoa da Serra",
       "map_number": 43,
       "category_original": "Lagoa",
@@ -1008,7 +1008,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "paredao-do-rio-de-areia",
+      "catalog_id": "paredao-do-rio-de-areia",
       "canonical_name": "Paredão do Rio de Areia",
       "map_number": 44,
       "category_original": "Formação rochosa / mirante",
@@ -1031,7 +1031,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "fortaleza-dos-guardioes",
+      "catalog_id": "fortaleza-dos-guardioes",
       "canonical_name": "Fortaleza dos Guardiões",
       "map_number": 45,
       "category_original": "Formação rochosa / mirante",
@@ -1054,7 +1054,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "cachoeira-do-cavalo-queimado",
+      "catalog_id": "cachoeira-do-cavalo-queimado",
       "canonical_name": "Cachoeira do Cavalo Queimado",
       "map_number": 46,
       "category_original": "Cachoeira",
@@ -1077,7 +1077,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "cachoeira-das-orquideas",
+      "catalog_id": "cachoeira-das-orquideas",
       "canonical_name": "Cachoeira das Orquídeas",
       "map_number": 47,
       "category_original": "Cachoeira",
@@ -1100,7 +1100,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "vale-encantado",
+      "catalog_id": "vale-encantado",
       "canonical_name": "Vale Encantado",
       "map_number": 48,
       "category_original": "Outros / confirmar categoria",
@@ -1123,7 +1123,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "gruta-do-sabao",
+      "catalog_id": "gruta-do-sabao",
       "canonical_name": "Gruta do Sabão",
       "map_number": 49,
       "category_original": "Gruta",
@@ -1146,7 +1146,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "azuis",
+      "catalog_id": "azuis",
       "canonical_name": "Rio Azuis",
       "map_number": 50,
       "category_original": "Rio e balneário",
@@ -1169,7 +1169,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "escorrega-do-betim",
+      "catalog_id": "escorrega-do-betim",
       "canonical_name": "Escorrega do Betim",
       "map_number": 51,
       "category_original": "Balneário",
@@ -1192,7 +1192,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "praia-do-pequizeiro",
+      "catalog_id": "praia-do-pequizeiro",
       "canonical_name": "Praia do Pequizeiro",
       "map_number": 52,
       "category_original": "Praia fluvial",
@@ -1215,7 +1215,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "cachoeira-do-sombra",
+      "catalog_id": "cachoeira-do-sombra",
       "canonical_name": "Cachoeira do Sombra",
       "map_number": 53,
       "category_original": "Cachoeira",
@@ -1238,7 +1238,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "poco-paraiso",
+      "catalog_id": "poco-paraiso",
       "canonical_name": "Poço Paraíso",
       "map_number": 54,
       "category_original": "Outros / confirmar categoria",
@@ -1261,7 +1261,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "praia-do-puca",
+      "catalog_id": "praia-do-puca",
       "canonical_name": "Praia do Puçá",
       "map_number": 55,
       "category_original": "Praia fluvial",
@@ -1284,7 +1284,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "terra-ronca",
+      "catalog_id": "terra-ronca",
       "canonical_name": "Terra Ronca",
       "map_number": 56,
       "category_original": "Outros / confirmar categoria",
@@ -1307,7 +1307,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "cachoeira-do-bartolomeu",
+      "catalog_id": "cachoeira-do-bartolomeu",
       "canonical_name": "Cachoeira do Bartolomeu",
       "map_number": 57,
       "category_original": "Cachoeira",
@@ -1330,7 +1330,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "cachoeira-das-andorinhas",
+      "catalog_id": "cachoeira-das-andorinhas",
       "canonical_name": "Cachoeira das Andorinhas",
       "map_number": 58,
       "category_original": "Cachoeira",
@@ -1353,7 +1353,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "balneario-douradas",
+      "catalog_id": "balneario-douradas",
       "canonical_name": "Balneário Douradas",
       "map_number": 59,
       "category_original": "Outros / confirmar categoria",
@@ -1376,7 +1376,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "producao-de-cachaca-e-licores",
+      "catalog_id": "producao-de-cachaca-e-licores",
       "canonical_name": "Produção de Cachaça e Licores",
       "map_number": 60,
       "category_original": "Vivência produtiva e cultural",
@@ -1399,7 +1399,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "chapada-da-tartaruga",
+      "catalog_id": "chapada-da-tartaruga",
       "canonical_name": "Chapada da Tartaruga",
       "map_number": 61,
       "category_original": "Formação rochosa / mirante",
@@ -1422,7 +1422,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "cachoeira-paraiso",
+      "catalog_id": "cachoeira-paraiso",
       "canonical_name": "Cachoeira Paraíso",
       "map_number": 62,
       "category_original": "Cachoeira",
@@ -1445,7 +1445,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "fervedouro-ceica",
+      "catalog_id": "fervedouro-ceica",
       "canonical_name": "Fervedouro do Ceiça",
       "map_number": null,
       "category_original": "Fervedouro",
@@ -1468,7 +1468,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "fervedouro-bela-vista",
+      "catalog_id": "fervedouro-bela-vista",
       "canonical_name": "Fervedouro Bela Vista",
       "map_number": null,
       "category_original": "Fervedouro",
@@ -1491,7 +1491,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "fervedouro-alecrim",
+      "catalog_id": "fervedouro-alecrim",
       "canonical_name": "Fervedouro do Alecrim",
       "map_number": null,
       "category_original": "Fervedouro",
@@ -1514,7 +1514,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "fervedouro-macaubas",
+      "catalog_id": "fervedouro-macaubas",
       "canonical_name": "Fervedouro das Macaúbas",
       "map_number": null,
       "category_original": "Fervedouro",
@@ -1537,7 +1537,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "fervedouro-buritizinho",
+      "catalog_id": "fervedouro-buritizinho",
       "canonical_name": "Fervedouro Buritizinho",
       "map_number": null,
       "category_original": "Fervedouro",
@@ -1560,7 +1560,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "fervedouro-rio-sono",
+      "catalog_id": "fervedouro-rio-sono",
       "canonical_name": "Fervedouro Rio Sono",
       "map_number": null,
       "category_original": "Fervedouro",
@@ -1583,7 +1583,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "fervedouro-jatoba",
+      "catalog_id": "fervedouro-jatoba",
       "canonical_name": "Fervedouro Jatobá",
       "map_number": null,
       "category_original": "Fervedouro",
@@ -1606,7 +1606,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "fervedouro-lagoa-encantada",
+      "catalog_id": "fervedouro-lagoa-encantada",
       "canonical_name": "Fervedouro Lagoa Encantada",
       "map_number": null,
       "category_original": "Fervedouro",
@@ -1629,7 +1629,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "fervedouro-por-enquanto",
+      "catalog_id": "fervedouro-por-enquanto",
       "canonical_name": "Fervedouro Por Enquanto",
       "map_number": null,
       "category_original": "Fervedouro",
@@ -1652,7 +1652,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "cachoeira-araras-sao-felix",
+      "catalog_id": "cachoeira-araras-sao-felix",
       "canonical_name": "Cachoeira das Araras",
       "map_number": null,
       "category_original": "Cachoeira",
@@ -1675,7 +1675,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "cachoeira-roncadeira",
+      "catalog_id": "cachoeira-roncadeira",
       "canonical_name": "Cachoeira da Roncadeira",
       "map_number": null,
       "category_original": "Cachoeira",
@@ -1698,7 +1698,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "cachoeira-escorrega-macaco",
+      "catalog_id": "cachoeira-escorrega-macaco",
       "canonical_name": "Cachoeira Escorrega Macaco",
       "map_number": null,
       "category_original": "Cachoeira",
@@ -1721,7 +1721,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "cachoeira-evilson",
+      "catalog_id": "cachoeira-evilson",
       "canonical_name": "Cachoeira do Evilson",
       "map_number": null,
       "category_original": "Cachoeira",
@@ -1744,7 +1744,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "pedra-furada",
+      "catalog_id": "pedra-furada",
       "canonical_name": "Pedra Furada",
       "map_number": null,
       "category_original": "Formação rochosa",
@@ -1767,7 +1767,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "morro-cruz",
+      "catalog_id": "morro-cruz",
       "canonical_name": "Morro da Cruz",
       "map_number": null,
       "category_original": "Formação rochosa",
@@ -1790,7 +1790,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "morro-sacatrapo",
+      "catalog_id": "morro-sacatrapo",
       "canonical_name": "Morro do Saca Trapo",
       "map_number": null,
       "category_original": "Formação rochosa",
@@ -1813,7 +1813,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "quilombo-prata",
+      "catalog_id": "quilombo-prata",
       "canonical_name": "Comunidade Quilombola do Prata",
       "map_number": null,
       "category_original": "Turismo comunitário",
@@ -1836,7 +1836,7 @@
       "publication": "nao_publicado"
     },
     {
-      "external_key": "quilombo-rio-novo",
+      "catalog_id": "quilombo-rio-novo",
       "canonical_name": "Comunidade Quilombola do Rio Novo",
       "map_number": null,
       "category_original": "Turismo comunitário",
