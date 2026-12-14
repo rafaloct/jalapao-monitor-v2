@@ -1,0 +1,125 @@
+# App do turista (TWA de /atrativos, pacote org.triovia.jalapao.atrativos)
+# → Google Play, faixa de teste interno.
+#
+# Disparo: tag `twa-vX.Y.Z`. versionName = X.Y.Z; versionCode = X*10000 +
+# Y*100 + Z (tags crescentes → códigos crescentes).
+#
+# Sem nenhum secret no GitHub: o job entra no Google Cloud por Workload
+# Identity Federation (pool `github`, provider `github-actions`, que só
+# aceita este repositório e refs `refs/tags/twa-v*`) como a conta de
+# serviço play-publisher, lê a chave de upload do Secret Manager e envia o
+# .aab pela Play Developer API. Pré-requisito no Play Console: convidar
+# play-publisher@jalapao-monitor-v2.iam.gserviceaccount.com em "Usuários e
+# permissões" com permissão de lançar versões de teste deste app.
+#
+# Enquanto o app nunca foi publicado, a Play só aceita release em rascunho
+# (status draft); a promoção é no Console. Depois da 1ª publicação, defina a
+# variável de repositório PLAY_RELEASE_STATUS=completed se quiser que o
+# teste interno saia direto.
+name: twa-release
+
+on:
+  push:
+    tags: ['twa-v*']
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: twa-release
+  cancel-in-progress: false
+
+env:
+  GCP_PROJECT: jalapao-monitor-v2
+  WIF_PROVIDER: projects/1072070237989/locations/global/workloadIdentityPools/github/providers/github-actions
+  PLAY_SA: play-publisher@jalapao-monitor-v2.iam.gserviceaccount.com
+  PACKAGE: org.triovia.jalapao.atrativos
+  # Impressão digital da chave de upload (pública; a chave fica no Secret Manager).
+  UPLOAD_CERT_SHA256: 5F:2B:3F:5E:8A:E5:35:6F:33:F8:2B:8C:E9:F0:16:72:72:E3:E9:D5:2B:BD:73:92:BE:07:AA:92:C6:2E:E8:49
+
+jobs:
+  aab:
+    name: release/twa-internal
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '20'
+
+      - name: versão a partir da tag
+        id: ver
+        run: |
+          v="${GITHUB_REF_NAME#twa-v}"
+          [[ "$v" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || { echo "::error::tag precisa ser twa-vX.Y.Z"; exit 1; }
+          code=$(( BASH_REMATCH[1]*10000 + BASH_REMATCH[2]*100 + BASH_REMATCH[3] ))
+          echo "name=$v" >> "$GITHUB_OUTPUT"; echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "versão $v (versionCode $code)"
+
+      - id: gcp
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.PLAY_SA }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher,https://www.googleapis.com/auth/cloud-platform
+          create_credentials_file: false
+
+      - name: chave de upload do Secret Manager (só neste runner)
+        env:
+          TOKEN: ${{ steps.gcp.outputs.access_token }}
+        run: |
+          sm() {
+            curl -fsS -H "Authorization: Bearer $TOKEN" \
+              "https://secretmanager.googleapis.com/v1/projects/$GCP_PROJECT/secrets/$1/versions/latest:access" \
+              | jq -r .payload.data | base64 -d
+          }
+          sm jalapao-twa-upload-keystore | base64 -d > "$RUNNER_TEMP/upload.jks"
+          creds=$(sm jalapao-twa-upload-senha)
+          pw=$(jq -r .password <<<"$creds"); alias=$(jq -r .alias <<<"$creds")
+          echo "::add-mask::$pw"
+          {
+            echo "BUBBLEWRAP_KEYSTORE_PASSWORD=$pw"
+            echo "BUBBLEWRAP_KEY_PASSWORD=$pw"
+            echo "KEY_ALIAS=$alias"
+          } >> "$GITHUB_ENV"
+
+      - name: gerar o projeto Android (Bubblewrap)
+        working-directory: apps/tourist-twa
+        run: |
+          npm install -g @bubblewrap/cli@1.28.1
+          mkdir -p ~/.bubblewrap
+          jq -n --arg jdk "$JAVA_HOME" --arg sdk "$ANDROID_HOME" '{jdkPath:$jdk, androidSdkPath:$sdk}' > ~/.bubblewrap/config.json
+          jq --arg p "$RUNNER_TEMP/upload.jks" --arg a "$KEY_ALIAS" \
+             --arg vn "${{ steps.ver.outputs.name }}" --argjson vc "${{ steps.ver.outputs.code }}" \
+             '.signingKey.path=$p | .signingKey.alias=$a | .appVersionName=$vn | .appVersion=$vn | .appVersionCode=$vc' \
+             twa-manifest.json > twa-manifest.tmp && mv twa-manifest.tmp twa-manifest.json
+          bubblewrap update --skipVersionUpgrade --manifest=./twa-manifest.json
+          bubblewrap build --skipPwaValidation --manifest=./twa-manifest.json
+          ls -la *.aab
+
+      - name: conferir assinatura
+        working-directory: apps/tourist-twa
+        run: |
+          got=$(keytool -printcert -jarfile app-release-bundle.aab | sed -n 's/.*SHA256: //p' | head -1)
+          echo "certificado: $got"
+          [ "$got" = "$UPLOAD_CERT_SHA256" ] || { echo "::error::AAB assinado com outra chave ($got)"; exit 1; }
+
+      - name: enviar para o teste interno
+        env:
+          PLAY_ACCESS_TOKEN: ${{ steps.gcp.outputs.access_token }}
+          STATUS: ${{ vars.PLAY_RELEASE_STATUS || 'draft' }}
+        run: |
+          python3 tooling/play/enviar_aab.py --pacote "$PACKAGE" \
+            --aab apps/tourist-twa/app-release-bundle.aab --faixa internal --status "$STATUS" \
+            --nome "${{ steps.ver.outputs.name }} (${{ steps.ver.outputs.code }})"
+
+      - name: apagar a chave do runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"
