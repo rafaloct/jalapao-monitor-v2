@@ -1,0 +1,28 @@
+{
+  "name": "Jalapão Monitor",
+  "short_name": "Jalapão",
+  "description": "Monitoramento sustentável de fluxo turístico e fila digital do Território do Jalapão (NERUDS/UFT · FAPT · SEPLAN · TrioVia).",
+  "start_url": "/atrativos",
+  "display": "standalone",
+  "background_color": "#FBF9F5",
+  "theme_color": "#0B4F59",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/android-chrome-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Jalapão Monitor">
+  <rect width="64" height="64" rx="14" fill="#0B4F59"/>
+  <rect x="3" y="3" width="58" height="58" rx="11" fill="none" stroke="#FBF9F5" stroke-opacity="0.18" stroke-width="1.5"/>
+  <path d="M14 31 A18 18 0 0 1 50 31" fill="none" stroke="#FBF9F5" stroke-width="3.6" stroke-linecap="round"/>
+  <path d="M21 31 A11 11 0 0 1 43 31" fill="none" stroke="#1F7A5C" stroke-width="3.4" stroke-linecap="round"/>
+  <circle cx="32" cy="28" r="4.8" fill="#D99B26"/>
+  <path d="M10 47 Q20 39 29 44 T54 41 L54 52 L10 52 Z" fill="#C85A17"/>
+  <path d="M10 47 Q20 39 29 44 T54 41" fill="none" stroke="#D99B26" stroke-width="2" stroke-linecap="round"/>
+</svg>

@@ -8,17 +8,11 @@
 
 import dynamic from 'next/dynamic';
 import type { TerritoryMapProps } from './TerritoryMapInner';
+import { LoadingState } from '../LoadingState';
 
 const TerritoryMapInner = dynamic(() => import('./TerritoryMapInner'), {
   ssr: false,
-  loading: () => (
-    <div
-      className="flex w-full items-center justify-center rounded-2xl bg-[#e8e4d8] text-sm text-jalapao-textMuted"
-      style={{ height: 320 }}
-    >
-      Carregando mapa do território…
-    </div>
-  ),
+  loading: () => <LoadingState label="Carregando mapa do território…" sublabel="" />,
 });
 
 export default function TerritoryMap(props: TerritoryMapProps) {

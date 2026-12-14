@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { AttractionMedia } from '@/components/atrativos/AttractionMedia';
+import { InstitutionalFooter } from '@/components/InstitutionalFooter';
 import { LiveSituationProvider, SituationBadge, UpdatedAt } from '@/components/atrativos/LiveSituation';
 import {
   attractionFacets,
@@ -280,6 +281,7 @@ export default async function AtrativosIndexPage({
         </>
         )}
       </div>
+      <InstitutionalFooter variant="full" />
     </LiveSituationProvider>
   );
 }
