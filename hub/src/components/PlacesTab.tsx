@@ -441,6 +441,12 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
         lastUpdate={lastUpdate}
         syncError={syncError}
         situations={buildSituationMap(places, todayVisits, lastUpdate.getTime(), todayReservations)}
+        onOpenCapacity={(ex) => {
+          setExceptions(ex);
+          setTab('capacidade');
+          window.history.replaceState(null, '', '#aba-capacidade');
+        }}
+        onOpenPlace={setSelectedPlaceId}
       />
 
       <FervedouroPipeline items={fervedouroData} />
