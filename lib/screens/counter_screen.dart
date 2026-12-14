@@ -31,6 +31,7 @@ import '../widgets/screen_header.dart';
 import 'charges_today_screen.dart';
 import 'gestor_login_screen.dart';
 import 'menu_comanda_screen.dart';
+import '../widgets/sales_actions.dart';
 import 'records_screen.dart';
 import 'ticket_verify_screen.dart';
 import '../utils/brt.dart';
@@ -620,6 +621,8 @@ class _CounterScreenState extends State<CounterScreen> {
           icon: const Icon(Icons.qr_code_scanner, color: JalapaoTheme.info),
           tooltip: 'Verificar ticket',
         ),
+        // Venda avulsa de bilhete em qualquer local (2026-12-14).
+        SalesActionButtons(place: place, showComanda: false),
         // GRAFO-PAY5: todo tipo que roteia para o balcao (loja, cachoeira,
         // cultural, praia) pode vender pelo catalogo — agua,
         // artesanato, lanche. Incondicional: aresta nunca e fantasma.

@@ -35,6 +35,7 @@ import 'records_screen.dart';
 import '../models/tourist_origin.dart';
 import '../widgets/origin_picker.dart';
 import 'ticket_verify_screen.dart';
+import '../widgets/sales_actions.dart';
 import 'place_visits_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -1047,10 +1048,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final authService = context.watch<AuthService>();
     final hasSyncError =
         provider.lastSyncError != null || placeProvider.lastSyncError != null;
+    final activePlace = placeProvider.getPlace(
+      placeProvider.activeSessionPlaceId ?? '',
+    );
     final placeName =
-        placeProvider
-            .getPlace(placeProvider.activeSessionPlaceId ?? '')
-            ?.name ??
+        activePlace?.name ??
         (provider.atrativo.isNotEmpty ? provider.atrativo : 'Fervedouro');
 
     return ScreenHeader(
@@ -1084,6 +1086,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
           icon: const Icon(Icons.qr_code_scanner, color: JalapaoTheme.info),
           tooltip: 'Verificar ticket',
         ),
+        // Venda em qualquer local (2026-12-14): bilhete avulso + comanda.
+        if (activePlace != null) SalesActionButtons(place: activePlace),
         IconButton(
           onPressed: () => Navigator.of(
             context,

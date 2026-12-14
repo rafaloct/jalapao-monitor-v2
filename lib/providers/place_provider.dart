@@ -481,6 +481,16 @@ class PlaceProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Grava no tablet o `payments_mode` já confirmado pelo servidor (o
+  /// gestor ligou a cobrança pela sessão dele) — sem outbox: reenviar o
+  /// place inteiro pelo cliente anônimo não acrescenta nada.
+  Future<void> applyPaymentsMode(String placeId, String mode) async {
+    final place = _placesBox.get(placeId);
+    if (place == null) return;
+    await _placesBox.put(placeId, place.copyWith(paymentsMode: mode));
+    if (!_disposed) notifyListeners();
+  }
+
   Future<void> updatePlace(Place place) async {
     await _placesBox.put(place.id, place);
     await _syncService.recordMutation(
