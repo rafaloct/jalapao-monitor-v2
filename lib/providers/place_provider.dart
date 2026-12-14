@@ -158,6 +158,15 @@ class PlaceProvider extends ChangeNotifier {
   /// Falhas consecutivas de sincronização — contador visível (SYNC-01).
   int get syncFailureCount => _syncService.stats.consecutiveFailures;
 
+  /// Sincroniza agora (toque no aviso de sync). Limpa o erro anterior: se a
+  /// tentativa falhar de novo, `_handleSyncError` volta a marcá-lo.
+  Future<void> forceSync() async {
+    _lastSyncError = null;
+    notifyListeners();
+    await _syncService.syncAll();
+    notifyListeners();
+  }
+
   void clearSyncError() {
     _lastSyncError = null;
     notifyListeners();

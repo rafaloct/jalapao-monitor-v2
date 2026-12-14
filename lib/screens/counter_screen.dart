@@ -27,6 +27,7 @@ import '../widgets/field_status_widgets.dart';
 import '../widgets/entrance_charge_sheet.dart';
 import '../widgets/manual_adjustment_dialog.dart';
 import '../widgets/pax_selector.dart';
+import '../widgets/place_sync_badge.dart';
 import '../widgets/screen_header.dart';
 import 'charges_today_screen.dart';
 import 'gestor_login_screen.dart';
@@ -678,6 +679,8 @@ class _CounterScreenState extends State<CounterScreen> {
           color: JalapaoTheme.textMuted,
           tooltip: 'Trocar local',
         ),
+        const SizedBox(width: 4),
+        const PlaceSyncBadge(),
       ],
     );
   }

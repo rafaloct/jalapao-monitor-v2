@@ -175,6 +175,10 @@ class _VisitProviderStub extends ChangeNotifier implements VisitProvider {
 }
 
 class _PlaceProviderStub extends ChangeNotifier implements PlaceProvider {
+  // Aviso de sync (PlaceSyncBadge): fila vazia.
+  @override
+  int get pendingOutboxCount => 0;
+
   _PlaceProviderStub({
     required this.approvedPlaces,
     required this.activeSessionPlaceId,
