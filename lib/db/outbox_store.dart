@@ -301,6 +301,20 @@ class OutboxStore {
     return rows.first.read<int>('c');
   }
 
+  /// Momento (UTC) em que entrou na fila a operação pendente mais antiga, ou
+  /// `null` com a fila vazia. Alimenta o estado do tablet no painel (#277):
+  /// "tem coisa parada há quanto tempo".
+  Future<DateTime?> oldestPendingCreatedAt() async {
+    final rows = await _db
+        .customSelect(
+          'SELECT MIN(created_at) AS m FROM outbox WHERE synced_at IS NULL',
+        )
+        .get();
+    final ms = rows.first.readNullable<int>('m');
+    if (ms == null) return null;
+    return DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);
+  }
+
   /// [freshnessMs] é o `server_received_at - occurred_at` medido no ACK
   /// (SEC-01 — sync freshness); `null` em replay `duplicate` sem record novo.
   Future<bool> markSynced(

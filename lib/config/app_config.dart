@@ -32,4 +32,13 @@ class AppConfig {
     'HUB_PUBLIC_URL',
     defaultValue: 'https://jalapao.ipexdesenvolvimento.cloud',
   );
+
+  /// Versão do APK, injetada pelo workflow de release
+  /// (`--dart-define=APP_VERSION=...`). Vazio em build local/debug. Vai para o
+  /// estado do tablet no painel (#277), para saber qual build está em campo.
+  static const String appVersion = String.fromEnvironment('APP_VERSION');
+
+  /// Commit curto do build, injetado pelo workflow de release
+  /// (`--dart-define=GIT_SHA=...`). Vazio em build local/debug.
+  static const String buildSha = String.fromEnvironment('GIT_SHA');
 }

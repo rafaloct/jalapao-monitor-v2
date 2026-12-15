@@ -84,6 +84,10 @@ jobs:
           PAY_DEVICE_KEY: ${{ secrets.PAY_DEVICE_KEY }}
         run: |
           args=(--release --flavor production "--dart-define=PB_URL=$PB_URL")
+          # Versão e commit vão para o estado do tablet no painel (#277).
+          app_version=$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml | head -1)
+          case "$GITHUB_REF" in refs/tags/app-v*) app_version="${GITHUB_REF_NAME#app-}" ;; esac
+          args+=("--dart-define=APP_VERSION=$app_version" "--dart-define=GIT_SHA=${GITHUB_SHA::7}")
           [ -n "$PAY_API_URL" ] && args+=("--dart-define=PAY_API_URL=$PAY_API_URL")
           [ -n "$PAY_DEVICE_KEY" ] && args+=("--dart-define=PAY_DEVICE_KEY=$PAY_DEVICE_KEY")
           flutter build apk "${args[@]}"
