@@ -74,7 +74,7 @@ services:
       - PB_SERVICE_EMAIL=${PB_SERVICE_EMAIL:-}
       - PB_SERVICE_PASSWORD=${PB_SERVICE_PASSWORD:-}
       # /baixar (#267): link https do APK de campo e versão exibida.
-      - APP_APK_URL=${APP_APK_URL:-}
+      - APP_APK_URL=${APP_APK_URL:-https://github.com/rafaloct/jalapao-monitor-v2/releases/latest/download/jalapao-monitor.apk}
       - APP_APK_VERSION=${APP_APK_VERSION:-}
       # Contato em /privacidade e /termos.
       - PRIVACY_CONTACT_EMAIL=${PRIVACY_CONTACT_EMAIL:-}

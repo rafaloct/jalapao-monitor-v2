@@ -1,21 +1,23 @@
-# APK do app de campo publicado como GitHub Release.
+# APK do app de campo (staging e production) publicado como GitHub Release.
 #
-# Disparo: tag `app-vX.Y.Z` (publica a release) ou manual (só gera o
-# artefato, sem publicar). O link fixo
-#   https://github.com/<owner>/<repo>/releases/latest/download/jalapao-monitor.apk
-# serve para a página /baixar do Hub (APP_APK_URL), para o MDM e para o
-# Obtainium.
+# Disparo: tag `app-vX.Y.Z` — criada pela tela "Releases → Draft a new
+# release" do GitHub (do mesmo jeito que twa-vX.Y.Z) — ou manual (só gera os
+# artefatos, sem publicar). versionName = X.Y.Z; versionCode = X*10000 +
+# Y*100 + Z (tags crescentes → códigos crescentes; MDM/Obtainium atualizam).
 #
-# Configuração no repositório (Settings → Secrets and variables → Actions):
-#   secrets  ANDROID_KEYSTORE_BASE64  keystore (.jks/.keystore) em base64
-#            ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
-#            PAY_DEVICE_KEY           (opcional) chave X-Device-Key do pay-api
-#   vars     PROD_PB_URL              URL pública do PocketBase de produção
-#            PAY_API_URL              (opcional) URL do pay-api
-#            APK_CERT_SHA256          (opcional) SHA-256 esperado do certificado;
-#                                     se definido, o job falha com outra chave.
-# Sem os secrets de assinatura o job falha: nunca publica APK com chave de
-# debug do runner (os tablets não aceitariam atualizar por cima).
+# Sem nenhum secret no GitHub: entra no Google Cloud por Workload Identity
+# Federation (pool `github`, provider `github-actions`: só este repositório e
+# tags twa-v*/app-v*) como apk-release@ e lê do Secret Manager a MESMA chave
+# que assinou os APKs já instalados nos tablets (jalapao-app-keystore +
+# jalapao-app-keystore-senha). O job confere o certificado antes de publicar:
+# outra chave obrigaria desinstalar o app e perder a fila do tablet.
+#
+# URLs dos backends vêm de env/<flavor>.example.json (endereços públicos).
+# PAY_API_URL (variável) e PAY_DEVICE_KEY (secret) seguem opcionais.
+#
+# Links fixos para o MDM, o Obtainium e a página /baixar (APP_APK_URL):
+#   .../releases/latest/download/jalapao-monitor.apk          (production)
+#   .../releases/latest/download/jalapao-monitor-staging.apk  (staging)
 name: release-apk
 
 on:
@@ -25,16 +27,29 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 concurrency:
   group: release-apk-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  GCP_PROJECT: jalapao-monitor-v2
+  WIF_PROVIDER: projects/1072070237989/locations/global/workloadIdentityPools/github/providers/github-actions
+  RELEASE_SA: apk-release@jalapao-monitor-v2.iam.gserviceaccount.com
+  # Certificado dos APKs já instalados nos tablets (público; a chave fica no
+  # Secret Manager).
+  CERT_SHA256: 9b2bfa407a5c578a98b94c3bed1525b528269ec957c22253ab835ae8ee6b39b5
+
 jobs:
   apk:
-    name: release/apk-production
+    name: release/apk-${{ matrix.flavor }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: true
+      matrix:
+        flavor: [production, staging]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: libera disco do runner (Gradle/Android estoura ubuntu-latest)
@@ -51,57 +66,85 @@ jobs:
           channel: stable
           cache: true
 
-      - name: configuração obrigatória
-        env:
-          PB_URL: ${{ vars.PROD_PB_URL }}
-          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      - name: versão
+        id: ver
         run: |
-          [ -n "$PB_URL" ] || { echo "::error::defina a variável PROD_PB_URL"; exit 1; }
-          case "$PB_URL" in https://*) ;; *) echo "::error::PROD_PB_URL precisa ser https"; exit 1;; esac
-          [ -n "$KS_B64" ] || { echo "::error::faltam os secrets de assinatura (ANDROID_KEYSTORE_BASE64 e cia.)"; exit 1; }
+          if [[ "$GITHUB_REF" == refs/tags/app-v* ]]; then
+            v="${GITHUB_REF_NAME#app-v}"
+            [[ "$v" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || { echo "::error::tag precisa ser app-vX.Y.Z"; exit 1; }
+            code=$(( BASH_REMATCH[1]*10000 + BASH_REMATCH[2]*100 + BASH_REMATCH[3] ))
+          else
+            v="$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' pubspec.yaml)-manual"; code=1
+          fi
+          echo "name=$v" >> "$GITHUB_OUTPUT"; echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "versão $v (versionCode $code)"
 
-      - name: chave de assinatura (só neste runner)
+      - id: gcp
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.RELEASE_SA }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/cloud-platform
+          create_credentials_file: false
+
+      - name: chave de assinatura do Secret Manager (só neste runner)
         env:
-          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          TOKEN: ${{ steps.gcp.outputs.access_token }}
         run: |
-          echo "$KS_B64" | base64 -d > android/app/release.keystore
+          sm() {
+            curl -fsS -H "Authorization: Bearer $TOKEN" \
+              "https://secretmanager.googleapis.com/v1/projects/$GCP_PROJECT/secrets/$1/versions/latest:access" \
+              | jq -r .payload.data | base64 -d
+          }
+          sm jalapao-app-keystore | base64 -d > android/app/release.keystore
+          creds=$(sm jalapao-app-keystore-senha)
+          sp=$(jq -r .storePassword <<<"$creds"); kp=$(jq -r .keyPassword <<<"$creds"); alias=$(jq -r .alias <<<"$creds")
+          echo "::add-mask::$sp"; echo "::add-mask::$kp"
           {
             echo "storeFile=release.keystore"
-            echo "storePassword=$KS_PASS"
-            echo "keyAlias=$KEY_ALIAS"
-            echo "keyPassword=$KEY_PASS"
+            echo "storePassword=$sp"
+            echo "keyAlias=$alias"
+            echo "keyPassword=$kp"
           } > android/key.properties
 
       - run: ./tooling/ci/lock_check.sh
 
+      # Release nunca sai com teste vermelho nem com funcionalidade sumida.
+      - name: funcionalidades preservadas
+        run: python3 tooling/ci/feature_guard.py
+      - name: testes do app
+        if: matrix.flavor == 'production'
+        run: flutter test test/models test/widgets test/services/enterprise test/services/device_session_test.dart
+
       - name: build
         env:
-          PB_URL: ${{ vars.PROD_PB_URL }}
+          FLAVOR: ${{ matrix.flavor }}
+          VNAME: ${{ steps.ver.outputs.name }}
+          VCODE: ${{ steps.ver.outputs.code }}
           PAY_API_URL: ${{ vars.PAY_API_URL }}
           PAY_DEVICE_KEY: ${{ secrets.PAY_DEVICE_KEY }}
         run: |
-          args=(--release --flavor production "--dart-define=PB_URL=$PB_URL")
+          args=(--release --flavor "$FLAVOR" "--dart-define-from-file=env/$FLAVOR.example.json"
+                --build-name "${VNAME%-manual}" --build-number "$VCODE"
+                "--dart-define=APP_VERSION=$VNAME" "--dart-define=GIT_SHA=${GITHUB_SHA::7}"
+                "--dart-define=BUILD_DATE=$(TZ=America/Sao_Paulo date +%Y-%m-%d)")
           [ -n "$PAY_API_URL" ] && args+=("--dart-define=PAY_API_URL=$PAY_API_URL")
           [ -n "$PAY_DEVICE_KEY" ] && args+=("--dart-define=PAY_DEVICE_KEY=$PAY_DEVICE_KEY")
           flutter build apk "${args[@]}"
           mkdir -p dist
-          cp build/app/outputs/flutter-apk/app-production-release.apk dist/jalapao-monitor.apk
+          name=jalapao-monitor; [ "$FLAVOR" = staging ] && name=jalapao-monitor-staging
+          cp "build/app/outputs/flutter-apk/app-$FLAVOR-release.apk" "dist/$name.apk"
 
-      - name: conferir certificado
-        env:
-          EXPECTED: ${{ vars.APK_CERT_SHA256 }}
+      - name: conferir certificado (mesma chave dos tablets)
         run: |
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
-          got=$("$apksigner" verify --print-certs dist/jalapao-monitor.apk | sed -n 's/.*SHA-256 digest: //p' | head -1)
-          echo "certificado: $got"
-          if [ -n "$EXPECTED" ] && [ "$got" != "$(echo "$EXPECTED" | tr 'A-F' 'a-f' | tr -d ': ')" ]; then
-            echo "::error::APK assinado com outra chave ($got) — os tablets não aceitariam a atualização"
-            exit 1
-          fi
-          (cd dist && sha256sum jalapao-monitor.apk > jalapao-monitor.apk.sha256)
+          for apk in dist/*.apk; do
+            got=$("$apksigner" verify --print-certs "$apk" | sed -n 's/.*SHA-256 digest: //p' | head -1)
+            echo "$apk: $got"
+            [ "$got" = "$CERT_SHA256" ] || { echo "::error::$apk assinado com outra chave — os tablets não aceitariam a atualização"; exit 1; }
+            (cd dist && sha256sum "$(basename "$apk")" > "$(basename "$apk").sha256")
+          done
 
       - name: apagar a chave do runner
         if: always()
@@ -109,16 +152,43 @@ jobs:
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: jalapao-monitor-apk
+          name: apk-${{ matrix.flavor }}
           path: dist/
           retention-days: 14
 
-      - name: publicar release
-        if: startsWith(github.ref, 'refs/tags/app-v')
+  publicar:
+    name: release/publicar
+    needs: apk
+    if: startsWith(github.ref, 'refs/tags/app-v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          path: dist
+          merge-multiple: true
+      - name: notas da versão (inventário de funcionalidades)
+        run: |
+          {
+            echo "App de campo ${GITHUB_REF_NAME} — commit ${GITHUB_SHA::7}."
+            echo
+            echo "- \`jalapao-monitor.apk\`: production (tablets de campo)"
+            echo "- \`jalapao-monitor-staging.apk\`: staging (testes)"
+            echo
+            echo "Assinado com o certificado dos tablets (SHA-256 \`${CERT_SHA256}\`): atualiza por cima, sem perder a fila."
+            echo
+            echo "### O que este app tem"
+            jq -r '.funcionalidades[] | select(.superficie=="app" and .status=="ativa") | "- \(.nome) — \(.onde)"' docs/funcionalidades.json
+          } > notes.md
+      - name: publicar (cria a release ou anexa à que já existe)
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          gh release create "$TAG" dist/jalapao-monitor.apk dist/jalapao-monitor.apk.sha256 \
-            --title "App de campo $TAG" \
-            --notes "APK do app de campo (flavor production), gerado pelo workflow release-apk a partir de ${GITHUB_SHA::7}."
+          files=(dist/jalapao-monitor.apk dist/jalapao-monitor.apk.sha256 dist/jalapao-monitor-staging.apk dist/jalapao-monitor-staging.apk.sha256)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${files[@]}" --clobber
+            gh release edit "$TAG" --notes-file notes.md
+          else
+            gh release create "$TAG" "${files[@]}" --title "App de campo $TAG" --notes-file notes.md
+          fi
