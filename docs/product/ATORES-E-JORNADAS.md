@@ -97,6 +97,9 @@ Princípios:
 4. App: link "página do turista/guia" e QR do portal no app do posto — próximo.
 5. Porta da liderança comunitária no Hub (aprovação CLPI com login) — depende
    de decisão sobre exposição de dados comunitários; fica registrada aqui.
+6. Contribuições públicas (fotos de visitantes sem login, guia colaborador
+   coletando coordenadas e foto do dia, foto do dia do posto) — proposta em
+   [CONTRIBUICOES-PUBLICAS.md](CONTRIBUICOES-PUBLICAS.md), telas no Figma.
 
 ## Fechamento do acesso anônimo (fases)
 
