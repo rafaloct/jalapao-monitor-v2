@@ -439,7 +439,9 @@ void main() {
 
   test('fechamento: attest exige dia encerrado; diverge/reopen preservam a '
       'trilha de revisões', () async {
-    final today = DateTime.now();
+    // Dia civil BRT (não o relógio da máquina): em CI o relógio é UTC e,
+    // entre 00:00 e 03:00 UTC, "ontem" em UTC ainda é hoje em Brasília.
+    final today = brtToday();
     final yesterday = today.subtract(const Duration(days: 1));
 
     // Close de hoje em computed — attest rejeita (dia não encerrado).

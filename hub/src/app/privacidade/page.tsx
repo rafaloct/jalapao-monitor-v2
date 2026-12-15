@@ -25,7 +25,7 @@ export const viewport: Viewport = {
 };
 
 /** Data da última revisão do texto (mudar junto com o texto). */
-const REVISED_AT = '14 de dezembro de 2026';
+const REVISED_AT = '15 de dezembro de 2026';
 
 function contactEmail(): string | null {
   const raw = (process.env.PRIVACY_CONTACT_EMAIL ?? '').trim();
@@ -66,9 +66,12 @@ export default function PrivacidadePage() {
           <section>
             <h2 className="font-display text-xl font-semibold">O que não coletamos</h2>
             <ul className="mt-2 list-disc space-y-1 pl-6">
-              <li>Não há cadastro, conta, login nem formulário.</li>
-              <li>Não pedimos nome, e-mail, telefone, documento, fotos nem contatos.</li>
-              <li>Não enviamos sua localização para nenhum servidor.</li>
+              <li>Não há cadastro, conta nem login.</li>
+              <li>Não pedimos nome, e-mail, telefone, documento nem contatos.</li>
+              <li>
+                Sua localização não sai do aparelho, com uma exceção que você escolhe: ao enviar uma foto, se tocar em
+                &quot;Confirmar que estou no local&quot; (veja abaixo).
+              </li>
               <li>Não usamos ferramentas de análise de uso, rastreamento ou publicidade.</li>
               <li>Não vendemos nem compartilhamos dados com terceiros para publicidade.</li>
             </ul>
@@ -114,6 +117,35 @@ export default function PrivacidadePage() {
           </section>
 
           <section>
+            <h2 className="font-display text-xl font-semibold">Se você enviar uma foto</h2>
+            <p className="mt-2">
+              Enviar foto é opcional e não exige cadastro. Quando você envia, o projeto recebe e guarda:
+            </p>
+            <ul className="mt-2 list-disc space-y-1 pl-6">
+              <li>
+                a foto, refeita pelo servidor sem os dados ocultos do arquivo (EXIF: modelo do aparelho, coordenadas
+                GPS etc.) e com rostos desfocados automaticamente;
+              </li>
+              <li>a legenda, se escrever uma, e a data em que a foto foi tirada;</li>
+              <li>
+                a distância até o atrativo, se você confirmar que está no local. A sua coordenada é usada só para
+                esse cálculo e descartada; ela não é guardada nem publicada;
+              </li>
+              <li>
+                um código aleatório do navegador, guardado só em forma embaralhada (hash), para limitar envios
+                repetidos. Ele não identifica você.
+              </li>
+            </ul>
+            <p className="mt-2">
+              A foto passa por análise automática de conteúdo e de rostos (Google Cloud Vision) e por uma verificação
+              anti-robô (Cloudflare Turnstile), serviços contratados pelo projeto. Depois, uma pessoa da coordenação ou
+              da gestão do atrativo revisa. Só a foto aprovada aparece na página do atrativo, com a origem
+              (&quot;Visitante&quot;) e a data, sob licença CC BY 4.0, e pode ser usada na pesquisa sobre o fluxo
+              turístico. Fotos recusadas não são publicadas.
+            </p>
+          </section>
+
+          <section>
             <h2 className="font-display text-xl font-semibold">Dados técnicos de acesso</h2>
             <p className="mt-2">
               Como em qualquer site, o servidor recebe a cada acesso o endereço IP e dados técnicos do aparelho
@@ -130,7 +162,8 @@ export default function PrivacidadePage() {
           <section>
             <h2 className="font-display text-xl font-semibold">Seus direitos</h2>
             <p className="mt-2">
-              Como o app não guarda dados pessoais seus, não há conta a excluir. Você pode apagar o cookie de
+              Não há conta a excluir. Para retirar uma foto que você enviou, informe a data e o atrativo pelo contato
+              abaixo. Você pode apagar o cookie de
               idioma e a página de aviso limpando os dados deste site no navegador. Para dúvidas
               ou pedidos com base na Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018),
               {email ? (
