@@ -59,8 +59,10 @@ android/key.properties
 .env.local
 .env.production
 
-# Claude Code — histórico de conversas (pode conter contexto sensível)
-.claude/
+# Claude Code — histórico de conversas (pode conter contexto sensível).
+# Só as skills do projeto são versionadas (regras para todos os agentes).
+.claude/*
+!.claude/skills/
 
 # Hub Next.js
 hub/node_modules/

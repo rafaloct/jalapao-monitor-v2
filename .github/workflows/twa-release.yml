@@ -6,7 +6,8 @@
 #
 # Sem nenhum secret no GitHub: o job entra no Google Cloud por Workload
 # Identity Federation (pool `github`, provider `github-actions`, que só
-# aceita este repositório e refs `refs/tags/twa-v*`) como a conta de
+# aceita este repositório e tags `twa-v*`/`app-v*`; a release do APK usa
+# outra conta, apk-release) como a conta de
 # serviço play-publisher, lê a chave de upload do Secret Manager e envia o
 # .aab pela Play Developer API. Pré-requisito no Play Console: convidar
 # play-publisher@jalapao-monitor-v2.iam.gserviceaccount.com em "Usuários e

@@ -1,6 +1,7 @@
 'use client';
 
-import { RefreshCw, Download } from 'lucide-react';
+import { useState } from 'react';
+import { RefreshCw, Download, Menu, X } from 'lucide-react';
 
 interface TopBarProps {
   onRefresh: () => void;
@@ -18,6 +19,10 @@ const NAV_ITEMS = [
 ];
 
 export function TopBar({ onRefresh, onOpenBackup, refreshing = false }: TopBarProps) {
+  // Abaixo de 1024 px (tablet em retrato, celular) a barra de seções não
+  // cabe: o botão Menu abre a mesma lista. Nunca esconder um link sem
+  // alternativa (docs/funcionalidades.json, hub.painel-menu).
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
     <header className="sticky top-0 z-30 bg-jalapao-surface border-b border-jalapao-border">
       <a href="#conteudo-principal" className="skip-link">
@@ -61,6 +66,16 @@ export function TopBar({ onRefresh, onOpenBackup, refreshing = false }: TopBarPr
         </nav>
 
         <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-expanded={menuOpen}
+            aria-controls="menu-painel"
+            className="lg:hidden px-3 min-h-[44px] inline-flex items-center gap-1.5 text-sm font-semibold text-jalapao-primaryDeep rounded-lg hover:bg-jalapao-terra/70"
+          >
+            {menuOpen ? <X className="w-4 h-4" aria-hidden="true" /> : <Menu className="w-4 h-4" aria-hidden="true" />}
+            Menu
+          </button>
           <a
             href="/"
             className="hidden sm:inline-flex px-3 min-h-[44px] items-center text-sm font-medium text-jalapao-textMuted hover:text-jalapao-text rounded-lg"
@@ -100,6 +115,23 @@ export function TopBar({ onRefresh, onOpenBackup, refreshing = false }: TopBarPr
           </button>
         </div>
       </div>
+      {menuOpen && (
+        <nav id="menu-painel" aria-label="Seções do painel (menu)" className="lg:hidden border-t border-jalapao-border bg-jalapao-surface">
+          <ul className="max-w-7xl mx-auto px-4 sm:px-6 py-2 grid grid-cols-1 sm:grid-cols-2 gap-1">
+            {[...NAV_ITEMS, { href: '/', label: 'Início' }].map((item) => (
+              <li key={item.href}>
+                <a
+                  href={item.href}
+                  onClick={() => setMenuOpen(false)}
+                  className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-jalapao-text hover:bg-jalapao-terra/70"
+                >
+                  {item.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
     </header>
   );
 }

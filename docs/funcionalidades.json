@@ -1,0 +1,657 @@
+{
+  "_leia": "Inventário de funcionalidades. Regra: nenhuma funcionalidade 'ativa' some do código sem o mesmo PR marcá-la 'superada' com 'superada_por'. Verificado por tooling/ci/feature_guard.py no CI. Ver .claude/skills/preservar-funcionalidades/SKILL.md.",
+  "funcionalidades": [
+    {
+      "id": "app.onboarding",
+      "superficie": "app",
+      "nome": "Primeiro uso (onboarding)",
+      "onde": "Abertura do app na primeira vez",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "lib/main.dart",
+          "contem": "OnboardingScreen("
+        }
+      ]
+    },
+    {
+      "id": "app.selecao-local",
+      "superficie": "app",
+      "nome": "Escolha do local de trabalho",
+      "onde": "Tela inicial do posto",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "lib/main.dart",
+          "contem": "SessionSelectorScreen("
+        }
+      ]
+    },
+    {
+      "id": "app.conta-posto",
+      "superficie": "app",
+      "nome": "Conta do posto (vincular tablet)",
+      "onde": "Escolha do local → botão Conta do posto",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "lib/screens/session_selector_screen.dart",
+          "contem": "PostoAccountButton("
+        }
+      ],
+      "desde": "#267"
+    },
+    {
+      "id": "app.impressora",
+      "superficie": "app",
+      "nome": "Configurar impressora térmica",
+      "onde": "Escolha do local → impressora",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "lib/screens/session_selector_screen.dart",
+          "contem": "PrinterSettingsScreen("
+        }
+      ]
+    },
+    {
+      "id": "app.fervedouro",
+      "superficie": "app",
+      "nome": "Fervedouro: fila → água → concluído",
+      "onde": "Local tipo fervedouro",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "lib/main.dart",
+          "contem": "DashboardScreen("
+        }
+      ]
+    },
+    {
+      "id": "app.contador",
+      "superficie": "app",
+      "nome": "Contador de entrada/saída",
+      "onde": "Cachoeiras e demais atrativos",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "lib/main.dart",
+          "contem": "CounterScreen("
+        }
+      ]
+    },
+    {
+      "id": "app.reservas",
+      "superficie": "app",
+      "nome": "Reservas, check-in e check-out",
+      "onde": "Pousadas e restaurantes",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "lib/main.dart",
+          "contem": "PlaceReservationScreen("
+        }
+      ]
+    },
+    {
+      "id": "app.sync-badge",
+      "superficie": "app",
+      "nome": "Aviso de sincronização (pendências/erro)",
+      "onde": "Barra de todas as telas de posto",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "lib/screens/dashboard_screen.dart",
+          "contem": "SyncBadge("
+        },
+        {
+          "arquivo": "lib/screens/counter_screen.dart",
+          "contem": "PlaceSyncBadge("
+        },
+        {
+          "arquivo": "lib/screens/place_reservation_screen.dart",
+          "contem": "PlaceSyncBadge("
+        }
+      ],
+      "desde": "#267"
+    },
+    {
+      "id": "app.vender-bilhete",
+      "superficie": "app",
+      "nome": "Vender bilhete / comanda",
+      "onde": "Botões de venda nas telas de posto",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "lib/screens/dashboard_screen.dart",
+          "contem": "SalesActionButtons("
+        },
+        {
+          "arquivo": "lib/screens/counter_screen.dart",
+          "contem": "SalesActionButtons("
+        },
+        {
+          "arquivo": "lib/screens/place_reservation_screen.dart",
+          "contem": "SalesActionButtons("
+        }
+      ],
+      "desde": "#264"
+    },
+    {
+      "id": "app.cobranca-entrada",
+      "superficie": "app",
+      "nome": "Cobrança na entrada",
+      "onde": "Fervedouro e contador",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "lib/screens/dashboard_screen.dart",
+          "contem": "EntranceChargeSheet"
+        },
+        {
+          "arquivo": "lib/screens/counter_screen.dart",
+          "contem": "EntranceChargeSheet"
+        }
+      ]
+    },
+    {
+      "id": "app.comanda",
+      "superficie": "app",
+      "nome": "Cardápio e comanda",
+      "onde": "Reservas e contador",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "lib/screens/place_reservation_screen.dart",
+          "contem": "MenuComandaScreen("
+        },
+        {
+          "arquivo": "lib/screens/counter_screen.dart",
+          "contem": "MenuComandaScreen("
+        }
+      ]
+    },
+    {
+      "id": "app.cobrancas-do-dia",
+      "superficie": "app",
+      "nome": "Cobranças do dia",
+      "onde": "Contador",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "lib/screens/counter_screen.dart",
+          "contem": "ChargesTodayScreen("
+        }
+      ]
+    },
+    {
+      "id": "app.verificar-bilhete",
+      "superficie": "app",
+      "nome": "Verificar bilhete (QR)",
+      "onde": "Fervedouro e contador",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "lib/screens/dashboard_screen.dart",
+          "contem": "TicketVerifyScreen.openLocal("
+        },
+        {
+          "arquivo": "lib/screens/counter_screen.dart",
+          "contem": "TicketVerifyScreen.openLocal("
+        }
+      ]
+    },
+    {
+      "id": "app.registros",
+      "superficie": "app",
+      "nome": "Registros do dia",
+      "onde": "Fervedouro e contador",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "lib/screens/dashboard_screen.dart",
+          "contem": "RecordsScreen("
+        },
+        {
+          "arquivo": "lib/screens/counter_screen.dart",
+          "contem": "RecordsScreen("
+        }
+      ]
+    },
+    {
+      "id": "app.historico",
+      "superficie": "app",
+      "nome": "Histórico",
+      "onde": "Fervedouro e reservas",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "lib/screens/dashboard_screen.dart",
+          "contem": "HistoryScreen("
+        },
+        {
+          "arquivo": "lib/screens/place_reservation_screen.dart",
+          "contem": "HistoryScreen("
+        }
+      ]
+    },
+    {
+      "id": "app.fechamento",
+      "superficie": "app",
+      "nome": "Fechamento diário (histórico, impressão)",
+      "onde": "Reservas",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "lib/screens/place_reservation_screen.dart",
+          "contem": "DailyCloseHistoryScreen("
+        }
+      ]
+    },
+    {
+      "id": "app.ajuste-manual",
+      "superficie": "app",
+      "nome": "Ajuste manual auditado",
+      "onde": "Fervedouro e contador",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "lib/screens/dashboard_screen.dart",
+          "contem": "showManualAdjustmentDialog("
+        },
+        {
+          "arquivo": "lib/screens/counter_screen.dart",
+          "contem": "showManualAdjustmentDialog("
+        }
+      ]
+    },
+    {
+      "id": "app.eventos-do-dia",
+      "superficie": "app",
+      "nome": "Programação e avisos do dia",
+      "onde": "Banner nas telas de posto",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "lib/screens/dashboard_screen.dart",
+          "contem": "TodayEventsBanner("
+        },
+        {
+          "arquivo": "lib/screens/counter_screen.dart",
+          "contem": "TodayEventsBanner("
+        },
+        {
+          "arquivo": "lib/screens/place_reservation_screen.dart",
+          "contem": "TodayEventsBanner("
+        }
+      ]
+    },
+    {
+      "id": "app.ofertas",
+      "superficie": "app",
+      "nome": "Ofertas do dia para guias",
+      "onde": "Banner do dia → ofertas",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "lib/widgets/today_events_banner.dart",
+          "contem": "showPlaceOffersDialog("
+        }
+      ]
+    },
+    {
+      "id": "app.diretiva-campo",
+      "superficie": "app",
+      "nome": "Diretiva de campo (aviso da coordenação)",
+      "onde": "Topo das telas de posto",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "lib/screens/dashboard_screen.dart",
+          "contem": "FieldDirectiveBanner("
+        },
+        {
+          "arquivo": "lib/screens/counter_screen.dart",
+          "contem": "FieldDirectiveBanner("
+        },
+        {
+          "arquivo": "lib/screens/place_reservation_screen.dart",
+          "contem": "FieldDirectiveBanner("
+        }
+      ]
+    },
+    {
+      "id": "app.codigo-efemero",
+      "superficie": "app",
+      "nome": "Código efêmero do posto",
+      "onde": "Topo das telas de posto",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "lib/screens/dashboard_screen.dart",
+          "contem": "EphemeralCodeBadge("
+        },
+        {
+          "arquivo": "lib/screens/counter_screen.dart",
+          "contem": "EphemeralCodeBadge("
+        },
+        {
+          "arquivo": "lib/screens/place_reservation_screen.dart",
+          "contem": "EphemeralCodeBadge("
+        }
+      ]
+    },
+    {
+      "id": "app.gestor-login",
+      "superficie": "app",
+      "nome": "Entrada do gestor",
+      "onde": "Telas de posto e escolha do local",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "lib/screens/session_selector_screen.dart",
+          "contem": "GestorLoginScreen("
+        },
+        {
+          "arquivo": "lib/screens/counter_screen.dart",
+          "contem": "GestorLoginScreen("
+        },
+        {
+          "arquivo": "lib/screens/place_reservation_screen.dart",
+          "contem": "GestorLoginScreen("
+        }
+      ]
+    },
+    {
+      "id": "app.gestao-locais",
+      "superficie": "app",
+      "nome": "Gestão de locais (cadastro)",
+      "onde": "Gestor",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "lib/screens/gestor_screen.dart",
+          "contem": "PlaceFormScreen("
+        }
+      ]
+    },
+    {
+      "id": "app.catalogo",
+      "superficie": "app",
+      "nome": "Catálogo de preços e cardápio",
+      "onde": "Gestor",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "lib/screens/gestor_screen.dart",
+          "contem": "CatalogManageScreen("
+        }
+      ]
+    },
+    {
+      "id": "app.mesclar-locais",
+      "superficie": "app",
+      "nome": "Mesclar locais duplicados",
+      "onde": "Gestor",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "lib/screens/gestor_screen.dart",
+          "contem": "showPlaceMergeDialog("
+        }
+      ]
+    },
+    {
+      "id": "app.sobre-versao",
+      "superficie": "app",
+      "nome": "Sobre esta versão (o que este APK contém)",
+      "onde": "Escolha do local → ícone de informação",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "lib/screens/session_selector_screen.dart",
+          "contem": "AboutVersionScreen("
+        }
+      ],
+      "desde": "este PR"
+    },
+    {
+      "id": "hub.portal",
+      "superficie": "hub",
+      "nome": "Portal por perfil",
+      "rota": "/",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/app/page.tsx",
+          "contem": "export default"
+        }
+      ],
+      "links_visiveis": [
+        "Ver atrativos agora"
+      ],
+      "desde": "#267"
+    },
+    {
+      "id": "hub.atrativos",
+      "superficie": "hub",
+      "nome": "Atrativos (lista, mapa, perto de mim)",
+      "rota": "/atrativos",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/app/atrativos/page.tsx",
+          "contem": "export default"
+        }
+      ]
+    },
+    {
+      "id": "hub.atrativo-detalhe",
+      "superficie": "hub",
+      "nome": "Página do atrativo",
+      "rota": "/atrativos/[id]",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/app/atrativos/[id]/page.tsx",
+          "contem": "SituationPanel"
+        }
+      ]
+    },
+    {
+      "id": "hub.fotos-visitantes",
+      "superficie": "hub",
+      "nome": "Fotos recentes e envio sem login",
+      "rota": "/atrativos/[id]",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/app/atrativos/[id]/page.tsx",
+          "contem": "<RecentPhotos"
+        },
+        {
+          "arquivo": "hub/src/app/atrativos/layout.tsx",
+          "contem": "<ContribOutbox"
+        }
+      ],
+      "desde": "#278"
+    },
+    {
+      "id": "hub.fila",
+      "superficie": "hub",
+      "nome": "Consulta da fila pelo turista",
+      "rota": "/fila",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/app/fila/page.tsx",
+          "contem": "export default"
+        },
+        {
+          "arquivo": "hub/src/app/fila/[token]/page.tsx",
+          "contem": "export default"
+        }
+      ]
+    },
+    {
+      "id": "hub.guia",
+      "superficie": "hub",
+      "nome": "Visão do guia",
+      "rota": "/guia",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/app/guia/page.tsx",
+          "contem": "export default"
+        }
+      ],
+      "desde": "#267"
+    },
+    {
+      "id": "hub.baixar",
+      "superficie": "hub",
+      "nome": "Baixar o app do posto",
+      "rota": "/baixar",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/app/baixar/page.tsx",
+          "contem": "export default"
+        }
+      ],
+      "desde": "#267"
+    },
+    {
+      "id": "hub.login",
+      "superficie": "hub",
+      "nome": "Login de gestão",
+      "rota": "/login",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/app/login/page.tsx",
+          "contem": "export default"
+        }
+      ]
+    },
+    {
+      "id": "hub.painel",
+      "superficie": "hub",
+      "nome": "Painel da coordenação (cockpit, capacidade, fluxo, registros, governança)",
+      "rota": "/painel",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/app/painel/page.tsx",
+          "contem": "<PlacesTab"
+        },
+        {
+          "arquivo": "hub/src/components/PlacesTab.tsx",
+          "contem": "#aba-"
+        }
+      ]
+    },
+    {
+      "id": "hub.painel-menu",
+      "superficie": "hub",
+      "nome": "Menu do painel (inclusive no tablet e no celular)",
+      "rota": "/painel",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/components/TopBar.tsx",
+          "contem": "/painel/contribuicoes"
+        },
+        {
+          "arquivo": "hub/src/components/TopBar.tsx",
+          "contem": "aria-controls=\"menu-painel\""
+        }
+      ],
+      "links_visiveis": [
+        "Contribuições"
+      ],
+      "desde": "este PR"
+    },
+    {
+      "id": "hub.moderacao",
+      "superficie": "hub",
+      "nome": "Moderação de contribuições",
+      "rota": "/painel/contribuicoes",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/app/painel/contribuicoes/page.tsx",
+          "contem": "export default"
+        }
+      ],
+      "desde": "#278"
+    },
+    {
+      "id": "hub.pagamentos",
+      "superficie": "hub",
+      "nome": "Pagamentos",
+      "rota": "/pagamentos",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/app/pagamentos/page.tsx",
+          "contem": "export default"
+        }
+      ]
+    },
+    {
+      "id": "hub.telao",
+      "superficie": "hub",
+      "nome": "Telão (TV)",
+      "rota": "/tv",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/app/tv/page.tsx",
+          "contem": "export default"
+        }
+      ]
+    },
+    {
+      "id": "hub.privacidade",
+      "superficie": "hub",
+      "nome": "Política de privacidade",
+      "rota": "/privacidade",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/app/privacidade/page.tsx",
+          "contem": "export default"
+        }
+      ]
+    },
+    {
+      "id": "hub.termos",
+      "superficie": "hub",
+      "nome": "Termos de uso",
+      "rota": "/termos",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/app/termos/page.tsx",
+          "contem": "export default"
+        }
+      ],
+      "desde": "#274"
+    },
+    {
+      "id": "hub.assetlinks",
+      "superficie": "hub",
+      "nome": "Digital Asset Links do app da Play",
+      "rota": "/.well-known/assetlinks.json",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/app/.well-known/assetlinks.json/route.ts",
+          "contem": "buildAssetLinks"
+        }
+      ],
+      "desde": "#268"
+    }
+  ]
+}
