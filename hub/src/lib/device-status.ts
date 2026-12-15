@@ -1,7 +1,7 @@
 /**
  * Estado de cada tablet de posto no /painel (#277).
  *
- * Lê a coleção `device_status` (migration 1797600000), que o app grava no
+ * Lê a coleção `device_status` (migration 1797700000), que o app grava no
  * fim de cada ciclo de sync, e traduz em uma linha por tablet com um estado
  * que a coordenação entende. Puro: sem PocketBase, sem relógio implícito.
  *

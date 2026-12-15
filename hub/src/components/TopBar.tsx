@@ -9,11 +9,12 @@ interface TopBarProps {
 }
 
 const NAV_ITEMS = [
-  { href: '#aba-cockpit', label: 'Cockpit' },
-  { href: '#aba-capacidade', label: 'Capacidade' },
-  { href: '#aba-fluxo', label: 'Fluxo & Heatmap' },
-  { href: '#aba-registros', label: 'Registros' },
-  { href: '#aba-governanca', label: 'Governança' },
+  { href: '/painel#aba-cockpit', label: 'Cockpit' },
+  { href: '/painel#aba-capacidade', label: 'Capacidade' },
+  { href: '/painel#aba-fluxo', label: 'Fluxo & Heatmap' },
+  { href: '/painel#aba-registros', label: 'Registros' },
+  { href: '/painel#aba-governanca', label: 'Governança' },
+  { href: '/painel/contribuicoes', label: 'Contribuições' },
 ];
 
 export function TopBar({ onRefresh, onOpenBackup, refreshing = false }: TopBarProps) {

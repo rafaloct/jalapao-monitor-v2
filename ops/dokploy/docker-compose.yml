@@ -78,6 +78,13 @@ services:
       - APP_APK_VERSION=${APP_APK_VERSION:-}
       # Contato em /privacidade e /termos.
       - PRIVACY_CONTACT_EMAIL=${PRIVACY_CONTACT_EMAIL:-}
+      # Contribuições públicas (fotos sem login, CTB-1). Sem as chaves do
+      # Turnstile o envio fica desligado; sem a da Vision as fotos entram na
+      # fila sem análise e não podem ser aprovadas até reanalisar.
+      - TURNSTILE_SITE_KEY=${TURNSTILE_SITE_KEY:-}
+      - TURNSTILE_SECRET_KEY=${TURNSTILE_SECRET_KEY:-}
+      - GOOGLE_VISION_API_KEY=${GOOGLE_VISION_API_KEY:-}
+      - CONTRIB_SALT=${CONTRIB_SALT:-}
       # App do turista na Play (TWA, #268). Pacote e impressões digitais são
       # públicos (o próprio assetlinks.json os publica): assinatura de apps
       # da Play (Google) e chave de upload.

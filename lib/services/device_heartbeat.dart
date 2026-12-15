@@ -13,7 +13,7 @@ import 'sync_sink.dart';
 
 /// Tipo do último erro de sync, em categorias que a coordenação entende.
 /// Os valores batem com o select `last_error_kind` da coleção
-/// `device_status` (migration 1797600000).
+/// `device_status` (migration 1797700000).
 enum SyncErrorKind {
   nenhum,
   semRede('sem_rede'),

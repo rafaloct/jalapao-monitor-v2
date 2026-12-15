@@ -374,7 +374,7 @@ Um registro por instalação do app de campo, atualizado no fim do ciclo de
 sync (sem timer próprio): no máximo a cada 30 s quando algo relevante muda
 (conta, token, ter ou não pendência, tipo de erro, versão) e a cada 5 min sem
 mudança. Recorte v0 de [`contracts/device-heartbeat.md`](contracts/device-heartbeat.md),
-sem a API `/v1/devices`. Migration `1797600000_dev1_device_status.js`.
+sem a API `/v1/devices`. Migration `1797700000_dev1_device_status.js`.
 Não carrega dado de turista; a conta do posto vai só como rótulo, nunca o
 e-mail.
 
@@ -544,6 +544,42 @@ entrevistados, áudios ou arquivos TCLE brutos.
 
 ---
 
+## Collection: `place_media` (CTB-1 — contribuições públicas)
+
+Migration `1797600000_ctb1_place_media.js`. Fotos enviadas por **visitantes
+sem login** pelo app do turista (proposta em
+[CONTRIBUICOES-PUBLICAS.md](product/CONTRIBUICOES-PUBLICAS.md)). Escrita só
+pelo Hub (conta de serviço) depois do pipeline de filtros; leitura pública
+só pela projeção do Hub (`listApproved`), nunca direto. A foto do dia do
+posto **não** usa esta coleção: segue `place_daily_media` (ADR 0002).
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `place` | relation `places` | sim | |
+| `source` | select | sim | `posto \| colaborador \| visitante` (F1 grava só `visitante`; `colaborador` na F3) |
+| `author` | relation `users` | não | vazio para visitante |
+| `device_hash` | text (64) | não | SHA-256 de id aleatório do navegador + sal do servidor; só para limites |
+| `file` | file | sim | JPEG re-codificado pelo Hub (≤1600 px, sem EXIF, rostos desfocados). Thumbs `160x160`, `480x480`, `800x0` |
+| `kind` | select | sim | `photo \| video` |
+| `captured_at` | date | não | EXIF (lido como BRT) ou data do arquivo — **UTC** |
+| `received_at` / `updated` | autodate | não | **UTC** |
+| `distance_m`, `accuracy_m` | number | não | distância até o atrativo; a coordenada do visitante **não** é guardada |
+| `caption` | text (140) | não | sem links, telefones ou termos bloqueados |
+| `status` | select | sim | `recebida \| aprovada \| recusada \| oculta` |
+| `checks` | json | não | resultado dos filtros: `vision` (`ok \| indisponivel`), `safe` (probabilidades SafeSearch), `faces_blurred` (só a contagem; nunca caixas), `text_ratio`, `age_h`, `sem_localizacao`, `coordenada_aproximada` |
+| `phash` | text (16) | não | dHash 64 bits para detectar repetida |
+| `reject_reason` | select | não | `impropria \| print_texto \| repetida \| antiga \| fora_do_local \| baixa_qualidade \| outra` |
+| `reviewed_by` / `reviewed_at` | relation `users` / date | não | |
+| `reports` | number | não | denúncias anônimas; 3 → `oculta` |
+| `license` | select | sim | `CC-BY-4.0` (D2) |
+| `is_daily_shot` | bool | não | reservado |
+
+Regras: list/view/update = conta de serviço (pelo e-mail) ou
+coordenador/admin, ou gestor/gerente com `users.place_id = place`;
+create = só conta de serviço; delete = `null`.
+
+---
+
 ## Collection: `place_daily_media` (proposta — ADR 0002)
 
 > **Proposta, sem migration.** Especificada na
@@ -609,6 +645,7 @@ Regras propostas:
 | `community_associations` | lideranca/coord/admin | `""` | lideranca/coord/admin | `null` (só superuser) |
 | `community_approvals` | lideranca/coord/gestor/admin | `""` (sem PII/TCLE) | `null` (imutável) | `null` (imutável) |
 | `community_vault_manifest` | lideranca/coord/admin (`public_export_allowed = false`) | lideranca/coord/admin (**ZERO acesso público**) | `null` (WORM) | `null` (WORM) |
+| `place_media` (CTB-1, `1797600000`) | só conta de serviço do Hub (e-mail) | serviço; coord/admin; gestor/gerente do próprio `place_id` — público só pela projeção do Hub | igual a list | `null` |
 | `place_daily_media` *(proposta — ADR 0002)* | `null` (só superuser de automação) | público só `aprovada` e não expirada; gestor/coord/admin veem `pendente` | gestor/coord/admin: `pendente -> aprovada \| rejeitada` | `null` |
 | `visits` | `""` | `""` | `""` | `null` (só superuser — SEC-2, `1797500000`; correção = status `removido`) |
 | `place_visits` | `""` | `""` | `""` | `null` (só superuser) |
