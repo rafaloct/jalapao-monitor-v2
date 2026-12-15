@@ -95,6 +95,8 @@ flutter:
     - assets/atrativos/
     - assets/geo/
     - assets/fonts/
+    # Inventário de funcionalidades (tela "Sobre esta versão").
+    - docs/funcionalidades.json
 
   fonts:
     - family: Outfit

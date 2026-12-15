@@ -12,6 +12,7 @@ import '../theme/place_type_style.dart';
 import '../widgets/place_icon.dart';
 import '../widgets/field_status_widgets.dart';
 import '../widgets/screen_header.dart';
+import 'about_version_screen.dart';
 import 'gestor_login_screen.dart';
 import 'printer_settings_screen.dart';
 import '../widgets/posto_account_button.dart';
@@ -80,6 +81,13 @@ class _SessionSelectorScreenState extends State<SessionSelectorScreen> {
         'Tablet: ${tabletId.isEmpty ? "não configurado" : tabletId} · Escolha o posto de campo deste turno',
       ),
       actions: [
+        IconButton(
+          onPressed: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => const AboutVersionScreen())),
+          icon: const Icon(Icons.info_outline, color: JalapaoTheme.textMuted),
+          tooltip: 'Sobre esta versão',
+        ),
         const PostoAccountButton(),
         IconButton(
           onPressed: () => Navigator.of(context).push(

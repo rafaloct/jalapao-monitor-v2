@@ -32,4 +32,20 @@ class AppConfig {
     'HUB_PUBLIC_URL',
     defaultValue: 'https://jalapao.ipexdesenvolvimento.cloud',
   );
+
+  /// Identificação do build (preenchida pelo workflow release-apk via
+  /// --dart-define). Em build local fica "dev": o operador vê na tela
+  /// "Sobre esta versão" que não é um APK publicado.
+  static const String appVersion = String.fromEnvironment(
+    'APP_VERSION',
+    defaultValue: 'dev',
+  );
+  static const String gitSha = String.fromEnvironment(
+    'GIT_SHA',
+    defaultValue: 'local',
+  );
+  static const String buildDate = String.fromEnvironment(
+    'BUILD_DATE',
+    defaultValue: '',
+  );
 }
