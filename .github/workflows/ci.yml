@@ -82,6 +82,12 @@ jobs:
           fetch-depth: 0
       - name: diff sem erros de whitespace
         run: git diff --check origin/main...HEAD
+      # Nada que está pronto some sem decisão: docs/funcionalidades.json
+      # (.claude/skills/preservar-funcionalidades/SKILL.md).
+      - name: funcionalidades preservadas
+        run: |
+          python3 -m unittest discover -s tooling/ci -p 'test_feature_guard.py' -q
+          python3 tooling/ci/feature_guard.py --base origin/main
 
   secrets-scan:
     name: ci/secrets-scan

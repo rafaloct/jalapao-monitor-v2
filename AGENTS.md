@@ -69,6 +69,7 @@ O checkout auditado contém Flutter/Hive, clientes PocketBase e parte do Hub Nex
 - O sync tem timers; evitar espera ilimitada com `pumpAndSettle`. Os cenários atuais precisam de isolamento antes de virar gate.
 - Não presumir que dois tablets no mesmo atrativo são seguros: a duplicidade do legado continua uma limitação a validar.
 - PIN padrão, credenciais privilegiadas no cliente e regras abertas documentadas são riscos do baseline, não padrões a copiar.
+- **Nada pronto some sem decisão.** Toda tela, botão, menu e rota está em `docs/funcionalidades.json`; remover ou esconder exige marcar `superada` com `superada_por` no mesmo PR (`tooling/ci/feature_guard.py` no CI, alcance em 390/800/1280 px em `hub/e2e/alcance.spec.ts`). APK de campo só pelo workflow `release-apk`. Detalhes: [.claude/skills/preservar-funcionalidades/SKILL.md](.claude/skills/preservar-funcionalidades/SKILL.md).
 
 ## Setup e validação
 

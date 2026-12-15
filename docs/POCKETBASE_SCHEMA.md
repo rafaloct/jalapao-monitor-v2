@@ -382,7 +382,7 @@ e-mail.
 |---|---|---|---|
 | `id` | string | sim | Aleatório, gerado uma vez no tablet e guardado no Hive (`config.deviceStatusRecordId`). **Não** derivado do `tablet_id`: o PocketBase devolve o registro inteiro na resposta de um update permitido |
 | `tablet_id` | string | sim | Id configurado no tablet (máx. 64). **Não é único**: reinstalar gera registro novo; o Hub mostra o mais recente de cada tablet |
-| `app_version` / `build_sha` | string | não | `--dart-define=APP_VERSION` / `GIT_SHA` do `release-apk.yml`; vazios em build local |
+| `app_version` / `build_sha` | string | não | `--dart-define=APP_VERSION` / `GIT_SHA` do `release-apk.yml`; em build local chegam `dev` / `local` (padrões de `AppConfig`) |
 | `flavor` | string | não | `production`, `staging`, `e2e` |
 | `account_kind` | select | sim | `nenhuma \| posto \| gestao` |
 | `posto_label` | string | não | Só `posto-NN` (pattern no servidor) |

@@ -33,12 +33,19 @@ class AppConfig {
     defaultValue: 'https://jalapao.ipexdesenvolvimento.cloud',
   );
 
-  /// Versão do APK, injetada pelo workflow de release
-  /// (`--dart-define=APP_VERSION=...`). Vazio em build local/debug. Vai para o
-  /// estado do tablet no painel (#277), para saber qual build está em campo.
-  static const String appVersion = String.fromEnvironment('APP_VERSION');
-
-  /// Commit curto do build, injetado pelo workflow de release
-  /// (`--dart-define=GIT_SHA=...`). Vazio em build local/debug.
-  static const String buildSha = String.fromEnvironment('GIT_SHA');
+  /// Identificação do build (preenchida pelo workflow release-apk via
+  /// --dart-define). Em build local fica "dev": o operador vê na tela
+  /// "Sobre esta versão" que não é um APK publicado.
+  static const String appVersion = String.fromEnvironment(
+    'APP_VERSION',
+    defaultValue: 'dev',
+  );
+  static const String gitSha = String.fromEnvironment(
+    'GIT_SHA',
+    defaultValue: 'local',
+  );
+  static const String buildDate = String.fromEnvironment(
+    'BUILD_DATE',
+    defaultValue: '',
+  );
 }

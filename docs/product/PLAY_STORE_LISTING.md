@@ -180,14 +180,20 @@ configurada em produção. Atualizar o formulário **antes** de ligar o envio:
 | Fotos e vídeos › Fotos | Sim, só se a pessoa enviar | Sim | Não | Funcionalidade do app (publicada após revisão); pesquisa | `api/contribuicoes/foto`, `place_media` |
 | Localização › Localização precisa | Sim, só se a pessoa confirmar "estou no local" | Sim | **Sim**: o servidor calcula a distância até o atrativo e descarta a coordenada | Prevenção de fraude/spam | `contrib/pipeline.ts` (`distance_m`) |
 | IDs do dispositivo ou outros | Sim (id aleatório do navegador, gravado só como hash com sal) | Não, para quem envia foto | Não | Prevenção de fraude, segurança (limites diários) | `contrib/client.ts` `deviceId`, `config.ts` `hashDevice` |
-| Mensagens/Conteúdo gerado pelo usuário › Outro | Legenda opcional (até 140) | Sim | Não | Funcionalidade do app | `checkCaption` |
+| Atividade no app › Outro conteúdo gerado pelo usuário | Legenda opcional (até 140) | Sim | Não | Funcionalidade do app | `checkCaption` |
 
 Compartilhamento: nenhum com terceiros para fins próprios. Google Cloud
 Vision (análise de conteúdo e rostos) e Cloudflare Turnstile (anti-robô)
 são prestadores de serviço do projeto. A foto aprovada é **publicada** na
 página do atrativo com licença CC BY 4.0 (D2), e isso é dito no envio.
-Exclusão: pedido pelo contato da política, informando a data e o atrativo
-(não há conta).
+Exclusão: pedido pelo contato da política (`PRIVACY_CONTACT_EMAIL`, hoje
+`adm@triovia.org` em `/privacidade` e `/termos`), informando a data e o
+atrativo (não há conta).
+
+Enviado na Play Console em 15/12/2026: coleta = Sim; criptografia em trânsito
+= Sim; criação de conta = "não permite"; exclusão de dados sem conta = Sim
+(`https://guia.triovia.org/privacidade`); os quatro tipos acima, nenhum
+compartilhado, todos opcionais, localização efêmera.
 
 Respostas propostas (antes das contribuições):
 

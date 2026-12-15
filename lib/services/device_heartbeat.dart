@@ -109,7 +109,7 @@ class DeviceStatusReport {
     return DeviceStatusReport(
       tabletId: tabletId,
       appVersion: AppConfig.appVersion,
-      buildSha: AppConfig.buildSha,
+      buildSha: AppConfig.gitSha,
       flavor: appFlavor ?? '',
       accountKind: account.kind,
       postoLabel: account.label,
