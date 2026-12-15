@@ -169,7 +169,27 @@ Base: o que as páginas `/atrativos` fazem hoje no código.
 | "Perto de mim" pede a localização do aparelho só quando tocado; a ordenação por distância é feita no aparelho e a posição não é enviada ao servidor | `AtrativosMapa.tsx` (`navigator.geolocation`, `sortByDistance`) |
 | Mapas usam imagens do OpenStreetMap e da CARTO, que recebem o IP e a área visível (não a posição do usuário) | `map-tiles.ts`, `TerritoryMapInner.tsx` |
 
-Respostas propostas:
+### Atualização obrigatória com as contribuições públicas (CTB-1)
+
+Com o envio de fotos sem login (`docs/product/CONTRIBUICOES-PUBLICAS.md`), a
+resposta 1 abaixo **deixa de valer** assim que `TURNSTILE_SITE_KEY` for
+configurada em produção. Atualizar o formulário **antes** de ligar o envio:
+
+| Tipo de dado (Play) | Coletado? | Opcional? | Efêmero? | Finalidade | Base no código |
+|---|---|---|---|---|---|
+| Fotos e vídeos › Fotos | Sim, só se a pessoa enviar | Sim | Não | Funcionalidade do app (publicada após revisão); pesquisa | `api/contribuicoes/foto`, `place_media` |
+| Localização › Localização precisa | Sim, só se a pessoa confirmar "estou no local" | Sim | **Sim**: o servidor calcula a distância até o atrativo e descarta a coordenada | Prevenção de fraude/spam | `contrib/pipeline.ts` (`distance_m`) |
+| IDs do dispositivo ou outros | Sim (id aleatório do navegador, gravado só como hash com sal) | Não, para quem envia foto | Não | Prevenção de fraude, segurança (limites diários) | `contrib/client.ts` `deviceId`, `config.ts` `hashDevice` |
+| Mensagens/Conteúdo gerado pelo usuário › Outro | Legenda opcional (até 140) | Sim | Não | Funcionalidade do app | `checkCaption` |
+
+Compartilhamento: nenhum com terceiros para fins próprios. Google Cloud
+Vision (análise de conteúdo e rostos) e Cloudflare Turnstile (anti-robô)
+são prestadores de serviço do projeto. A foto aprovada é **publicada** na
+página do atrativo com licença CC BY 4.0 (D2), e isso é dito no envio.
+Exclusão: pedido pelo contato da política, informando a data e o atrativo
+(não há conta).
+
+Respostas propostas (antes das contribuições):
 
 1. **O app coleta ou compartilha algum dos tipos de dados exigidos?** Não. A localização usada por "Perto de mim" é processada só no aparelho e não sai dele, o que a Play não conta como coleta; mesmo assim a política de privacidade explica o uso, porque o Chrome mostra o pedido de permissão dentro do app.
 2. **Os dados são criptografados em trânsito?** Sim (HTTPS é obrigatório para a TWA verificar o domínio).

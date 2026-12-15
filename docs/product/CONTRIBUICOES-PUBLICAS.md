@@ -1,9 +1,11 @@
 # Contribuições públicas: fotos de turistas, guia colaborador e foto do dia do posto
 
-> Proposta (15/12/2026). Nada aqui está implementado. As telas estão no Figma:
+> Proposta (15/12/2026), decisões D1–D6 tomadas no mesmo dia (§9). A fase F1
+> (fotos de visitante com moderação) está implementada: migration
+> `1797600000_ctb1_place_media.js`, `hub/src/lib/contrib/`,
+> `/api/contribuicoes/*`, `/painel/contribuicoes`. As telas estão no Figma:
 > https://www.figma.com/design/k58znRQ5QM4UGwSxXIIJeP
 > (página "Contribuições": turista T1–T3, guia V1–V4, gestão P1, posto O1).
-> Este documento depende das decisões D1–D6 do §9 antes de virar código.
 
 ## 1. Por que
 
@@ -250,23 +252,32 @@ Fora do escopo desta fase:
   agradecimento nos relatórios);
 - reconhecimento de qualquer tipo.
 
-## 9. Decisões pendentes (mantenedor)
+## 9. Decisões do mantenedor (15/12/2026)
 
-- **D1:** raio "no local" por tipo de atrativo (padrão 2 km?) e se foto sem
-  localização é aceita.
-- **D2:** licença das fotos: CC BY 4.0 (aberta, reutilizável pela pesquisa)
-  ou cessão só ao projeto?
-- **D3:** quantas aprovações tornam um guia colaborador "confiável", com
-  publicação direta.
-- **D4:** serviços externos:
-  - classificador de conteúdo: Google Cloud Vision SafeSearch + Faces +
-    Text, no projeto GCP `jalapao-monitor-v2`, ou modelo local no Hub
-    (sem enviar a imagem a terceiros, mais CPU e menos precisão);
-  - anti-robô: Cloudflare Turnstile.
-- **D5:** vídeo do posto: só Wi-Fi, 15 s, 720p? Onde guardar (volume do
-  PocketBase × bucket GCS)?
-- **D6:** coleção de eventos para coordenada: nova `place_coordinate_events`
-  ou reuso de `place_merge_events`.
+| | Decisão | Onde está no código |
+|---|---|---|
+| D1 | Raio "no local": **1 km**. Foto sem localização é aceita e marcada para revisão cuidadosa (padrão proposto; não houve resposta explícita) | `MAX_DISTANCE_M`, `checks.sem_localizacao` |
+| D2 | Licença **CC BY 4.0** (reutilizável, com crédito ao projeto) | `LICENSE`, termos §5, consentimento no envio |
+| D3 | Guia colaborador publica direto depois de **1** foto aprovada | fase F3 |
+| D4 | **Google Cloud Vision** (SafeSearch + rostos + texto) no projeto GCP e **Cloudflare Turnstile** | `contrib/vision.ts`, `contrib/turnstile.ts` |
+| D5 | Vídeo do posto: 15 s, só no Wi-Fi, guardado em **bucket GCS** | fase F2 |
+| D6 | Mudança de coordenada registrada em **`place_merge_events`** | fase F3 |
+
+Detalhes de F1 que saíram da implementação:
+
+- A conta de serviço é reconhecida nas regras pelo e-mail
+  (`hub-servico@jalapao-monitor.invalid`), porque o papel dela
+  (`pesquisador`) é só leitura na matriz e não deve ganhar escrita.
+- Recusa automática **não grava** a foto; só a recebida vai para o banco.
+- Sem a chave da Vision (ou com o serviço fora), a foto entra na fila com
+  `checks.vision = "indisponivel"` e **não pode ser aprovada**: a moderação
+  usa "Reanalisar", que roda a Vision, desfoca os rostos e regrava o
+  arquivo.
+- "Usar como capa" aprova e copia o arquivo para `places.image` com o token
+  de quem modera (vale a regra de escrita de `places`).
+- 3 denúncias → `oculta` até nova revisão.
+- Fila offline no navegador (IndexedDB), reenviada ao abrir qualquer página
+  de `/atrativos` ou quando a rede volta; descartada após 7 dias.
 
 ## 10. Ordem de entrega proposta
 
@@ -278,7 +289,9 @@ Fora do escopo desta fase:
    - fila em `/painel` › Contribuições (P1, só fotos);
    - galeria pública e envio de visitante (T1–T3);
    - testes com imagens sintéticas.
-3. **F2 — foto do dia do posto:** botão no app de campo (O1), outbox
+3. **F2 — foto do dia do posto** (implementar como a coleção
+   `place_daily_media` da [ADR 0002](../adr/0002-midia-do-dia-e-camera-ao-vivo.md),
+   com bytes no bucket GCS — já alinhada a D5 —, e não em `place_media`): botão no app de campo (O1), outbox
    `media_upload`, publicação direta, série no export de pesquisa.
    Depende da release assinada do app (`app-v*`).
 4. **F3 — guia colaborador:**

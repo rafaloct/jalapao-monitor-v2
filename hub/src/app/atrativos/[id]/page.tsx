@@ -41,6 +41,9 @@ import { PLACE_TYPE_CONFIG } from '@/lib/types';
 import { fmtTimeBRT } from '@/lib/tz';
 import { ATRATIVOS_I18N, formatAtrativosKm, interpolate } from '@/lib/atrativos-i18n';
 import { currentAtrativosLang } from '@/lib/atrativos-lang-server';
+import { RecentPhotos } from '@/components/atrativos/RecentPhotos';
+import { publicContribSiteKey } from '@/lib/contrib/config';
+import { listApproved } from '@/lib/contrib/store';
 
 export const dynamic = 'force-dynamic';
 
@@ -83,6 +86,9 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
 
   const lang = currentAtrativosLang();
   const t = ATRATIVOS_I18N[lang];
+  // Contribuições públicas (CTB-1): fotos aprovadas + envio sem login.
+  const contribSiteKey = publicContribSiteKey();
+  const recentPhotos = await listApproved(place.id);
   const fmtKm = (km: number) => formatAtrativosKm(km, lang);
   const surfaceLabel: Record<RoadSurface, string> = {
     areia_4x4: t.detail.surfaceAreia,
@@ -240,6 +246,14 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
               isFervedouro={place.type === 'fervedouro'}
             />
           </div>
+
+          <RecentPhotos
+            photos={recentPhotos}
+            placeId={place.id}
+            placeName={place.name}
+            siteKey={contribSiteKey}
+            lang={lang}
+          />
 
           {offers.length > 0 && (
             <section

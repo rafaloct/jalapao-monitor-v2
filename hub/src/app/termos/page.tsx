@@ -22,7 +22,7 @@ export const viewport: Viewport = {
 };
 
 /** Data da última revisão do texto (mudar junto com o texto). */
-const REVISED_AT = '14 de dezembro de 2026';
+const REVISED_AT = '15 de dezembro de 2026';
 
 function contactEmail(): string | null {
   const raw = (process.env.PRIVACY_CONTACT_EMAIL ?? '').trim();
@@ -64,7 +64,7 @@ export default function TermosPage() {
           <section>
             <h2 className="font-display text-xl font-semibold">2. Uso gratuito e sem cadastro</h2>
             <p className="mt-2">
-              O app é gratuito, não exige conta nem login e não vende ingressos, reservas ou qualquer produto.
+              O app é gratuito, não exige conta nem login e não vende ingressos, reservas ou qualquer produto. Enviar fotos é opcional.
               Valores, horários e regras de cada atrativo são definidos pelos responsáveis por ele e devem ser
               confirmados no local.
             </p>
@@ -103,7 +103,36 @@ export default function TermosPage() {
           </section>
 
           <section>
-            <h2 className="font-display text-xl font-semibold">5. Disponibilidade e responsabilidade</h2>
+            <h2 className="font-display text-xl font-semibold">5. Fotos enviadas por você</h2>
+            <p className="mt-2">Ao enviar uma foto pelo app, você declara e concorda que:</p>
+            <ul className="mt-2 list-disc space-y-1 pl-6">
+              <li>a foto é sua e foi tirada no dia, no atrativo indicado;</li>
+              <li>
+                não mostra pessoas em primeiro plano, crianças identificáveis, nudez, violência, propaganda, prints de
+                tela ou qualquer conteúdo ilegal ou ofensivo;
+              </li>
+              <li>
+                licencia a foto sob a{' '}
+                <a className="font-semibold text-jalapao-primaryDeep underline" href="https://creativecommons.org/licenses/by/4.0/deed.pt-br" rel="noopener">
+                  Creative Commons Atribuição 4.0 (CC BY 4.0)
+                </a>
+                : ela pode ser publicada no app e reutilizada, inclusive pela pesquisa, com crédito ao projeto Jalapão
+                Monitor;
+              </li>
+              <li>
+                a foto passa por filtros automáticos e por revisão humana; o projeto pode recusar, ocultar ou retirar
+                qualquer foto a qualquer momento, sem aviso, e não é obrigado a publicar nenhuma;
+              </li>
+              <li>há limite de envios por dia, e envios abusivos podem ser bloqueados.</li>
+            </ul>
+            <p className="mt-2">
+              Qualquer pessoa pode denunciar uma foto publicada; ela fica oculta até nova revisão. Para retirar uma foto
+              sua, use o contato do item 10.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="font-display text-xl font-semibold">6. Disponibilidade e responsabilidade</h2>
             <p className="mt-2">
               O serviço é oferecido como está, sem garantia de funcionamento contínuo. Podemos alterar,
               suspender ou encerrar recursos a qualquer momento. Na extensão permitida pela lei, o projeto não
@@ -114,15 +143,16 @@ export default function TermosPage() {
           </section>
 
           <section>
-            <h2 className="font-display text-xl font-semibold">6. Serviços de terceiros</h2>
+            <h2 className="font-display text-xl font-semibold">7. Serviços de terceiros</h2>
             <p className="mt-2">
               Mapas (OpenStreetMap e CARTO) e o botão &quot;Abrir no Google Maps&quot; usam serviços de
-              terceiros, com termos e políticas próprios.
+              terceiros, com termos e políticas próprios. O envio de fotos usa a verificação anti-robô Cloudflare
+              Turnstile e a análise automática Google Cloud Vision, contratadas pelo projeto.
             </p>
           </section>
 
           <section>
-            <h2 className="font-display text-xl font-semibold">7. Privacidade</h2>
+            <h2 className="font-display text-xl font-semibold">8. Privacidade</h2>
             <p className="mt-2">
               O tratamento de dados está descrito na{' '}
               <a className="font-semibold text-jalapao-primaryDeep underline" href="/privacidade">
@@ -133,7 +163,7 @@ export default function TermosPage() {
           </section>
 
           <section>
-            <h2 className="font-display text-xl font-semibold">8. Mudanças e lei aplicável</h2>
+            <h2 className="font-display text-xl font-semibold">9. Mudanças e lei aplicável</h2>
             <p className="mt-2">
               Estes termos podem ser atualizados; a nova versão vale a partir da data de revisão indicada no
               topo. Aplica-se a lei brasileira.
@@ -141,7 +171,7 @@ export default function TermosPage() {
           </section>
 
           <section>
-            <h2 className="font-display text-xl font-semibold">9. Contato</h2>
+            <h2 className="font-display text-xl font-semibold">10. Contato</h2>
             <p className="mt-2">
               {email ? (
                 <>

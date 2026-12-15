@@ -5,6 +5,8 @@ import { AtrativosLanguageToggle, AtrativosLangProvider } from '@/components/atr
 import { ATRATIVOS_I18N } from '@/lib/atrativos-i18n';
 import { currentAtrativosLang } from '@/lib/atrativos-lang-server';
 import { isTouristAppHost } from '@/lib/portal';
+import { ContribOutbox } from '@/components/atrativos/ContribOutbox';
+import { publicContribSiteKey } from '@/lib/contrib/config';
 import { AtrativosServiceWorker } from '@/components/atrativos/AtrativosServiceWorker';
 import { TWA_MANIFEST_PATH } from '@/lib/tourist-twa';
 import type { AtrativosLang } from '@/lib/atrativos-i18n';
@@ -51,6 +53,7 @@ export default function AtrativosLayout({ children }: Readonly<{ children: React
   // No host do app do turista (TWA) a raiz redireciona para /atrativos:
   // o link "Início" voltaria para a mesma página.
   const showHome = !isTouristAppHost(headers().get('host'), process.env.TWA_PUBLIC_HOST);
+  const contribSiteKey = publicContribSiteKey();
   return (
     <AtrativosLangProvider lang={lang}>
       <div className="flex min-h-screen flex-col bg-jalapao-ground text-jalapao-text">
@@ -85,6 +88,7 @@ export default function AtrativosLayout({ children }: Readonly<{ children: React
             </div>
           </div>
         </header>
+        {contribSiteKey && <ContribOutbox siteKey={contribSiteKey} lang={lang} />}
         <main id="conteudo" className="flex-1">
           {children}
         </main>

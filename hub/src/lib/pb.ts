@@ -50,4 +50,9 @@ pb.beforeSend = async (rawUrl, options) => {
   return { url, options: next };
 };
 
+/** Token da conta de serviço (só no servidor; null sem conta ou servidor fora). */
+export async function serviceAuthToken(): Promise<string | null> {
+  return serviceTokens ? serviceTokens.get() : null;
+}
+
 export default pb;
