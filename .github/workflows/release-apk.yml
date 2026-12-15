@@ -43,13 +43,12 @@ env:
 
 jobs:
   apk:
-    name: release/apk-${{ matrix.flavor }}
+    # Os dois flavors no mesmo job: dependências do Gradle baixadas uma vez só
+    # (dois jobs em paralelo levaram 429 Too Many Requests do Maven Central na
+    # 1ª release app-v2.3.0).
+    name: release/apk
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    strategy:
-      fail-fast: true
-      matrix:
-        flavor: [production, staging]
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: libera disco do runner (Gradle/Android estoura ubuntu-latest)
@@ -60,6 +59,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.47.7'
@@ -114,27 +114,28 @@ jobs:
       - name: funcionalidades preservadas
         run: python3 tooling/ci/feature_guard.py
       - name: testes do app
-        if: matrix.flavor == 'production'
         run: flutter test test/models test/widgets test/services/enterprise test/services/device_session_test.dart
 
-      - name: build
+      - name: build (production e staging)
         env:
-          FLAVOR: ${{ matrix.flavor }}
           VNAME: ${{ steps.ver.outputs.name }}
           VCODE: ${{ steps.ver.outputs.code }}
           PAY_API_URL: ${{ vars.PAY_API_URL }}
           PAY_DEVICE_KEY: ${{ secrets.PAY_DEVICE_KEY }}
         run: |
-          args=(--release --flavor "$FLAVOR" "--dart-define-from-file=env/$FLAVOR.example.json"
-                --build-name "${VNAME%-manual}" --build-number "$VCODE"
-                "--dart-define=APP_VERSION=$VNAME" "--dart-define=GIT_SHA=${GITHUB_SHA::7}"
-                "--dart-define=BUILD_DATE=$(TZ=America/Sao_Paulo date +%Y-%m-%d)")
-          [ -n "$PAY_API_URL" ] && args+=("--dart-define=PAY_API_URL=$PAY_API_URL")
-          [ -n "$PAY_DEVICE_KEY" ] && args+=("--dart-define=PAY_DEVICE_KEY=$PAY_DEVICE_KEY")
-          flutter build apk "${args[@]}"
           mkdir -p dist
-          name=jalapao-monitor; [ "$FLAVOR" = staging ] && name=jalapao-monitor-staging
-          cp "build/app/outputs/flutter-apk/app-$FLAVOR-release.apk" "dist/$name.apk"
+          for FLAVOR in production staging; do
+            args=(--release --flavor "$FLAVOR" "--dart-define-from-file=env/$FLAVOR.example.json"
+                  --build-name "${VNAME%-manual}" --build-number "$VCODE"
+                  "--dart-define=APP_VERSION=$VNAME" "--dart-define=GIT_SHA=${GITHUB_SHA::7}"
+                  "--dart-define=BUILD_DATE=$(TZ=America/Sao_Paulo date +%Y-%m-%d)")
+            [ -n "$PAY_API_URL" ] && args+=("--dart-define=PAY_API_URL=$PAY_API_URL")
+            [ -n "$PAY_DEVICE_KEY" ] && args+=("--dart-define=PAY_DEVICE_KEY=$PAY_DEVICE_KEY")
+            # Uma nova tentativa se o repositório Maven recusar (429/rede).
+            flutter build apk "${args[@]}" || { echo "::warning::build $FLAVOR falhou; nova tentativa em 60 s"; sleep 60; flutter build apk "${args[@]}"; }
+            name=jalapao-monitor; [ "$FLAVOR" = staging ] && name=jalapao-monitor-staging
+            cp "build/app/outputs/flutter-apk/app-$FLAVOR-release.apk" "dist/$name.apk"
+          done
 
       - name: conferir certificado (mesma chave dos tablets)
         run: |
@@ -152,7 +153,7 @@ jobs:
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: apk-${{ matrix.flavor }}
+          name: apk
           path: dist/
           retention-days: 14
 
