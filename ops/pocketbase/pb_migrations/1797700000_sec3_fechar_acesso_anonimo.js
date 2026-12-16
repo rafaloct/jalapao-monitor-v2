@@ -1,25 +1,26 @@
 /// <reference path="../pb_data/types.d.ts" />
 
-// SEC-3: fecha list/view/create/update anônimos nas collections operacionais.
+// SEC-3: fecha list/view/create/update anônimos nas collections operacionais,
+// preservando integralmente a proteção comunitária CLPI/AUD-5 em `places`.
 //
 // Pré-requisitos obrigatórios antes de aplicar em produção:
-//   1. Todos os portais públicos do Hub (/atrativos, /guia, /fila, /tv)
-//      lendo pelo servidor com a conta de serviço (`PB_SERVICE_EMAIL`).
+//   1. PR #283 integrado e publicado (/tv lendo pelo servidor com PB_SERVICE_EMAIL).
 //   2. Todos os tablets em campo vinculados a contas `posto-NN` (papel
-//      `operador` via `DeviceSession`). Um tablet sem conta para de
-//      sincronizar quando esta migration sobe.
+//      `operador` via `DeviceSession`, conferido na aba Tablets).
 //
 // Segurança:
 //   - `CONTA_COM_PAPEL` exige usuário autenticado em `users` com `role != ""`,
-//     bloqueando também contas criadas pelo cadastro aberto sem papel atribuído.
-//   - `OPERACAO_CAMPO` libera escrita operacional para `operador`, `gestor`,
-//     `gerente`, `coordenador` e `admin`.
-//   - `GESTAO` restringe criação/edição de `places` a `gestor`, `gerente`,
-//     `coordenador` e `admin`.
+//     bloqueando anônimos e contas criadas via cadastro aberto sem papel.
+//   - `places` combina `CONTA_COM_PAPEL` / `GESTAO` com as regras CLPI/AUD-5
+//     (`PLACES_PUBLIC_VISIBILITY_RULE`, `PLACES_CREATE_RULE`, `PLACES_UPDATE_RULE`):
+//     residências privadas (`blocked_private_residence`) e comunidades restritas
+//     (`restricted_community`) seguem invisíveis a operadores/pesquisador/gerente,
+//     visíveis apenas a `lideranca_comunitaria`, `coordenador` e `admin`.
+//   - `down` restaura exatamente as regras AUD-5 de `places` (nunca `""`).
 //   - Collections append-only (`manual_adjustment_events`, `print_jobs`)
 //     preservam `updateRule: null` e `deleteRule: null`.
 //
-// Idempotente e reversível (`down` restaura exatamente as regras anteriores).
+// Idempotente e reversível.
 
 const CONTA_COM_PAPEL =
   '@request.auth.collectionName = "users" && @request.auth.role != ""';
@@ -38,6 +39,66 @@ const GESTAO =
   '@request.auth.role = "gerente" || ' +
   '@request.auth.role = "coordenador" || ' +
   '@request.auth.role = "admin")';
+
+const GESTAO_OU_LIDERANCA =
+  '@request.auth.collectionName = "users" && (' +
+  '@request.auth.role = "gestor" || ' +
+  '@request.auth.role = "gerente" || ' +
+  '@request.auth.role = "coordenador" || ' +
+  '@request.auth.role = "admin" || ' +
+  '@request.auth.role = "lideranca_comunitaria")';
+
+// Regras AUD-5 preservadas de 1795400000_aud5_clpi_and_community_segregation.js
+const VAULT_AUTHORIZED_ROLES_EXPR =
+  '(@request.auth.id != "" && (@request.auth.role = "lideranca_comunitaria" || @request.auth.role = "coordenador" || @request.auth.role = "admin"))';
+
+const CLPI_AUTHORIZED_ROLES_EXPR =
+  '(@request.auth.id != "" && (@request.auth.role = "lideranca_comunitaria" || @request.auth.role = "coordenador" || @request.auth.role = "gestor" || @request.auth.role = "admin"))';
+
+const AUD5_PLACES_VISIBILITY =
+  '(public_layer_visibility != "blocked_private_residence" && public_layer_visibility != "restricted_community") || ' +
+  VAULT_AUTHORIZED_ROLES_EXPR;
+
+const BODY_HAS_CLPI_APPROVAL_EXPR =
+  '(@request.body.community_approval_status = "approved" && ' +
+  '@request.body.community_association_id != "" && ' +
+  '@request.body.community_approved_by != "" && ' +
+  '@request.body.community_approved_at != "" && ' +
+  '@request.body.community_approval_record_id != "")';
+
+const RECORD_HAS_CLPI_APPROVAL_EXPR =
+  '(community_approval_status = "approved" && ' +
+  'community_association_id != "" && ' +
+  'community_approved_by != "" && ' +
+  'community_approved_at != "" && ' +
+  'community_approval_record_id != "" && ' +
+  '@request.body.community_approval_status != "pending" && ' +
+  '@request.body.community_approval_status != "rejected" && ' +
+  '@request.body.community_approval_status != "not_required")';
+
+const AUD5_PLACES_CREATE =
+  '(@request.body.status != "active") || (' +
+  CLPI_AUTHORIZED_ROLES_EXPR +
+  ' && @request.body.public_layer_visibility != "blocked_private_residence"' +
+  ' && @request.body.public_layer_visibility != "restricted_community"' +
+  ' && ' +
+  BODY_HAS_CLPI_APPROVAL_EXPR +
+  ")";
+
+const AUD5_PLACES_UPDATE =
+  '(@request.body.status != "active" || status = "active") || (' +
+  CLPI_AUTHORIZED_ROLES_EXPR +
+  ' && public_layer_visibility != "blocked_private_residence"' +
+  ' && @request.body.public_layer_visibility != "blocked_private_residence"' +
+  ' && public_layer_visibility != "restricted_community"' +
+  ' && @request.body.public_layer_visibility != "restricted_community"' +
+  ' && community_approval_status != "rejected"' +
+  ' && @request.body.community_approval_status != "rejected"' +
+  " && (" +
+  BODY_HAS_CLPI_APPROVAL_EXPR +
+  " || " +
+  RECORD_HAS_CLPI_APPROVAL_EXPR +
+  "))";
 
 const NOVO = {
   visits: {
@@ -59,10 +120,10 @@ const NOVO = {
     updateRule: OPERACAO_CAMPO,
   },
   places: {
-    listRule: CONTA_COM_PAPEL,
-    viewRule: CONTA_COM_PAPEL,
-    createRule: GESTAO,
-    updateRule: GESTAO,
+    listRule: `(${CONTA_COM_PAPEL}) && (${AUD5_PLACES_VISIBILITY})`,
+    viewRule: `(${CONTA_COM_PAPEL}) && (${AUD5_PLACES_VISIBILITY})`,
+    createRule: `(${GESTAO}) && (${AUD5_PLACES_CREATE})`,
+    updateRule: `(${GESTAO_OU_LIDERANCA}) && (${AUD5_PLACES_UPDATE})`,
   },
   normative_capacities: {
     listRule: CONTA_COM_PAPEL,
@@ -140,7 +201,12 @@ const ANTERIOR = {
   visits: { listRule: "", viewRule: "", createRule: "", updateRule: "" },
   place_visits: { listRule: "", viewRule: "", createRule: "", updateRule: "" },
   reservations: { listRule: "", viewRule: "", createRule: "", updateRule: "" },
-  places: { listRule: "", viewRule: "", createRule: "", updateRule: "" },
+  places: {
+    listRule: AUD5_PLACES_VISIBILITY,
+    viewRule: AUD5_PLACES_VISIBILITY,
+    createRule: AUD5_PLACES_CREATE,
+    updateRule: AUD5_PLACES_UPDATE,
+  },
   normative_capacities: { listRule: "", viewRule: "" },
   manual_adjustment_events: { listRule: "", viewRule: "", createRule: "" },
   print_jobs: { listRule: "", viewRule: "", createRule: "" },
