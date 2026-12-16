@@ -368,6 +368,43 @@ WhatsApp na v1.
 
 ---
 
+## Collection: `device_status` (DEV-1 · #277 — estado de cada tablet)
+
+Um registro por instalação do app de campo, atualizado no fim do ciclo de
+sync (sem timer próprio): no máximo a cada 30 s quando algo relevante muda
+(conta, token, ter ou não pendência, tipo de erro, versão) e a cada 5 min sem
+mudança. Recorte v0 de [`contracts/device-heartbeat.md`](contracts/device-heartbeat.md),
+sem a API `/v1/devices`. Migration `1797700000_dev1_device_status.js`.
+Não carrega dado de turista; a conta do posto vai só como rótulo, nunca o
+e-mail.
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `id` | string | sim | Aleatório, gerado uma vez no tablet e guardado no Hive (`config.deviceStatusRecordId`). **Não** derivado do `tablet_id`: o PocketBase devolve o registro inteiro na resposta de um update permitido |
+| `tablet_id` | string | sim | Id configurado no tablet (máx. 64). **Não é único**: reinstalar gera registro novo; o Hub mostra o mais recente de cada tablet |
+| `app_version` / `build_sha` | string | não | `--dart-define=APP_VERSION` / `GIT_SHA` do `release-apk.yml`; em build local chegam `dev` / `local` (padrões de `AppConfig`) |
+| `flavor` | string | não | `production`, `staging`, `e2e` |
+| `account_kind` | select | sim | `nenhuma \| posto \| gestao` |
+| `posto_label` | string | não | Só `posto-NN` (pattern no servidor) |
+| `token_valid` | bool | não | Token da conta do posto presente e não vencido |
+| `pending_count` | number | não | Operações na outbox ainda não confirmadas (≥ 0) |
+| `oldest_pending_at` | datetime | não | Entrada na fila da mais antiga pendente, UTC |
+| `last_sync_ok_at` | datetime | não | Último ciclo que terminou sem pendência, UTC |
+| `last_error_kind` | select | não | `nenhum \| sem_rede \| conta \| recusado \| servidor \| outro` |
+| `consecutive_failures` | number | não | Falhas seguidas do sync (≥ 0) |
+| `reported_at` | datetime | não | Relógio do tablet (diagnóstico); "visto há" usa o `updated` do servidor |
+
+Regras: list/view só para quem entra no `/painel` (gestor, gerente,
+coordenador, admin); na transição (`1797700000_dev1_device_status.js`),
+create/update aceitam envio sem login com trava de `tablet_id` (create exige
+`tablet_id`; update não pode trocar o `tablet_id`); delete `null`. A migration
+SEC-3 (`1797800000_sec3_fechar_acesso_anonimo.js`, entrega 3 da #215) fecha
+create/update para `OPERACAO_CAMPO` (`operador`, `gestor`, `gerente`,
+`coordenador`, `admin`), preservando as travas de `tablet_id`, list/view para
+`/painel` e delete `null`.
+
+---
+
 ## Collection: `place_merge_events` (MGR-1 — append-only)
 
 Trilha da consolidação de cadastros duplicados feita pelo painel do gestor. A
@@ -598,39 +635,43 @@ Regras propostas:
 
 ---
 
-## Regras de autenticação (observadas)
+## Regras de autenticação (observadas e alvo SEC-3)
+
+Estado após `1797800000_sec3_fechar_acesso_anonimo.js` (aplicar em produção **somente após** integrar o `#283` e confirmar 100% dos tablets vinculados a contas `posto-NN` com papel `operador` na aba Tablets; até lá, as collections de campo ainda estão na transição anônima):
 
 | Collection | create | list/view | update | delete |
 |---|---|---|---|---|
-| `places` | `pending` aberto; `active` exige auth + CLPI | oculta `blocked_private_residence` e `restricted_community` do público | `pending -> active` exige auth + registro CLPI + sem veto/residência privada | coordenador/admin (SEC-2, `1797500000`; arquivar por status é o caminho normal) |
-| `normative_capacities` | gestor/coord/admin | `""` | gestor/coord/admin | `null` (só superuser) |
-| `manual_adjustment_events` | `""` (append-only) | `""` | `null` (imutável) | `null` (imutável) |
-| `place_offers` | `""` (tablet, outbox) | `""` | `""` (revogar/ajustar) | `null` (não apagar) |
+| `places` | `gestor \| gerente \| coordenador \| admin \| lideranca_comunitaria` + CLPI/AUD-5 (`pending` ou `active` com aprovação comunitária) | `CONTA_COM_PAPEL` (`users` com `role != ""`) + oculta `blocked_private_residence` e `restricted_community` fora de `lideranca_comunitaria \| coordenador \| admin` | `gestor \| gerente \| coordenador \| admin \| lideranca_comunitaria` + CLPI/AUD-5 (`pending -> active` exige registro CLPI sem veto/residência privada) | coordenador/admin (SEC-2, `1797500000`; arquivar por status é o caminho normal) |
+| `normative_capacities` | gestor/coord/admin | `CONTA_COM_PAPEL` (`users` com `role != ""`) | gestor/coord/admin | `null` (só superuser) |
+| `manual_adjustment_events` | `OPERACAO_CAMPO` (`operador \| gestor \| gerente \| coordenador \| admin`) (append-only) | `CONTA_COM_PAPEL` | `null` (imutável) | `null` (imutável) |
+| `place_offers` | `OPERACAO_CAMPO` (tablet, outbox) | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` (revogar/ajustar) | `null` (não apagar) |
 | `place_merge_events` | auth gestor/coord/admin | auth | `null` (imutável) | `null` (imutável) |
-| `print_jobs` | `""` (append-only) | `""` | `null` (imutável) | `null` (imutável) |
+| `device_status` | `OPERACAO_CAMPO` + `tablet_id != ""` (SEC-3, `1797800000`; transição anônima em `1797700000`) | gestor/gerente/coord/admin | `OPERACAO_CAMPO` + sem trocar `tablet_id` (SEC-3, `1797800000`) | `null` (só superuser) |
+| `print_jobs` | `OPERACAO_CAMPO` (append-only) | `CONTA_COM_PAPEL` | `null` (imutável) | `null` (imutável) |
 | `community_associations` | lideranca/coord/admin | `""` | lideranca/coord/admin | `null` (só superuser) |
 | `community_approvals` | lideranca/coord/gestor/admin | `""` (sem PII/TCLE) | `null` (imutável) | `null` (imutável) |
 | `community_vault_manifest` | lideranca/coord/admin (`public_export_allowed = false`) | lideranca/coord/admin (**ZERO acesso público**) | `null` (WORM) | `null` (WORM) |
 | `place_media` (CTB-1, `1797600000`) | só conta de serviço do Hub (e-mail) | serviço; coord/admin; gestor/gerente do próprio `place_id` — público só pela projeção do Hub | igual a list | `null` |
 | `place_daily_media` *(proposta — ADR 0002)* | `null` (só superuser de automação) | público só `aprovada` e não expirada; gestor/coord/admin veem `pendente` | gestor/coord/admin: `pendente -> aprovada \| rejeitada` | `null` |
-| `visits` | `""` | `""` | `""` | `null` (só superuser — SEC-2, `1797500000`; correção = status `removido`) |
-| `place_visits` | `""` | `""` | `""` | `null` (só superuser) |
-| `reservations` | `""` | `""` | `""` | `null` (só superuser — SEC-2, `1797500000`; correção = status `cancelada`) |
-| `receipts` | `""` | `""` | `""` (void/reprint são update de estado) | `null` (nada se apaga) |
-| `daily_closes` | `""` | `""` | `""` (transições de estado) | `null` (revisões preservadas) |
-| `close_divergences` | `""` | `""` | `""` | `null` (nada se apaga) |
+| `visits` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` | `null` (só superuser — SEC-2, `1797500000`; correção = status `removido`) |
+| `place_visits` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` | `null` (só superuser) |
+| `reservations` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` | `null` (só superuser — SEC-2, `1797500000`; correção = status `cancelada`) |
+| `receipts` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` (void/reprint são update de estado) | `null` (nada se apaga) |
+| `daily_closes` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` (transições de estado) | `null` (revisões preservadas) |
+| `close_divergences` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` | `null` (nada se apaga) |
+| `tickets` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` | `null` |
+| `ticket_uses` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` | `null` |
+| `menu_orders` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` | `null` |
+| `place_events` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` | `null` |
 | `users` | role guard | `id = @request.auth.id` | self + role guard | `id = @request.auth.id` |
-| `ticket_products`, `menu_items` | gestor/coord/admin (SEC-1, `1797050000`) | `""` (preço é público) | gestor/coord/admin | `null` (desativar com `active=false`) |
+| `ticket_products`, `menu_items` | gestor/coord/admin (SEC-1, `1797050000`) | `CONTA_COM_PAPEL` (SEC-3; leitura pública via rotas do Hub) | gestor/coord/admin | `null` (desativar com `active=false`) |
 
 O pay-api também exige o header `X-Device-Key` (= `PAYAPI_DEVICE_KEY`) nas
 rotas de pedidos, emissão/verificação de ingresso, chaves e estado OAuth
 (`ops/pay-api/app/auth.py`); tablets recebem a chave por `--dart-define=PAY_DEVICE_KEY`
 e o Hub por `PAY_API_DEVICE_KEY` (server-side). Vazia = transição, sem checagem.
 
-Leitura/escrita anônimas seguem abertas nas 4 collections de dados para
-simplificar a operação de campo. Em produção/fase 2, adicionar regras de
-acesso por tablet_id. A assimetria dos deleteRules foi fechada em SEC-2
-(`1797500000_sec2_bloquear_exclusao_anonima.js`).
+O fechamento do acesso anônimo foi implementado em camadas: exclusões bloqueadas em SEC-2 (`1797500000_sec2_bloquear_exclusao_anonima.js`), catálogos em SEC-1 (`1797050000_sec1_catalogo_so_gestor.js`), contas `posto-NN` nos tablets (`DeviceSession`), conta de serviço no servidor do Hub e SEC-3 (`1797800000_sec3_fechar_acesso_anonimo.js`) para as 18 collections operacionais. Restrição de escopo por `users.place_id` para `operador`/`gerente` fica para etapa posterior.
 
 ## Collections legadas/órfãs no snapshot
 

@@ -242,6 +242,8 @@ test.describe('telão (1920×1080)', () => {
   });
 
   test('sem conexão desde o início: diz isso, sem jargão técnico (W11)', async ({ page }) => {
+    await page.route('**/api/tv', (route) => route.abort());
+    await page.route('**/api/tv/**', (route) => route.abort());
     await page.route('**://127.0.0.1:8099/**', (route) => route.abort());
     await page.route('**://localhost:8099/**', (route) => route.abort());
     await page.goto('/tv');

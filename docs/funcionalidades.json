@@ -510,13 +510,17 @@
     {
       "id": "hub.baixar",
       "superficie": "hub",
-      "nome": "Baixar o app do posto",
+      "nome": "Baixar o app do posto e roteiro de instalação/atualização",
       "rota": "/baixar",
       "status": "ativa",
       "ancoras": [
         {
           "arquivo": "hub/src/app/baixar/page.tsx",
           "contem": "export default"
+        },
+        {
+          "arquivo": "hub/src/app/baixar/page.tsx",
+          "contem": "id=\"roteiro-instalacao\""
         }
       ],
       "desde": "#267"
@@ -585,6 +589,24 @@
         }
       ],
       "desde": "#278"
+    },
+    {
+      "id": "hub.painel-tablets",
+      "superficie": "hub",
+      "nome": "Status de cada tablet (aba Tablets do painel)",
+      "rota": "/painel",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/components/PlacesTab.tsx",
+          "contem": "<TabletsSection"
+        },
+        {
+          "arquivo": "hub/src/components/TabletsSection.tsx",
+          "contem": "collection('device_status')"
+        }
+      ],
+      "desde": "#279"
     },
     {
       "id": "hub.pagamentos",

@@ -15,7 +15,7 @@ import {
 } from '../../lib/pay-api';
 import type { OrderItem } from '../../lib/pay-api';
 import { canAccessPlace, hasFullAccess } from '../../lib/payments-rbac';
-import { verifySessionWithPB } from '../../lib/payments-proxy';
+import { fetchWithTimeout, verifySessionWithPB } from '../../lib/payments-proxy';
 import { todayBRTRange } from '../../lib/tz';
 
 export const dynamic = 'force-dynamic';
@@ -53,16 +53,12 @@ interface OauthStatus {
 }
 
 async function fetchJson(url: string): Promise<unknown | null> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), PAY_API_TIMEOUT_MS);
   try {
-    const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
+    const res = await fetchWithTimeout(url, PAY_API_TIMEOUT_MS);
     if (!res.ok) return null;
     return await res.json();
   } catch {
     return null;
-  } finally {
-    clearTimeout(timer);
   }
 }
 

@@ -12,7 +12,8 @@
   (staging de PocketBase + Hub e Hub de produção) no host ipex (`46.202.150.132`), projeto Dokploy
   `jalapao-monitor`. Deploy inicial e wiring de env vars estão em
   [`ops/dokploy/README.md`](../../ops/dokploy/README.md); mapa de ambientes
-  em [ENVIRONMENTS.md](ENVIRONMENTS.md) §1.1.
+  em [ENVIRONMENTS.md](ENVIRONMENTS.md) §1.1. Para instalação, atualização e
+  vinculação dos tablets de campo, ver [TABLET_INSTALL_RUNBOOK.md](TABLET_INSTALL_RUNBOOK.md).
 - **Status:** documentação operacional. As ações descritas são executadas por
   humano autorizado (ou agente com autorização específica) — para o agente em
   modo LOOP vale `PRODUCTION_ALLOWED=NO`: merge em `main` pode disparar
@@ -421,6 +422,7 @@ por DNS — os tablets apontam por hostname, não por IP.
 ## 7. Referências
 
 - [`ops/dokploy/`](../../ops/dokploy/) — compose, Dockerfiles, `.env.example`, README
+- [TABLET_INSTALL_RUNBOOK.md](TABLET_INSTALL_RUNBOOK.md) — roteiro de instalação, atualização e vinculação dos tablets de campo
 - [ENVIRONMENTS.md](ENVIRONMENTS.md) — mapa staging/produção, flavors do app
 - [CLOUDFLARE_BACKEND.md](CLOUDFLARE_BACKEND.md) — implantação anterior via tunnel (`*.neruds.org`) e hardening CF
 - [POCKETBASE_MIGRATION_AUDIT.md](POCKETBASE_MIGRATION_AUDIT.md) — estado das migrations/collections
