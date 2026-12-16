@@ -8,6 +8,8 @@
 #   PAYAPI_MP_CLIENT_ID / PAYAPI_MP_CLIENT_SECRET — app MP (#manual Dev Dashboard)
 #   PAYAPI_MP_WEBHOOK_SECRET — secret do webhook (Dev Dashboard > Webhooks)
 #   SQL_PASS — senha do postgres interno
+#   PAYAPI_DEVICE_KEY — chave compartilhada X-Device-Key (tablets + Hub proxy)
+#   PAYAPI_PLATFORM_FEE_BPS — taxa da plataforma em bps (default 100 = 1%)
 #   PAYAPI_MP_SPLIT_ENABLED — "true" so quando a conta integradora tiver modelo
 #     Marketplace (exige CNPJ verificado). Default false = modo degradado PF:
 #     orders mp_link SEM application_fee; fee 1% reconciliado a parte.
@@ -34,6 +36,11 @@ services:
       PAYAPI_PUBLIC_BASE_URL: ${PAYAPI_PUBLIC_BASE_URL:-https://jalapao-pay.ipexdesenvolvimento.cloud}
       PAYAPI_MP_OAUTH_REDIRECT_URI: ${PAYAPI_MP_OAUTH_REDIRECT_URI:-https://jalapao-pay.ipexdesenvolvimento.cloud/oauth/callback}
       PAYAPI_MP_SPLIT_ENABLED: ${PAYAPI_MP_SPLIT_ENABLED:-false}
+      PAYAPI_DEVICE_KEY: ${PAYAPI_DEVICE_KEY:-}
+      PAYAPI_PLATFORM_FEE_BPS: ${PAYAPI_PLATFORM_FEE_BPS:-100}
+    networks:
+      - default
+      - dokploy-network
     depends_on:
       postgres:
         condition: service_healthy
@@ -67,3 +74,8 @@ services:
 
 volumes:
   payapi_pgdata:
+
+networks:
+  default:
+  dokploy-network:
+    external: true
