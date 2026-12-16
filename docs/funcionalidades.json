@@ -510,13 +510,17 @@
     {
       "id": "hub.baixar",
       "superficie": "hub",
-      "nome": "Baixar o app do posto",
+      "nome": "Baixar o app do posto e roteiro de instalação/atualização",
       "rota": "/baixar",
       "status": "ativa",
       "ancoras": [
         {
           "arquivo": "hub/src/app/baixar/page.tsx",
           "contem": "export default"
+        },
+        {
+          "arquivo": "hub/src/app/baixar/page.tsx",
+          "contem": "id=\"roteiro-instalacao\""
         }
       ],
       "desde": "#267"

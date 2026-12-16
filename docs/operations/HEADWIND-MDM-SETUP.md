@@ -2,8 +2,8 @@
 
 Status: **deployed + HTTPS válido** (2026-12-08 ~03:00 UTC)
 
-Painel Headwind MDM v7.05.2 (open source) rodando na VPS Dokploy
-`46.202.150.132`, gerenciado como compose service `jalapao-mdm`
+Painel Headwind MDM v7.05.2 (open source) rodando na VPS Dokploy (host ipex),
+gerenciado como compose service `jalapao-mdm`
 (composeId `iLaSC5dTt_a_UTXUjZAmA`, appName `jalapao-mdm-k1dvyx`)
 no projeto Dokploy `jalapao-monitor`, ambiente `production`.
 
@@ -13,17 +13,17 @@ no projeto Dokploy `jalapao-monitor`, ambiente `production`.
   (Traefik `dokploy-traefik`, challenge HTTP `letsencrypt`)
 - **MQTT push**: `jalapao-mdm.ipexdesenvolvimento.cloud:31000`
   (broker embarcado ActiveMQ; porta publicada no host)
-- **Admin**: login `admin` (campo `users.login`, NAO o email) / `tdsdados@gmail.com`
-- **Esquema de senha v7** (decompilado de `PasswordUtil`): stored = `SHA1(MD5_uppercase(senha) + PASS_SALT)`, `PASS_SALT="5YdSYHyg2U"`. O Angular envia `md5(pw).toUpperCase()` no campo password (sem RSA quando `transmitPassword=false`). Set manual:
-  `UPDATE users SET password=SHA1(UPPER(MD5('senha')) || '5YdSYHyg2U') WHERE id=1;`
-- **Brute-force**: falhas setam `users.lastloginfail` (epoch ms) e bloqueiam temporariamente — zerar com `UPDATE users SET lastloginfail=0` ao destravar.
-  (sem SMTP configurado, pegar token no banco):
-  `SELECT passwordresettoken FROM users WHERE id=1;`
-  e abrir `/auth/reset-password?token=<token>`.
+- **Admin**: login `admin` (campo `users.login`, não o e-mail); e-mail e
+  credenciais ficam fora do repositório público, sob custódia do mantenedor.
+- **Credenciais e recuperação sem SMTP**: o esquema interno de hash e o salt
+  do painel **não são publicados neste repositório**. Para destravar tentativas
+  ou recuperar acesso sem SMTP configurado, consultar o token de redefinição
+  no banco e abrir `/auth/reset-password?token=<token>` (ou ajustar
+  `users.lastloginfail = 0` em caso de bloqueio temporário por tentativas).
 
 ## DNS + TLS — resolvido 2026-12-08
 
-Registro criado: `A jalapao-mdm.ipexdesenvolvimento.cloud → 46.202.150.132`
+Registro criado: `A jalapao-mdm.ipexdesenvolvimento.cloud → <IP do host Dokploy (ipex)>`
 (proxied OFF — obrigatório: MQTT :31000 é TCP puro e Cloudflare proxy só
 passa HTTP). Cert Let's Encrypt emitido via HTTP-01 após expirar rate
 limit ACME (5 falhas/hora enquanto DNS não existia). `ssl_verify:0` e
@@ -110,9 +110,8 @@ rota desconhecida, o que mascara 404 de API).
 **Auth**: sessao por cookie `JSESSIONID`.
 
 ```
-# senha no JSON e o MD5 HEX MAIUSCULO da senha (bundle Angular faz
-# md5(pw).toUpperCase() antes de enviar)
-curl -c cookies.txt -X POST   https://jalapao-mdm.ipexdesenvolvimento.cloud/rest/public/auth/login   -H 'Content-Type: application/json'   -d '{"login":"admin","password":"<MD5UPPER>"}'
+# enviar no JSON a credencial no formato esperado pela API do painel
+curl -c cookies.txt -X POST   https://jalapao-mdm.ipexdesenvolvimento.cloud/rest/public/auth/login   -H 'Content-Type: application/json'   -d '{"login":"admin","password":"<CREDENCIAIS_FORA_DO_REPO>"}'
 
 # listar configurations
 curl -b cookies.txt   https://jalapao-mdm.ipexdesenvolvimento.cloud/rest/private/configurations/search
@@ -145,7 +144,21 @@ responde CONNACK (broker vivo — rc=5 esperado sem credenciais).
 OTA validada end-to-end (ver secao 9).
 
 
-## 9. Enrollment + OTA validados em campo (2026-12-08)
+## 9. Enrollment, estado atual dos tablets e OTA
+
+### Estado atual dos tablets (2026-12-16)
+
+Os 2 tablets físicos seguem enrolados no Headwind MDM na **configuration 6 (`Jalapao Staging`, modo permissivo — sem device owner)**, mas hoje rodam o **app de produção `v2.4.0` (`versionCode 20400`, pacote `br.gov.to.jalapao.jalapao_monitor`)**, instalado novo pelo cabo a partir da release assinada `app-v2.4.0` ([`.github/workflows/release-apk.yml`](../../.github/workflows/release-apk.yml)):
+
+| tablet_id | device no MDM | hardware | estado em 2026-12-16 |
+|---|---|---|---|
+| `TAB-01` | `tab-jalapao-01` | Samsung SM-T835 | App produção `2.4.0`; ainda aguarda escolha do local e vinculação da conta `posto-NN` |
+| `TAB-02` | `tab-jalapao-02` | Xiaomi / MIUI | App produção `2.4.0`; verificar vinculação da conta `posto-NN` na aba **Tablets** do `/painel` |
+
+- Como os tablets **não são *device owner***, toda atualização pelo MDM continua pedindo um toque em **Instalar** no aparelho (e **Mais detalhes → Instalar sem análise** se o Play Protect solicitar).
+- A configuração inicial pede apenas `tablet_id` e local; a conta `posto-NN` é vinculada pelo botão **Conta do posto** e confirmada na aba **Tablets** do `/painel`. Procedimento completo: [TABLET_INSTALL_RUNBOOK.md](TABLET_INSTALL_RUNBOOK.md).
+
+### Registro histórico de enrollment + OTA inicial (2026-12-08, `staging`)
 
 **Tablets enrolados** (configuration 6 — Jalapao Staging):
 
@@ -192,15 +205,24 @@ investigar depois) → tablets baixaram e instalarao sozinhos.
   ("User name [hmdm] or password is invalid"). Sync HTTP por polling
   cobre a funcionalidade, mas push instantaneo depende de corrigir a
   auth do broker ActiveMQ embutido.
-- Senha admin do painel foi resetada via esquema documentado na secao 1
-  (sha1(md5upper+salt) direto no banco) — valor fora do repo.
+- Senha admin do painel foi redefinida fora do repositório e entregue ao
+  mantenedor.
 - Binding de apps via REST PUT retorna error.internal.server; insert
   direto na tabela foi o workaround (id 474).
 
 ## 10. Ciclo OTA de atualizacao validado (2026-12-08, v2.1.0 → v2.2.0)
 
-**Cadeia completa exercitada** com a release das correcoes de gaps
-(commit `7d0eb40`+):
+> **Atualização (2026-12-16):** hoje os APKs assinados de produção e staging
+> não são mais gerados manualmente na máquina local — eles saem do workflow
+> [`.github/workflows/release-apk.yml`](../../.github/workflows/release-apk.yml)
+> (tags `app-vX.Y.Z`), com links fixos
+> `releases/latest/download/jalapao-monitor.apk` (produção) e
+> `releases/latest/download/jalapao-monitor-staging.apk` (staging). Para o
+> passo a passo operacional de atualização e fallback por cabo, ver
+> [TABLET_INSTALL_RUNBOOK.md](TABLET_INSTALL_RUNBOOK.md).
+
+**Cadeia completa exercitada** na validação inicial com a release das
+correções de gaps (commit `7d0eb40`+):
 
 1. **Bump de versao obrigatorio** em `pubspec.yaml` (`version: X+code`) —
    sem versionCode novo o MDM nao tem o que distinguir e a frota nao
@@ -229,6 +251,6 @@ investigar depois) → tablets baixaram e instalarao sozinhos.
 download e prompt autonomos nos 2 tablets); confirmacao final segue
 manual/semi-manual enquanto os tablets nao forem device owner.
 
-**Reset de senha admin**: repetido nesta sessao pelo procedimento da
-secao 1 (psql no container `jalapao-mdm-k1dvyx-postgres-1`, usuario `hmdm`
-— nao `postgres`). Valor novo fora do repo, entregue ao mantenedor.
+**Reset de senha admin**: repetido naquela sessão (psql no container
+`jalapao-mdm-k1dvyx-postgres-1`, usuário `hmdm` — não `postgres`). Valor novo
+mantido fora do repositório, entregue ao mantenedor.
