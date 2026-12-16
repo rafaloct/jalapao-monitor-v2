@@ -149,6 +149,12 @@ export function TvControls({ filters, places, focusedPlaceId, page }: TvControls
   }, []);
 
   useEffect(() => {
+    return () => {
+      if (hideTimer.current) clearTimeout(hideTimer.current);
+    };
+  }, []);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       poke();
       if (e.target instanceof HTMLInputElement) {
@@ -177,7 +183,6 @@ export function TvControls({ filters, places, focusedPlaceId, page }: TvControls
       window.removeEventListener('pointerdown', poke);
       window.removeEventListener('keydown', onKey);
       document.removeEventListener('fullscreenchange', onFs);
-      if (hideTimer.current) clearTimeout(hideTimer.current);
     };
     // toggleFullscreen é estável o bastante (só usa document).
     // eslint-disable-next-line react-hooks/exhaustive-deps
