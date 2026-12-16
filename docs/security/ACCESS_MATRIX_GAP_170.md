@@ -1,0 +1,28 @@
+# Auditoria #170 — `ACCESS_MATRIX.md` × Regras Reais (e status de #206)
+
+Data: 2026-12-16. Base: `main` @ `2593b87` (após integração de #279, #289, #283, #284/SEC-3 e #285).
+
+## 1. Status de `#206` (Métricas tautológicas)
+
+Verificado em `main`: **já implementado no código e coberto por testes**.
+- `occupancyRatio` e `dailyTurnover` retornam `null` quando a capacidade efetiva é ausente (`hub/src/lib/places-service.ts`, PR #251).
+- Sem capacidade, a situação pública retorna `unknown` em vez de `calm` (`3c5f4c8`).
+- Saídas estimadas não alimentam médias de permanência nem estimativa de espera (`db547ee`, `4477c65`), e a média do telão é ponderada por `avgDurationSamples` (`hub/src/lib/tv-insights.ts`, `58228ab`).
+
+## 2. Comparativo `ACCESS_MATRIX.md` × Regras Reais (`#170`)
+
+| Tema / Recurso | Previsto em `ACCESS_MATRIX.md` | Estado real observado (`main` + produção em 2026-12-16) | Gap / Ação necessária |
+|---|---|---|---|
+| Papéis em `users.role` | 8 papéis (`operador`, `gerente`, `coordenador`, `pesquisador`, `agencia_guia`, `display_tv`, `turista`, `admin`) | Schema inclui também `gestor`, `lideranca_comunitaria` (AUD-5) e `agente_arrecadador` (PAY-7a/7c) | Atualizar §1 de `ACCESS_MATRIX.md` após aprovação na #13/#170 |
+| R5 — Autenticação do Hub | Senha única compartilhada (`NEXT_PUBLIC_HUB_PASSWORD`) | `/painel` e `/pagamentos` usam sessão PocketBase via `/login` (`painel-access.ts`, `payments-rbac.ts`, `verifySessionWithPB`); R5 marcado como resolvido em `ACCESS_MATRIX.md` | Alinhado |
+| `display_tv` (`/tv`) | `R(agg, atr)` e `S(agg, atr)` sem PII | Integrado e publicado (#283): `/api/tv`, `/api/tv/history` e `/api/tv/stream` (SSE) leem no servidor via `pb-service.ts` e removem PII | Alinhado |
+| `visits` / `place_visits` / `reservations` / `device_status` | `operador`: `C,U(atr)`, `R(atr)` (por atrativo); sem acesso anônimo | SEC-3 (`1797800000_sec3_fechar_acesso_anonimo.js`, #284) aplicada em produção após vinculação de `TAB-01` (`posto-01`) e `TAB-02` (`posto-02`): exige `CONTA_COM_PAPEL` / `OPERACAO_CAMPO` e preserva travas de `tablet_id` em `device_status` | Etapa futura: restringir escopo por `users.place_id` para `operador`/`gerente` |
+| `places` | `gerente`: `C,U(emp)` exceto `status`/`approved_at`; `coordenador`/`admin`: `A(ter)` | SEC-2 restringe `delete` a `coordenador`/`admin`; SEC-3 preserva integralmente CLPI/AUD-5 no `up` e `down` (oculta `blocked_private_residence` e `restricted_community` fora de `lideranca_comunitaria`/`coordenador`/`admin`) e usa `GESTAO_OU_LIDERANCA` em `create`/`update` | Etapa futura: impedir alteração de `status`/`approved_at` por `gerente` na regra de `update` |
+| `place_media` (CTB-1) | Mídia sob política e sem exposição de PII | `1797600000_ctb1_place_media.js`: fechada para anônimos; escrita só `hub-servico@`; leitura/moderação por `coordenador`/`admin` ou `gestor`/`gerente` do próprio `place` | Alinhado |
+| Pagamentos (`/pagamentos`, `pay-api`) | Fora da matriz original; RBAC por empreendimento | `PAY-7c` (`payments-rbac.ts`): `agente_arrecadador` restrito a `users.place_id`; `gestor`/`admin` veem tudo; `/pagamentos` e `/api/payments/*` enviam `X-Device-Key` (#285) | Documentar `agente_arrecadador` na `ACCESS_MATRIX.md` |
+
+## 3. Próxima sequência recomendada (pós-SEC-3)
+
+1. Expandir vinculação `posto-NN` para novos aparelhos da frota que entrarem em campo (via aba **Tablets** do `/painel`).
+2. Abrir tarefa específica para escopo por `users.place_id` em `gerente`/`operador` e trava de `status`/`approved_at` em `places` para `gerente`.
+3. Consolidar a atualização formal de `ACCESS_MATRIX.md` (§1 e §3) na #13/#170 com o mantenedor.
