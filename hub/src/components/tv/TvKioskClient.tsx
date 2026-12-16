@@ -3,20 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { MapPin, RefreshCw, Tv } from 'lucide-react';
-import pb from '@/lib/pb';
 import { resolveNearbyPlaces } from '@/lib/nearby-places';
 import { projectHospitalityMarkers, projectMapMarkers } from '@/lib/map-projection';
 import { resolveCanonicalRoadSlug } from '@/lib/jalapao-roads';
 import {
   buildHourlyFlowData,
-  mergeDayVisits,
-  enrichPlacesWithStats,
-  fetchActivePlaces,
-  fetchActiveReservations,
-  fetchAllPlaceVisits,
-  fetchNormativeCapacities,
-  fetchTodayLegacyVisits,
-  fetchTodayReservations,
   type LegacyVisit,
 } from '@/lib/places-service';
 import type { Place, PlaceVisit, PlaceWithStats, Reservation } from '@/lib/types';
@@ -34,23 +25,10 @@ import { TvTerritoryView } from './TvTerritoryView';
 import { TvPlaceView } from './TvPlaceView';
 import { TvControls } from './TvControls';
 import { parseTvFilters } from '@/lib/tv-filters';
-import { TV_HISTORY_REFRESH_MS, fetchArrivalHistory } from '@/lib/tv-history';
+import { TV_HISTORY_REFRESH_MS } from '@/lib/tv-history';
 import type { ArrivalRecord } from '@/lib/tv-insights';
-import {
-  fetchActivePublicOffers,
-  type PublicDailyOffer,
-} from '@/lib/daily-offers';
-
-const REALTIME_COLLECTIONS = [
-  'places',
-  'place_visits',
-  'visits',
-  'reservations',
-  'place_offers',
-] as const;
-
-/** Servidor fora = "Sem conexão", nunca zeros (ver FetchOpts). */
-const STRICT = { strict: true } as const;
+import type { PublicDailyOffer } from '@/lib/daily-offers';
+import type { TvSnapshotPayload } from '@/lib/tv-server';
 export function TvKioskSkeleton() {
   return (
     <div
@@ -118,44 +96,21 @@ export function TvKioskClient() {
 
   const fetchData = useCallback(async () => {
     try {
-      const [rawP, normativeCaps, todayPvRaw, activeRes, todayRes, legacy] =
-        await Promise.all([
-          fetchActivePlaces(STRICT),
-          fetchNormativeCapacities(),
-          fetchAllPlaceVisits(true, undefined, STRICT),
-          fetchActiveReservations(STRICT),
-          fetchTodayReservations(undefined, STRICT),
-          fetchTodayLegacyVisits(undefined, STRICT),
-        ]);
-      if (!mountedRef.current) return;
-
-      const { today: mergedToday, active: mergedActive } = mergeDayVisits(todayPvRaw, legacy, rawP);
-      let nextOffers: PublicDailyOffer[] = [];
-      try {
-        nextOffers = await fetchActivePublicOffers(rawP, 'tv');
-      } catch {
-        // Ofertas são enriquecimento: a situação operacional nunca some se
-        // a nova collection ainda não estiver migrada ou a consulta falhar.
+      const res = await fetch('/api/tv', { cache: 'no-store' });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
       }
+      const data = (await res.json()) as TvSnapshotPayload;
       if (!mountedRef.current) return;
 
-      setRawPlaces(rawP);
-      setOffers(nextOffers);
-      setTodayVisits(mergedToday);
-      setActiveVisits(mergedActive);
-      setActiveReservations(activeRes);
-      setTodayReservations(todayRes);
-      setLegacyToday(legacy);
-      setPlaces(
-        enrichPlacesWithStats(
-          rawP,
-          mergedToday,
-          mergedActive,
-          activeRes,
-          todayRes,
-          normativeCaps,
-        ),
-      );
+      setRawPlaces(data.rawPlaces);
+      setOffers(data.offers);
+      setTodayVisits(data.todayVisits);
+      setActiveVisits(data.activeVisits);
+      setActiveReservations(data.activeReservations);
+      setTodayReservations(data.todayReservations);
+      setLegacyToday(data.legacyToday);
+      setPlaces(data.places);
       const now = new Date();
       setLastUpdate(now);
       setClockNow(now);
@@ -170,7 +125,7 @@ export function TvKioskClient() {
     }
   }, []);
 
-  // Polling resiliente (20s) + assinatura PocketBase realtime com debounce
+  // Polling resiliente (20s) + relay SSE server-side (/api/tv/stream) com debounce
   useEffect(() => {
     mountedRef.current = true;
     fetchData();
@@ -187,31 +142,25 @@ export function TvKioskClient() {
       }, TV_REALTIME_DEBOUNCE_MS);
     };
 
-    let activeSubs = 0;
-    const subscribeAll = async () => {
-      for (const col of REALTIME_COLLECTIONS) {
-        try {
-          await pb.collection(col).subscribe('*', scheduleRealtimeRefresh);
-          activeSubs += 1;
-        } catch {
-          // Realtime indisponível: polling de 20s mantém o telão atualizado sem quebrar.
-        }
-      }
-      if (mountedRef.current && activeSubs > 0) {
-        setRealtimeConnected(true);
-      }
-    };
-    subscribeAll();
+    let eventSource: EventSource | null = null;
+    if (typeof EventSource !== 'undefined') {
+      eventSource = new EventSource('/api/tv/stream');
+      eventSource.addEventListener('ready', () => {
+        if (mountedRef.current) setRealtimeConnected(true);
+      });
+      eventSource.addEventListener('refresh', scheduleRealtimeRefresh);
+      eventSource.onerror = () => {
+        if (mountedRef.current) setRealtimeConnected(false);
+      };
+    }
 
     return () => {
       mountedRef.current = false;
       clearInterval(pollInterval);
       clearInterval(clockInterval);
       if (debounceRef.current) clearTimeout(debounceRef.current);
-      for (const col of REALTIME_COLLECTIONS) {
-        pb.collection(col).unsubscribe('*').catch(() => {
-          // Ignora erro de desconexão no unmount
-        });
+      if (eventSource) {
+        eventSource.close();
       }
     };
   }, [fetchData]);
@@ -222,9 +171,10 @@ export function TvKioskClient() {
     if (!haveRawPlaces) return;
     let alive = true;
     const load = () =>
-      fetchArrivalHistory(rawPlaces)
-        .then((a) => {
-          if (alive) setArrivals(a);
+      fetch('/api/tv/history', { cache: 'no-store' })
+        .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
+        .then((data: { arrivals?: ArrivalRecord[] }) => {
+          if (alive && Array.isArray(data.arrivals)) setArrivals(data.arrivals);
         })
         .catch(() => {
           // Sem histórico: as cenas mostram o estado vazio; o quadro segue ao vivo.
