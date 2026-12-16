@@ -368,6 +368,39 @@ WhatsApp na v1.
 
 ---
 
+## Collection: `device_status` (DEV-1 · #277 — estado de cada tablet)
+
+Um registro por instalação do app de campo, atualizado no fim do ciclo de
+sync (sem timer próprio): no máximo a cada 30 s quando algo relevante muda
+(conta, token, ter ou não pendência, tipo de erro, versão) e a cada 5 min sem
+mudança. Recorte v0 de [`contracts/device-heartbeat.md`](contracts/device-heartbeat.md),
+sem a API `/v1/devices`. Migration `1797700000_dev1_device_status.js`.
+Não carrega dado de turista; a conta do posto vai só como rótulo, nunca o
+e-mail.
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `id` | string | sim | Aleatório, gerado uma vez no tablet e guardado no Hive (`config.deviceStatusRecordId`). **Não** derivado do `tablet_id`: o PocketBase devolve o registro inteiro na resposta de um update permitido |
+| `tablet_id` | string | sim | Id configurado no tablet (máx. 64). **Não é único**: reinstalar gera registro novo; o Hub mostra o mais recente de cada tablet |
+| `app_version` / `build_sha` | string | não | `--dart-define=APP_VERSION` / `GIT_SHA` do `release-apk.yml`; em build local chegam `dev` / `local` (padrões de `AppConfig`) |
+| `flavor` | string | não | `production`, `staging`, `e2e` |
+| `account_kind` | select | sim | `nenhuma \| posto \| gestao` |
+| `posto_label` | string | não | Só `posto-NN` (pattern no servidor) |
+| `token_valid` | bool | não | Token da conta do posto presente e não vencido |
+| `pending_count` | number | não | Operações na outbox ainda não confirmadas (≥ 0) |
+| `oldest_pending_at` | datetime | não | Entrada na fila da mais antiga pendente, UTC |
+| `last_sync_ok_at` | datetime | não | Último ciclo que terminou sem pendência, UTC |
+| `last_error_kind` | select | não | `nenhum \| sem_rede \| conta \| recusado \| servidor \| outro` |
+| `consecutive_failures` | number | não | Falhas seguidas do sync (≥ 0) |
+| `reported_at` | datetime | não | Relógio do tablet (diagnóstico); "visto há" usa o `updated` do servidor |
+
+Regras: list/view só para quem entra no `/painel` (gestor, gerente,
+coordenador, admin); create/update anônimos na transição (create exige
+`tablet_id`; update não pode trocar o `tablet_id`); delete `null`. Fecha com
+as regras por papel (entrega 3 da #215).
+
+---
+
 ## Collection: `place_merge_events` (MGR-1 — append-only)
 
 Trilha da consolidação de cadastros duplicados feita pelo painel do gestor. A
@@ -607,6 +640,7 @@ Regras propostas:
 | `manual_adjustment_events` | `""` (append-only) | `""` | `null` (imutável) | `null` (imutável) |
 | `place_offers` | `""` (tablet, outbox) | `""` | `""` (revogar/ajustar) | `null` (não apagar) |
 | `place_merge_events` | auth gestor/coord/admin | auth | `null` (imutável) | `null` (imutável) |
+| `device_status` | `""` com `tablet_id` (transição) | gestor/gerente/coord/admin | `""` sem trocar `tablet_id` | `null` (só superuser) |
 | `print_jobs` | `""` (append-only) | `""` | `null` (imutável) | `null` (imutável) |
 | `community_associations` | lideranca/coord/admin | `""` | lideranca/coord/admin | `null` (só superuser) |
 | `community_approvals` | lideranca/coord/gestor/admin | `""` (sem PII/TCLE) | `null` (imutável) | `null` (imutável) |

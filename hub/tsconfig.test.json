@@ -46,6 +46,7 @@
     "src/lib/portal.ts",
     "src/lib/pb-service.ts",
     "src/lib/painel-access.ts",
+    "src/lib/device-status.ts",
     "tests/**/*.ts"
   ],
   "exclude": ["node_modules", ".next"]

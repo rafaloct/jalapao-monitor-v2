@@ -587,6 +587,24 @@
       "desde": "#278"
     },
     {
+      "id": "hub.painel-tablets",
+      "superficie": "hub",
+      "nome": "Status de cada tablet (aba Tablets do painel)",
+      "rota": "/painel",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/components/PlacesTab.tsx",
+          "contem": "<TabletsSection"
+        },
+        {
+          "arquivo": "hub/src/components/TabletsSection.tsx",
+          "contem": "collection('device_status')"
+        }
+      ],
+      "desde": "#279"
+    },
+    {
       "id": "hub.pagamentos",
       "superficie": "hub",
       "nome": "Pagamentos",

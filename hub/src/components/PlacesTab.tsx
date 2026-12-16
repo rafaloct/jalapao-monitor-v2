@@ -42,6 +42,7 @@ import { OccupancyGrid, type ExceptionKey, type GridDensity } from './OccupancyG
 import { FervedouroPipeline } from './FervedouroPipeline';
 import { FlowAnalytics } from './FlowAnalytics';
 import { VisitsLedger } from './VisitsLedger';
+import { TabletsSection } from './TabletsSection';
 import type { ActiveRow } from './VisitsLedger';
 
 interface PlacesTabProps {
@@ -54,6 +55,7 @@ const GESTOR_TABS = [
   { key: 'fluxo', label: 'Fluxo & Heatmap' },
   { key: 'registros', label: 'Registros & Auditoria' },
   { key: 'governanca', label: 'Governança' },
+  { key: 'tablets', label: 'Tablets' },
 ] as const;
 
 type GestorTab = (typeof GESTOR_TABS)[number]['key'];
@@ -501,6 +503,10 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
 
       <div id="gestor-governanca" hidden={tab !== 'governanca'}>
         <MethodologyFooter />
+      </div>
+
+      <div id="gestor-tablets" hidden={tab !== 'tablets'}>
+        <TabletsSection active={tab === 'tablets'} />
       </div>
       {selectedPlace && (
         <PlaceDrawer place={selectedPlace} allPlaces={places} onClose={() => setSelectedPlaceId(null)} />

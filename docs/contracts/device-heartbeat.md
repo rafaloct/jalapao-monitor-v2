@@ -25,6 +25,14 @@
   0001 §5 (F1–F7). Nenhuma API implementada — este documento é especificação.
 - **Exemplos:** payloads inline — identificadores **sintéticos**.
 
+> **Recorte v0 implementado (#277):** enquanto a API `/v1/devices` não
+> existe, o app de campo grava o próprio estado na coleção PocketBase
+> `device_status` (ver [`../POCKETBASE_SCHEMA.md`](../POCKETBASE_SCHEMA.md)) no
+> fim de cada ciclo de sync, e o `/painel` mostra uma linha por tablet (aba
+> "Tablets"). Cobre "o tablet está vivo, com conta e com a fila andando?".
+> Não cobre: `net_diag`, `fleet_alert`, credencial por dispositivo nem
+> limiares por tipo — continuam como especificados abaixo.
+
 ## 1. Princípios
 
 1. **Heartbeat não é comando nem evento de fluxo.** Vivacidade é telemetria
