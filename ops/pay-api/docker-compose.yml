@@ -38,9 +38,6 @@ services:
       PAYAPI_MP_SPLIT_ENABLED: ${PAYAPI_MP_SPLIT_ENABLED:-false}
       PAYAPI_DEVICE_KEY: ${PAYAPI_DEVICE_KEY:-}
       PAYAPI_PLATFORM_FEE_BPS: ${PAYAPI_PLATFORM_FEE_BPS:-100}
-    networks:
-      - default
-      - dokploy-network
     depends_on:
       postgres:
         condition: service_healthy
@@ -74,8 +71,3 @@ services:
 
 volumes:
   payapi_pgdata:
-
-networks:
-  default:
-  dokploy-network:
-    external: true
