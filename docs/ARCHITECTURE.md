@@ -61,7 +61,7 @@ main.dart → HomeRouter
 | `place_visits` | CounterScreen + PlaceReservationScreen | App + Hub |
 | `reservations` | PlaceReservationScreen | App + Hub |
 
-**Auth:** `_superusers` (PocketBase v0.23+). Regras de collection abertas para simplificar o campo.
+**Auth:** `_superusers` (PocketBase v0.23+) e contas em `users` com papel (`role`) verificado nas regras: tablets operam com conta `posto-NN` (`operador` via `DeviceSession`), o servidor do Hub lê com conta de serviço (`PB_SERVICE_EMAIL`/`PB_SERVICE_PASSWORD`), e as migrations SEC-1 (`1797050000`), SEC-2 (`1797500000`) e SEC-3 (`1797800000`) fecham acesso anônimo preservando CLPI/AUD-5.
 
 **Timezone:** Armazena **sempre em UTC**. Datas chegam com offset do dispositivo e são normalizadas internamente pelo PocketBase.
 
@@ -79,7 +79,7 @@ main.dart → HomeRouter
 - Histórico por data
 - Export CSV (todas as collections, intervalo configurável)
 
-**Autenticação:** Proteção por senha via middleware Next.js.
+**Autenticação:** Login por e-mail/senha e papel do PocketBase via `/login` (`painel-access.ts` e `payments-rbac.ts`), com sessão autenticada e proxy `/api/pb` para `/painel` e `/pagamentos`; rotas públicas (`/`, `/atrativos`, `/fila`, `/tv`) leem exclusivamente pelo servidor usando a conta de serviço.
 
 **Timezone:** Toda exibição em BRT via `src/lib/tz.ts`. Ver `docs/TIMEZONE_POLICY.md`.
 

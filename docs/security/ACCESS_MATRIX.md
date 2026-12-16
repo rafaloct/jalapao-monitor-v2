@@ -108,10 +108,10 @@ Proposta para substituir o modelo atual — nada embarcado no APK concede privil
 | # | Risco observado em `a6d9bfe` | Evidência |
 |---|---|---|
 | R1 | ~~Fallback de PIN local com valor padrão literal não vazio; login local ocorre antes da auth PocketBase e concede fluxo de gestor sem servidor~~ **Resolvido na #24**: autenticação exclusiva por conta PocketBase; ver `docs/security/CREDENTIAL_TRANSITION.md` | `lib/services/auth_service.dart` |
-| R2 | Regras de collection **abertas** (`""`) documentadas — qualquer cliente escreve/lê sem autenticação; `SyncService` envia sem token | `docs/POCKETBASE_SCHEMA.md`, `lib/services/sync_service.dart` |
+| R2 | ~~Regras de collection **abertas** (`""`) documentadas — qualquer cliente escreve/lê sem autenticação; `SyncService` envia sem token~~ **Fechamento em camadas (SEC-1/2/3)**: exclusões bloqueadas (`1797500000`), catálogos restritos (`1797050000`), tablets vinculados a contas `posto-NN` (`DeviceSession`), conta de serviço no servidor do Hub e migration SEC-3 (`1797800000_sec3_fechar_acesso_anonimo.js`) fechando leitura/escrita anônimas nas 18 collections operacionais (escopo por `place_id` fica para etapa posterior) | `docs/POCKETBASE_SCHEMA.md`, `ops/pocketbase/pb_migrations/1797800000_sec3_fechar_acesso_anonimo.js` |
 | R3 | ~~Aprovação de `places` em modo PIN retorna sucesso silencioso apenas local (falso positivo operacional)~~ **Resolvido na #24**: aprovação exige resposta do servidor | `auth_service.approvePlace` |
 | R4 | Transporte HTTP cleartext configurável (`PB_URL` http; exceção cleartext no `network_security_config.xml`) | `lib/config/app_config.dart`, `android/` |
-| R5 | Hub protegido por senha única compartilhada (`NEXT_PUBLIC_HUB_PASSWORD`), sem papel nem auditoria | `hub/README.md`, middleware |
+| R5 | ~~Hub protegido por senha única compartilhada (`NEXT_PUBLIC_HUB_PASSWORD`), sem papel nem auditoria~~ **Resolvido**: `/painel` e `/pagamentos` usam login por conta PocketBase e papel via `/login` (`painel-access.ts`, `payments-rbac.ts`) com proxy `/api/pb`; leituras públicas rodam no servidor via conta de serviço | `hub/src/lib/painel-access.ts`, `hub/src/lib/payments-rbac.ts` |
 | R6 | Duplicata multi-tablet na janela de sync de 30s — mitigável por dedup server-side (#18), continua limitação | `docs/ARCHITECTURE.md` |
 | R7 | Dados pessoais (`guest_name`, `contact_phone`) coexistem sem separação PII×pesquisa | `docs/POCKETBASE_SCHEMA.md` |
 
