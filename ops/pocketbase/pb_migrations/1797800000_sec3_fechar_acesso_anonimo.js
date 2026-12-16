@@ -1,7 +1,8 @@
 /// <reference path="../pb_data/types.d.ts" />
 
-// SEC-3: fecha list/view/create/update anônimos nas collections operacionais,
-// preservando integralmente a proteção comunitária CLPI/AUD-5 em `places`.
+// SEC-3: fecha list/view/create/update anônimos em 18 collections operacionais
+// do PocketBase, preservando integralmente a proteção comunitária CLPI/AUD-5
+// em `places` e as travas de `tablet_id` em `device_status`.
 //
 // Pré-requisitos obrigatórios antes de aplicar em produção:
 //   1. PR #283 integrado e publicado (/tv lendo pelo servidor com PB_SERVICE_EMAIL).
@@ -11,12 +12,17 @@
 // Segurança:
 //   - `CONTA_COM_PAPEL` exige usuário autenticado em `users` com `role != ""`,
 //     bloqueando anônimos e contas criadas via cadastro aberto sem papel.
-//   - `places` combina `CONTA_COM_PAPEL` / `GESTAO` com as regras CLPI/AUD-5
+//   - `places` combina `GESTAO_OU_LIDERANCA` com as regras CLPI/AUD-5
 //     (`PLACES_PUBLIC_VISIBILITY_RULE`, `PLACES_CREATE_RULE`, `PLACES_UPDATE_RULE`):
 //     residências privadas (`blocked_private_residence`) e comunidades restritas
 //     (`restricted_community`) seguem invisíveis a operadores/pesquisador/gerente,
 //     visíveis apenas a `lideranca_comunitaria`, `coordenador` e `admin`.
-//   - `down` restaura exatamente as regras AUD-5 de `places` (nunca `""`).
+//     `createRule` e `updateRule` permitem `GESTAO_OU_LIDERANCA`.
+//   - `device_status` exige `OPERACAO_CAMPO` combinado às travas de `tablet_id`
+//     (`DEV1_CREATE_RULE` / `DEV1_UPDATE_RULE`) em `createRule`/`updateRule`,
+//     mantendo `listRule`/`viewRule` para `/painel` e `deleteRule: null`.
+//   - `down` restaura exatamente as regras AUD-5 de `places` (nunca `""`) e as
+//     regras originais da DEV-1 em `device_status`.
 //   - Collections append-only (`manual_adjustment_events`, `print_jobs`)
 //     preservam `updateRule: null` e `deleteRule: null`.
 //
@@ -33,13 +39,6 @@ const OPERACAO_CAMPO =
   '@request.auth.role = "coordenador" || ' +
   '@request.auth.role = "admin")';
 
-const GESTAO =
-  '@request.auth.collectionName = "users" && (' +
-  '@request.auth.role = "gestor" || ' +
-  '@request.auth.role = "gerente" || ' +
-  '@request.auth.role = "coordenador" || ' +
-  '@request.auth.role = "admin")';
-
 const GESTAO_OU_LIDERANCA =
   '@request.auth.collectionName = "users" && (' +
   '@request.auth.role = "gestor" || ' +
@@ -47,6 +46,11 @@ const GESTAO_OU_LIDERANCA =
   '@request.auth.role = "coordenador" || ' +
   '@request.auth.role = "admin" || ' +
   '@request.auth.role = "lideranca_comunitaria")';
+
+// Travas DEV-1 preservadas de 1797700000_dev1_device_status.js
+const DEV1_CREATE_RULE = '@request.body.tablet_id != ""';
+const DEV1_UPDATE_RULE =
+  '@request.body.tablet_id:isset = false || @request.body.tablet_id = tablet_id';
 
 // Regras AUD-5 preservadas de 1795400000_aud5_clpi_and_community_segregation.js
 const VAULT_AUTHORIZED_ROLES_EXPR =
@@ -122,8 +126,12 @@ const NOVO = {
   places: {
     listRule: `(${CONTA_COM_PAPEL}) && (${AUD5_PLACES_VISIBILITY})`,
     viewRule: `(${CONTA_COM_PAPEL}) && (${AUD5_PLACES_VISIBILITY})`,
-    createRule: `(${GESTAO}) && (${AUD5_PLACES_CREATE})`,
+    createRule: `(${GESTAO_OU_LIDERANCA}) && (${AUD5_PLACES_CREATE})`,
     updateRule: `(${GESTAO_OU_LIDERANCA}) && (${AUD5_PLACES_UPDATE})`,
+  },
+  device_status: {
+    createRule: `(${OPERACAO_CAMPO}) && (${DEV1_CREATE_RULE})`,
+    updateRule: `(${OPERACAO_CAMPO}) && (${DEV1_UPDATE_RULE})`,
   },
   normative_capacities: {
     listRule: CONTA_COM_PAPEL,
@@ -206,6 +214,10 @@ const ANTERIOR = {
     viewRule: AUD5_PLACES_VISIBILITY,
     createRule: AUD5_PLACES_CREATE,
     updateRule: AUD5_PLACES_UPDATE,
+  },
+  device_status: {
+    createRule: DEV1_CREATE_RULE,
+    updateRule: DEV1_UPDATE_RULE,
   },
   normative_capacities: { listRule: "", viewRule: "" },
   manual_adjustment_events: { listRule: "", viewRule: "", createRule: "" },
