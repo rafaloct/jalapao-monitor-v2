@@ -38,7 +38,7 @@ export default function PortalPage() {
             {PORTAL_PROFILES.map((p) => (
               <li
                 key={p.id}
-                className="flex flex-col rounded-2xl border border-jalapao-border bg-jalapao-surface p-5 shadow-sm"
+                className="flex flex-col rounded-2xl border border-jalapao-border bg-jalapao-surface p-5 shadow-sm sm:[&:last-child:nth-child(odd)]:col-span-2"
               >
                 <h2 className="font-display text-xl font-bold">{p.title}</h2>
                 <p className="mt-1 flex-1 text-sm text-jalapao-textMuted">{p.lead}</p>

@@ -18,9 +18,8 @@ export const FILA_LANGS: readonly FilaLang[] = ['pt', 'en', 'es'];
 export const FILA_LANG_STORAGE_KEY = 'fila-lang';
 
 /**
- * Português é a referência editorial: as strings existentes da experiência
- * pública foram preservadas exatamente como estavam, inclusive o formato
- * compacto `grupo(s)`/`pessoa(s)` usado nos contadores da fila.
+ * Português é a referência editorial da experiência pública. Os contadores
+ * da fila usam plural de verdade ("1 grupo", "2 grupos"), como em EN/ES.
  */
 const ptDictionary = {
   // Toggle de idioma
@@ -51,10 +50,10 @@ const ptDictionary = {
   // Cartão de posição
   yourPosition: 'Sua posição',
   next: 'Você é o próximo!',
-  groupsAheadOne: '{count} grupo(s) à frente',
-  groupsAheadOther: '{count} grupo(s) à frente',
-  peopleAheadOne: '{count} pessoa(s)',
-  peopleAheadOther: '{count} pessoa(s)',
+  groupsAheadOne: '{count} grupo à frente',
+  groupsAheadOther: '{count} grupos à frente',
+  peopleAheadOne: '{count} pessoa',
+  peopleAheadOther: '{count} pessoas',
   queueMoving:
     'A fila está andando — você já avançou {count} {positionWord}',
   positionSingular: 'posição',
@@ -74,8 +73,8 @@ const ptDictionary = {
   // Notificações da virada de estado
   notificationInWater: 'Seu grupo entrou na água. Bom banho!',
   notificationNext: 'Você é o próximo da fila — dirija-se à entrada.',
-  notificationGroupsAheadOne: 'Faltam {count} grupo(s) na sua frente.',
-  notificationGroupsAheadOther: 'Faltam {count} grupo(s) na sua frente.',
+  notificationGroupsAheadOne: 'Falta {count} grupo na sua frente.',
+  notificationGroupsAheadOther: 'Faltam {count} grupos na sua frente.',
 
   // Lookup por código + atrativo
   lookupTitle: 'Sua posição na fila',

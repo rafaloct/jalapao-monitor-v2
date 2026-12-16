@@ -20,6 +20,11 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic';
 
+/** "1 pessoa", "2 pessoas": a lista é lida em voz alta por guias, sem "(s)". */
+function plural(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
 const UNMEASURED = new Set(['sem_registro', 'fechado']);
 
 function GuideList({ cards }: { cards: AttractionCard[] }) {
@@ -43,7 +48,7 @@ function GuideList({ cards }: { cards: AttractionCard[] }) {
           </div>
           <p className="mt-1 text-sm tabular-nums text-jalapao-textMuted">
             {c.situation.queueGroups > 0
-              ? `Fila: ${c.situation.queueGroups} grupo(s), ${c.situation.queuePax} pessoas`
+              ? `Fila: ${plural(c.situation.queueGroups, 'grupo', 'grupos')}, ${plural(c.situation.queuePax, 'pessoa', 'pessoas')}`
               : 'Sem fila'}
             {c.situation.lastActivityAt ? ` · último registro ${timeOf(c.situation.lastActivityAt)}` : ''}
           </p>
@@ -111,8 +116,8 @@ export default async function GuiaPage() {
           <h1 className="mt-4 font-display text-3xl font-bold sm:text-4xl">Visão do guia</h1>
           <p className="mt-2 text-jalapao-textMuted">
             Maiores filas primeiro. {summary.withQueue} de {summary.total} atrativos com fila agora
-            {summary.queuePax > 0 ? ` (${summary.queuePax} pessoas esperando)` : ''}
-            {summary.full > 0 ? ` · ${summary.full} lotado(s)` : ''}.
+            {summary.queuePax > 0 ? ` (${plural(summary.queuePax, 'pessoa esperando', 'pessoas esperando')})` : ''}
+            {summary.full > 0 ? ` · ${plural(summary.full, 'lotado', 'lotados')}` : ''}.
           </p>
           <div className="mt-1 text-sm text-jalapao-textMuted">
             <UpdatedAt />

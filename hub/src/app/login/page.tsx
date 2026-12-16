@@ -1,7 +1,9 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
+import { InstitutionalFooter } from '@/components/InstitutionalFooter';
 
 /**
  * PAY-7b — login email/senha contra a collection `users` do PocketBase.
@@ -28,74 +30,111 @@ function LoginForm() {
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        setError(typeof data.error === 'string' ? data.error : 'Falha no login.');
+        setError(
+          res.status === 401
+            ? 'E-mail ou senha não conferem. Confira e tente de novo.'
+            : typeof data.error === 'string'
+              ? data.error
+              : 'Não foi possível entrar. Confira o e-mail e a senha.',
+        );
         return;
       }
       const next = params.get('next') ?? '/painel';
       router.push(next.startsWith('/') && !next.startsWith('//') ? next : '/painel');
       router.refresh();
     } catch {
-      setError('Sem conexão com o servidor.');
+      setError('Sem conexão com o servidor. Confira a internet e tente de novo.');
     } finally {
       setBusy(false);
     }
   }
 
+  const wrongRole = params.get('motivo') === 'papel';
+
   return (
-    <main className="min-h-screen flex items-center justify-center bg-stone-100 px-4">
-      <form
-        onSubmit={onSubmit}
-        className="w-full max-w-sm rounded-2xl border-2 border-stone-900 bg-white p-6 shadow-[4px_4px_0px_#1c1917] space-y-4"
+    <>
+      <main
+        id="conteudo-principal"
+        className="flex min-h-screen flex-col bg-jalapao-ground px-4 pb-10 pt-8 text-jalapao-text"
       >
-        <div>
-          <h1 className="text-xl font-bold text-stone-900">Jalapão Monitor</h1>
-          <p className="text-sm text-stone-600">Acesso restrito: gestão e coordenação</p>
-          {params.get('motivo') === 'papel' && (
-            <p role="alert" className="mt-2 text-sm font-medium text-red-700">
-              Esta conta não tem acesso ao painel. Entre com uma conta de gestão ou coordenação.
-            </p>
-          )}
+        <div className="mx-auto w-full max-w-sm">
+          <Link href="/" className="text-sm font-semibold text-jalapao-primaryDeep hover:underline">
+            ← Início · trocar perfil
+          </Link>
         </div>
+        <div className="flex flex-1 items-center justify-center py-8">
+          <form
+            onSubmit={onSubmit}
+            aria-labelledby="login-titulo"
+            className="w-full max-w-sm space-y-4 rounded-2xl border border-jalapao-border bg-jalapao-surface p-6 shadow-sm"
+          >
+            <div>
+              <p className="text-sm font-semibold uppercase tracking-wide text-jalapao-primaryDeep">
+                Jalapão Monitor
+              </p>
+              <h1 id="login-titulo" className="mt-1 font-display text-2xl font-bold">
+                Entrar no painel
+              </h1>
+              <p className="mt-1 text-sm text-jalapao-textMuted">
+                Para a gestão dos atrativos e a coordenação do projeto.
+              </p>
+              {wrongRole && (
+                <p role="alert" className="mt-3 rounded-xl bg-jalapao-warnBg p-3 text-sm font-medium text-jalapao-warn">
+                  Esta conta não tem acesso ao painel. Entre com uma conta de gestão ou coordenação.
+                </p>
+              )}
+            </div>
 
-        <label className="block text-sm font-medium text-stone-800">
-          E-mail
-          <input
-            type="email"
-            required
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 w-full rounded-lg border-2 border-stone-300 px-3 py-2 text-sm focus:border-emerald-700 focus:outline-none"
-          />
-        </label>
+            <label className="block text-sm font-medium">
+              E-mail
+              <input
+                type="email"
+                required
+                autoComplete="email"
+                inputMode="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="mt-1 min-h-[48px] w-full rounded-xl border border-jalapao-borderStrong bg-jalapao-surface px-3 text-base focus:border-jalapao-primaryDeep focus:outline-none focus:ring-2 focus:ring-jalapao-primary/40"
+              />
+            </label>
 
-        <label className="block text-sm font-medium text-stone-800">
-          Senha
-          <input
-            type="password"
-            required
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="mt-1 w-full rounded-lg border-2 border-stone-300 px-3 py-2 text-sm focus:border-emerald-700 focus:outline-none"
-          />
-        </label>
+            <label className="block text-sm font-medium">
+              Senha
+              <input
+                type="password"
+                required
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="mt-1 min-h-[48px] w-full rounded-xl border border-jalapao-borderStrong bg-jalapao-surface px-3 text-base focus:border-jalapao-primaryDeep focus:outline-none focus:ring-2 focus:ring-jalapao-primary/40"
+              />
+            </label>
 
-        {error && (
-          <p role="alert" className="text-sm font-medium text-red-700">
-            {error}
-          </p>
-        )}
+            {error && (
+              <p role="alert" className="rounded-xl bg-jalapao-dangerBg p-3 text-sm font-medium text-jalapao-danger">
+                {error}
+              </p>
+            )}
 
-        <button
-          type="submit"
-          disabled={busy}
-          className="w-full rounded-lg bg-emerald-800 py-2.5 text-sm font-bold uppercase tracking-wide text-white transition hover:bg-emerald-700 disabled:opacity-60"
-        >
-          {busy ? 'Entrando…' : 'Entrar'}
-        </button>
-      </form>
-    </main>
+            <button
+              type="submit"
+              disabled={busy}
+              className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-jalapao-primaryDeep px-6 font-semibold text-white transition hover:underline disabled:opacity-60"
+            >
+              {busy ? 'Entrando…' : 'Entrar'}
+            </button>
+
+            <p className="text-xs text-jalapao-textMuted">
+              Quem trabalha no posto não precisa entrar aqui: o registro de grupos é feito no app do posto.{' '}
+              <Link href="/baixar" className="font-semibold text-jalapao-primaryDeep underline">
+                Ver o app
+              </Link>
+            </p>
+          </form>
+        </div>
+      </main>
+      <InstitutionalFooter variant="compact" showTeam={false} />
+    </>
   );
 }
 
