@@ -63,6 +63,7 @@ const pt = {
     inQueue: 'Na fila',
     group: 'grupo',
     groups: 'grupos',
+    peopleWaitingOne: '{count} pessoa aguardando',
     peopleWaiting: '{count} pessoas aguardando',
     levelText: {
       livre: 'Há espaço agora.',
@@ -261,6 +262,7 @@ export const ATRATIVOS_I18N: Record<AtrativosLang, AtrativosDictionary> = {
       inQueue: 'In line',
       group: 'group',
       groups: 'groups',
+      peopleWaitingOne: '{count} person waiting',
       peopleWaiting: '{count} people waiting',
       levelText: {
         livre: 'There is room right now.',
@@ -454,6 +456,7 @@ export const ATRATIVOS_I18N: Record<AtrativosLang, AtrativosDictionary> = {
       inQueue: 'En la fila',
       group: 'grupo',
       groups: 'grupos',
+      peopleWaitingOne: '{count} persona esperando',
       peopleWaiting: '{count} personas esperando',
       levelText: {
         livre: 'Hay espacio ahora.',

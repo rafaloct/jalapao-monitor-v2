@@ -142,12 +142,14 @@ O Hub lê ambos e faz merge. Não migrar dados entre eles sem ajustar os dois la
 ```
 fervedouro              → DashboardScreen  (fila/água/concluído)
 cachoeira               → CounterScreen    (contador chegada/saída)
+praia_fluvial           → CounterScreen
+barreira_controle       → CounterScreen
 atrativo_cultural       → CounterScreen
 loja                    → CounterScreen
-fazenda                 → CounterScreen
-chacaras                → CounterScreen
 restaurante             → PlaceReservationScreen  (reservas + check-in/out)
 pousada                 → PlaceReservationScreen
+fazenda                 → PlaceReservationScreen
+chacaras                → PlaceReservationScreen
 ```
 
 ---

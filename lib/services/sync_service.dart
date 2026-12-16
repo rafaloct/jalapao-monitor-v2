@@ -14,6 +14,7 @@ import '../models/place_offer.dart';
 import '../models/place_visit.dart';
 import '../models/reservation.dart';
 import 'sync_sink.dart';
+import 'device_heartbeat.dart';
 import 'device_session.dart';
 
 /// Handle de cancelamento devolvido por [SyncScheduler].
@@ -132,6 +133,10 @@ class SyncService {
   final Random _jitter;
   final SyncScheduler _scheduler;
 
+  /// Estado do tablet para o painel (#277). `null` desliga o envio (testes
+  /// com sink falso e o construtor legado).
+  final DeviceHeartbeat? _heartbeat;
+
   /// Mutex single-flight **de processo** (static): os dois providers criam
   /// instâncias próprias de SyncService sobre a mesma outbox — o lock
   /// compartilhado impede drenos concorrentes entre elas.
@@ -148,6 +153,12 @@ class SyncService {
   DateTime? _lastSyncAt;
   DateTime? _lastFailureAt;
   String? _lastError;
+
+  /// Para o estado do tablet (#277): compartilhados entre as instâncias pelo
+  /// mesmo motivo do mutex — os ciclos se alternam entre os dois providers e
+  /// o painel precisa de um retrato só do aparelho.
+  static SyncErrorKind _reportErrorKind = SyncErrorKind.nenhum;
+  static DateTime? _reportLastCleanAt;
   Duration? _lastFreshness;
   bool _isSyncing = false;
 
@@ -164,6 +175,7 @@ class SyncService {
     ConnectivityProbe? probe,
     Random? jitter,
     SyncScheduler? scheduler,
+    DeviceHeartbeat? heartbeat,
     this.onError,
     this.onStats,
   }) : _visitsBox = visitsBox,
@@ -175,7 +187,10 @@ class SyncService {
        _sink = sink ?? PocketBaseSyncSink(DeviceSession.client()),
        _probe = probe ?? ConnectivityPlusProbe(),
        _jitter = jitter ?? Random.secure(),
-       _scheduler = scheduler ?? _defaultScheduler;
+       _scheduler = scheduler ?? _defaultScheduler,
+       // Só o caminho de produção (sink real) fala com o servidor por padrão.
+       _heartbeat =
+           heartbeat ?? (sink == null ? DeviceHeartbeat.instance : null);
 
   /// Backwards compatibility constructor
   SyncService.legacy(Box<Visit> visitsBox, {Box? configBox, this.onError})
@@ -189,7 +204,8 @@ class SyncService {
       _sink = PocketBaseSyncSink(DeviceSession.client()),
       _probe = ConnectivityPlusProbe(),
       _jitter = Random.secure(),
-      _scheduler = _defaultScheduler;
+      _scheduler = _defaultScheduler,
+      _heartbeat = null;
 
   static ScheduleHandle _defaultScheduler(
     Duration delay,
@@ -295,6 +311,8 @@ class SyncService {
         _consecutiveFailures = 0;
         _backoffStreak = 0;
         _lastSyncAt = DateTime.now();
+        _reportErrorKind = SyncErrorKind.nenhum;
+        _reportLastCleanAt = _lastSyncAt;
         // Varredura idle no teto: sem tráfego ocioso de 30s — mutações
         // disparam `kick()` e reconexão tem jitter próprio.
         if (_started) _schedule(backoffCap);
@@ -305,6 +323,51 @@ class SyncService {
         if (_started) _schedule(_fullJitter(_backoffStreak));
     }
     _emitStats();
+    // Fora do caminho crítico: não segura o lock nem o próximo ciclo.
+    lastStatusReport = _reportStatus(outcome);
+    unawaited(lastStatusReport);
+  }
+
+  /// Último envio do estado do tablet disparado pelo ciclo (para testes).
+  @visibleForTesting
+  Future<void>? lastStatusReport;
+
+  /// Zera o estado compartilhado do retrato do tablet entre testes.
+  @visibleForTesting
+  static void resetStatusReportState() {
+    _reportErrorKind = SyncErrorKind.nenhum;
+    _reportLastCleanAt = null;
+  }
+
+  /// Manda ao painel o estado deste tablet (#277). Nunca lança.
+  Future<void> _reportStatus(_Outcome outcome) async {
+    final heartbeat = _heartbeat;
+    final outbox = _outbox;
+    final config = _configBox;
+    if (heartbeat == null || outbox == null || config == null) return;
+    // Sem rede ou servidor fora: o envio também falharia.
+    if (outcome == _Outcome.offline) return;
+    if (outcome == _Outcome.error &&
+        (_reportErrorKind == SyncErrorKind.semRede ||
+            _reportErrorKind == SyncErrorKind.servidor)) {
+      return;
+    }
+    try {
+      final tabletId = (config.get('tabletId') as String? ?? '').trim();
+      if (tabletId.isEmpty) return;
+      final recordId = await DeviceHeartbeat.recordIdFor(config, tabletId);
+      final report = DeviceStatusReport.current(
+        tabletId: tabletId,
+        pendingCount: _pendingCount,
+        oldestPendingAt: await outbox.oldestPendingCreatedAt(),
+        lastSyncOkAt: _reportLastCleanAt,
+        lastErrorKind: _reportErrorKind,
+        consecutiveFailures: _consecutiveFailures,
+      );
+      await heartbeat.maybeSend(recordId, report);
+    } catch (e) {
+      debugPrint('Estado do tablet não montado: $e');
+    }
   }
 
   Future<_Outcome> _drain() async {
@@ -554,6 +617,7 @@ class SyncService {
     _totalFailures++;
     _lastFailureAt = DateTime.now();
     _lastError = error.toString();
+    _reportErrorKind = SyncErrorKind.of(error);
     debugPrint('$message: $error');
     onError?.call(message);
   }

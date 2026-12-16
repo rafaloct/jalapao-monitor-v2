@@ -11,15 +11,19 @@
   **backend** (código, schema, `pb_data`) já está coberto no
   [runbook Dokploy §5](DOKPLOY_RUNBOOK.md) — referenciado, não duplicado.
 - **Depende de:** avaliação OTA da
-  [#53](https://github.com/rafaloct/jalapao-monitor-v2/issues/53) — documento
-  de decisão em revisão no draft PR
-  [#80](https://github.com/rafaloct/jalapao-monitor-v2/pull/80)
-  (`agent:review`; `DEPENDS_ON` informativo, não bloqueante). Esta política
-  segue a recomendação proposta lá e marca como **condicional** tudo que
-  depende da aprovação dela (§3.2, §9).
-- **Status:** `PROPOSED` — política para revisão do mantenedor. Nenhum
-  serviço OTA, canal de distribuição, assinatura de release ou patch foi
-  configurado ou testado nesta tarefa.
+  [#53](https://github.com/rafaloct/jalapao-monitor-v2/issues/53) — o draft PR
+  [#80](https://github.com/rafaloct/jalapao-monitor-v2/pull/80) foi **fechado
+  sem merge** porque a distribuição OTA de APKs passou a ser feita pelo
+  **Headwind MDM** ([HEADWIND-MDM-SETUP.md](HEADWIND-MDM-SETUP.md)). Os itens
+  `CONDICIONAL` de §3.2/§8.1/§9 ficam mantidos apenas como referência histórica
+  caso um canal de *code push* Dart (Shorebird) volte a ser avaliado.
+- **Status:** política operacional atualizada em 2026-12-16 — a assinatura
+  de release e o canal de distribuição já estão implantados via
+  [`.github/workflows/release-apk.yml`](../../.github/workflows/release-apk.yml),
+  **Headwind MDM** e links fixos `releases/latest/download` (procedimento de
+  campo em [TABLET_INSTALL_RUNBOOK.md](TABLET_INSTALL_RUNBOOK.md)). Controles
+  que dependem da futura API v1 (`min_app_version`, `fleet_alert`) permanecem
+  `PROPOSED`.
 
 ## 1. Baseline observado
 
@@ -27,11 +31,11 @@
 |---|---|
 | Flavors Android `staging`/`production` (`applicationId` distinto; `--flavor` obrigatório) | `android/app/build.gradle.kts`, [ENVIRONMENTS.md §3](ENVIRONMENTS.md) |
 | Backend por build: `--dart-define-from-file=env/<ambiente>.local.json` (`PB_URL` → `AppConfig.pbUrl`) | ENVIRONMENTS.md §2–§3 |
-| Bloco `release` usa **assinatura debug** — APK técnico, não release de distribuição | [DEVELOPMENT.md](../DEVELOPMENT.md) §"Build Android"; ENVIRONMENTS.md §7 |
-| Canal de distribuição do APK aos tablets | **desconhecido** — não evidenciado (Play Store, privado ou sideload); constatado na pesquisa #53 |
-| Serviço OTA / code push | **nenhum configurado** — Shorebird avaliado documentalmente na #53 |
+| Assinatura de release (`release-apk`) | `android/app/build.gradle.kts` (`signingConfigs.release` via `android/key.properties`, gerada no CI a partir do GCP Secret Manager via WIF e conferida contra `CERT_SHA256` em `.github/workflows/release-apk.yml`). Build local sem `key.properties` usa chave de debug só para desenvolvimento |
+| Canal de distribuição do APK aos tablets | **Headwind MDM** ([HEADWIND-MDM-SETUP.md](HEADWIND-MDM-SETUP.md), modo permissivo com toque humano em "Instalar"), **GitHub Releases** (`release-apk`, link fixo `releases/latest/download/jalapao-monitor.apk` e `jalapao-monitor-staging.apk`, também consumido em `/baixar` via `APP_APK_URL`) e **cabo USB** (`adb install -r`, ver [TABLET_INSTALL_RUNBOOK.md](TABLET_INSTALL_RUNBOOK.md)) |
+| Serviço OTA / *code push* Dart | **nenhum configurado** — Shorebird avaliado na #53 e descartado para esta etapa (PR #80 fechado sem merge; distribuição OTA de APKs feita pelo Headwind MDM) |
 | Configuração remota via PocketBase | **não implementada** — nenhum contrato de remote config no checkout |
-| Versão do app por dispositivo | `app_version`/`os_version` no [inventário](DEVICE_INVENTORY.md) §3.1 e reportadas no heartbeat (spec [`device-heartbeat.md`](../contracts/device-heartbeat.md) §3.1) — reconciliação prevista, nenhuma implementada |
+| Versão do app por dispositivo | Heartbeat mínimo v0 implementado (`device_status`, migration `1797700000_dev1_device_status.js`, PR #279), exibindo versão, SHA, conta `posto-NN`, pendências e último aviso na aba **Tablets** do `/painel`; reconciliação formal de inventário e `os_version` continuam futuras |
 | Offline-first: fila local em Hive, sync 30s sob demanda | `lib/services/sync_service.dart`, ADR §5 |
 | Cobertura irregular por desenho (`coverage_class` do site) | `device-heartbeat.md` §4 |
 
@@ -49,22 +53,36 @@
 
 ## 3. Canais de atualização
 
-### 3.1 Canal base — release/APK assinada (vigente, obrigatório)
+### 3.1 Canal base — release/APK assinada via `release-apk`, MDM e cabo (vigente, obrigatório)
 
-Toda frota parte de uma **release binária por flavor**, assinada com chave
-de release (não debug) e distribuída pelo canal físico/loja a definir. É o
-único canal que cobre: código nativo, assets, versão do Flutter, plugins,
-configuração Android e recuperação de aparelho sem patch (pesquisa #53 §
-"Alternativas"/"Conclusão funcional").
+Toda frota parte de uma **release binária por flavor** gerada pelo workflow
+[`.github/workflows/release-apk.yml`](../../.github/workflows/release-apk.yml)
+(tag `app-vX.Y.Z`, com `versionCode` crescente) e assinada com a chave de
+produção dos tablets (validada contra `CERT_SHA256` no próprio pipeline). É o
+único canal que cobre código nativo, assets, versão do Flutter, plugins,
+configuração Android e recuperação de aparelho.
 
-Antes do primeiro uso em produção, depende de duas ações humanas já
-identificadas: configurar **assinatura de release** (DEVELOPMENT.md §"Build
-Android" — tarefa própria) e escolher o **canal de distribuição** (§9,
-primeiro item do gate). Enquanto
-o canal formal não existir, a atualização em campo é **sideload manual de
-APK** com o procedimento de §7 — e toda atualização é presencial.
+Canais ativos de entrega do APK assinado:
 
-### 3.2 Canal OTA candidato — Shorebird Code Push (`CONDICIONAL`)
+- **Headwind MDM** ([HEADWIND-MDM-SETUP.md](HEADWIND-MDM-SETUP.md)): distribuição
+  OTA na configuração dos tablets. Como os aparelhos operam em modo permissivo
+  (não são *device owner*), o Android exibe o diálogo de confirmação e exige
+  toque humano em **Instalar** (e **Mais detalhes → Instalar sem análise** se o
+  Play Protect pedir).
+- **Links fixos de release no GitHub** (`releases/latest/download/jalapao-monitor.apk`
+  para produção e `releases/latest/download/jalapao-monitor-staging.apk` para
+  staging), usados pelo MDM, por eventual Obtainium e pela rota `/baixar` do Hub
+  (quando `APP_APK_URL` está configurado).
+- **Cabo USB (`adb install -r`)**: fallback presencial na base preservando
+  dados locais. O roteiro passo a passo está em
+  [TABLET_INSTALL_RUNBOOK.md](TABLET_INSTALL_RUNBOOK.md).
+
+### 3.2 Canal OTA candidato — Shorebird Code Push (`CONDICIONAL` / encerrado na #80)
+
+> **Atualização (2026-12-16):** o PR #80 (avaliação Shorebird) foi fechado sem
+> merge após a implantação do **Headwind MDM** para entrega OTA de APKs. A
+> seção abaixo permanece apenas como referência condicional caso *code push*
+> Dart volte a ser avaliado no futuro.
 
 A pesquisa #53 recomenda **avaliar Shorebird em experimento isolado de
 `staging`** para correções de código Dart, mantendo a release/APK como base
@@ -139,8 +157,11 @@ anéis é sempre decisão humana registrada (§7):
 | **R3 — frota** | demais tablets de produção em levas | idem | convergência de `app_version` via heartbeat em ≤24h por leva |
 
 - `tv_display` entra no mesmo anel do tablet hospedeiro do atrativo.
-- Rollout de **release** (APK) é presencial por natureza enquanto não
-  houver canal de distribuição remota — os anéis viram ordem de visita.
+- Rollout de **release** (APK) pelo Headwind MDM permite entrega remota do
+  binário, mas como os tablets não são *device owner* a confirmação em tela
+  (**Instalar**) exige operação local num horário sem fila — na prática os
+  anéis seguem a ordem de liberação e contato com cada posto (ver
+  [TABLET_INSTALL_RUNBOOK.md](TABLET_INSTALL_RUNBOOK.md)).
 - Um anel nunca avança com `fleet_alert` aberto no alvo nem com
   `pending_outbox_count > 0` não explicado (dado preso ≠ falha de update,
   mas impede leitura do resultado — `device-heartbeat.md` §8.1).
@@ -256,16 +277,21 @@ Decisão humana, nunca automática — mesmo princípio do backend (runbook
   processo** (app não abre); dispositivo corrompido; aparelho offline com
   patch ruim bloqueando a coleta; mudança de `dart-define`/backend mal
   promovida.
-- **Como:** procedimento físico na base — reinstalar a **release assinada
-  anterior** conhecida-boa (última boa registrada em §7.1). `state`
-  vira `maintenance` durante, volta a `active` após smoke.
-- **Dados:** Android não garante downgrade sem desinstalar → o estado local
-  (Hive/outbox) se perde. Regra de ouro: **sincronizar a outbox antes** de
-  qualquer reinstalação; se o app não abre e há pendência, aceitar a perda
-  **explicitamente** no registro — nunca silenciosa.
-- **Preferência a forward-fix:** se a release ruim já está em campo e a
-  correção cabe em patch/release nova, corrigir para frente é preferível a
-  downgrade — menos visitas físicas, mesmo critério do backend.
+- **Como:** o Android não permite instalar uma versão com `versionCode` menor
+  por cima de uma versão mais nova (`INSTALL_FAILED_VERSION_DOWNGRADE`), e
+  desinstalar apaga o estado local (Hive/outbox). Por isso, **voltar de versão
+  não funciona** na prática: nunca desinstale para tentar downgrade.
+- **Saída padrão (forward-fix):** corrigir o problema e publicar uma **release
+  assinada mais nova** (nova tag `app-vX.Y.(Z+1)` no workflow `release-apk`,
+  com `versionCode` maior), atualizando por cima via Headwind MDM ou
+  `adb install -r` ([TABLET_INSTALL_RUNBOOK.md](TABLET_INSTALL_RUNBOOK.md) §4).
+- **Exceção extrema (reinstalação limpa):** só após confirmar **0 pendências**
+  na aba **Tablets** do `/painel` (ou selo `Sync OK` no app) e autorização
+  explícita da coordenação, `state` vira `maintenance` durante e volta a
+  `active` após smoke.
+- **Dados:** regra de ouro — **sincronizar a outbox antes** de qualquer
+  intervenção (`pending_outbox_count=0`); se o app não abre e há pendência,
+  aceitar a perda **explicitamente** no registro — nunca silenciosa.
 
 ### 8.3 O que rollback nunca faz
 
@@ -320,9 +346,10 @@ gates separados, como registrado na #53.
 
 ## 11. Limites e fora de escopo
 
-- Este documento **não implementa nada**: nenhum Shorebird, nenhuma
-  assinatura, nenhum canal de distribuição e nenhum patch existem hoje —
-  status `PROPOSED` em todo o conteúdo `CONDICIONAL`.
+- A assinatura de release (`release-apk`) e a distribuição via Headwind MDM +
+  links fixos `releases/latest/download` já existem; Shorebird (`CONDICIONAL`)
+  e a API v1 (`min_app_version`, `fleet_alert` completo) permanecem não
+  implementados.
 - Não cobre backend (runbook §5), periféricos, câmera/media gateway nem
   catálogo operacional (`site_profile`/`operating_calendar` — insumos
   declarados, ver `device-heartbeat.md` §4/§16).
