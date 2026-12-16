@@ -1,13 +1,13 @@
 import type { Metadata, Viewport } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Jalapão Monitor — Painel TV Kiosk',
+  title: 'Telão dos atrativos — Jalapão Monitor',
   description:
-    'Painel de telão em tempo real para bilheteria territorial e controle de capacidade no atrativo (horário oficial BRT).',
+    'Situação dos atrativos do Jalapão ao vivo, para o telão da recepção ou da bilheteria (horário de Brasília).',
   openGraph: {
-    title: 'Jalapão Monitor — Painel TV Kiosk',
+    title: 'Telão dos atrativos — Jalapão Monitor',
     description:
-      'Lotação atual, fila, fluxo da última hora e alertas operacionais em modo telão para o Território do Jalapão.',
+      'Quem está no local, a fila e os avisos do dia, num telão para o Território do Jalapão.',
     locale: 'pt_BR',
     type: 'website',
   },

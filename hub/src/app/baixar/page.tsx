@@ -31,7 +31,7 @@ const STEPS: { title: string; body: string }[] = [
   {
     title: 'Trabalhe mesmo sem sinal',
     body:
-      'Tudo fica guardado no tablet e sobe sozinho quando a internet volta. O aviso no topo da tela mostra "Sync OK" quando está tudo enviado e "N pend." quando ainda falta subir algo.',
+      'Tudo fica guardado no tablet e sobe sozinho quando a internet volta. O aviso no topo da tela mostra "Sync OK" quando está tudo enviado, um número com "pend." (por exemplo "3 pend.") quando ainda há registros esperando sinal e "Offline" quando não há internet. Tocar no aviso tenta enviar na hora.',
   },
   {
     title: 'Funções do gestor',

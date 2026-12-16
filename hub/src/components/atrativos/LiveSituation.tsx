@@ -211,8 +211,8 @@ export function SituationPanel({
             {isFervedouro ? t.situation.inWater : t.situation.onSite}
           </dt>
           <dd className="mt-1 font-display text-2xl font-bold text-jalapao-text">
-            {s.occupancy}
-            <span className="ml-1 text-sm font-normal text-jalapao-textMuted">{unitText}</span>
+            {s.occupancy}{' '}
+            <span className="text-sm font-normal text-jalapao-textMuted">{unitText}</span>
           </dd>
           {s.limit !== null && (
             <p className="mt-0.5 text-xs text-jalapao-textMuted">
@@ -226,14 +226,16 @@ export function SituationPanel({
             {t.situation.inQueue}
           </dt>
           <dd className="mt-1 font-display text-2xl font-bold text-jalapao-text">
-            {s.queueGroups}
-            <span className="ml-1 text-sm font-normal text-jalapao-textMuted">
+            {s.queueGroups}{' '}
+            <span className="text-sm font-normal text-jalapao-textMuted">
               {s.queueGroups === 1 ? t.situation.group : t.situation.groups}
             </span>
           </dd>
           {s.queuePax > 0 && (
             <p className="mt-0.5 text-xs text-jalapao-textMuted">
-              {interpolate(t.situation.peopleWaiting, { count: s.queuePax })}
+              {interpolate(s.queuePax === 1 ? t.situation.peopleWaitingOne : t.situation.peopleWaiting, {
+                count: s.queuePax,
+              })}
             </p>
           )}
         </div>
