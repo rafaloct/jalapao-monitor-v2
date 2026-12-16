@@ -105,6 +105,7 @@ Registros do DashboardScreen. Status segue fluxo próprio de fervedouro.
 | `origin_city` | string \| null | não | Cidade de origem |
 | `origins` | json \| null | não | Parcelas de origem do grupo (grupo misto) — ver "Origem do turista" |
 | `queue_token` | string \| null | não | Token opaco `/fila/<token>` emitido no check-in (QUEUE-01; regex `^[a-z0-9]{20,40}$`, `Random.secure()`; índice `idx_visits_queue_token`) |
+| `place_id` | string \| null | não | Referência opcional a `places.id` nos registros novos de fervedouro (ENT-4, `1797900000`; índice `idx_visits_place_id`). Registros antigos permanecem resolvidos por `atrativo` |
 
 **Mapeamento de status para Hub:**
 - `fila` → `queued`
@@ -393,6 +394,7 @@ e-mail.
 | `last_error_kind` | select | não | `nenhum \| sem_rede \| conta \| recusado \| servidor \| outro` |
 | `consecutive_failures` | number | não | Falhas seguidas do sync (≥ 0) |
 | `reported_at` | datetime | não | Relógio do tablet (diagnóstico); "visto há" usa o `updated` do servidor |
+| `place_id` | string | não | ID do atrativo selecionado no tablet (`activeSessionPlaceId`, máx. 64; ENT-4, `1797900000`) — distingue zero visitas de lacuna de cobertura |
 
 Regras: list/view só para quem entra no `/painel` (gestor, gerente,
 coordenador, admin); na transição (`1797700000_dev1_device_status.js`),

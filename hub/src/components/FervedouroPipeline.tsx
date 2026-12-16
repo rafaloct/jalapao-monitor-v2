@@ -23,14 +23,14 @@ export interface FervedouroPipelineItem {
   inWater: FervedouroWaterGroup[];
   waterPax: number;
   queuePax: number;
+  cycleMinutes: number;
+  overstayMinutes: number;
+  cycleFromFallback: boolean;
 }
 
 interface FervedouroPipelineProps {
   items: FervedouroPipelineItem[];
 }
-
-const CYCLE_LIMIT_MIN = 20;
-const OVERSTAY_MIN = 30;
 
 export function FervedouroPipeline({ items }: FervedouroPipelineProps) {
   if (items.length === 0) {
@@ -48,38 +48,39 @@ export function FervedouroPipeline({ items }: FervedouroPipelineProps) {
             Fluxo dos fervedouros: fila para água
           </h2>
           <p className="text-sm text-jalapao-textMuted mt-0.5 [text-wrap:pretty]">
-            Estado por regra operacional: ciclo de 20&nbsp;min na água, atenção acima de 20&nbsp;min e excedido após 30&nbsp;min.
+            Ciclo medido pela mediana do dia quando há ≥3 grupos concluídos (padrão inicial de 20&nbsp;min; atenção após o ciclo e excedido após a tolerância).
           </p>
         </div>
         <div className="flex items-center gap-3 text-xs font-medium text-jalapao-textMuted">
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-jalapao-secondaryDeep" aria-hidden="true" />
-            Até 20 min
+            No ciclo
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-jalapao-warn" aria-hidden="true" />
-            21–30 min
+            Acima do ciclo
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-jalapao-danger" aria-hidden="true" />
-            Acima de 30 min
+            Excedido
           </span>
         </div>
       </div>
 
       <div className="space-y-4">
-        {items.map(({ place, inQueue, inWater, waterPax, queuePax }) => {
+        {items.map(({ place, inQueue, inWater, waterPax, queuePax, cycleMinutes, overstayMinutes, cycleFromFallback }) => {
           // Sem capacidade cadastrada não há limite: não inventar um (antes `|| 10`).
           const cap = place.capacity_total > 0 ? place.capacity_total : null;
           const waterRatio = cap ? waterPax / cap : 0;
           const waterPct = Math.min(100, Math.round(waterRatio * 100));
           const longestWaterStay = inWater.length > 0 ? Math.max(...inWater.map((g) => g.stayMin)) : null;
+          const cycleSuffix = cycleFromFallback ? '' : ' (hoje)';
           const nextCycleCue =
             longestWaterStay === null
-              ? 'Poço livre para entrada imediata'
-              : longestWaterStay >= CYCLE_LIMIT_MIN
-                ? 'Ciclo de 20 min completo — chamar troca'
-                : `Próxima troca estimada em ${CYCLE_LIMIT_MIN - longestWaterStay} min`;
+              ? `Poço livre · ciclo ${cycleMinutes} min${cycleSuffix}`
+              : longestWaterStay >= cycleMinutes
+                ? `Ciclo de ${cycleMinutes} min completo${cycleSuffix} — chamar troca`
+                : `Próxima troca estimada em ${cycleMinutes - longestWaterStay} min (ciclo ${cycleMinutes} min${cycleSuffix})`;
 
           const statusTone =
             waterRatio >= 1.0
@@ -218,8 +219,8 @@ export function FervedouroPipeline({ items }: FervedouroPipelineProps) {
                   ) : (
                     <ul className="space-y-2">
                       {inWater.map((g) => {
-                        const over = g.stayMin > OVERSTAY_MIN;
-                        const warn = !over && g.stayMin > CYCLE_LIMIT_MIN;
+                        const over = g.stayMin > overstayMinutes;
+                        const warn = !over && g.stayMin > cycleMinutes;
                         const cardStyle = over
                           ? 'bg-jalapao-dangerBg border-jalapao-danger/40'
                           : warn

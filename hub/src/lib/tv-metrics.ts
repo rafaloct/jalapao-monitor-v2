@@ -30,6 +30,66 @@ export const QUEUE_WAIT_WARN_MIN = 20;
 /** Mesma regra da situação pública (public-attractions). */
 export { QUEUE_STALE_MIN };
 
+const CYCLE_PLAUSIBLE_MIN = 3;
+const CYCLE_PLAUSIBLE_MAX = 180;
+const CYCLE_MIN_SAMPLES = 3;
+const CYCLE_WINDOW = 10;
+
+export interface FervedouroCycleEstimate {
+  cycleMinutes: number;
+  overstayMinutes: number;
+  fromFallback: boolean;
+  samples: number;
+}
+
+/**
+ * Ciclo efetivo do fervedouro a partir da mediana dos últimos 10 ciclos
+ * concluídos no dia (`entry_time || arrival_time -> exit_time`). Abaixo de 3
+ * amostras plausíveis (3–180 min) usa o padrão operacional (20 / 30 min).
+ */
+export function resolveFervedouroCycle(
+  completedVisits: ReadonlyArray<Pick<PlaceVisit, 'arrival_time' | 'entry_time' | 'exit_time'>>,
+): FervedouroCycleEstimate {
+  const samples = completedVisits
+    .map((v) => {
+      const startStr = v.entry_time || v.arrival_time;
+      if (!startStr || !v.exit_time) return null;
+      const startMs = parsePbDate(startStr).getTime();
+      const exitMs = parsePbDate(v.exit_time).getTime();
+      if (!Number.isFinite(startMs) || !Number.isFinite(exitMs)) return null;
+      const minutes = (exitMs - startMs) / 60_000;
+      if (minutes < CYCLE_PLAUSIBLE_MIN || minutes > CYCLE_PLAUSIBLE_MAX) return null;
+      return { exitMs, minutes };
+    })
+    .filter((item): item is { exitMs: number; minutes: number } => item !== null)
+    .sort((a, b) => b.exitMs - a.exitMs)
+    .slice(0, CYCLE_WINDOW)
+    .map((item) => item.minutes)
+    .sort((a, b) => a - b);
+
+  if (samples.length < CYCLE_MIN_SAMPLES) {
+    return {
+      cycleMinutes: FERVEDOURO_CYCLE_MIN,
+      overstayMinutes: FERVEDOURO_OVERSTAY_MIN,
+      fromFallback: true,
+      samples: samples.length,
+    };
+  }
+
+  const mid = Math.floor(samples.length / 2);
+  const rawMedian =
+    samples.length % 2 === 1 ? samples[mid] : (samples[mid - 1] + samples[mid]) / 2;
+  const cycleMinutes = Math.round(rawMedian);
+  const overstayMinutes = Math.max(cycleMinutes + 10, Math.round(cycleMinutes * 1.5));
+
+  return {
+    cycleMinutes,
+    overstayMinutes,
+    fromFallback: false,
+    samples: samples.length,
+  };
+}
+
 export interface TvFlowWindowMetrics {
   entriesLastHour: number;
   exitsLastHour: number;
@@ -69,6 +129,8 @@ export interface TvPlaceSummary {
   situation: AttractionSituation;
   longestStayMin: number | null;
   overstayGroupsCount: number;
+  cycleMinutes: number;
+  cycleFromFallback: boolean;
   nextCycleCue: string | null;
   queueGroups: TvGroupSnapshot[];
   insideGroups: TvGroupSnapshot[];
@@ -208,6 +270,10 @@ function buildPlaceAlerts(
   longestStayMin: number | null,
   overstayGroupsCount: number,
   staleQueueGroupsCount = 0,
+  cycle: Pick<FervedouroCycleEstimate, 'cycleMinutes' | 'overstayMinutes'> = {
+    cycleMinutes: FERVEDOURO_CYCLE_MIN,
+    overstayMinutes: FERVEDOURO_OVERSTAY_MIN,
+  },
 ): TvAlertItem[] {
   const alerts: TvAlertItem[] = [];
   const dailyPct =
@@ -233,23 +299,23 @@ function buildPlaceAlerts(
   if (
     place.type === 'fervedouro' &&
     longestStayMin !== null &&
-    longestStayMin > FERVEDOURO_OVERSTAY_MIN
+    longestStayMin > cycle.overstayMinutes
   ) {
     alerts.push({
       id: 'fervedouro-overstay-critical',
       severity: 'critical',
       title: `Permanência excedida na água (${longestStayMin} min)`,
-      detail: `${overstayGroupsCount} ${overstayGroupsCount === 1 ? 'grupo ultrapassou' : 'grupos ultrapassaram'} o ciclo de ${FERVEDOURO_CYCLE_MIN} min. Chamar troca imediata.`,
+      detail: `${overstayGroupsCount} ${overstayGroupsCount === 1 ? 'grupo ultrapassou' : 'grupos ultrapassaram'} o ciclo de ${cycle.cycleMinutes} min. Chamar troca imediata.`,
     });
   } else if (
     place.type === 'fervedouro' &&
     longestStayMin !== null &&
-    longestStayMin > FERVEDOURO_CYCLE_MIN
+    longestStayMin > cycle.cycleMinutes
   ) {
     alerts.push({
       id: 'fervedouro-overstay-warn',
       severity: 'warn',
-      title: `Ciclo de ${FERVEDOURO_CYCLE_MIN} min encerrado (${longestStayMin} min)`,
+      title: `Ciclo de ${cycle.cycleMinutes} min encerrado (${longestStayMin} min)`,
       detail: 'Preparar saída da água e chamar o próximo grupo da fila.',
     });
   }
@@ -363,16 +429,27 @@ export function buildTvTerritorySnapshot(
     const activePlaceVisits = activeVisits.filter((v) => v.place_id === place.id);
     const activePlaceRes = activeReservations.filter((r) => r.place_id === place.id);
 
+    const isFervedouro = place.type === 'fervedouro';
+    const cycle: FervedouroCycleEstimate = isFervedouro
+      ? resolveFervedouroCycle(
+          todayVisits.filter((v) => v.place_id === place.id && !!v.exit_time),
+        )
+      : {
+          cycleMinutes: FERVEDOURO_CYCLE_MIN,
+          overstayMinutes: FERVEDOURO_OVERSTAY_MIN,
+          fromFallback: true,
+          samples: 0,
+        };
+
     const insideGroups: TvGroupSnapshot[] = [
       ...activePlaceVisits.map((v) => {
         const legacyRef = legacyById.get(v.id);
-        const startStr = legacyRef?.entry_time ?? v.arrival_time;
+        const startStr = legacyRef?.entry_time ?? v.entry_time ?? v.arrival_time;
         const stayMin = elapsedMinutes(startStr, nowMs);
-        const isFervedouro = place.type === 'fervedouro';
         const tone: TvGroupSnapshot['tone'] =
-          isFervedouro && stayMin > FERVEDOURO_OVERSTAY_MIN
+          isFervedouro && stayMin > cycle.overstayMinutes
             ? 'critical'
-            : isFervedouro && stayMin > FERVEDOURO_CYCLE_MIN
+            : isFervedouro && stayMin > cycle.cycleMinutes
               ? 'warn'
               : 'ok';
         return {
@@ -401,19 +478,18 @@ export function buildTvTerritorySnapshot(
       queueGroups.length > 0 ? Math.max(...queueGroups.map((g) => g.minutes)) : 0;
     const longestStayMin =
       insideGroups.length > 0 ? Math.max(...insideGroups.map((g) => g.minutes)) : null;
-    const overstayGroupsCount =
-      place.type === 'fervedouro'
-        ? insideGroups.filter((g) => g.minutes > FERVEDOURO_CYCLE_MIN).length
-        : 0;
+    const overstayGroupsCount = isFervedouro
+      ? insideGroups.filter((g) => g.minutes > cycle.cycleMinutes).length
+      : 0;
 
     let nextCycleCue: string | null = null;
-    if (place.type === 'fervedouro') {
+    if (isFervedouro) {
       if (longestStayMin === null) {
         nextCycleCue = 'Poço livre para entrada imediata';
-      } else if (longestStayMin >= FERVEDOURO_CYCLE_MIN) {
-        nextCycleCue = `Ciclo de ${FERVEDOURO_CYCLE_MIN} min completo — troca imediata`;
+      } else if (longestStayMin >= cycle.cycleMinutes) {
+        nextCycleCue = `Ciclo de ${cycle.cycleMinutes} min completo — troca imediata`;
       } else {
-        nextCycleCue = `Próxima troca estimada em ${FERVEDOURO_CYCLE_MIN - longestStayMin} min`;
+        nextCycleCue = `Próxima troca estimada em ${cycle.cycleMinutes - longestStayMin} min`;
       }
     } else {
       const meta = PLACE_TYPE_CONFIG[place.type];
@@ -428,6 +504,7 @@ export function buildTvTerritorySnapshot(
       longestStayMin,
       overstayGroupsCount,
       staleQueueGroupsCount,
+      cycle,
     );
     const situation = computeSituation(
       place,
@@ -447,6 +524,8 @@ export function buildTvTerritorySnapshot(
       situation,
       longestStayMin,
       overstayGroupsCount,
+      cycleMinutes: cycle.cycleMinutes,
+      cycleFromFallback: cycle.fromFallback,
       nextCycleCue,
       queueGroups,
       insideGroups,

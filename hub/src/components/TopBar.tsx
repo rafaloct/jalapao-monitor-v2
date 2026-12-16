@@ -19,9 +19,10 @@ const NAV_ITEMS = [
 ];
 
 export function TopBar({ onRefresh, onOpenBackup, refreshing = false }: TopBarProps) {
-  // Abaixo de 1024 px (tablet em retrato, celular) a barra de seções não
-  // cabe: o botão Menu abre a mesma lista. Nunca esconder um link sem
-  // alternativa (docs/funcionalidades.json, hub.painel-menu).
+  // Abaixo de 1280 px (xl — inclui celular, tablet em retrato e tablet em
+  // paisagem a 1024 px) a barra de 6 links colidiria com a marca: o botão
+  // Menu abre a mesma lista. Nunca esconder um link sem alternativa
+  // (docs/funcionalidades.json, hub.painel-menu).
   const [menuOpen, setMenuOpen] = useState(false);
   return (
     <header className="sticky top-0 z-30 bg-jalapao-surface border-b border-jalapao-border">
@@ -31,7 +32,7 @@ export function TopBar({ onRefresh, onOpenBackup, refreshing = false }: TopBarPr
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         <a
           href="#conteudo-principal"
-          className="flex items-center gap-2.5 min-h-[44px] min-w-0 group"
+          className="flex items-center gap-2.5 min-h-[44px] min-w-0 shrink-0 group"
         >
           <span
             className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-jalapao-primaryDeep text-white flex items-center justify-center shrink-0"
@@ -53,12 +54,12 @@ export function TopBar({ onRefresh, onOpenBackup, refreshing = false }: TopBarPr
           </div>
         </a>
 
-        <nav aria-label="Seções do painel" className="hidden lg:flex items-center gap-1">
+        <nav aria-label="Seções do painel" className="hidden xl:flex items-center gap-1 min-w-0">
           {NAV_ITEMS.map((item) => (
             <a
               key={item.href}
               href={item.href}
-              className="px-3 min-h-[44px] inline-flex items-center text-sm font-medium text-jalapao-textMuted hover:text-jalapao-text hover:bg-jalapao-terra/70 rounded-lg transition-colors"
+              className="px-2.5 min-h-[44px] inline-flex items-center whitespace-nowrap text-sm font-medium text-jalapao-textMuted hover:text-jalapao-text hover:bg-jalapao-terra/70 rounded-lg transition-colors"
             >
               {item.label}
             </a>
@@ -71,7 +72,7 @@ export function TopBar({ onRefresh, onOpenBackup, refreshing = false }: TopBarPr
             onClick={() => setMenuOpen((v) => !v)}
             aria-expanded={menuOpen}
             aria-controls="menu-painel"
-            className="lg:hidden px-3 min-h-[44px] inline-flex items-center gap-1.5 text-sm font-semibold text-jalapao-primaryDeep rounded-lg hover:bg-jalapao-terra/70"
+            className="xl:hidden px-3 min-h-[44px] inline-flex items-center gap-1.5 text-sm font-semibold text-jalapao-primaryDeep rounded-lg hover:bg-jalapao-terra/70"
           >
             {menuOpen ? <X className="w-4 h-4" aria-hidden="true" /> : <Menu className="w-4 h-4" aria-hidden="true" />}
             Menu
@@ -116,7 +117,7 @@ export function TopBar({ onRefresh, onOpenBackup, refreshing = false }: TopBarPr
         </div>
       </div>
       {menuOpen && (
-        <nav id="menu-painel" aria-label="Seções do painel (menu)" className="lg:hidden border-t border-jalapao-border bg-jalapao-surface">
+        <nav id="menu-painel" aria-label="Seções do painel (menu)" className="xl:hidden border-t border-jalapao-border bg-jalapao-surface">
           <ul className="max-w-7xl mx-auto px-4 sm:px-6 py-2 grid grid-cols-1 sm:grid-cols-2 gap-1">
             {[...NAV_ITEMS, { href: '/', label: 'Início' }].map((item) => (
               <li key={item.href}>

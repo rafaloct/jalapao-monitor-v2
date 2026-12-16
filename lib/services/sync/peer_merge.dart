@@ -133,6 +133,9 @@ Visit visitFromRemote(Map<String, dynamic> j) => Visit(
       ? null
       : j['origin_city'] as String,
   originsJson: TouristOrigins.encode(TouristOrigins.decode(j['origins'])),
+  placeId: (j['place_id'] as String?)?.isEmpty ?? true
+      ? null
+      : j['place_id'] as String,
 );
 
 /// Registro `place_visits` do PocketBase → [PlaceVisit] sincronizado.

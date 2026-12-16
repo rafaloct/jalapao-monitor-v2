@@ -116,6 +116,20 @@ void main() {
 
       // Deve ser interpretável como DateTime
       expect(parsedTime, isA<DateTime>());
+      expect(json['place_id'], isNull);
+    });
+
+    test('toJson serializa place_id quando informado (ENT-4)', () {
+      final visit = Visit(
+        id: 'abc123def456789',
+        paxQty: 5,
+        status: 'fila',
+        arrivalTime: now,
+        atrativo: 'Fervedouro do Ceiça',
+        placeId: 'plc_ceica_01',
+      );
+      expect(visit.placeId, 'plc_ceica_01');
+      expect(visit.toJson()['place_id'], 'plc_ceica_01');
     });
   });
 }

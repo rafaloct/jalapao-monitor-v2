@@ -43,12 +43,14 @@ DeviceStatusReport _report({
   int pending = 0,
   String account = 'nenhuma',
   SyncErrorKind kind = SyncErrorKind.nenhum,
+  String placeId = '',
   DateTime? at,
 }) => DeviceStatusReport(
   tabletId: tabletId,
   accountKind: account,
   pendingCount: pending,
   lastErrorKind: kind,
+  placeId: placeId,
   reportedAt: at ?? DateTime.utc(2026, 12, 15, 12),
 );
 
@@ -117,6 +119,12 @@ void main() {
       ).toBody();
       expect((body['tablet_id'] as String).length, 64);
       expect((body['app_version'] as String).length, 40);
+    });
+
+    test('place_id vai no payload quando preenchido (ENT-4)', () {
+      final body = _report(placeId: 'plc_beija_flor').toBody();
+      expect(body['place_id'], 'plc_beija_flor');
+      expect(_report().toBody()['place_id'], '');
     });
   });
 
@@ -190,6 +198,16 @@ void main() {
           await hb.maybeSend('abc', _report(pending: 7, account: 'posto')),
           isTrue,
         );
+        // Troca de local no posto: muda signature e dispara novo envio.
+        now = now.add(const Duration(seconds: 35));
+        expect(
+          await hb.maybeSend(
+            'abc',
+            _report(pending: 7, account: 'posto', placeId: 'plc_buritis'),
+          ),
+          isTrue,
+        );
+        expect(sent.last.body['place_id'], 'plc_buritis');
       },
     );
 

@@ -124,6 +124,10 @@ describe('buildTabletRows', () => {
     assert.equal(semConta.account, 'Sem conta');
     assert.equal(semConta.version, '—');
     assert.equal(semConta.clockSkewMin, null);
+    assert.equal(semConta.placeId, '');
+
+    const [comLocal] = buildTabletRows([rec({ place_id: 'plc_ceica' })], NOW);
+    assert.equal(comLocal.placeId, 'plc_ceica');
   });
 });
 

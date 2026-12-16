@@ -64,6 +64,7 @@ class DeviceStatusReport {
   final SyncErrorKind lastErrorKind;
   final int consecutiveFailures;
   final DateTime reportedAt;
+  final String placeId;
 
   const DeviceStatusReport({
     required this.tabletId,
@@ -79,6 +80,7 @@ class DeviceStatusReport {
     this.lastSyncOkAt,
     this.lastErrorKind = SyncErrorKind.nenhum,
     this.consecutiveFailures = 0,
+    this.placeId = '',
   });
 
   static final RegExp _postoEmail = RegExp(r'^(posto-\d{1,4})@');
@@ -101,6 +103,7 @@ class DeviceStatusReport {
     required DateTime? lastSyncOkAt,
     required SyncErrorKind lastErrorKind,
     required int consecutiveFailures,
+    String placeId = '',
     DeviceSession? session,
     DateTime? now,
   }) {
@@ -120,6 +123,7 @@ class DeviceStatusReport {
       lastErrorKind: lastErrorKind,
       consecutiveFailures: consecutiveFailures,
       reportedAt: now ?? DateTime.now(),
+      placeId: placeId,
     );
   }
 
@@ -142,10 +146,11 @@ class DeviceStatusReport {
     'last_error_kind': lastErrorKind.wire,
     'consecutive_failures': consecutiveFailures < 0 ? 0 : consecutiveFailures,
     'reported_at': _iso(reportedAt),
+    'place_id': _cut(placeId, 64),
   };
 
   /// O que, se mudar, merece envio imediato (sem esperar o intervalo):
-  /// conta, token, ter ou não pendência, tipo de erro, versão.
+  /// conta, token, ter ou não pendência, tipo de erro, versão, local.
   String get signature => [
     tabletId,
     accountKind,
@@ -155,6 +160,7 @@ class DeviceStatusReport {
     lastErrorKind.wire,
     appVersion,
     buildSha,
+    placeId,
   ].join('|');
 }
 

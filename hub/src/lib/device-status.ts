@@ -26,6 +26,7 @@ export interface DeviceStatusRecord {
   last_error_kind?: 'nenhum' | 'sem_rede' | 'conta' | 'recusado' | 'servidor' | 'outro' | '';
   consecutive_failures?: number;
   reported_at?: string;
+  place_id?: string;
   updated: string;
 }
 
@@ -50,6 +51,8 @@ export interface TabletRow {
   lastSyncAgo: string;
   /** Diferença do relógio do tablet para o servidor, em minutos, se > 5. */
   clockSkewMin: number | null;
+  /** ID do atrativo selecionado no tablet (`device_status.place_id`, ENT-4). */
+  placeId: string;
 }
 
 /** Sem notícia há mais que isso, o tablet está calado. */
@@ -175,6 +178,7 @@ export function buildTabletRows(records: readonly DeviceStatusRecord[], now: Dat
         seenLabel: seenLabel(seen, now),
         lastSyncAgo: agoLabel(parsePbTime(r.last_sync_ok_at), now),
         clockSkewMin: skew !== null && Math.abs(skew) > CLOCK_SKEW_WARN_MIN ? skew : null,
+        placeId: (r.place_id ?? '').trim(),
       };
     })
     .sort(

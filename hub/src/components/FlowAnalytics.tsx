@@ -20,6 +20,12 @@ interface FlowAnalyticsProps {
   filterPlace: string;
   onFilterTypeChange: (v: string) => void;
   onFilterPlaceChange: (v: string) => void;
+  coverageNote?: {
+    coveredPlaces: number;
+    totalPlaces: number;
+    hasCoverageForFilter: boolean;
+    isPastDate: boolean;
+  };
 }
 
 export function FlowAnalytics({
@@ -33,6 +39,7 @@ export function FlowAnalytics({
   filterPlace,
   onFilterTypeChange,
   onFilterPlaceChange,
+  coverageNote,
 }: FlowAnalyticsProps) {
   const [hoveredHour, setHoveredHour] = useState<string | null>(null);
 
@@ -104,6 +111,21 @@ export function FlowAnalytics({
           </div>
         </div>
       </div>
+
+      {coverageNote && (
+        <p
+          role="note"
+          className={`rounded-lg border px-3.5 py-2 text-xs ${
+            filterPlace !== 'all' && !coverageNote.hasCoverageForFilter
+              ? 'bg-jalapao-warnBg border-jalapao-warn/40 text-jalapao-warn font-medium'
+              : 'bg-jalapao-ground border-jalapao-border text-jalapao-textMuted'
+          }`}
+        >
+          {filterPlace !== 'all' && !coverageNote.hasCoverageForFilter
+            ? 'Sem medição para este atrativo nesta data (nenhum registro nem tablet ativo) — faixas vazias indicam lacuna, não zero visitantes.'
+            : `Cobertura na data (${historyDate === today ? 'hoje' : historyDate}): ${coverageNote.coveredPlaces} de ${coverageNote.totalPlaces} locais com medição · horários sem registro e sem tablet ativo são lacunas, não zero.`}
+        </p>
+      )}
 
       {/* Grid principal: Fluxo Horário + Origem dos Visitantes */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -253,7 +275,7 @@ export function FlowAnalytics({
               Matriz semanal de concentração (7 dias × hora BRT)
             </h3>
             <p className="text-xs text-jalapao-textMuted mt-0.5">
-              Amostras acumuladas nos últimos 7 dias com os filtros de tipo e atrativo aplicados.
+              Amostras acumuladas nos últimos 7 dias com os filtros aplicados · &ldquo;·&rdquo; indica ausência de registro (lacuna se sem tablet ativo, não implica zero).
             </p>
           </div>
           {heatmap.maxPax > 0 && (
@@ -323,7 +345,11 @@ export function FlowAnalytics({
                       return (
                         <td
                           key={hour}
-                          title={`${day} às ${hour}: ${val} visitantes`}
+                          title={
+                            val > 0
+                              ? `${day} às ${hour}: ${val} visitantes`
+                              : `${day} às ${hour}: sem registro nesta faixa (lacuna se o posto estava sem tablet ativo)`
+                          }
                           className="text-center rounded py-1.5 font-semibold"
                           style={{
                             backgroundColor: bg,

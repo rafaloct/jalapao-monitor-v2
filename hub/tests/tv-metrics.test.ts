@@ -9,9 +9,12 @@ import {
   type LegacyVisit,
 } from '../src/lib/places-service';
 import {
+  FERVEDOURO_CYCLE_MIN,
+  FERVEDOURO_OVERSTAY_MIN,
   buildTvTerritorySnapshot,
   computeLastHourFlow,
   formatSignedFlow,
+  resolveFervedouroCycle,
   resolveTvPlace,
   QUEUE_STALE_MIN,
 } from '../src/lib/tv-metrics';
@@ -270,5 +273,65 @@ describe('TV-1 · Métricas do modo TV Kiosk (fluxo 1h, fila, alertas, privacida
     assert.equal(byId.get('plc_ceica')?.situation.level, 'movimentado');
     assert.equal(byId.get('plc_jalapinha')?.situation.level, 'sem_registro');
     assert.equal(byId.get('plc_manha')?.situation.level, 'sem_registro');
+  });
+
+  it('resolveFervedouroCycle usa mediana dos últimos ciclos (≥3 válidos) e cai no fallback abaixo disso', () => {
+    const visit = (startAgo: number, endAgo: number): PlaceVisit => ({
+      id: `v_${startAgo}_${endAgo}`,
+      place_id: 'plc_buritis',
+      pax_qty: 4,
+      arrival_time: isoMinutesAgo(startAgo + 10),
+      entry_time: isoMinutesAgo(startAgo),
+      exit_time: isoMinutesAgo(endAgo),
+      status: 'exited',
+      tablet_id: 'tab-1',
+      notes: null,
+    });
+
+    // < 3 amostras válidas (1 minuto é ignorado como teste) -> fallback 20 / 30
+    const few = resolveFervedouroCycle([visit(15, 14), visit(40, 25), visit(80, 65)]);
+    assert.equal(few.cycleMinutes, FERVEDOURO_CYCLE_MIN);
+    assert.equal(few.overstayMinutes, FERVEDOURO_OVERSTAY_MIN);
+    assert.equal(few.fromFallback, true);
+
+    // 4 ciclos válidos [14, 15, 15, 16] -> mediana 15 min, tolerância max(25, 23) = 25 min
+    const measured = resolveFervedouroCycle([
+      visit(120, 106),
+      visit(95, 80),
+      visit(70, 54),
+      visit(45, 30),
+    ]);
+    assert.equal(measured.cycleMinutes, 15);
+    assert.equal(measured.overstayMinutes, 25);
+    assert.equal(measured.fromFallback, false);
+    assert.equal(measured.samples, 4);
+
+    // No snapshot, grupo com 18 min na água já dispara alerta sobre o ciclo medido de 15 min
+    const ferv = makePlace({ id: 'plc_buritis', type: 'fervedouro', capacity_total: 10 });
+    const todayVisits: PlaceVisit[] = [
+      visit(120, 106),
+      visit(95, 80),
+      visit(70, 54),
+      visit(45, 30),
+      {
+        id: 'active_18',
+        place_id: 'plc_buritis',
+        pax_qty: 4,
+        arrival_time: isoMinutesAgo(25),
+        entry_time: isoMinutesAgo(18),
+        exit_time: null,
+        status: 'visiting',
+        tablet_id: 'tab-1',
+        notes: null,
+        group_name: 'G-010',
+      },
+    ];
+    const active = filterActiveVisits(todayVisits);
+    const stats = enrichPlacesWithStats([ferv], todayVisits, active);
+    const [summary] = buildTvTerritorySnapshot(stats, todayVisits, active, [], [], [], NOW).places;
+    assert.equal(summary.cycleMinutes, 15);
+    assert.equal(summary.cycleFromFallback, false);
+    assert.equal(summary.overstayGroupsCount, 1);
+    assert.ok(summary.alerts.some((a) => a.id === 'fervedouro-overstay-warn' && a.title.includes('15 min')));
   });
 });

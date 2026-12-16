@@ -15,7 +15,6 @@ import type { CapacityLevel, PlaceType } from '@/lib/types';
 import { PLACE_TYPE_CONFIG } from '@/lib/types';
 import type { HourlyFlowPoint } from '@/lib/places-service';
 import {
-  FERVEDOURO_CYCLE_MIN,
   type TvGroupSnapshot,
   type TvPlaceSummary,
 } from '@/lib/tv-metrics';
@@ -293,7 +292,11 @@ export function TvPlaceView({
             title={isFervedouro ? 'Na água' : 'Dentro'}
             groups={insideGroups}
             empty={isFervedouro ? 'Poço livre.' : 'Nenhum grupo dentro.'}
-            caption={isFervedouro ? `de ${FERVEDOURO_CYCLE_MIN} min` : 'no local'}
+            caption={
+              isFervedouro
+                ? `de ${summary.cycleMinutes} min${summary.cycleFromFallback ? '' : ' (hoje)'}`
+                : 'no local'
+            }
             accent="text-[#7DD3FC]"
           />
         </div>

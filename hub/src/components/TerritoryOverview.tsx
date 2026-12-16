@@ -38,6 +38,13 @@ interface TerritoryOverviewProps {
   onOpenCapacity?: (exceptions: ExceptionKey[]) => void;
   /** Abre o drawer de detalhes do local (clique no marcador do mapa). */
   onOpenPlace?: (placeId: string) => void;
+  /** Cobertura dos postos de campo na data (lacuna != zero). */
+  coverage?: {
+    coveredAttractions: number;
+    totalAttractions: number;
+    activeTablets: number;
+    pendingTablets: number;
+  };
 }
 
 export function TerritoryOverview({
@@ -55,6 +62,7 @@ export function TerritoryOverview({
   situations,
   onOpenCapacity,
   onOpenPlace,
+  coverage,
 }: TerritoryOverviewProps) {
   const territoryRatio = totalCapacity > 0 ? visitorsNow / totalCapacity : 0;
   const territoryPct = Math.round(territoryRatio * 100);
@@ -110,6 +118,20 @@ export function TerritoryOverview({
               Atualizado às {fmtTimeBRT(lastUpdate)} (BRT)
             </span>
             <span>· {places.length} atrativos monitorados</span>
+            {coverage && (
+              <span
+                className="tabular-nums"
+                title="Atrativos sem registro e sem tablet ativo no dia são lacunas de medição, não zero visitantes."
+              >
+                · Cobertura hoje: {coverage.coveredAttractions} de {coverage.totalAttractions} atrativos com medição
+                {coverage.activeTablets > 0
+                  ? ` · ${coverage.activeTablets} ${coverage.activeTablets === 1 ? 'tablet ativo' : 'tablets ativos'}`
+                  : ''}
+                {coverage.pendingTablets > 0
+                  ? ` (${coverage.pendingTablets} com pendência)`
+                  : ''}
+              </span>
+            )}
           </div>
           <h1
             id="titulo-territorio"

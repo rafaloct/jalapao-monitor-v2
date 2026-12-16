@@ -49,6 +49,15 @@ function fmtDur(min: number, estimated: boolean): string {
   return estimated ? `~${min} min (estimada)` : `${min} min`;
 }
 
+/** Permanência no recurso: entry_time (banho) quando disponível, senão arrival_time. */
+function visitDurationMin(v: PlaceVisit): number | null {
+  if (!v.exit_time) return null;
+  const start = parsePbDate(v.entry_time || v.arrival_time).getTime();
+  const end = parsePbDate(v.exit_time).getTime();
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return null;
+  return Math.floor((end - start) / 60000);
+}
+
 function fmtTime(s: string | null | undefined): string {
   return fmtTimeBRT(parsePbDate(s));
 }
@@ -113,9 +122,8 @@ export function VisitsLedger({
   function handleExportDayCsv() {
     const visitRows = historyVisits.map((v) => {
       const p = places.find((pl) => pl.id === v.place_id);
-      const dur = v.exit_time
-        ? Math.floor((parsePbDate(v.exit_time).getTime() - parsePbDate(v.arrival_time).getTime()) / 60000)
-        : '';
+      const durMin = visitDurationMin(v);
+      const dur = durMin !== null ? String(durMin) : '';
       const groupCode = toPublicGroupCode(v.group_name, v.id) ?? '';
       const lowCap = isLowCapacityAttraction(p?.capacity_total);
       return [
@@ -423,9 +431,7 @@ export function VisitsLedger({
                   const p = places.find((pl) => pl.id === v.place_id);
                   const badge = visitStatusMeta(v.status);
                   const lowCap = isLowCapacityAttraction(p?.capacity_total);
-                  const dur = v.exit_time
-                    ? Math.floor((parsePbDate(v.exit_time).getTime() - parsePbDate(v.arrival_time).getTime()) / 60000)
-                    : null;
+                  const dur = visitDurationMin(v);
                   return (
                     <li
                       key={`m-pv-${v.id}`}
@@ -500,9 +506,7 @@ export function VisitsLedger({
                       const meta = p ? PLACE_TYPE_CONFIG[p.type as PlaceType] : null;
                       const badge = visitStatusMeta(v.status);
                       const lowCap = isLowCapacityAttraction(p?.capacity_total);
-                      const dur = v.exit_time
-                        ? Math.floor((parsePbDate(v.exit_time).getTime() - parsePbDate(v.arrival_time).getTime()) / 60000)
-                        : null;
+                      const dur = visitDurationMin(v);
                       return (
                         <tr
                           key={`pv-${v.id}`}

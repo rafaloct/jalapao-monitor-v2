@@ -49,6 +49,10 @@ class Visit extends HiveObject {
   @HiveField(13)
   String? originsJson;
 
+  /// ID canônico do atrativo em `places` (ENT-4, opcional nos legados).
+  @HiveField(14)
+  String? placeId;
+
   Visit({
     required this.id,
     required this.paxQty,
@@ -64,6 +68,7 @@ class Visit extends HiveObject {
     this.groupName,
     this.originCity,
     this.originsJson,
+    this.placeId,
   });
 
   Map<String, dynamic> toJson() {
@@ -81,6 +86,7 @@ class Visit extends HiveObject {
       'group_name': groupName,
       'origin_city': originCity,
       'origins': TouristOrigins.toPayload(originsJson, pax: paxQty),
+      'place_id': placeId,
     };
   }
 }
