@@ -1,4 +1,4 @@
-# ADR 0003 — Arquitetura do pipeline de mídia (câmera → gateway → WebRTC/LL-HLS e snapshot)
+# ADR 0005 — Arquitetura do pipeline de mídia (câmera → gateway → WebRTC/LL-HLS e snapshot)
 
 - **Status:** `PROPOSTA` — tarefa [Issue #96](https://github.com/rafaloct/jalapao-monitor-v2/issues/96) (Epic [#10](https://github.com/rafaloct/jalapao-monitor-v2/issues/10), item 10.2 da [decomposição](../proposals/EPIC_DECOMPOSITION.md)). **Aprovação humana obrigatória:** a aceitação desta ADR deve apontar explicitamente o **commit/versão revisado** (`AGENTS.md`, regra 2). Nenhuma câmera ou gateway é implementado aqui.
 - **Data:** 2026-12-17
