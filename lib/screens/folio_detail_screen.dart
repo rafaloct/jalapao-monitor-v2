@@ -13,8 +13,8 @@ import '../models/folio.dart';
 import '../services/folio/folio_operator.dart';
 import '../theme/jalapao_theme.dart';
 import '../utils/brt.dart';
-import 'folio_labels.dart';
-import 'folio_widgets.dart';
+import '../utils/folio_labels.dart';
+import '../widgets/folio_widgets.dart';
 
 class FolioDetailScreen extends StatelessWidget {
   const FolioDetailScreen({
