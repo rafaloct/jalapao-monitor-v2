@@ -16,6 +16,7 @@ import {
 } from './places-service';
 import {
   QUEUE_STALE_MIN,
+  SITUATION_LABEL,
   computeSituation,
   lastActivityByPlace,
   type AttractionSituation,
@@ -581,4 +582,58 @@ export function buildTvTerritorySnapshot(
 
 export function getPlaceUnitLabel(place: Place): string {
   return PLACE_TYPE_CONFIG[place.type]?.unit ?? 'pessoas';
+}
+
+export type TvFocusHeroTone = CapacityLevel | 'neutral';
+
+export interface TvFocusHero {
+  badge: string;
+  tone: TvFocusHeroTone;
+  headline: string;
+  directiveLabel: string | null;
+  directiveAction: string | null;
+}
+
+/**
+ * Alinha o selo principal do modo foco (`/tv?place=...`) à situação pública
+ * (revisão #215). Sem movimento recente ou fora do horário, o herói não exibe
+ * "Fluxo livre" como se houvesse medição ativa; com medição ativa, exibe a
+ * situação pública no selo principal e mantém a diretiva operacional com
+ * rótulo distinto abaixo.
+ */
+export function resolveTvFocusHero(
+  situation: Pick<AttractionSituation, 'level'>,
+  directive: Pick<OperationalDirective, 'badge' | 'action'>,
+): TvFocusHero {
+  if (situation.level === 'sem_registro') {
+    return {
+      badge: SITUATION_LABEL.sem_registro,
+      tone: 'neutral',
+      headline: 'Sem movimento registrado recentemente neste atrativo.',
+      directiveLabel: null,
+      directiveAction: null,
+    };
+  }
+  if (situation.level === 'fechado') {
+    return {
+      badge: SITUATION_LABEL.fechado,
+      tone: 'neutral',
+      headline: 'Fora do horário de atendimento ou fechado no momento.',
+      directiveLabel: null,
+      directiveAction: null,
+    };
+  }
+  const tone: TvFocusHeroTone =
+    situation.level === 'lotado'
+      ? 'critical'
+      : situation.level === 'movimentado'
+        ? 'warn'
+        : 'ok';
+  return {
+    badge: SITUATION_LABEL[situation.level],
+    tone,
+    headline: directive.action,
+    directiveLabel: directive.badge,
+    directiveAction: directive.action,
+  };
 }
