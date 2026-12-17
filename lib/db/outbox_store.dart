@@ -141,6 +141,11 @@ class OutboxStore {
   static const String entityTicketUse = 'ticket_use';
   static const String entityMenuOrder = 'menu_order';
   static const String entityPlaceOffer = 'place_offer';
+  // FOL-01: folio e charges drenam para as collections do Incremento 1;
+  // meal_order entra no Incremento 3, o mapa já nasce completo.
+  static const String entityGuestFolio = 'guest_folio';
+  static const String entityFolioCharge = 'folio_charge';
+  static const String entityMealOrder = 'meal_order';
 
   static const String opUpsert = 'upsert';
   static const String opCreate = 'create';
@@ -171,6 +176,12 @@ class OutboxStore {
         return 'menu_orders';
       case entityPlaceOffer:
         return 'place_offers';
+      case entityGuestFolio:
+        return 'guest_folio';
+      case entityFolioCharge:
+        return 'folio_charge';
+      case entityMealOrder:
+        return 'meal_order';
     }
     throw ArgumentError.value(entityType, 'entityType', 'Tipo desconhecido');
   }
