@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/manual_adjustment_event.dart';
 import '../theme/jalapao_theme.dart';
+import '../utils/people_text.dart';
 import 'field_status_widgets.dart';
 
 /// Resultado validado do diálogo de ajuste manual auditável (AUD-3).
@@ -299,7 +300,8 @@ Future<ManualAdjustmentSubmission?> showManualAdjustmentDialog({
                               ManualAdjustmentReasonCategory.other
                           ? 'Descreva o motivo (obrigatório, mín. 5 caracteres) *'
                           : 'Detalhe complementar (opcional)',
-                      hintText: 'Ex.: 2 banhistas saíram sem baixa na guarita às 10h15',
+                      hintText:
+                          'Ex.: 2 pessoas saíram sem baixa na guarita às 10h15',
                     ),
                     maxLines: 2,
                     onChanged: (v) => setDialogState(() => customDetail = v),
@@ -398,7 +400,7 @@ Future<({String reasonCategory, String reason})?> showQueueRemovalReasonDialog({
             side: const BorderSide(color: JalapaoTheme.outline, width: 1.5),
           ),
           title: Text(
-            title ?? 'Remover $groupCode ($paxQty pax) da fila',
+            title ?? 'Remover $groupCode (${peopleCount(paxQty)}) da fila',
             style: const TextStyle(
               color: JalapaoTheme.danger,
               fontWeight: FontWeight.w700,

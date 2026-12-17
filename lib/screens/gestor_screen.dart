@@ -447,7 +447,7 @@ class _GestorScreenState extends State<GestorScreen>
                     const SizedBox(width: 12),
                     Expanded(
                       child: _SummaryCard(
-                        label: 'PRESSÃO DIÁRIA (GIRO)',
+                        label: 'VISITAS ÷ CAPACIDADE',
                         value: pressureRatio != null
                             ? '${pressureRatio.toStringAsFixed(1).replaceAll('.', ',')}×'
                             : '--',
@@ -736,7 +736,7 @@ class _ActivePlaceCard extends StatelessWidget {
                 _StatChip(
                   icon: Icons.speed,
                   label:
-                      'Giro: ${pressure.toStringAsFixed(1).replaceAll('.', ',')}×',
+                      '${pressure.toStringAsFixed(1).replaceAll('.', ',')}× a capacidade',
                 ),
               if (avgStayMinutes != null)
                 _StatChip(
@@ -988,7 +988,7 @@ class _PlaceTypeSection extends StatelessWidget {
                 _StatChip(
                   icon: Icons.speed,
                   label:
-                      'Giro ${pressure.toStringAsFixed(1).replaceAll('.', ',')}×',
+                      '${pressure.toStringAsFixed(1).replaceAll('.', ',')}× a capacidade',
                 ),
               ],
             ],

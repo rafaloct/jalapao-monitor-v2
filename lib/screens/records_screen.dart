@@ -18,6 +18,7 @@ import '../providers/place_provider.dart';
 import '../providers/visit_provider.dart';
 import '../theme/jalapao_theme.dart';
 import '../utils/brt.dart';
+import '../utils/people_text.dart';
 import '../widgets/field_actor.dart';
 import '../widgets/manual_adjustment_dialog.dart';
 
@@ -443,8 +444,8 @@ class _RecordsScreenState extends State<RecordsScreen> {
       paxQty: r.pax,
       actorId: actor.actorId,
       title: _isFervedouro
-          ? 'Excluir ${r.code} (${r.pax} pax)'
-          : 'Cancelar ${r.code} (${r.pax} pax)',
+          ? 'Excluir ${r.code} (${peopleCount(r.pax)})'
+          : 'Cancelar ${r.code} (${peopleCount(r.pax)})',
     );
     if (result == null || !context.mounted) return;
     if (_isFervedouro) {
