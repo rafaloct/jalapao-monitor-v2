@@ -27,7 +27,10 @@ RES-01: `reservations.table_label`/`channel` + collections `receipts`,
 `1797400000_ofr1_place_offers.js` (`place_offers` para avisos/ofertas
 espontâneos do dia — OFR-01) e
 `1797300000_mgr1_place_merge_events.js` (trilha append-only de consolidação de
-cadastros duplicados pelo gestor — MGR-1).
+cadastros duplicados pelo gestor — MGR-1) e
+`1798000000_fol1_folio_foundation.js` (fundação do folio — FOL-01
+Incremento 1: `guest_folio`, `folio_charge`, `meal_order`, spec
+`docs/contracts/folio.md`).
 Última auditoria de drift: `docs/operations/POCKETBASE_MIGRATION_AUDIT.md`
 (2026-11-17) — este documento reflete o schema **observado** nas migrations.
 
@@ -637,6 +640,68 @@ Regras propostas:
 
 ---
 
+## Collections do folio (FOL-01 · Incremento 1 — `1798000000`)
+
+Fundação de dados da conta unificada de estadia (`docs/contracts/folio.md`
+§2–§4). Sem UI/comandos ainda; nenhuma collection existente é alterada.
+Saldo **não** é persistido: derivado de charges `posted` atualmente
+atribuídos ao folio menos payments settled (§1.3). Zero PII de hóspede:
+`room_label`/`subfolios` são rótulos gerados pelo sistema.
+
+### `guest_folio`
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `folio_ref` | string | sim | Ref opaca do cliente (`fol_*`), índice único |
+| `place_id` | string | sim | Empreendimento dono da conta (escopo de acesso) |
+| `kind` | select | sim | `stay` (1:1 com `res_*`) \| `agency` (lote por período) |
+| `reservation_ref` | string | condicional | Obrigatório em `stay`; índice único parcial: um folio `open` por estadia |
+| `agency_ref` / `period` | string | condicional | Obrigatórios em `agency` (`period` = `YYYY-MM`); índice único parcial `(agency_ref, period)` com `state=open` |
+| `room_label` | string | condicional | Obrigatório em `stay`; gerado pelo sistema, nunca nome |
+| `subfolios` | json | não | Rótulos `H-1…H-n` (§2.1) |
+| `credit_limit_cents` | number | não | Teto de lançamentos; vazio = sem teto |
+| `account_token_verifier` | string | condicional | **Hash** do `account_token` (nunca o token em claro); obrigatório em `stay`, vazio em `agency` |
+| `account_token_expires_at` | datetime | não | TTL/revogação da projeção `/conta/<token>` (§9) |
+| `session_id` | string | sim | Sessão que abriu a conta |
+| `state` | select | sim | `open \| settled \| closed_unpaid \| transferred` |
+| `opened_at` / `settled_at` / `closed_at` | datetime | sim/não | UTC; exibição BRT |
+| `created` / `updated` | autodate | não | Escrita no servidor (SYNC-02) |
+
+### `folio_charge`
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `charge_ref` | string | sim | Ref opaca do cliente (`chg_*`), índice único |
+| `folio_ref` / `place_id` / `session_id` | string | sim | Folio atualmente atribuído (muda via `charge.transferred`) |
+| `kind` | select | sim | `dinner \| lunch \| breakfast \| lodging \| service \| product \| fee` |
+| `label` | string | sim | ≤80, item do extrato; proibido nome de hóspede |
+| `qty` / `unit_amount_cents` / `amount_cents` | number | sim | `amount_cents` derivado (`qty × unit`), nunca digitado |
+| `subfolio_ref` | string | não | Subconta `H-n`; vazio = conta principal |
+| `service_date` | string | sim | Dia civil BRT `YYYY-MM-DD` |
+| `source` | select | sim | `app_tablet \| kitchen` (`tourist_qr` reservado, fora do enum v1) |
+| `order_ref` | string | não | Lastro quando nasce de `order.fulfill` |
+| `state` | select | sim | `posted \| voided` (nada se apaga) |
+| `voided_at` / `void_reason` / `voided_by` | datetime/string | não | Preenchidos no estorno |
+| `posted_at` | datetime | sim | UTC |
+| `created` / `updated` | autodate | não | Escrita no servidor |
+
+### `meal_order`
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `order_ref` | string | sim | Ref opaca do cliente (`ord_*`), índice único |
+| `folio_ref` / `place_id` | string | sim | Estadia que encomenda |
+| `session_id` | string | condicional | Vazio quando `source=tourist_qr` (D4) |
+| `service` / `service_date` | select/string | sim | `dinner \| lunch \| breakfast`; dia civil BRT |
+| `covers` | number | sim | Pratos a preparar — o dado da cozinha |
+| `item_label` / `unit_amount_cents` | string/number | não | Menu do dia e preço do cover |
+| `cutoff_at` | datetime | sim | Derivado do cutoff do place (default 16:00 BRT → UTC) |
+| `notes` | string | não | ≤200, `pii`-adjacente; vai à cozinha |
+| `source` | select | sim | `app_tablet \| tourist_qr` |
+| `state` | select | sim | `placed \| confirmed \| cancelled \| fulfilled` |
+| `placed_at` / `confirmed_at` / `cancelled_at` / `fulfilled_at` | datetime | sim/não | UTC |
+| `created` / `updated` | autodate | não | Escrita no servidor |
+
 ## Regras de autenticação (observadas e alvo SEC-3)
 
 Estado após `1797800000_sec3_fechar_acesso_anonimo.js` (aplicar em produção **somente após** integrar o `#283` e confirmar 100% dos tablets vinculados a contas `posto-NN` com papel `operador` na aba Tablets; até lá, as collections de campo ainda estão na transição anônima):
@@ -664,6 +729,7 @@ Estado após `1797800000_sec3_fechar_acesso_anonimo.js` (aplicar em produção *
 | `tickets` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` | `null` |
 | `ticket_uses` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` | `null` |
 | `menu_orders` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` | `null` |
+| `guest_folio`, `folio_charge`, `meal_order` (FOL-01, `1798000000`) | `OPERACAO_CAMPO` + escopo `users.place_id` quando vinculado | `CONTA_COM_PAPEL` + escopo `users.place_id` quando vinculado (coordenador/admin: território) | `OPERACAO_CAMPO` + escopo `users.place_id` quando vinculado | `null` (nada se apaga) |
 | `place_events` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` | `null` |
 | `users` | role guard | `id = @request.auth.id` | self + role guard | `id = @request.auth.id` |
 | `ticket_products`, `menu_items` | gestor/coord/admin (SEC-1, `1797050000`) | `CONTA_COM_PAPEL` (SEC-3; leitura pública via rotas do Hub) | gestor/coord/admin | `null` (desativar com `active=false`) |
