@@ -207,4 +207,35 @@ describe('FOL-01 inc.5 · order.place/cancel no canal público', () => {
       (e: unknown) => e instanceof ContaError && e.code === 'ORDER_ALREADY_FULFILLED',
     );
   });
+
+  it('cancel depois do cutoff rejeita ORDER_CUTOFF_PASSED (Termos item 3)', async () => {
+    const src = source();
+    const order = await placeContaOrder(TOKEN, { service: 'dinner', covers: 2 }, src, NOW);
+    const after = new Date('2026-12-17T19:00:00Z'); // cutoff exato
+    await assert.rejects(
+      cancelContaOrder(TOKEN, order.orderRef, src, after),
+      (e: unknown) => e instanceof ContaError && e.code === 'ORDER_CUTOFF_PASSED',
+    );
+    assert.equal(src.orders[0].state, 'placed');
+  });
+
+  it('corrida de replay: create duplicado devolve o pedido existente', async () => {
+    const src = source();
+    const first = await placeContaOrder(
+      TOKEN, { service: 'dinner', covers: 2, idempotencyKey: 'k-race' }, src, NOW,
+    );
+    // Simula a corrida: findOrder inicial não vê, create colide no id.
+    let finds = 0;
+    const racing = source({
+      findOrder: async (ref) => {
+        finds += 1;
+        return finds === 1 ? null : (src.orders.find((o) => o.order_ref === ref) ?? null);
+      },
+      createOrder: async () => { throw new Error('duplicate id'); },
+    });
+    const replay = await placeContaOrder(
+      TOKEN, { service: 'dinner', covers: 2, idempotencyKey: 'k-race' }, racing, NOW,
+    );
+    assert.equal(replay.orderRef, first.orderRef);
+  });
 });

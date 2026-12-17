@@ -459,22 +459,36 @@ export async function placeContaOrder(
   }
 
   const notes = (input.notes || '').trim().slice(0, 200);
-  const created = await source.createOrder({
-    id: orderRef,
-    order_ref: orderRef,
-    folio_ref: folio.folio_ref,
-    place_id: folio.place_id,
-    session_id: '',
-    service: input.service,
-    service_date: serviceDate,
-    covers: input.covers,
-    item_label: '',
-    cutoff_at: cutoffAt.toISOString(),
-    notes,
-    source: 'tourist_qr',
-    state: 'placed',
-    placed_at: now.toISOString(),
-  });
+  let created: OrderRecord;
+  try {
+    created = await source.createOrder({
+      id: orderRef,
+      order_ref: orderRef,
+      folio_ref: folio.folio_ref,
+      place_id: folio.place_id,
+      session_id: '',
+      service: input.service,
+      service_date: serviceDate,
+      covers: input.covers,
+      item_label: '',
+      cutoff_at: cutoffAt.toISOString(),
+      notes,
+      source: 'tourist_qr',
+      state: 'placed',
+      placed_at: now.toISOString(),
+    });
+  } catch (err) {
+    // Corrida de replay: outra requisição com a mesma idempotencyKey
+    // criou o pedido entre o findOrder e o create (id duplicado no PB).
+    // Devolve o existente em vez de 503 — idempotência de verdade.
+    if (input.idempotencyKey) {
+      const existing = await source.findOrder(orderRef).catch(() => null);
+      if (existing && existing.folio_ref === folio.folio_ref) {
+        return toContaOrder(existing);
+      }
+    }
+    throw err;
+  }
   return toContaOrder(created);
 }
 
@@ -499,6 +513,13 @@ export async function cancelContaOrder(
   }
   if (order.state === 'cancelled') return toContaOrder(order);
   if (order.state === 'fulfilled') throw new ContaError('ORDER_ALREADY_FULFILLED', 409);
+  // Cancelamento sem custo pelo canal público só até o cutoff (Termos
+  // item 3); depois dele a cozinha já contou os covers e o cancelamento
+  // é decisão do operador (política informada), não do link do hóspede.
+  const cutoffAt = Date.parse(order.cutoff_at.replace(' ', 'T'));
+  if (Number.isFinite(cutoffAt) && now.getTime() >= cutoffAt) {
+    throw new ContaError('ORDER_CUTOFF_PASSED', 409);
+  }
   const updated = await source.updateOrder(order.id, {
     state: 'cancelled',
     cancelled_at: now.toISOString(),
