@@ -1,6 +1,10 @@
 # Test cases para o Firebase App Testing agent — app STAGING.
 # Backend: https://pb-staging.neruds.org (PocketBase sintético, VPS :8092).
 # NUNCA apontar o agente para produção.
+# A senha do gestor NÃO fica versionada: o goal de login usa o placeholder
+# E2E_MANAGER_PASSWORD (placeholder no goal). Antes de executar, gere uma
+# cópia local fora do repo com o valor de staging substituído (docs/DEVELOPMENT.md, "Teste
+# exploratório com IA") e nunca commite a cópia.
 tests:
   - displayName: "Onboarding e sessão de trabalho"
     id: onboarding-session
@@ -25,5 +29,5 @@ tests:
       - goal: "Volte para a seleção de local e abra a área do gestor"
         hint: "O acesso ao gestor fica na tela de seleção de locais"
         finalScreenAssertion: "Uma tela de login do gestor aparece"
-      - goal: "Faça login com o email gestor-e2e@example.invalid e a senha e2e-gestor-sintetico"
+      - goal: "Faça login com o email gestor-e2e@example.invalid e a senha ${E2E_MANAGER_PASSWORD}"
         finalScreenAssertion: "O painel do gestor abre mostrando locais"
