@@ -26,6 +26,7 @@ import '../services/reservations/stale_reservations.dart';
 import '../services/sync_service.dart';
 import '../utils/secure_id.dart';
 import '../services/device_session.dart';
+import '../services/folio/meal_order_commands.dart';
 
 class PlaceProvider extends ChangeNotifier {
   static const String _normativeCacheKey = 'normativeCapacitiesCache';
@@ -42,6 +43,13 @@ class PlaceProvider extends ChangeNotifier {
 
   /// Comandos do folio (FOL-01 inc. 2) — lançamento offline via outbox.
   FolioCommands get folioCommands => _folioCommands;
+
+  /// Meal orders/cozinha (FOL-01 inc. 3) — mesma projeção local e
+  /// outbox dos comandos do folio. Cutoff por place ainda no default
+  /// da spec (16:00 BRT): a config `places.meal_cutoff_local` entra
+  /// no resolver quando a tela de configuração/sync dela existir.
+  MealOrderCommands get mealOrderCommands => _mealOrderCommands;
+  late final MealOrderCommands _mealOrderCommands;
   late final PlaceOfferStore _offerStore;
   final PocketBase _pb = DeviceSession.client();
   Timer? _syncDownTimer;
@@ -121,6 +129,11 @@ class PlaceProvider extends ChangeNotifier {
     _clearStaleSession();
     // Sync-down: baixa places ativos e tabela normativa do PocketBase periodicamente
     _startSyncDownTimer();
+    // Meal orders (FOL-01 inc. 3): mesma projeção local e outbox do folio.
+    _mealOrderCommands = MealOrderCommands(
+      store: _folioStore,
+      recordMutations: _syncService.recordMutations,
+    );
   }
 
   void _loadNormativeCapacitiesFromCache() {
