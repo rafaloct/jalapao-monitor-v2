@@ -27,6 +27,7 @@ import 'services/auth_service.dart';
 import 'services/printer/print_queue_service.dart';
 import 'services/printer/printer_manager.dart';
 import 'theme/jalapao_theme.dart';
+import 'widgets/no_approved_place_banner.dart';
 import 'services/device_session.dart';
 
 void main() async {
@@ -222,7 +223,8 @@ class HomeRouter extends StatelessWidget {
 }
 
 /// Tablet sem local aprovado: mantém o Dashboard (tablet fervedouro dedicado)
-/// mas exibe o motivo ao operador em vez de um fallback silencioso.
+/// mas exibe o motivo ao operador em vez de um fallback silencioso, com o
+/// botão de vincular a conta do posto quando ainda não há vínculo.
 class _NoApprovedPlaceFallback extends StatelessWidget {
   const _NoApprovedPlaceFallback();
 
@@ -230,53 +232,7 @@ class _NoApprovedPlaceFallback extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Material(
-          color: JalapaoTheme.surface,
-          child: SafeArea(
-            bottom: false,
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: const BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(color: JalapaoTheme.warn, width: 2),
-                ),
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.warning_amber_rounded,
-                    color: JalapaoTheme.warn,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Nenhum local aprovado vinculado a este tablet',
-                          style: TextStyle(
-                            color: JalapaoTheme.textPrimary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        const Text(
-                          'Peça ao gestor para aprovar e vincular um local. '
-                          'Enquanto isso, o painel abre no modo padrão de fervedouro.',
-                          style: TextStyle(
-                            color: JalapaoTheme.textMuted,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
+        const NoApprovedPlaceBanner(),
         Expanded(
           child: MediaQuery.removePadding(
             context: context,
