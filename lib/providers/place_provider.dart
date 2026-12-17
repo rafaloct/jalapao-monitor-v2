@@ -422,11 +422,14 @@ class PlaceProvider extends ChangeNotifier {
     _pullingFolios = true;
     try {
       final result = await _folioSyncDown.pull(placeId);
-      if (result.skipped > 0 || result.conflicts > 0) {
+      if (result.skipped > 0 ||
+          result.conflicts > 0 ||
+          result.paymentsUnavailable) {
         debugPrint(
           '[PlaceProvider] syncDownFolios: skipped=${result.skipped} '
           'conflicts=${result.conflicts} '
-          'converged=${result.convergedDuplicates}',
+          'converged=${result.convergedDuplicates} '
+          'paymentsUnavailable=${result.paymentsUnavailable}',
         );
       }
       if (result.changed && !_disposed) notifyListeners();

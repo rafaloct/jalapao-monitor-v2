@@ -66,6 +66,34 @@ void main() {
     expect(store.payments().single.settledAmountCents, 9000);
   });
 
+  test('payments inacessível não derruba o pull de folios', () async {
+    // Servidor sem a migration do inc. 4: fetch de payments falha,
+    // mas folio/charges continuam baixando.
+    final store = InMemoryFolioStore();
+    final sync = FolioSyncDown(
+      fetch: (collection, filter, params) async {
+        if (collection == 'payments') {
+          throw StateError('collection not found');
+        }
+        return collection == 'guest_folio' ? [folio().toJson()] : [];
+      },
+      folios: store.folios,
+      charges: store.charges,
+      saveFolio: store.saveFolio,
+      saveCharge: store.saveCharge,
+      payments: store.payments,
+      savePayment: store.savePayment,
+      pendingEntityIds: () async => {},
+      discardPending: (entityType, entityId) async {},
+      recordMutations: (mutations) async {},
+      clock: () => DateTime.utc(2026, 12, 9, 12),
+    );
+    final result = await sync.pull(placeId);
+    expect(result.paymentsUnavailable, isTrue);
+    expect(result.foliosInserted, 1);
+    expect(store.folios(), hasLength(1));
+  });
+
   test('estado do payment nunca regride no pull', () async {
     final store = InMemoryFolioStore();
     await store.saveFolio(folio());

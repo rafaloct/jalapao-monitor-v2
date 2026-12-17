@@ -65,6 +65,7 @@ class FolioSyncDownResult {
     this.chargesReplaced = 0,
     this.paymentsInserted = 0,
     this.paymentsReplaced = 0,
+    this.paymentsUnavailable = false,
     this.keptPending = 0,
     this.convergedDuplicates = 0,
     this.discardedPending = 0,
@@ -81,6 +82,12 @@ class FolioSyncDownResult {
   /// segundo tablet não enxerga o acerto e cobraria de novo.
   final int paymentsInserted;
   final int paymentsReplaced;
+
+  /// Collection `payments` inacessível neste ciclo (ex.: migration do
+  /// inc. 4 ainda não aplicada no servidor): folios/charges baixam
+  /// normalmente e as parcelas tentam de novo no próximo pull — app
+  /// novo contra servidor antigo não pode quebrar o sync-down inteiro.
+  final bool paymentsUnavailable;
 
   /// Remotos do mesmo estágio ignorados para não sobrescrever mutação
   /// local ainda pendente na outbox.
@@ -234,27 +241,33 @@ class FolioSyncDown {
     // Payments dos folios baixados + atualizados na janela (inc. 4):
     // saldo do segundo tablet só fecha com as parcelas do primeiro.
     final remotePayments = <String, Payment>{};
+    var paymentsUnavailable = false;
     if (_payments != null && _savePayment != null) {
-      for (final chunk in chunks) {
-        final params = <String, dynamic>{'p': placeId, 'since': since};
-        final orRefs = StringBuffer();
-        for (var i = 0; i < chunk.length; i++) {
-          params['f$i'] = chunk[i];
-          orRefs.write(' || linked_ref = {:f$i}');
-        }
-        final rows = await _fetch(
-          'payments',
-          'place_id = {:p} && (updated >= {:since}$orRefs)',
-          params,
-        );
-        for (final row in rows) {
-          final payment = paymentFromRemoteRow(row, placeId: placeId);
-          if (payment == null) {
-            skipped++;
-            continue;
+      try {
+        for (final chunk in chunks) {
+          final params = <String, dynamic>{'p': placeId, 'since': since};
+          final orRefs = StringBuffer();
+          for (var i = 0; i < chunk.length; i++) {
+            params['f$i'] = chunk[i];
+            orRefs.write(' || linked_ref = {:f$i}');
           }
-          remotePayments[payment.paymentRef] = payment;
+          final rows = await _fetch(
+            'payments',
+            'place_id = {:p} && (updated >= {:since}$orRefs)',
+            params,
+          );
+          for (final row in rows) {
+            final payment = paymentFromRemoteRow(row, placeId: placeId);
+            if (payment == null) {
+              skipped++;
+              continue;
+            }
+            remotePayments[payment.paymentRef] = payment;
+          }
         }
+      } catch (_) {
+        paymentsUnavailable = true;
+        remotePayments.clear();
       }
     }
 
@@ -365,6 +378,7 @@ class FolioSyncDown {
       chargesReplaced: chargesReplaced,
       paymentsInserted: paymentsInserted,
       paymentsReplaced: paymentsReplaced,
+      paymentsUnavailable: paymentsUnavailable,
       keptPending: keptPending,
       convergedDuplicates: convergence.converged,
       discardedPending: discardedPending + convergence.discarded,
