@@ -145,6 +145,10 @@ jobs:
   # App APK leva PB_URL de staging (device nao alcanca localhost); o
   # androidTest APK leva -Ptarget/-Pdart-defines.
   # PRE-REQUISITO manual: conta gestor e2e existir em pb-jalapao-staging.
+  # A senha dessa conta vem do secret E2E_MANAGER_PASSWORD (Settings >
+  # Secrets and variables > Actions) — nunca literal neste arquivo (repo
+  # publico). Sem o secret o job falha cedo com mensagem explicita; nao ha
+  # fallback. Rotacao/gate: docs/security/CREDENTIAL_TRANSITION.md §6.
   # Infra manual CI: sa-ci-github precisa roles/cloudtestservice.testAdmin +
   # roles/firebase.analyticsViewer; bucket proprio gs://jalapao-monitor-v2-ftl-results
   # com roles/storage.objectAdmin evita o bucket default Google-managed.
@@ -188,6 +192,14 @@ jobs:
       id-token: write  # WIF — autentica sa-ci-github sem chave JSON
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: secret do gestor e2e presente (sem ele, falha explicita)
+        env:
+          E2E_MANAGER_PASSWORD: ${{ secrets.E2E_MANAGER_PASSWORD }}
+        run: |
+          if [ -z "$E2E_MANAGER_PASSWORD" ]; then
+            echo "::error::Secret E2E_MANAGER_PASSWORD ausente. Crie-o em Settings > Secrets and variables > Actions com a senha ATUAL (rotacionada) da conta gestor sintetica de staging — ver docs/security/CREDENTIAL_TRANSITION.md §6."
+            exit 1
+          fi
       - name: libera disco do runner (Gradle/Android estoura ubuntu-latest)
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/boost "$AGENT_TOOLSDIRECTORY" || true
@@ -223,7 +235,9 @@ jobs:
       # O APK do app precisa levar o entrypoint integration_test; caso contrario
       # o FlutterTestRunner abre lib/main.dart e aguarda allTestsFinished ate timeout.
       - name: app APK staging (walkthrough + PB_URL + gestor e2e)
-        run: flutter build apk --debug --flavor staging --target integration_test/baseline_operational_walkthrough_test.dart --dart-define=PB_URL=https://pb-jalapao-staging.ipexdesenvolvimento.cloud --dart-define=TEST_GESTOR_EMAIL=gestor-e2e@example.invalid --dart-define=TEST_GESTOR_PASSWORD=e2e-gestor-sintetico
+        env:
+          E2E_MANAGER_PASSWORD: ${{ secrets.E2E_MANAGER_PASSWORD }}
+        run: flutter build apk --debug --flavor staging --target integration_test/baseline_operational_walkthrough_test.dart --dart-define=PB_URL=https://pb-jalapao-staging.ipexdesenvolvimento.cloud --dart-define=TEST_GESTOR_EMAIL=gestor-e2e@example.invalid --dart-define=TEST_GESTOR_PASSWORD="$E2E_MANAGER_PASSWORD"
       - name: Firebase Test Lab — tablet virtual no PR, Pixel Tablet real no push para main
         env:
           EVENT_NAME: ${{ github.event_name }}
