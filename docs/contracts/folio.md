@@ -1,7 +1,11 @@
 # Spec — Conta unificada de estadia (`guest_folio` — pousada+restaurante)
 
-- **Status:** `DRAFT` — spec da onda CAMPO (`FOL-01`, fila de
-  auto-desenvolvimento). A "conta unificada" (comanda/folio) lança consumo
+- **Status:** `APPROVED` — spec da onda CAMPO (`FOL-01`, fila de
+  auto-desenvolvimento), aprovada com ressalvas pelo mantenedor em
+  2026-12-17; as 4 ressalvas e os ajustes menores da revisão estão
+  incorporados neste texto (saldo derivado pós-transferência, bloqueio de
+  `folio.transfer` com pedido aberto, cascata `kitchen` × `credit_limit`,
+  `account_token` condicional a `kind=stay`). A "conta unificada" (comanda/folio) lança consumo
   de restaurante, diárias e extras na conta da estadia e acerta tudo no
   checkout — incluindo o regime dominante do Jalapão, o grupo de agência
   que liquida em lote.
@@ -70,7 +74,13 @@
 3. **Saldo é derivado, nunca digitado.** `saldo(folio) =
    Σ charge.posted.amount_cents − Σ payment.settled.amount_cents` —
    mesmo princípio do `daily_close` (GH-88 §1.1). Nenhum campo de saldo
-   é persistido; leituras derivam no cursor da série.
+   é persistido; leituras derivam no cursor da série. O somatório de
+   charges considera **apenas os lançamentos atualmente atribuídos ao
+   `folio_ref` e em estado `posted`** — ou seja, após aplicar o último
+   evento compensatório de cada charge: `charge.transferred` (reatribui
+   ao folio destino — §6.3), `charge.corrected` e `charge.voided` (§6.5)
+   retiram o valor do somatório do folio de origem. Sem esse filtro o
+   folio de origem de uma transferência continuaria exibindo saldo.
 4. **Elegibilidade no ato do lançamento** (anti-erro-clássico da seed
    §2.3): `charge.post` exige folio `open` **e** estadia `no_local`
    (`STAY_NOT_IN_HOUSE`) — bloqueia "quarto que já fez checkout" e
@@ -116,7 +126,7 @@ conta (`room_label`) é gerado pelo sistema e nunca contém nome de hóspede
 | `room_label` | string | condicional | `operacional` | Designação humana gerada pelo sistema da unidade de cobrança (ex.: `"Q-03"`, `"H-042"`, `"MESA 4"` — pode reutilizar `table_label` da reserva); obrigatória em `stay`, **proibido** nome de hóspede (campo livre é `pii`) |
 | `subfolios` | array de string | não | `operacional` | Subcontas por hóspede/acompanhante dentro do folio — rótulos gerados `H-1…H-n` (§2.1); default `[]` = conta única |
 | `credit_limit_cents` | integer ≥0 \| null | não | `operacional` | Teto de lançamentos `posted` simultâneos (limite de crédito da prática de conta corrente — seed §4); `null` = sem teto. Config do empreendimento/agência, alterável por `folio.correct` |
-| `account_token` | string | sim (servidor) | `operacional` | Token opaco de alta entropia que abre `/conta/<token>` — emitido no `folio.opened`, revogado no desfecho do folio + TTL máximo (§9). **Nunca** em projeções nem logs; servidor persiste verificador, não o token em claro |
+| `account_token` | string \| null | condicional (servidor) | `operacional` | Token opaco de alta entropia que abre `/conta/<token>` — emitido no `folio.opened`, revogado no desfecho do folio + TTL máximo (§9). **Obrigatório quando `kind=stay`; `null` quando `kind=agency`** — conta de agência é superfície B2B e não tem link público de turista. **Nunca** em projeções nem logs; servidor persiste verificador, não o token em claro |
 | `session_id` | string | sim | `operacional` | Sessão `open` que registrou a abertura (check-in) |
 | `state` | enum | sim (servidor) | `operacional` | `open` \| `settled` \| `closed_unpaid` \| `transferred` — §7.1 |
 | `opened_at` | RFC 3339 UTC | sim (servidor) | `operacional` | `server_timestamp` do `folio.opened` |
@@ -157,7 +167,7 @@ Recurso criado por `charge.post` ou em cascata por `order.fulfill`;
 | `amount_cents` | integer ≥0 | sim (servidor) | `operacional` | `qty × unit_amount_cents` — **derivado pelo servidor**, nunca proposto divergente pelo cliente (payload divergente rejeita `CHARGE_AMOUNT_MISMATCH` 422) |
 | `subfolio_ref` | string \| null | não | `operacional` | Subconta de hóspede (§2.1) — `null` = conta principal da estadia |
 | `service_date` | string `YYYY-MM-DD` | sim | `operacional` | Dia civil BRT do consumo — permite lançar na véspera o jantar de hoje sem confundir o dia do serviço com o `server_timestamp` |
-| `source` | enum | sim | `operacional` | `app_tablet` (operador) \| `tourist_qr` (`/conta/<token>`) \| `kitchen` (cascata de `order.fulfill`) |
+| `source` | enum | sim | `operacional` | `app_tablet` (operador) \| `kitchen` (cascata de `order.fulfill`). `tourist_qr` é **reservado** — em v1 o turista nunca lança charge direto: ele faz `order.place`/`order.cancel` (§9) e o charge nasce na cascata do `order.fulfill` com `source=kitchen` |
 | `order_ref` | string (`ord_*`) \| null | condicional | `operacional` | Presente quando o charge nasce de `order.fulfill` — lastro da cascata |
 | `state` | enum | sim (servidor) | `operacional` | `posted` \| `voided` — §7.2 |
 | `voided_at` / `void_reason` / `voided_by` | RFC 3339 UTC / string / string | quando `voided` | `operacional` | Preenchidos pelo `charge.voided` — `void_reason` é texto livre `pii`-adjacente |
@@ -260,9 +270,9 @@ perfil b se ainda não existir).
 
 | Aspecto | Regra |
 |---|---|
-| Pré-condição | `folio_ref` `open` `kind=stay`; `agency_folio_ref` `open` `kind=agency` no mesmo `place_id`; **papel gerente** (§13) — transferir saldo para faturamento é decisão de crédito |
+| Pré-condição | `folio_ref` `open` `kind=stay`; `agency_folio_ref` `open` `kind=agency` no mesmo `place_id`; **papel gerente** (§13) — transferir saldo para faturamento é decisão de crédito; **nenhum `meal_order` em `placed`/`confirmed` no folio de origem** — pedido aberto ainda não virou charge e o folio de origem se tornaria terminal antes do `order.fulfill`, que falharia com `FOLIO_NOT_OPEN` |
 | Transição | para cada `charge` `posted` do folio de origem emite `charge.transferred` (evento compensatório que reatribui o charge ao folio destino — a série por `charge_ref` preserva o lançamento original); folio de origem → `transferred` (`closed_at`), emite `folio.transferred` com a lista de `charge_ref`s; o saldo migra com os charges e o folio origem encerra sem acerto direto |
-| Conflitos | `FOLIO_NOT_FOUND` (404); `FOLIO_NOT_OPEN` (409); `AGENCY_FOLIO_REQUIRED` (409) — destino não é `kind=agency` `open`; `TRANSFER_SCOPE_MISMATCH` (409) — `place_id` divergente; `FORBIDDEN_ROLE` (403) |
+| Conflitos | `FOLIO_NOT_FOUND` (404); `FOLIO_NOT_OPEN` (409); `AGENCY_FOLIO_REQUIRED` (409) — destino não é `kind=agency` `open`; `TRANSFER_SCOPE_MISMATCH` (409) — `place_id` divergente; `ORDER_PENDING` (409) — existe `meal_order` `placed`/`confirmed` no folio de origem: o operador cumpre (`order.fulfill`) ou cancela (`order.cancel`) o pedido antes de transferir; `FORBIDDEN_ROLE` (403) |
 
 ### 6.4 `charge.post` — lançar consumo
 
@@ -293,7 +303,7 @@ perfil b se ainda não existir).
 |---|---|
 | Pré-condição | `charge_ref` `posted`; folio `open` — charge de folio `settled`/`closed_unpaid`/`transferred` não voida (`FOLIO_NOT_OPEN` 409): o dinheiro já acertado se corrige por `payment.refund`, e a divergência restante é declarada no fechamento (`folio_writeoff`, §11) |
 | `reason` | obrigatório (texto operacional curto — `pii`-adjacente) |
-| Autoridade | operador voida até `void_limit_cents` do empreendimento (config; default: sem teto acima de 0 exige gerente) — limiar de estorno do protocolo de disputa (seed §2.3); acima, papel gerente |
+| Autoridade | operador voida até `void_limit_cents` do empreendimento (config; default: `0` — qualquer estorno exige gerente) — limiar de estorno do protocolo de disputa (seed §2.3); acima, papel gerente |
 | Transição | `posted → voided`, grava `voided_*`, emite `charge.voided` — compensatório, o `posted` permanece na série |
 | Conflitos | `CHARGE_NOT_FOUND` (404); `CHARGE_NOT_POSTED` (409); `VOID_EXCEEDS_AUTHORITY` (403); `FORBIDDEN_PLACE` (403) |
 
@@ -340,7 +350,7 @@ folio não `open` rejeita `FOLIO_NOT_OPEN`/`CHARGE_NOT_POSTED` (409).
 |---|---|
 | `order.confirm` | `placed → confirmed` — a cozinha/operador garante os covers; emite `order.confirmed`. É o ponto de contagem que a comanda de cozinha (`kitchen_order`) imprime no cutoff |
 | `order.cancel` | `placed\|confirmed → cancelled` com `reason` obrigatório; emite `order.cancelled`. `fulfilled` não cancela — o caminho é `charge.void` no `charge_ref` gerado (`ORDER_ALREADY_FULFILLED` 409) |
-| `order.fulfill` | `confirmed → fulfilled` — refeição servida/lançada: emite `order.fulfilled` **e em cascata** `charge.posted` com `kind=service`, `qty=covers`, `unit_amount_cents` do pedido, `order_ref`, `source=kitchen`, `service_date` do pedido (mesmo padrão `receipt.issue → print.requested`). Se o folio fechou entre o pedido e o serviço, a cascata rejeita `FOLIO_NOT_OPEN` e o pedido permanece `confirmed` com o erro registrado — o operador decide `folio.close`→`unpaid` ou `charge.post` manual |
+| `order.fulfill` | `confirmed → fulfilled` — refeição servida/lançada: emite `order.fulfilled` **e em cascata** `charge.posted` com `kind` mapeado do `service` do pedido (`dinner→dinner`, `lunch→lunch`, `breakfast→breakfast` — enriquece o extrato e a projeção de pesquisa §14), `qty=covers`, `unit_amount_cents` do pedido, `order_ref`, `source=kitchen`, `service_date` do pedido (mesmo padrão `receipt.issue → print.requested`). **A cascata `source=kitchen` não aplica `credit_limit_cents`**: o compromisso de consumo foi assumido no `order.confirm` e a refeição já servida é fato operacional — o limite de crédito vale para decisões de lançamento (`charge.post`, `order.place`), não para impedir o registro do que já foi consumido; o excesso fica visível na projeção do folio para o operador. Se o folio fechou entre o pedido e o serviço, a cascata rejeita `FOLIO_NOT_OPEN` e o pedido permanece `confirmed` com o erro registrado — o operador decide `folio.close`→`unpaid` ou `charge.post` manual |
 
 `cutoff_at` é derivado no `order.placed` (não vem do cliente): config
 `meal_cutoff_local` do `place_id` (default `"16:00"`, formato `HH:mm`
@@ -425,7 +435,9 @@ serviço com `notes`, cortado no cutoff (§10).
 Mesmo padrão de `/fila/<token>` (`queue-notification.md` §2–§3):
 
 - **Token:** `account_token` opaco de alta entropia (≥124 bits, padrão
-  `queue_token`), emitido no `folio.opened`, impresso no recibo de
+  `queue_token`), emitido no `folio.opened` **somente quando `kind=stay`**
+  (conta `kind=agency` tem `account_token=null` e nenhuma projeção pública —
+  §2), impresso no recibo de
   check-in (QR `https://jalapao.ipexdesenvolvimento.cloud/conta/<token>`
   via PRN-01) ou informado pelo operador. **Revoga no desfecho do folio**
   (`settled`/`closed_unpaid`/`transferred`) e expira por TTL (default 7
