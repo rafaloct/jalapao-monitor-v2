@@ -10,6 +10,7 @@ import '../services/payments/entrance_charge_service.dart';
 import '../services/payments/pay_api_client.dart';
 import '../theme/jalapao_theme.dart';
 import 'entrance_charge_sheet.dart';
+import 'screen_header.dart';
 import '../services/device_session.dart';
 
 /// Venda disponível em qualquer tela de operação (fervedouro, contador e
@@ -59,15 +60,16 @@ class SalesActionButtons extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        IconButton(
+        HeaderActionButton(
           key: const Key('sales_sell_ticket'),
           onPressed: () => sellTicket(context, place, paxQty: paxQty),
-          icon: const Icon(Icons.confirmation_number_outlined),
+          icon: Icons.confirmation_number_outlined,
+          label: 'Bilhete',
           color: JalapaoTheme.primaryDeep,
           tooltip: 'Vender bilhete',
         ),
         if (showComanda)
-          IconButton(
+          HeaderActionButton(
             key: const Key('sales_comanda'),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(
@@ -75,7 +77,8 @@ class SalesActionButtons extends StatelessWidget {
                     MenuComandaScreen(placeId: place.id, placeName: place.name),
               ),
             ),
-            icon: const Icon(Icons.restaurant_menu),
+            icon: Icons.restaurant_menu,
+            label: 'Comanda',
             color: JalapaoTheme.secondaryDeep,
             tooltip: 'Comanda / Cardápio',
           ),

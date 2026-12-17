@@ -378,7 +378,8 @@ class VisitProvider extends ChangeNotifier {
   /// registro de fila mais antigo do grupo).
   Future<Visit> returnToQueue(Visit visit, {int? paxCount}) async {
     final count = (paxCount ?? visit.paxQty).clamp(1, visit.paxQty);
-    final mutations = await _applyRelease(visit, count);
+    final releaseResult = await _applyRelease(visit, count);
+    final mutations = releaseResult.mutations;
     final reentry = await _buildQueueVisit(
       count,
       groupName: visit.groupName,
@@ -473,9 +474,13 @@ class VisitProvider extends ChangeNotifier {
   /// Aplica a baixa (parcial ou total) na box Hive e devolve as mutações de
   /// domínio resultantes — a entrada de outbox fica a cargo do chamador,
   /// que pode agrupá-la com outras mutações na mesma transação (SYNC-01).
-  Future<List<SyncMutation>> _applyRelease(Visit visit, int exitCount) async {
+  Future<({List<SyncMutation> mutations, Visit? splitConcluded})> _applyRelease(
+    Visit visit,
+    int exitCount,
+  ) async {
     final now = DateTime.now();
     final mutations = <SyncMutation>[];
+    Visit? splitConcluded;
 
     if (exitCount >= visit.paxQty) {
       // Full release
@@ -528,6 +533,7 @@ class VisitProvider extends ChangeNotifier {
         await _configBox.put('qtok_${concludedVisit.id}', groupToken);
       }
       await _visitsBox.put(concludedVisit.id, concludedVisit);
+      splitConcluded = concludedVisit;
       mutations.add(
         SyncMutation.upsert(
           OutboxStore.entityVisit,
@@ -536,19 +542,73 @@ class VisitProvider extends ChangeNotifier {
         ),
       );
     }
-    return mutations;
+    return (mutations: mutations, splitConcluded: splitConcluded);
   }
 
   /// Release a group or partial group from the water (mark as concluded).
-  Future<void> releasePartially(Visit visit, int exitCount) async {
-    final mutations = await _applyRelease(visit, exitCount);
-    await _syncService.recordMutations(mutations);
+  /// Retorna o registro derivado criado no caso de saída parcial.
+  Future<Visit?> releasePartially(Visit visit, int exitCount) async {
+    final result = await _applyRelease(visit, exitCount);
+    await _syncService.recordMutations(result.mutations);
     notifyListeners();
+    return result.splitConcluded;
   }
 
   /// Release a group from the water (mark as concluded).
   Future<void> release(Visit visit) async {
     await releasePartially(visit, visit.paxQty);
+  }
+
+  /// Desfaz saída recente da água via outbox normal (A02/A07, idempotente e sem apagar evento).
+  Future<void> undoRelease(
+    Visit visit, {
+    Visit? splitConcluded,
+    int? restoredPax,
+  }) async {
+    if (splitConcluded != null && restoredPax != null && restoredPax > 0) {
+      final parent = _visitsBox.get(visit.id) ?? visit;
+      final split = _visitsBox.get(splitConcluded.id) ?? splitConcluded;
+      if (split.status == 'removido') return;
+      parent.paxQty += restoredPax;
+      parent.status = 'agua';
+      parent.exitTime = null;
+      parent.isSynced = false;
+      await parent.save();
+
+      split.status = 'removido';
+      split.isSynced = false;
+      await split.save();
+
+      await _syncService.recordMutations([
+        SyncMutation.upsert(
+          OutboxStore.entityVisit,
+          parent.id,
+          _visitPayload(parent),
+        ),
+        SyncMutation.upsert(
+          OutboxStore.entityVisit,
+          split.id,
+          _visitPayload(split),
+        ),
+      ]);
+      notifyListeners();
+      return;
+    }
+
+    final target = _visitsBox.get(visit.id) ?? visit;
+    if (target.status != 'concluido') return;
+    target.status = 'agua';
+    target.exitTime = null;
+    target.isSynced = false;
+    await target.save();
+    await _syncService.recordMutation(
+      SyncMutation.upsert(
+        OutboxStore.entityVisit,
+        target.id,
+        _visitPayload(target),
+      ),
+    );
+    notifyListeners();
   }
 
   /// Remove a group from the queue entirely (mantido p/ compat; UI usa [removeFromQueueAudited]).
@@ -900,7 +960,7 @@ class VisitProvider extends ChangeNotifier {
       for (final visit in waterVisits) {
         if (toRemove <= 0) break;
         final take = visit.paxQty <= toRemove ? visit.paxQty : toRemove;
-        mutations.addAll(await _applyRelease(visit, take));
+        mutations.addAll((await _applyRelease(visit, take)).mutations);
         toRemove -= take;
       }
     }

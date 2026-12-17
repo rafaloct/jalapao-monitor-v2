@@ -318,7 +318,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                   Text(
                     _selectedPlace!.name,
                     style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: 14,
                       color: JalapaoTheme.textMuted,
                       fontWeight: FontWeight.w600,
                     ),
@@ -441,7 +441,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                               Text(
                                 'Anônimo',
                                 style: TextStyle(
-                                  fontSize: 11,
+                                  fontSize: 14,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -1271,7 +1271,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                                     ? 'Atestar exige gestor logado.'
                                     : 'Atestar liberado após o dia encerrar.',
                                 style: const TextStyle(
-                                  fontSize: 12,
+                                  fontSize: 14,
                                   color: JalapaoTheme.textMuted,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -1346,7 +1346,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
             '(${visits['pax_exited'] ?? 0} pax) · '
             'Presentes: ${visits['pax_present'] ?? 0} · '
             'Canceladas: ${visits['cancelled'] ?? 0}',
-            style: const TextStyle(fontSize: 13),
+            style: const TextStyle(fontSize: 14),
           ),
           const SizedBox(height: 6),
           Text(
@@ -1355,7 +1355,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
             '${receipts['reprint_total'] ?? 0} reimpressões · '
             'Cortesias: ${payments['courtesy_count'] ?? 0} · '
             'Saídas sem cobrança: ${payments['unpaid_checkouts'] ?? 0}',
-            style: const TextStyle(fontSize: 13),
+            style: const TextStyle(fontSize: 14),
           ),
           const SizedBox(height: 6),
           Text(
@@ -1365,14 +1365,14 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
               return ' · ${EnterpriseProvider.paymentMethods[e.key] ?? e.key}: '
                   '${m['count']}× R\$ ${_fmtCents(m['cents'])}';
             }).join()}',
-            style: const TextStyle(fontSize: 13),
+            style: const TextStyle(fontSize: 14),
           ),
           const SizedBox(height: 6),
           Text(
             'Impressão: ${print_['completed'] ?? 0} ok · '
             '${print_['failed'] ?? 0} falhas · '
             '${print_['pending_count'] ?? 0} pendentes',
-            style: const TextStyle(fontSize: 13),
+            style: const TextStyle(fontSize: 14),
           ),
         ],
       ),
@@ -1388,7 +1388,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
     if (divergences.isEmpty) {
       return const Text(
         'Sem divergências declaradas.',
-        style: TextStyle(fontSize: 13, color: JalapaoTheme.textMuted),
+        style: TextStyle(fontSize: 14, color: JalapaoTheme.textMuted),
       );
     }
     return Column(
@@ -1397,7 +1397,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
         const Text(
           'DIVERGÊNCIAS',
           style: TextStyle(
-            fontSize: 13,
+            fontSize: 14,
             fontWeight: FontWeight.w700,
             color: JalapaoTheme.warn,
           ),
@@ -1411,7 +1411,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
               '${d['observed_cents'] != null ? 'R\$ ${_fmtCents(d['observed_cents'])}' : '${d['observed_qty'] ?? '-'}'}'
               '${d['expected_cents'] != null ? ' (derivado R\$ ${_fmtCents(d['expected_cents'])})' : ''}'
               ' — ${d['note']}',
-              style: const TextStyle(fontSize: 12),
+              style: const TextStyle(fontSize: 14),
             ),
           ),
       ],
@@ -1496,7 +1496,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
     if (receipts.isEmpty) {
       return const Text(
         'Sem recibos emitidos no dia.',
-        style: TextStyle(fontSize: 13, color: JalapaoTheme.textMuted),
+        style: TextStyle(fontSize: 14, color: JalapaoTheme.textMuted),
       );
     }
     return Column(
@@ -1505,7 +1505,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
         const Text(
           'RECIBOS DO DIA',
           style: TextStyle(
-            fontSize: 13,
+            fontSize: 14,
             fontWeight: FontWeight.w700,
             color: JalapaoTheme.primaryDeep,
           ),
@@ -1531,14 +1531,14 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                         '${r.paxQty} PAX'
                         '${r.tableLabel != null ? ' · ${r.tableLabel}' : ''}',
                         style: const TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       Text(
                         '${r.channel}${r.hasPayment ? ' · R\$ ${_fmtCents(r.paymentAmountCents)}' : ''} · ${r.state}',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           color: r.state == 'voided'
                               ? JalapaoTheme.error
                               : JalapaoTheme.textMuted,
@@ -1612,6 +1612,13 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
             return Column(
               children: [
                 _buildHeader(provider, places, occupancy, capacity),
+                PendingOutboxBanner(
+                  pending: provider.pendingOutboxCount,
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    provider.forceSync();
+                  },
+                ),
                 // EVT-1: programação do dia da pousada/restaurante
                 if (_selectedPlace != null)
                   TodayEventsBanner(placeId: _selectedPlace!.id),
@@ -1651,7 +1658,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                                 ? '${stale.length} hospedagem(ns) passaram do check-out previsto sem registro de saída.'
                                 : '${stale.length} grupo(s) passaram da saída prevista sem check-out.',
                             style: const TextStyle(
-                              fontSize: 13,
+                              fontSize: 14,
                               color: JalapaoTheme.warn,
                               fontWeight: FontWeight.w700,
                             ),
@@ -1729,10 +1736,11 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
       ),
       child: Row(
         children: [
-          IconButton(
+          HeaderActionButton(
             onPressed: () => _confirmChangeSession(context),
-            icon: const Icon(Icons.swap_horiz, color: JalapaoTheme.primaryDeep),
-            iconSize: 26,
+            icon: Icons.swap_horiz,
+            label: 'Local',
+            color: JalapaoTheme.primaryDeep,
             tooltip: 'Trocar local',
           ),
           const SizedBox(width: 6),
@@ -1796,7 +1804,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
             SalesActionButtons(place: _selectedPlace!, showComanda: false),
             // GRAFO-PAY5: aresta de consumo — o operador de restaurante/pousada
             // vende pelo catálogo (menu_items) sem sair do fluxo de reservas.
-            IconButton(
+            HeaderActionButton(
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) => MenuComandaScreen(
@@ -1805,26 +1813,22 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                   ),
                 ),
               ),
-              icon: const Icon(
-                Icons.restaurant_menu,
-                color: JalapaoTheme.secondaryDeep,
-              ),
-              iconSize: 26,
+              icon: Icons.restaurant_menu,
+              label: 'Comanda',
+              color: JalapaoTheme.secondaryDeep,
               tooltip: 'Comanda / consumo',
             ),
             const SizedBox(width: 4),
             // RES-01: fechamento diário + conciliação do empreendimento
-            IconButton(
+            HeaderActionButton(
               onPressed: () => _showDailyCloseDialog(provider),
-              icon: const Icon(
-                Icons.point_of_sale,
-                color: JalapaoTheme.primaryDeep,
-              ),
-              iconSize: 26,
+              icon: Icons.point_of_sale,
+              label: 'Caixa',
+              color: JalapaoTheme.primaryDeep,
               tooltip: 'Fechamento diário',
             ),
             // Histórico de fechamentos: ver, imprimir e compartilhar.
-            IconButton(
+            HeaderActionButton(
               onPressed: () {
                 final place = _selectedPlace;
                 if (place == null) return;
@@ -1834,26 +1838,23 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                   ),
                 );
               },
-              icon: const Icon(
-                Icons.history_edu,
-                color: JalapaoTheme.primaryDeep,
-              ),
-              iconSize: 26,
+              icon: Icons.history_edu,
+              label: 'Histórico',
+              color: JalapaoTheme.primaryDeep,
               tooltip: 'Histórico de fechamentos',
             ),
           ],
           const SizedBox(width: 8),
           Consumer<AuthService>(
-            builder: (context, authService, _) => IconButton(
+            builder: (context, authService, _) => HeaderActionButton(
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const GestorLoginScreen()),
               ),
-              icon: Icon(
-                Icons.admin_panel_settings,
-                color: authService.isLoggedIn
-                    ? JalapaoTheme.ok
-                    : JalapaoTheme.textMuted,
-              ),
+              icon: Icons.admin_panel_settings,
+              label: 'Gestor',
+              color: authService.isLoggedIn
+                  ? JalapaoTheme.ok
+                  : JalapaoTheme.textMuted,
               tooltip: 'Gestor',
             ),
           ),
@@ -1895,7 +1896,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                     ? '(Hoje)'
                     : DateFormat('dd/MM').format(_selectedDate),
                 style: const TextStyle(
-                  fontSize: 13,
+                  fontSize: 14,
                   color: JalapaoTheme.textMuted,
                   fontWeight: FontWeight.w600,
                 ),
@@ -2178,7 +2179,7 @@ class _ReservationCard extends StatelessWidget {
                           ? '$punctualityLabel · ${reservation.contactPhone}'
                           : punctualityLabel,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 14,
                         color: isLate
                             ? JalapaoTheme.danger
                             : JalapaoTheme.textMuted,
@@ -2224,7 +2225,7 @@ class _ReservationCard extends StatelessWidget {
               child: Text(
                 reservation.notes!,
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontSize: 14,
                   color: JalapaoTheme.textMuted,
                   fontWeight: FontWeight.w600,
                 ),
@@ -2250,7 +2251,7 @@ class _ReservationCard extends StatelessWidget {
                     label: const Text(
                       'Cancelar',
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 14,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -2363,7 +2364,7 @@ class _OnSiteCard extends StatelessWidget {
                           '${reservation.channel == 'walk_in' ? 'Entrada rápida' : 'Reserva'}: ${brtHm(reservation.scheduledTime)} · Entrada: ${brtHm(checkInTime)}'
                           '${reservation.tableLabel != null ? ' · ${reservation.tableLabel}' : ''}',
                           style: const TextStyle(
-                            fontSize: 12,
+                            fontSize: 14,
                             color: JalapaoTheme.textMuted,
                             fontWeight: FontWeight.w600,
                             fontFeatures: JalapaoTheme.tabularFigures,
@@ -2387,7 +2388,7 @@ class _OnSiteCard extends StatelessWidget {
                       Text(
                         elapsedText,
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           color: isLongStay
                               ? JalapaoTheme.warn
                               : JalapaoTheme.secondaryDeep,
@@ -2410,7 +2411,7 @@ class _OnSiteCard extends StatelessWidget {
                     label: const Text(
                       'COBRAR DIÁRIA',
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 14,
                         fontWeight: FontWeight.w700,
                       ),
                     ),

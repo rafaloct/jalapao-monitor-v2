@@ -91,7 +91,7 @@ class _TodayEventsBannerState extends State<TodayEventsBanner> {
               'HOJE:',
               style: TextStyle(
                 fontWeight: FontWeight.w800,
-                fontSize: 12,
+                fontSize: 14,
                 letterSpacing: 1.1,
                 color: JalapaoTheme.secondaryDeep,
               ),
@@ -116,7 +116,7 @@ class _TodayEventsBannerState extends State<TodayEventsBanner> {
                   Text(
                     e.title + (e.timeLabel.isEmpty ? '' : ' · ${e.timeLabel}'),
                     style: const TextStyle(
-                      fontSize: 12,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: JalapaoTheme.textPrimary,
                     ),

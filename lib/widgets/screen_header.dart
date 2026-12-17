@@ -18,7 +18,7 @@ class ScreenHeader extends StatelessWidget implements PreferredSizeWidget {
     this.center,
   });
 
-  static const double height = 64;
+  static const double height = 68;
 
   final Widget title;
   final Widget? subtitle;
@@ -67,9 +67,9 @@ class ScreenHeader extends StatelessWidget implements PreferredSizeWidget {
                     style: const TextStyle(
                       fontFamily: JalapaoTheme.fontFamily,
                       color: JalapaoTheme.textMuted,
-                      fontSize: 12,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      letterSpacing: 0.6,
+                      letterSpacing: 0.4,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -150,7 +150,7 @@ class OccupancyGaugePill extends StatelessWidget {
                 style: const TextStyle(
                   fontFamily: JalapaoTheme.fontFamily,
                   color: JalapaoTheme.textMuted,
-                  fontSize: 12,
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -168,9 +168,9 @@ class OccupancyGaugePill extends StatelessWidget {
                   style: const TextStyle(
                     fontFamily: JalapaoTheme.fontFamily,
                     color: JalapaoTheme.onPrimary,
-                    fontSize: 11,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    letterSpacing: 0.4,
+                    letterSpacing: 0.3,
                     fontFeatures: JalapaoTheme.tabularFigures,
                   ),
                 ),
@@ -224,11 +224,12 @@ class OccupancyGaugePill extends StatelessWidget {
                             width: 70,
                             child: Text(
                               statusText,
+                              maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontFamily: JalapaoTheme.fontFamily,
                                 color: color,
-                                fontSize: 10,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 0.2,
                               ),
@@ -241,7 +242,7 @@ class OccupancyGaugePill extends StatelessWidget {
                             style: const TextStyle(
                               fontFamily: JalapaoTheme.fontFamily,
                               color: JalapaoTheme.textMuted,
-                              fontSize: 11,
+                              fontSize: 14,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -373,7 +374,13 @@ class SyncBadge extends StatelessWidget {
         : (pending > 0 ? '$pending pend.' : 'Sync OK');
 
     return Tooltip(
-      message: tooltip ?? (hasError ? 'Erro de sync' : 'Sincronizar'),
+      message:
+          tooltip ??
+          (hasError
+              ? 'Erro de sync'
+              : (pending > 0
+                    ? formatPendingOutboxLabel(pending)
+                    : 'Sincronizar')),
       child: Material(
         color: JalapaoTheme.background,
         borderRadius: BorderRadius.circular(12),
@@ -407,13 +414,140 @@ class SyncBadge extends StatelessWidget {
                   style: TextStyle(
                     fontFamily: JalapaoTheme.fontFamily,
                     color: color,
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
                     fontFeatures: JalapaoTheme.tabularFigures,
                   ),
                 ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Rótulo por extenso para pendências na outbox (A05).
+String formatPendingOutboxLabel(int pending) {
+  if (pending <= 0) return '';
+  return pending == 1
+      ? '1 registro aguardando envio'
+      : '$pending registros aguardando envio';
+}
+
+/// Ação do cabeçalho com ícone + rótulo curto (≥48dp e texto ≥14sp, A04/A05).
+class HeaderActionButton extends StatelessWidget {
+  const HeaderActionButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.tooltip,
+    required this.onPressed,
+    this.color = JalapaoTheme.textPrimary,
+  });
+
+  final IconData icon;
+  final String label;
+  final String tooltip;
+  final VoidCallback onPressed;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            constraints: const BoxConstraints(
+              minWidth: JalapaoTheme.minTouch,
+              minHeight: JalapaoTheme.minTouch,
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, color: color, size: 20),
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: JalapaoTheme.fontFamily,
+                    color: color,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    height: 1.1,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Faixa visível quando há registros na outbox aguardando envio (A05).
+class PendingOutboxBanner extends StatelessWidget {
+  const PendingOutboxBanner({
+    super.key,
+    required this.pending,
+    required this.onTap,
+  });
+
+  final int pending;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    if (pending <= 0) return const SizedBox.shrink();
+    return Material(
+      color: JalapaoTheme.primaryDeep,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          width: double.infinity,
+          constraints: const BoxConstraints(minHeight: JalapaoTheme.minTouch),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.cloud_upload_outlined,
+                color: JalapaoTheme.onPrimary,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  formatPendingOutboxLabel(pending),
+                  style: const TextStyle(
+                    fontFamily: JalapaoTheme.fontFamily,
+                    color: JalapaoTheme.onPrimary,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: JalapaoTheme.tabularFigures,
+                  ),
+                ),
+              ),
+              const Text(
+                'TOQUE P/ ENVIAR',
+                style: TextStyle(
+                  fontFamily: JalapaoTheme.fontFamily,
+                  color: JalapaoTheme.onPrimary,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
           ),
         ),
       ),

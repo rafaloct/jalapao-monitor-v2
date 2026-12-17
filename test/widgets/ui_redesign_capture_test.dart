@@ -744,7 +744,7 @@ void main() {
     );
     expect(tester.getSize(entrouBtn.first).height, greaterThanOrEqualTo(48));
     final saiuBtn = find.ancestor(
-      of: find.text('SAIU'),
+      of: find.text('Registrar saída'),
       matching: find.byType(InkWell),
     );
     expect(tester.getSize(saiuBtn.first).height, greaterThanOrEqualTo(48));

@@ -61,7 +61,7 @@ class FieldDirectiveBanner extends StatelessWidget {
                   style: TextStyle(
                     fontFamily: JalapaoTheme.fontFamily,
                     color: isFull ? color : JalapaoTheme.onPrimary,
-                    fontSize: 12,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.6,
                   ),
@@ -145,7 +145,7 @@ class FieldEmptyState extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontFamily: JalapaoTheme.fontFamily,
-                  fontSize: 13,
+                  fontSize: 14,
                   color: JalapaoTheme.textMuted,
                 ),
               ),
@@ -195,7 +195,7 @@ class StatusPill extends StatelessWidget {
               style: TextStyle(
                 fontFamily: JalapaoTheme.fontFamily,
                 color: solid ? JalapaoTheme.onPrimary : color,
-                fontSize: 12,
+                fontSize: 14,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.4,
                 fontFeatures: JalapaoTheme.tabularFigures,
