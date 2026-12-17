@@ -60,7 +60,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Vincular conta do posto'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField).at(0), 'posto-01@exemplo.invalid');
+    await tester.enterText(
+      find.byType(TextField).at(0),
+      'posto-01@exemplo.invalid',
+    );
     await tester.enterText(find.byType(TextField).at(1), 'x');
     await tester.tap(find.text('VINCULAR'));
     await tester.pumpAndSettle();
