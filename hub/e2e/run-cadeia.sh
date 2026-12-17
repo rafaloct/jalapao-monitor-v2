@@ -33,6 +33,14 @@ if [ "${1:-}" = "--servir" ]; then
   exec node node_modules/next/dist/bin/next start -p "$PORT" -H 127.0.0.1
 fi
 
+# Senha efêmera do gestor sintético local: gerada aqui e exportada para o
+# seed (pb-local.sh) e o Playwright usarem o mesmo valor. Nunca literal
+# versionado nem a senha de staging (docs/security/CREDENTIAL_TRANSITION.md §6).
+if [ -z "${E2E_MANAGER_PASSWORD:-}" ] && [ -z "${TEST_GESTOR_PASSWORD:-}" ]; then
+  E2E_MANAGER_PASSWORD="$(openssl rand -hex 18 2>/dev/null || head -c 18 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+  export E2E_MANAGER_PASSWORD
+fi
+
 # E2E_KEEP_PB=1 reaproveita um PB local já no ar (só resemeia).
 if [ "${E2E_KEEP_PB:-0}" = 1 ] && bash "$PB_SH" status >/dev/null 2>&1; then
   bash "$PB_SH" seed situacao
