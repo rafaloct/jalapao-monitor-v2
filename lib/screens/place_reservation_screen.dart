@@ -19,6 +19,7 @@ import '../services/auth_service.dart';
 import '../services/payments/order_charge_service.dart';
 import '../services/payments/pay_api_client.dart';
 import '../theme/jalapao_theme.dart';
+import '../utils/people_text.dart';
 import '../widgets/today_events_banner.dart';
 import '../widgets/ephemeral_code_badge.dart';
 import '../widgets/field_status_widgets.dart';
@@ -82,7 +83,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
         return 'Pessoas do Grupo';
       case 'fervedouro':
       case 'cachoeira':
-        return 'Banhistas';
+        return 'Pessoas';
       default:
         return 'Pessoas';
     }
@@ -800,7 +801,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    '${r.guestName} · ${r.paxQty} PAX'
+                    '${r.guestName} · ${peopleCount(r.paxQty)}'
                     '${r.tableLabel != null ? ' · ${r.tableLabel}' : ''}',
                     style: const TextStyle(
                       fontSize: 14,
@@ -1341,10 +1342,10 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
         children: [
           Text(
             'Entradas: ${visits['checkins'] ?? 0} '
-            '(${visits['pax_entered'] ?? 0} pax) · '
+            '(${peopleCount(visits['pax_entered'] ?? 0)}) · '
             'Saídas: ${visits['checkouts'] ?? 0} '
-            '(${visits['pax_exited'] ?? 0} pax) · '
-            'Presentes: ${visits['pax_present'] ?? 0} · '
+            '(${peopleCount(visits['pax_exited'] ?? 0)}) · '
+            'Presentes: ${peopleCount(visits['pax_present'] ?? 0)} · '
             'Canceladas: ${visits['cancelled'] ?? 0}',
             style: const TextStyle(fontSize: 14),
           ),
@@ -1528,7 +1529,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                     children: [
                       Text(
                         '${r.receiptNumber} · ${r.ticketLabel} · '
-                        '${r.paxQty} PAX'
+                        '${peopleCount(r.paxQty)}'
                         '${r.tableLabel != null ? ' · ${r.tableLabel}' : ''}',
                         style: const TextStyle(
                           fontSize: 14,
@@ -1805,9 +1806,8 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                       OccupancyGaugePill(
                         occupancy: occupancy,
                         capacity: capacity,
-                        unitLabel: _unitLabel(
-                          _selectedPlace!.type,
-                        ).toLowerCase(),
+                        unitLabel: _unitLabel(_selectedPlace!.type)
+                            .toLowerCase(),
                       ),
                       const SizedBox(width: 4),
                       // Venda avulsa de bilhete em qualquer local (2026-12-14).
@@ -1887,6 +1887,40 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
     );
   }
 
+  Future<void> _confirmCancelReservation(
+    PlaceProvider provider,
+    Reservation reservation,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: JalapaoTheme.background,
+        title: const Text('Cancelar reserva?'),
+        content: Text(
+          '${reservation.guestName} · ${peopleCount(reservation.paxQty)}\n\n'
+          'A reserva sairá da lista de check-in.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Voltar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: JalapaoTheme.danger,
+              foregroundColor: JalapaoTheme.onPrimary,
+            ),
+            child: const Text('Cancelar reserva'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      await provider.cancelReservation(reservation.id);
+    }
+  }
+
   Widget _buildReservationsColumn(
     PlaceProvider provider,
     List<Reservation> reservations,
@@ -1961,7 +1995,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                         isNext: i == highlightIndex,
                         onCancel: () {
                           HapticFeedback.selectionClick();
-                          provider.cancelReservation(reservations[i].id);
+                          _confirmCancelReservation(provider, reservations[i]);
                         },
                         onCheckIn: () {
                           HapticFeedback.lightImpact();
@@ -2125,11 +2159,11 @@ class _ReservationCard extends StatelessWidget {
     if (isLate) {
       timeColor = JalapaoTheme.danger;
       timeIcon = Icons.error;
-      punctualityLabel = 'ATRASO ${minutesDiff}m';
+      punctualityLabel = 'atrasado $minutesDiff min';
     } else if (minutesDiff <= 15) {
       timeColor = JalapaoTheme.warn;
       timeIcon = Icons.warning_amber_rounded;
-      punctualityLabel = 'EM ${minutesDiff}m';
+      punctualityLabel = 'chega em $minutesDiff min';
     } else {
       timeColor = JalapaoTheme.ok;
       timeIcon = Icons.schedule;
@@ -2215,7 +2249,7 @@ class _ReservationCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    '${reservation.paxQty} PAX',
+                    peopleCount(reservation.paxQty),
                     style: const TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
@@ -2255,54 +2289,40 @@ class _ReservationCard extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: SizedBox(
-                  height: 48,
-                  child: OutlinedButton.icon(
-                    onPressed: onCancel,
-                    style: OutlinedButton.styleFrom(
-                      side: const BorderSide(
-                        color: JalapaoTheme.danger,
-                        width: 1.5,
-                      ),
-                      foregroundColor: JalapaoTheme.danger,
-                    ),
-                    icon: const Icon(Icons.close, size: 18),
-                    label: const Text(
-                      'Cancelar',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
+          SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: ElevatedButton.icon(
+              onPressed: onCheckIn,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: JalapaoTheme.ok,
+                foregroundColor: JalapaoTheme.onPrimary,
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                flex: 2,
-                child: SizedBox(
-                  height: 48,
-                  child: ElevatedButton.icon(
-                    onPressed: onCheckIn,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: JalapaoTheme.ok,
-                      foregroundColor: JalapaoTheme.onPrimary,
-                    ),
-                    icon: const Icon(Icons.login, size: 18),
-                    label: const Text(
-                      'CHECK-IN',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
+              icon: const Icon(Icons.login, size: 18),
+              label: const Text(
+                'CHECK-IN',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
               ),
-            ],
+            ),
+          ),
+          const SizedBox(height: 2),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: onCancel,
+              style: TextButton.styleFrom(
+                minimumSize: const Size(
+                  JalapaoTheme.minTouch,
+                  JalapaoTheme.minTouch,
+                ),
+                foregroundColor: JalapaoTheme.danger,
+              ),
+              icon: const Icon(Icons.close, size: 18),
+              label: const Text(
+                'Cancelar reserva',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              ),
+            ),
           ),
         ],
       ),
@@ -2399,7 +2419,7 @@ class _OnSiteCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        '${reservation.paxQty} PAX',
+                        peopleCount(reservation.paxQty),
                         style: const TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w700,

@@ -60,9 +60,9 @@ class PlaceTypeStyle {
   };
 
   static const Map<String, String> _unitLabels = {
-    'fervedouro': 'banhistas',
-    'cachoeira': 'banhistas',
-    'praia_fluvial': 'banhistas',
+    'fervedouro': 'pessoas',
+    'cachoeira': 'pessoas',
+    'praia_fluvial': 'pessoas',
     'barreira_controle': 'passagens',
     'atrativo_cultural': 'visitantes',
     'loja': 'pessoas',

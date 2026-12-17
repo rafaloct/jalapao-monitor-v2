@@ -19,6 +19,7 @@ import '../services/payments/entrance_charge_service.dart';
 import '../services/payments/pay_api_client.dart';
 import '../services/printer/printer_manager.dart';
 import '../theme/jalapao_theme.dart';
+import '../utils/people_text.dart';
 import '../widgets/today_events_banner.dart';
 import '../widgets/entrance_charge_sheet.dart';
 import '../widgets/queue_qr_fallback_dialog.dart';
@@ -388,7 +389,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
                       child: Text(
-                        '$convoyGroups grupos × $selected pax — códigos sequenciais',
+                        '$convoyGroups grupos × ${peopleCount(selected)} — códigos sequenciais',
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           fontSize: 14,
@@ -1142,10 +1143,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
       title: Text(placeName.toUpperCase()),
       subtitle: Text(
         provider.isGuestExclusiveMode
-            ? 'Noite exclusiva de hóspedes · Limite: ${provider.poolCapacity} banhistas'
+            ? 'Noite exclusiva de hóspedes · Limite: ${peopleCount(provider.poolCapacity)}'
             : 'Ciclo de Banho: ${provider.bathTimeMinutes}min'
                   '${provider.photoBufferMinutes > 0 ? ' (+${provider.photoBufferMinutes}min fotos)' : ''}'
-                  ' · Limite: ${provider.poolCapacity} banhistas',
+                  ' · Limite: ${peopleCount(provider.poolCapacity)}',
       ),
       actions: [
         // GRAFO-PAY4: portaria verifica comprovantes de entrada vendidos
@@ -1270,7 +1271,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               StatusPill(
                 label:
-                    '${queue.length} GRUPOS${queuePax > 0 ? ' · $queuePax pax' : ''}',
+                    '${queue.length} GRUPOS${queuePax > 0 ? ' · ${peopleCount(queuePax).toUpperCase()}' : ''}',
                 color: JalapaoTheme.primaryDeep,
               ),
               if (queue.isNotEmpty) ...[
@@ -1733,7 +1734,7 @@ class _QueueCard extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            '${visit.paxQty} PAX',
+                            peopleCount(visit.paxQty),
                             style: const TextStyle(
                               fontSize: 19,
                               fontWeight: FontWeight.w700,
@@ -2032,7 +2033,7 @@ class _WaterCard extends StatelessWidget {
                                     ),
                                   ),
                                   child: Text(
-                                    '${visit.paxQty} banhista${visit.paxQty > 1 ? 's' : ''}',
+                                    peopleCount(visit.paxQty),
                                     style: const TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w700,
@@ -2118,7 +2119,7 @@ class _WaterCard extends StatelessWidget {
                             child: Text(
                               info.label,
                               style: TextStyle(
-                                fontSize: 26,
+                                fontSize: info.isFree ? 18 : 26,
                                 fontWeight: FontWeight.w700,
                                 fontFeatures: JalapaoTheme.tabularFigures,
                                 color: info.isExpired
@@ -2207,7 +2208,7 @@ class _WaterCard extends StatelessWidget {
     // Regime exclusivo de hóspedes: livre, sem cronômetro (síntese #11).
     if (guestMode) {
       return const _TimerInfo(
-        label: 'LIVRE',
+        label: 'Sem grupo na água',
         progress: 0,
         isExpired: false,
         isEndingSoon: false,
@@ -2283,7 +2284,7 @@ class _NextCycleIndicator extends StatelessWidget {
         final remaining = total - now.difference(oldest.entryTime!);
 
         final String text = remaining.isNegative
-            ? 'Ciclo vencido · liberar ${oldest.paxQty} pax'
+            ? 'Tempo esgotado · liberar ${peopleCount(oldest.paxQty)}'
             : 'Próxima troca em ~${remaining.inMinutes + 1} min';
         final Color color = remaining.isNegative
             ? JalapaoTheme.danger

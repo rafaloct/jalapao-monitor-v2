@@ -233,7 +233,7 @@ void main() {
     test('PlaceTypeStyle cobre praia_fluvial e barreira_controle', () {
       expect(PlaceTypeStyle.label('praia_fluvial'), 'Praia Fluvial');
       expect(PlaceTypeStyle.pluralLabel('praia_fluvial'), 'Praias Fluviais');
-      expect(PlaceTypeStyle.unitLabel('praia_fluvial'), 'banhistas');
+      expect(PlaceTypeStyle.unitLabel('praia_fluvial'), 'pessoas');
 
       expect(PlaceTypeStyle.label('barreira_controle'), 'Barreira de Controle');
       expect(
