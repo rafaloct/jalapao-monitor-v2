@@ -26,6 +26,8 @@ jobs:
   # Jobs leves rodam no runner self-hosted da VM jalapao-ci (GCP) quando a
   # variavel de repositorio CI_RUNS_ON=jalapao-ci existe; sem ela, voltam ao
   # ubuntu-latest. Ver docs/operations/CI_RUNNER_GCP.md.
+  # 2026-12-17: VM jalapao-ci apagada (runner nao era mais usado); manter
+  # CI_RUNS_ON sem valor para os jobs rodarem no ubuntu-latest.
   flutter-unit:
     name: ci/flutter-unit
     runs-on: ${{ vars.CI_RUNS_ON || 'ubuntu-latest' }}
@@ -132,11 +134,16 @@ jobs:
       - name: testes de navegador (páginas do turista)
         run: bash e2e/run.sh
 
-  # Baseline E2E em DEVICE REAL via Firebase Test Lab (jalapao-monitor-v2) —
-  # substitui o emulador: Pixel Tablet fisico (tangorpro, API 33 — `tangor`
-  # saiu do catalogo FTL) e o mesmo hardware-alvo do campo. App APK leva PB_URL
-  # de staging (device real nao
-  # alcanca localhost); o androidTest APK leva -Ptarget/-Pdart-defines.
+  # Baseline E2E via Firebase Test Lab (jalapao-monitor-v2).
+  # Custo (2026-12-17): device fisico custa US$5/h acima de 30 min/dia
+  # gratis; virtual custa US$1/h acima de 60 min/dia gratis. Rodar o fisico
+  # em todo commit de PR estourou o orcamento de dezembro (~150 rodadas,
+  # ~US$40 de 9 a 17/12). Por isso:
+  #   - pull_request -> tablet VIRTUAL MediumTablet.arm (API 35);
+  #   - push para main (merge) -> Pixel Tablet FISICO (tangorpro, API 36),
+  #     o mesmo hardware-alvo do campo.
+  # App APK leva PB_URL de staging (device nao alcanca localhost); o
+  # androidTest APK leva -Ptarget/-Pdart-defines.
   # PRE-REQUISITO manual: conta gestor e2e existir em pb-jalapao-staging.
   # Infra manual CI: sa-ci-github precisa roles/cloudtestservice.testAdmin +
   # roles/firebase.analyticsViewer; bucket proprio gs://jalapao-monitor-v2-ftl-results
@@ -217,14 +224,22 @@ jobs:
       # o FlutterTestRunner abre lib/main.dart e aguarda allTestsFinished ate timeout.
       - name: app APK staging (walkthrough + PB_URL + gestor e2e)
         run: flutter build apk --debug --flavor staging --target integration_test/baseline_operational_walkthrough_test.dart --dart-define=PB_URL=https://pb-jalapao-staging.ipexdesenvolvimento.cloud --dart-define=TEST_GESTOR_EMAIL=gestor-e2e@example.invalid --dart-define=TEST_GESTOR_PASSWORD=e2e-gestor-sintetico
-      - name: Firebase Test Lab — Pixel Tablet real
+      - name: Firebase Test Lab — tablet virtual no PR, Pixel Tablet real no push para main
+        env:
+          EVENT_NAME: ${{ github.event_name }}
         run: |
+          if [ "$EVENT_NAME" = "push" ]; then
+            DEVICE="model=tangorpro,version=36,locale=pt_BR,orientation=portrait"
+          else
+            DEVICE="model=MediumTablet.arm,version=35,locale=pt_BR,orientation=portrait"
+          fi
+          echo "Firebase Test Lab device: $DEVICE"
           TEST_APK=$(ls build/app/outputs/apk/androidTest/staging/debug/*androidTest*.apk | head -1)
           gcloud firebase test android run \
             --type instrumentation \
             --app build/app/outputs/flutter-apk/app-staging-debug.apk \
             --test "$TEST_APK" \
-            --device model=tangorpro,version=36,locale=pt_BR,orientation=portrait \
+            --device "$DEVICE" \
             --timeout 25m \
             --project jalapao-monitor-v2 \
             --results-bucket gs://jalapao-monitor-v2-ftl-results
