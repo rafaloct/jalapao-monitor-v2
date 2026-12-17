@@ -27,6 +27,23 @@ import '../services/payments/pay_api_client.dart';
 import '../theme/jalapao_theme.dart';
 import '../services/device_session.dart';
 
+/// AppBar da comanda: fundo claro (`background`) com título e ícones em
+/// `textPrimary`. O tema global pinta o título de branco (`onPrimary`), o que
+/// deixava "COMANDA — ..." ilegível sobre o fundo claro.
+@visibleForTesting
+AppBar buildComandaAppBar(BuildContext context, String placeName) {
+  final base = Theme.of(context).appBarTheme.titleTextStyle;
+  return AppBar(
+    backgroundColor: JalapaoTheme.background,
+    foregroundColor: JalapaoTheme.textPrimary,
+    iconTheme: const IconThemeData(color: JalapaoTheme.textPrimary),
+    titleTextStyle: (base ?? const TextStyle()).copyWith(
+      color: JalapaoTheme.textPrimary,
+    ),
+    title: Text('COMANDA — $placeName'),
+  );
+}
+
 class MenuComandaScreen extends StatefulWidget {
   final String placeId;
   final String placeName;
@@ -344,10 +361,7 @@ class _MenuComandaScreenState extends State<MenuComandaScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: JalapaoTheme.background,
-      appBar: AppBar(
-        backgroundColor: JalapaoTheme.background,
-        title: Text('COMANDA — ${widget.placeName}'),
-      ),
+      appBar: buildComandaAppBar(context, widget.placeName),
       body: _pixOrder != null
           ? _buildPix()
           : _loading
