@@ -358,6 +358,62 @@ Future<ManualAdjustmentSubmission?> showManualAdjustmentDialog({
   );
 }
 
+typedef QueueRemovalPreset = ({
+  String id,
+  String categoryCode,
+  String label,
+  String defaultReason,
+  bool requiresText,
+});
+
+/// Motivos predefinidos para remoção/cancelamento auditado sem depender do
+/// teclado do tablet (mantendo mapeamento estrito para o enum de 6 categorias
+/// já existente no PocketBase).
+const List<QueueRemovalPreset> queueRemovalPresets = [
+  (
+    id: 'desistiu',
+    categoryCode: ManualAdjustmentReasonCategory.other,
+    label: 'Grupo desistiu',
+    defaultReason: 'Grupo desistiu da espera antes de entrar',
+    requiresText: false,
+  ),
+  (
+    id: 'duplicado',
+    categoryCode: ManualAdjustmentReasonCategory.duplicateEntry,
+    label: 'Registro duplicado',
+    defaultReason: 'Correção de lançamento duplicado no tablet',
+    requiresText: false,
+  ),
+  (
+    id: 'lancamento_errado',
+    categoryCode: ManualAdjustmentReasonCategory.duplicateEntry,
+    label: 'Lançamento errado / teste',
+    defaultReason: 'Lançamento incorreto ou registro de teste removido',
+    requiresText: false,
+  ),
+  (
+    id: 'saida_sem_registro',
+    categoryCode: ManualAdjustmentReasonCategory.missedExit,
+    label: 'Saída sem registro',
+    defaultReason: 'Grupo saiu sem registro prévio no tablet',
+    requiresText: false,
+  ),
+  (
+    id: 'determinacao_fiscal',
+    categoryCode: ManualAdjustmentReasonCategory.enforcementOrder,
+    label: 'Determinação fiscal',
+    defaultReason: 'Ajuste por determinação de fiscalização (Dec. 099/2026)',
+    requiresText: false,
+  ),
+  (
+    id: 'outro',
+    categoryCode: ManualAdjustmentReasonCategory.other,
+    label: 'Outro motivo',
+    defaultReason: '',
+    requiresText: true,
+  ),
+];
+
 /// Diálogo rápido com motivo obrigatório para remoção manual de grupo da fila.
 Future<({String reasonCategory, String reason})?> showQueueRemovalReasonDialog({
   required BuildContext context,
@@ -366,19 +422,20 @@ Future<({String reasonCategory, String reason})?> showQueueRemovalReasonDialog({
   required String actorId,
   String? title,
 }) {
-  String? selectedCategory;
+  QueueRemovalPreset? selectedPreset;
   String customDetail = '';
+  bool showOptionalNote = false;
 
   String buildReason() {
-    if (selectedCategory == null) return '';
+    final preset = selectedPreset;
+    if (preset == null) return '';
     final detail = customDetail.trim();
-    if (selectedCategory == ManualAdjustmentReasonCategory.other) {
+    if (preset.requiresText) {
       return detail;
     }
-    final preset = ManualAdjustmentReasonCategory.defaultReasonFor(
-      selectedCategory!,
-    );
-    return detail.isEmpty ? preset : '$preset — $detail';
+    return detail.isEmpty
+        ? preset.defaultReason
+        : '${preset.defaultReason} — $detail';
   }
 
   return showDialog<({String reasonCategory, String reason})>(
@@ -386,10 +443,13 @@ Future<({String reasonCategory, String reason})?> showQueueRemovalReasonDialog({
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setDialogState) {
         final effectiveReason = buildReason();
+        final preset = selectedPreset;
         final canConfirm =
-            selectedCategory != null &&
+            preset != null &&
             effectiveReason.trim().length >=
                 ManualAdjustmentEvent.minReasonLength;
+        final showTextField =
+            preset != null && (preset.requiresText || showOptionalNote);
 
         return AlertDialog(
           backgroundColor: JalapaoTheme.background,
@@ -421,44 +481,51 @@ Future<({String reasonCategory, String reason})?> showQueueRemovalReasonDialog({
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      for (final opt in [
-                        ManualAdjustmentReasonCategory.options[1],
-                        ManualAdjustmentReasonCategory.options[2],
-                        ManualAdjustmentReasonCategory.options[4],
-                        ManualAdjustmentReasonCategory.options[5],
-                      ])
+                      for (final opt in queueRemovalPresets)
                         ChoiceChip(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 8,
+                          ),
                           label: Text(
                             opt.label,
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 14,
                               fontWeight: FontWeight.w700,
-                              color: selectedCategory == opt.code
+                              color: preset?.id == opt.id
                                   ? JalapaoTheme.onPrimary
                                   : JalapaoTheme.textPrimary,
                             ),
                           ),
-                          selected: selectedCategory == opt.code,
+                          selected: preset?.id == opt.id,
                           selectedColor: JalapaoTheme.danger,
                           backgroundColor: JalapaoTheme.surface,
                           onSelected: (_) => setDialogState(() {
-                            selectedCategory = opt.code;
+                            selectedPreset = opt;
                           }),
                         ),
                     ],
                   ),
                   const SizedBox(height: 12),
-                  TextField(
-                    decoration: InputDecoration(
-                      labelText:
-                          selectedCategory ==
-                              ManualAdjustmentReasonCategory.other
-                          ? 'Descreva o motivo (obrigatório) *'
-                          : 'Observação complementar (opcional)',
-                      hintText: 'Ex.: Grupo desistiu da espera',
+                  if (preset != null &&
+                      !preset.requiresText &&
+                      !showOptionalNote)
+                    TextButton.icon(
+                      onPressed: () =>
+                          setDialogState(() => showOptionalNote = true),
+                      icon: const Icon(Icons.edit_note, size: 18),
+                      label: const Text('Adicionar observação (opcional)'),
                     ),
-                    onChanged: (v) => setDialogState(() => customDetail = v),
-                  ),
+                  if (showTextField)
+                    TextField(
+                      decoration: InputDecoration(
+                        labelText: preset.requiresText
+                            ? 'Descreva o motivo (obrigatório) *'
+                            : 'Observação complementar (opcional)',
+                        hintText: 'Ex.: Grupo desistiu da espera',
+                      ),
+                      onChanged: (v) => setDialogState(() => customDetail = v),
+                    ),
                 ],
               ),
             ),
@@ -474,7 +541,7 @@ Future<({String reasonCategory, String reason})?> showQueueRemovalReasonDialog({
             ElevatedButton(
               onPressed: canConfirm
                   ? () => Navigator.pop(ctx, (
-                      reasonCategory: selectedCategory!,
+                      reasonCategory: preset.categoryCode,
                       reason: effectiveReason.trim(),
                     ))
                   : null,
