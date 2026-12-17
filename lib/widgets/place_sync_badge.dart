@@ -7,7 +7,8 @@ import 'screen_header.dart';
 
 /// Aviso de sync ligado ao [PlaceProvider] para as telas de contador e de
 /// reservas, que antes não mostravam se algo ficou sem subir. Mesmo rótulo
-/// do fervedouro: `Sync OK`, `N pend.` ou `Offline`. Tocar sincroniza agora.
+/// do fervedouro: `Sync OK`, `N pend.`, `Offline` ou `Sem locais`. Tocar
+/// sincroniza agora.
 class PlaceSyncBadge extends StatelessWidget {
   const PlaceSyncBadge({super.key});
 
@@ -18,6 +19,7 @@ class PlaceSyncBadge extends StatelessWidget {
     return SyncBadge(
       pending: pp.pendingOutboxCount,
       hasError: error != null,
+      noPlaces: pp.approvedPlaces.isEmpty,
       onTap: () {
         HapticFeedback.selectionClick();
         pp.forceSync();
