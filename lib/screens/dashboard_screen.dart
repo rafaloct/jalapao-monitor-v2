@@ -1224,9 +1224,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
         SyncBadge(
           pending: provider.pendingOutboxCount,
           hasError: hasSyncError,
+          noPlaces: placeProvider.approvedPlaces.isEmpty,
           onTap: () {
             HapticFeedback.selectionClick();
             provider.forceSync();
+            if (placeProvider.approvedPlaces.isEmpty) {
+              placeProvider.forceSync();
+            }
           },
           tooltip: hasSyncError
               ? (provider.lastSyncError ??

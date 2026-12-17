@@ -164,6 +164,7 @@ class PlaceProvider extends ChangeNotifier {
     _lastSyncError = null;
     notifyListeners();
     await _syncService.syncAll();
+    if (_boxesUsable) await syncDownActivePlaces();
     notifyListeners();
   }
 

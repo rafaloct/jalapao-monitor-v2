@@ -371,7 +371,10 @@ class PlaceSelectorButton extends StatelessWidget {
 }
 
 /// Badge explícito de sincronização/offline integrado ao header (Jusak 2023).
-/// Alvo ≥ 48dp, mostra estado honesto (`Sync OK`, `N pend.`, `Offline`).
+/// Alvo ≥ 48dp, mostra estado honesto (`Sync OK`, `N pend.`, `Offline`,
+/// `Sem locais`). `Sem locais`: o tablet não tem nenhum local ativo baixado
+/// (com SEC-3 a listagem anônima volta vazia) — "Sync OK" ali enganava o
+/// operador na tela de espera.
 class SyncBadge extends StatelessWidget {
   const SyncBadge({
     super.key,
@@ -379,30 +382,42 @@ class SyncBadge extends StatelessWidget {
     required this.hasError,
     required this.onTap,
     this.tooltip,
+    this.noPlaces = false,
   });
 
   final int pending;
   final bool hasError;
   final VoidCallback onTap;
   final String? tooltip;
+  final bool noPlaces;
+
+  static const String noPlacesLabel = 'Sem locais';
+  static const String noPlacesTooltip =
+      'Nenhum local baixado neste tablet. Vincule a conta do posto ou '
+      'aguarde a aprovação do gestor.';
 
   @override
   Widget build(BuildContext context) {
-    final Color color = hasError
+    final bool showNoPlaces = !hasError && pending == 0 && noPlaces;
+    final bool alert = hasError || pending > 0 || showNoPlaces;
+    final Color color = hasError || showNoPlaces
         ? JalapaoTheme.warn
         : (pending > 0 ? JalapaoTheme.primaryDeep : JalapaoTheme.secondaryDeep);
     final String label = hasError
         ? 'Offline'
-        : (pending > 0 ? '$pending pend.' : 'Sync OK');
+        : (pending > 0
+              ? '$pending pend.'
+              : (showNoPlaces ? noPlacesLabel : 'Sync OK'));
 
     return Tooltip(
-      message:
-          tooltip ??
-          (hasError
-              ? 'Erro de sync'
-              : (pending > 0
-                    ? formatPendingOutboxLabel(pending)
-                    : 'Sincronizar')),
+      message: showNoPlaces
+          ? noPlacesTooltip
+          : tooltip ??
+                (hasError
+                    ? 'Erro de sync'
+                    : (pending > 0
+                          ? formatPendingOutboxLabel(pending)
+                          : 'Sincronizar')),
       child: Material(
         color: JalapaoTheme.background,
         borderRadius: BorderRadius.circular(12),
@@ -418,15 +433,17 @@ class SyncBadge extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: hasError || pending > 0 ? color : JalapaoTheme.outline,
-                width: hasError || pending > 0 ? 2 : 1.5,
+                color: alert ? color : JalapaoTheme.outline,
+                width: alert ? 2 : 1.5,
               ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  hasError ? Icons.cloud_off : Icons.cloud_sync,
+                  hasError
+                      ? Icons.cloud_off
+                      : (showNoPlaces ? Icons.location_off : Icons.cloud_sync),
                   color: color,
                   size: 20,
                 ),
