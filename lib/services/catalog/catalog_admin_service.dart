@@ -24,6 +24,7 @@ import '../../utils/secure_id.dart';
 /// para update; os modelos de domínio não carregam o pbId).
 abstract class CatalogGateway {
   Future<List<Map<String, dynamic>>> list(String collection, String placeId);
+  Future<Map<String, dynamic>?> getOne(String collection, String pbId);
   Future<Map<String, dynamic>> create(
     String collection,
     Map<String, dynamic> body,
@@ -66,6 +67,12 @@ class PbCatalogGateway implements CatalogGateway {
   }
 
   @override
+  Future<Map<String, dynamic>?> getOne(String collection, String pbId) async {
+    final record = await pb.collection(collection).getOne(pbId);
+    return <String, dynamic>{'id': record.id, ...record.data};
+  }
+
+  @override
   Future<Map<String, dynamic>> create(
     String collection,
     Map<String, dynamic> body,
@@ -100,12 +107,17 @@ class ManagedTicketProduct {
   const ManagedTicketProduct({required this.pbId, required this.product});
 }
 
-/// Catálogo completo de um place — cardápio + produtos de entrada.
+/// Catálogo completo de um place — cardápio + produtos de entrada + diária.
 class PlaceCatalog {
   final List<ManagedMenuItem> menuItems;
   final List<ManagedTicketProduct> ticketProducts;
+  final int? dailyRateCents;
 
-  const PlaceCatalog({required this.menuItems, required this.ticketProducts});
+  const PlaceCatalog({
+    required this.menuItems,
+    required this.ticketProducts,
+    this.dailyRateCents,
+  });
 }
 
 /// Serviço de gestão — validações do schema + identidade opaca.
@@ -135,6 +147,13 @@ class CatalogAdminService {
   Future<PlaceCatalog> loadCatalog(String placeId) async {
     final items = await gateway.list('menu_items', placeId);
     final products = await gateway.list('ticket_products', placeId);
+    int? dailyRateCents;
+    try {
+      final place = await gateway.getOne('places', placeId);
+      dailyRateCents = (place?['daily_rate_cents'] as num?)?.toInt();
+    } catch (_) {
+      // Compatibilidade quando o registro do place não existe ou leitura auxiliar falha.
+    }
     return PlaceCatalog(
       menuItems: items
           .map(
@@ -152,7 +171,26 @@ class CatalogAdminService {
             ),
           )
           .toList(),
+      dailyRateCents: dailyRateCents,
     );
+  }
+
+  /// Atualiza o valor padrão da diária do place (`places.daily_rate_cents`).
+  Future<void> saveDailyRate({
+    required String placeId,
+    required int? dailyRateCents,
+  }) async {
+    if (dailyRateCents != null && dailyRateCents < 0) {
+      throw ArgumentError.value(
+        dailyRateCents,
+        'dailyRateCents',
+        'diária não pode ser negativa',
+      );
+    }
+    await gateway.update('places', placeId, {
+      'daily_rate_cents': dailyRateCents ?? 0,
+      'daily_rate_updated_at': DateTime.now().toUtc().toIso8601String(),
+    });
   }
 
   /// Cria (sem [pbId]) ou atualiza item do cardápio. No update o `item_id`
