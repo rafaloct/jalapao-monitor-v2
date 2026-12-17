@@ -6,6 +6,7 @@ import 'package:jalapao_monitor/db/outbox_store.dart';
 import 'package:jalapao_monitor/models/folio.dart';
 import 'package:jalapao_monitor/screens/folio_labels.dart';
 import 'package:jalapao_monitor/screens/folio_screen.dart';
+import 'package:jalapao_monitor/screens/folio_widgets.dart';
 import 'package:jalapao_monitor/services/folio/folio_commands.dart';
 import 'package:jalapao_monitor/services/folio/folio_operator.dart';
 import 'package:jalapao_monitor/services/folio/meal_order_commands.dart';
@@ -411,7 +412,7 @@ void main() {
       await tester.ensureVisible(unpaid);
       await _settle(tester);
       expect(
-        tester.widget<OutlinedButton>(unpaid).onPressed,
+        tester.widget<FolioActionButton>(unpaid).onPressed,
         isNull,
         reason: 'sem motivo não fecha sem acerto',
       );
