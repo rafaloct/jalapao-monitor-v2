@@ -194,7 +194,10 @@ class GuestFolio {
     DateTime? closedAt,
     List<String>? subfolios,
     int? creditLimitCents,
+    bool clearCreditLimit = false,
     String? roomLabel,
+    String? period,
+    DateTime? accountTokenExpiresAt,
   }) {
     return GuestFolio(
       folioRef: folioRef,
@@ -202,12 +205,15 @@ class GuestFolio {
       kind: kind,
       reservationRef: reservationRef,
       agencyRef: agencyRef,
-      period: period,
+      period: period ?? this.period,
       roomLabel: roomLabel ?? this.roomLabel,
       subfolios: subfolios ?? this.subfolios,
-      creditLimitCents: creditLimitCents ?? this.creditLimitCents,
+      creditLimitCents: clearCreditLimit
+          ? null
+          : (creditLimitCents ?? this.creditLimitCents),
       accountTokenVerifier: accountTokenVerifier,
-      accountTokenExpiresAt: accountTokenExpiresAt,
+      accountTokenExpiresAt:
+          accountTokenExpiresAt ?? this.accountTokenExpiresAt,
       sessionId: sessionId,
       state: state ?? this.state,
       openedAt: openedAt,
@@ -313,6 +319,7 @@ class FolioCharge {
     int? qty,
     int? unitAmountCents,
     String? subfolioRef,
+    bool clearSubfolio = false,
     ChargeKind? kind,
     String? serviceDate,
   }) {
@@ -328,7 +335,7 @@ class FolioCharge {
       label: label ?? this.label,
       qty: qty ?? this.qty,
       unitAmountCents: unitAmountCents ?? this.unitAmountCents,
-      subfolioRef: subfolioRef ?? this.subfolioRef,
+      subfolioRef: clearSubfolio ? null : (subfolioRef ?? this.subfolioRef),
       serviceDate: serviceDate ?? this.serviceDate,
       source: source,
       orderRef: orderRef,
@@ -496,6 +503,182 @@ Map<String?, int> folioSubfolioTotalsCents({
     );
   }
   return totals;
+}
+
+/// Serialização para PocketBase/outbox e persistência local (Incremento 2).
+///
+/// O `id` do record é o próprio ref do cliente (`fol_*`/`chg_*`/`ord_*`,
+/// ≤15 chars): o upsert da outbox endereça o record por `entity_id`, e a
+/// chave natural da spec é o ref — um só identificador, sem mapa paralelo.
+/// Campos nulos são omitidos (PocketBase trata ausência como vazio).
+extension GuestFolioJson on GuestFolio {
+  Map<String, dynamic> toJson() => {
+    'id': folioRef,
+    'folio_ref': folioRef,
+    'place_id': placeId,
+    'kind': kind.wire,
+    if (reservationRef != null) 'reservation_ref': reservationRef,
+    if (agencyRef != null) 'agency_ref': agencyRef,
+    if (period != null) 'period': period,
+    if (roomLabel != null) 'room_label': roomLabel,
+    'subfolios': subfolios,
+    if (creditLimitCents != null) 'credit_limit_cents': creditLimitCents,
+    if (accountTokenVerifier != null)
+      'account_token_verifier': accountTokenVerifier,
+    if (accountTokenExpiresAt != null)
+      'account_token_expires_at': accountTokenExpiresAt!
+          .toUtc()
+          .toIso8601String(),
+    'session_id': sessionId,
+    'state': state.wire,
+    'opened_at': openedAt.toUtc().toIso8601String(),
+    if (settledAt != null) 'settled_at': settledAt!.toUtc().toIso8601String(),
+    if (closedAt != null) 'closed_at': closedAt!.toUtc().toIso8601String(),
+  };
+
+  static GuestFolio fromJson(Map<String, dynamic> json) {
+    DateTime? parseDate(String key) {
+      final raw = json[key];
+      return raw is String && raw.isNotEmpty ? DateTime.parse(raw) : null;
+    }
+
+    return GuestFolio(
+      folioRef: json['folio_ref'] as String,
+      placeId: json['place_id'] as String,
+      kind: FolioKind.values.byName(json['kind'] as String),
+      reservationRef: json['reservation_ref'] as String?,
+      agencyRef: json['agency_ref'] as String?,
+      period: json['period'] as String?,
+      roomLabel: json['room_label'] as String?,
+      subfolios: ((json['subfolios'] as List?) ?? const [])
+          .map((e) => e.toString())
+          .toList(),
+      creditLimitCents: (json['credit_limit_cents'] as num?)?.toInt(),
+      accountTokenVerifier: json['account_token_verifier'] as String?,
+      accountTokenExpiresAt: parseDate('account_token_expires_at'),
+      sessionId: json['session_id'] as String,
+      state: switch (json['state'] as String) {
+        'settled' => FolioState.settled,
+        'closed_unpaid' => FolioState.closedUnpaid,
+        'transferred' => FolioState.transferred,
+        _ => FolioState.open,
+      },
+      openedAt: parseDate('opened_at') ?? DateTime.utc(1970),
+      settledAt: parseDate('settled_at'),
+      closedAt: parseDate('closed_at'),
+    );
+  }
+}
+
+extension FolioChargeJson on FolioCharge {
+  Map<String, dynamic> toJson() => {
+    'id': chargeRef,
+    'charge_ref': chargeRef,
+    'folio_ref': folioRef,
+    'place_id': placeId,
+    'session_id': sessionId,
+    'kind': kind.wire,
+    'label': label,
+    'qty': qty,
+    'unit_amount_cents': unitAmountCents,
+    'amount_cents': amountCents,
+    if (subfolioRef != null) 'subfolio_ref': subfolioRef,
+    'service_date': serviceDate,
+    'source': source.wire,
+    if (orderRef != null) 'order_ref': orderRef,
+    'state': state.name,
+    if (voidedAt != null) 'voided_at': voidedAt!.toUtc().toIso8601String(),
+    if (voidReason != null) 'void_reason': voidReason,
+    if (voidedBy != null) 'voided_by': voidedBy,
+    'posted_at': postedAt.toUtc().toIso8601String(),
+  };
+
+  static FolioCharge fromJson(Map<String, dynamic> json) {
+    DateTime? parseDate(String key) {
+      final raw = json[key];
+      return raw is String && raw.isNotEmpty ? DateTime.parse(raw) : null;
+    }
+
+    return FolioCharge(
+      chargeRef: json['charge_ref'] as String,
+      folioRef: json['folio_ref'] as String,
+      placeId: json['place_id'] as String,
+      sessionId: json['session_id'] as String,
+      kind: ChargeKind.values.byName(json['kind'] as String),
+      label: json['label'] as String,
+      qty: (json['qty'] as num).toInt(),
+      unitAmountCents: (json['unit_amount_cents'] as num).toInt(),
+      amountCents: (json['amount_cents'] as num?)?.toInt(),
+      subfolioRef: json['subfolio_ref'] as String?,
+      serviceDate: json['service_date'] as String,
+      source: json['source'] == 'kitchen'
+          ? ChargeSource.kitchen
+          : ChargeSource.appTablet,
+      orderRef: json['order_ref'] as String?,
+      state: json['state'] == 'voided'
+          ? ChargeState.voided
+          : ChargeState.posted,
+      voidedAt: parseDate('voided_at'),
+      voidReason: json['void_reason'] as String?,
+      voidedBy: json['voided_by'] as String?,
+      postedAt: parseDate('posted_at') ?? DateTime.utc(1970),
+    );
+  }
+}
+
+extension MealOrderJson on MealOrder {
+  Map<String, dynamic> toJson() => {
+    'id': orderRef,
+    'order_ref': orderRef,
+    'folio_ref': folioRef,
+    'place_id': placeId,
+    if (sessionId != null) 'session_id': sessionId,
+    'service': service.wire,
+    'service_date': serviceDate,
+    'covers': covers,
+    if (itemLabel != null) 'item_label': itemLabel,
+    if (unitAmountCents != null) 'unit_amount_cents': unitAmountCents,
+    'cutoff_at': cutoffAt.toUtc().toIso8601String(),
+    if (notes != null) 'notes': notes,
+    'source': source.wire,
+    'state': state.name,
+    'placed_at': placedAt.toUtc().toIso8601String(),
+    if (confirmedAt != null)
+      'confirmed_at': confirmedAt!.toUtc().toIso8601String(),
+    if (cancelledAt != null)
+      'cancelled_at': cancelledAt!.toUtc().toIso8601String(),
+    if (fulfilledAt != null)
+      'fulfilled_at': fulfilledAt!.toUtc().toIso8601String(),
+  };
+
+  static MealOrder fromJson(Map<String, dynamic> json) {
+    DateTime? parseDate(String key) {
+      final raw = json[key];
+      return raw is String && raw.isNotEmpty ? DateTime.parse(raw) : null;
+    }
+
+    return MealOrder(
+      orderRef: json['order_ref'] as String,
+      folioRef: json['folio_ref'] as String,
+      placeId: json['place_id'] as String,
+      sessionId: json['session_id'] as String?,
+      service: MealService.values.byName(json['service'] as String),
+      serviceDate: json['service_date'] as String,
+      covers: (json['covers'] as num).toInt(),
+      itemLabel: json['item_label'] as String?,
+      unitAmountCents: (json['unit_amount_cents'] as num?)?.toInt(),
+      cutoffAt: parseDate('cutoff_at') ?? DateTime.utc(1970),
+      notes: json['notes'] as String?,
+      source: json['source'] == 'tourist_qr'
+          ? MealOrderSource.touristQr
+          : MealOrderSource.appTablet,
+      state: MealOrderState.values.byName(json['state'] as String),
+      placedAt: parseDate('placed_at') ?? DateTime.utc(1970),
+      confirmedAt: parseDate('confirmed_at'),
+      cancelledAt: parseDate('cancelled_at'),
+      fulfilledAt: parseDate('fulfilled_at'),
+    );
+  }
 }
 
 /// Chaves naturais e conflitos nomeados da fundação (§2, §6.1, §6.4, §6.7).

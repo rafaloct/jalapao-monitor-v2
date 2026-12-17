@@ -17,6 +17,7 @@ import '../models/tourist_origin.dart';
 import '../models/reservation.dart';
 import '../models/visit.dart';
 import '../services/auth_service.dart';
+import '../services/folio/folio_commands.dart';
 import '../services/sync/peer_merge.dart' show correctionMark;
 import '../services/sync/peer_pull.dart';
 import '../services/visits/stale_visits.dart';
@@ -33,6 +34,10 @@ class PlaceProvider extends ChangeNotifier {
   final Box<Reservation> _reservationsBox;
   final Box _configBox; // tabletId e outras configurações locais
   late final SyncService _syncService;
+  late final FolioCommands _folioCommands;
+
+  /// Comandos do folio (FOL-01 inc. 2) — lançamento offline via outbox.
+  FolioCommands get folioCommands => _folioCommands;
   late final PlaceOfferStore _offerStore;
   final PocketBase _pb = DeviceSession.client();
   Timer? _syncDownTimer;
@@ -76,6 +81,14 @@ class PlaceProvider extends ChangeNotifier {
       onError: _handleSyncError,
     );
     _syncService.startPeriodicSync();
+    _folioCommands = FolioCommands(
+      store: KeyValueFolioStore(
+        read: (key) => _configBox.get(key),
+        write: (key, value) => _configBox.put(key, value),
+        keys: () => _configBox.keys.map((k) => k.toString()),
+      ),
+      recordMutations: _syncService.recordMutations,
+    );
     _peers = PeerPuller(
       fetch: _fetchRemote,
       visitsBox: visitsBox,
@@ -1201,7 +1214,36 @@ class PlaceProvider extends ChangeNotifier {
         updated.toJson(),
       ),
     );
+    await _openFolioOnCheckIn(updated);
     notifyListeners();
+  }
+
+  /// Cascata `folio.open` do check-in (folio.md §6.1 perfil a): a conta
+  /// da estadia nasce junto com a entrada, sem tela separada. Best-effort
+  /// em relação ao check-in — falha aqui não desfaz a entrada registrada;
+  /// a abertura explícita (recuperação) cobre o folio que não cascateou.
+  /// Sessão: o app ainda não tem entidade de sessão de monitoramento, então
+  /// `session_id` deriva do tablet (`ses_<tabletId>`) até essa frente.
+  Future<void> _openFolioOnCheckIn(Reservation reservation) async {
+    // Conta de estadia é de hospedagem/restaurante (tipos de reserva);
+    // check-in de atrativo (fervedouro/cachoeira) não abre folio.
+    final type = getPlace(reservation.placeId)?.type;
+    if (type == null || !Place.reservationTypes.contains(type)) return;
+    try {
+      final tablet = tabletId.isNotEmpty ? tabletId : 'tablet-sem-id';
+      await _folioCommands.openOnCheckIn(
+        stay: FolioStaySnapshot(
+          reservationRef: reservation.id,
+          placeId: reservation.placeId,
+          status: reservation.status,
+          tableLabel: reservation.tableLabel,
+        ),
+        sessionId: 'ses_$tablet',
+        actor: FolioActor(id: tablet, role: 'operador'),
+      );
+    } catch (e) {
+      debugPrint('[PlaceProvider] folio.open em cascata falhou: $e');
+    }
   }
 
   /// Faz check-out: no_local → concluida
@@ -1274,6 +1316,7 @@ class PlaceProvider extends ChangeNotifier {
         reservation.toJson(),
       ),
     );
+    await _openFolioOnCheckIn(reservation);
     notifyListeners();
   }
 
