@@ -3,8 +3,8 @@
 > Status: **PROPOSTA v1 para curadoria** (2026-12-08)
 > Escopo: cardápio, diária e ticket comercial para contratantes do território
 > (restaurantes, pousadas, atrativos privados), com split Mercado Pago
-> `marketplace_fee` = 1% taxa de gestão monetária + registro de pagamentos
-> externos. **Não-exclusivo por desenho.**
+> (`application_fee` via Payments API `/v1/payments` = 1% taxa de gestão
+> monetária) + registro de pagamentos externos. **Não-exclusivo por desenho.**
 > Revisão: agente curador (`ops/agent/curador.sh`, cron tmux) + gate humano
 > nos pontos marcados `#curador` / `#manual`.
 
@@ -55,22 +55,24 @@
 ## 2. Arquitetura
 
 ```
-Tablet Flutter (offline-first)                Turista (celular próprio)
-  │ pedido/reserva/ticket                          │ escaneia QR / abre link
+Tablet Flutter (offline-first)                Turista (no balcão / próprio celular)
+  │ pedido/reserva/ticket                          │ escaneia QR PIX na tela do tablet
   │                                                ▼
-  ▼ cria order (PB)                          Checkout Pro (MP hosted)
-PocketBase :8090 ◄──── pay-api ──── OAuth/Preference ────► Mercado Pago
-  ▲                    ▲ webhook payment                      │
-  │                    │ atualiza status + emite TLP1 ◄───────┘
+  ▼ cria order (pay-api / PB)                PIX Mercado Pago (qualquer banco)
+PocketBase :8090 ◄──── pay-api ──── Payments API (/v1/payments) ────► Mercado Pago
+  ▲                    ▲ webhook payment (/webhooks/mp)                      │
+  │                    │ atualiza status + emite TLP1 ◄──────────────────────┘
   └──── sync 30s ◄─────┘
 ```
 
 - **`pay-api`** — FastAPI (mesmo padrão `api/` + GCP-3B), container Dokploy
   `jalapao-pay` no projeto `jalapao-monitor`, domínio
   `jalapao-pay.ipexdesenvolvimento.cloud` (Traefik TLS automático).
-  Responsabilidades: OAuth mp-connect, criação de preferences, recepção de
-  webhooks (validação de assinatura MP), emissão de ticket TLP1 (Ed25519),
-  ledger de taxa 1%, refresh de tokens seller (validade ~6 meses).
+  Responsabilidades: OAuth mp-connect, criação de orders via Payments API
+  `/v1/payments` (PIX-first com `application_fee`, fallback futuro em
+  Checkout Pro/Cartão), recepção de webhooks (validação de assinatura MP),
+  emissão de ticket TLP1 (Ed25519), ledger de taxa 1%, refresh de tokens
+  seller (validade ~6 meses).
 - **PocketBase** — source of truth consumido pelo app: collections
   `payment_accounts`, `payment_orders`, `payment_events`, `tickets`,
   `menu_items`, `menu_orders`, `ticket_products`. Regras: contratante lê só
@@ -99,9 +101,9 @@ PocketBase :8090 ◄──── pay-api ──── OAuth/Preference ───
 ### 4.1 Cardápio (`module=cardapio`, place tipo `restaurante`)
 1. Contratante cadastra `menu_items` (app ou Hub).
 2. Atendente abre `menu_order` (mesa/comanda), adiciona itens.
-3. Cobrança: app chama pay-api → cria `payment_orders` + preference MP →
-   exibe QR do `init_point` na tela.
-4. Turista escaneia, paga (PIX/cartão) no celular dele.
+3. Cobrança: app chama pay-api → cria `payment_orders` + pagamento PIX em
+   `/v1/payments` (com `application_fee`) → exibe o QR PIX nativo na tela.
+4. Turista escaneia e paga via PIX no app de qualquer banco.
 5. Webhook `payment` → order `paid` → comanda `paid` → cozinha/atendente
    vê no próximo sync.
 6. **Modo external**: cliente paga em dinheiro/PIX próprio do restaurante →
@@ -135,9 +137,11 @@ Cobrança avulsa de valor livre — artesanato, passeio, fee de guia.
 
 ## 5. Taxa de gestão monetária (1%)
 
-- `marketplace_fee` na preference = `round(amount × 0.01)` — cobrado do
-  repasse ao vendedor **após** a taxa MP (ordem oficial: MP desconta sua
-  comissão, depois marketplace_fee sobre o restante).
+- `application_fee` em `/v1/payments` = `round(amount × 0.01)` (configurado por
+  `PAYAPI_PLATFORM_FEE_BPS = 100`) — cobrado do repasse ao vendedor **após**
+  a taxa MP; quando a conta integradora ainda não tem split habilitado,
+  `pay-api` registra `platform_fee_cents` para conciliação e reenvia sem
+  `application_fee` na fonte.
 - Conta receptora: conta MP **dona do application** (integrador). Em
   produção o modo marketplace/split exige conta formalizada — **GATE
   `PAY-CNPJ` (#manual)**: CNPJ TrioVia em abertura; até lá, sandbox
