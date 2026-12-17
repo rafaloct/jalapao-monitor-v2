@@ -216,9 +216,29 @@ class _CounterScreenState extends State<CounterScreen> {
     await pp.registerEntry(visitId);
   }
 
-  Future<void> _registerExit(PlaceProvider pp, String visitId) async {
+  Future<void> _registerExit(PlaceProvider pp, PlaceVisit visit) async {
     HapticFeedback.mediumImpact();
-    await pp.registerExit(visitId);
+    await pp.registerExit(visit.id);
+    if (!mounted) return;
+    final groupCode = EphemeralGroupCode.displayLabel(
+      visit.groupName,
+      fallbackId: visit.id,
+    );
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Saída de $groupCode registrada.'),
+          duration: const Duration(seconds: 6),
+          action: SnackBarAction(
+            label: 'Desfazer',
+            onPressed: () => pp.undoExit(
+              visit.id,
+              reason: 'desfazer rápido na tela do posto',
+            ),
+          ),
+        ),
+      );
   }
 
   /// Menu de correcao do registro (long-press no card): edicao de dados ou
@@ -308,7 +328,7 @@ class _CounterScreenState extends State<CounterScreen> {
                     'Anotado antes (texto livre): $legacy',
                     style: const TextStyle(
                       color: JalapaoTheme.textMuted,
-                      fontSize: 13,
+                      fontSize: 14,
                     ),
                   ),
                 ),
@@ -542,6 +562,13 @@ class _CounterScreenState extends State<CounterScreen> {
         child: Column(
           children: [
             _buildHeader(context, place, occupancy, effectiveCap),
+            PendingOutboxBanner(
+              pending: pp.pendingOutboxCount,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                pp.forceSync();
+              },
+            ),
             // EVT-1: programação do dia — churrasco, luau, trilha guiada
             TodayEventsBanner(placeId: place.id),
             _buildStaleBanner(context, pp, place),
@@ -615,10 +642,12 @@ class _CounterScreenState extends State<CounterScreen> {
       ),
       actions: [
         // GRAFO-PAY4: verificacao de tickets na portaria.
-        IconButton(
+        HeaderActionButton(
           onPressed: () =>
               TicketVerifyScreen.openLocal(context, placeName: place.name),
-          icon: const Icon(Icons.qr_code_scanner, color: JalapaoTheme.info),
+          icon: Icons.qr_code_scanner,
+          label: 'QR',
+          color: JalapaoTheme.info,
           tooltip: 'Verificar ticket',
         ),
         // Venda avulsa de bilhete em qualquer local (2026-12-14).
@@ -626,55 +655,58 @@ class _CounterScreenState extends State<CounterScreen> {
         // GRAFO-PAY5: todo tipo que roteia para o balcao (loja, cachoeira,
         // cultural, praia) pode vender pelo catalogo — agua,
         // artesanato, lanche. Incondicional: aresta nunca e fantasma.
-        IconButton(
+        HeaderActionButton(
           onPressed: () => Navigator.of(context).push(
             MaterialPageRoute(
               builder: (_) =>
                   MenuComandaScreen(placeId: place.id, placeName: place.name),
             ),
           ),
-          icon: const Icon(Icons.restaurant_menu),
+          icon: Icons.restaurant_menu,
+          label: 'Menu',
           color: JalapaoTheme.secondaryDeep,
           tooltip: 'Comanda / Cardápio',
         ),
         // F3: cobranças do dia — revê e reexibe o ticket de entrada paga.
-        IconButton(
+        HeaderActionButton(
           onPressed: () => Navigator.of(context).push(
             MaterialPageRoute(
               builder: (_) =>
                   ChargesTodayScreen(placeId: place.id, placeName: place.name),
             ),
           ),
-          icon: const Icon(Icons.receipt_long),
+          icon: Icons.receipt_long,
+          label: 'Caixa',
           color: JalapaoTheme.primaryDeep,
           tooltip: 'Cobranças de hoje',
         ),
         // Registros do dia: corrigir / desfazer saída / cancelar.
-        IconButton(
+        HeaderActionButton(
           onPressed: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => RecordsScreen(place: place)),
           ),
-          icon: const Icon(Icons.fact_check),
+          icon: Icons.fact_check,
+          label: 'Reg.',
           color: JalapaoTheme.primaryDeep,
           tooltip: 'Registros (corrigir / cancelar)',
         ),
         Consumer<AuthService>(
-          builder: (context, authService, _) => IconButton(
+          builder: (context, authService, _) => HeaderActionButton(
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const GestorLoginScreen()),
             ),
-            icon: Icon(
-              Icons.admin_panel_settings,
-              color: authService.isLoggedIn
-                  ? JalapaoTheme.ok
-                  : JalapaoTheme.textMuted,
-            ),
+            icon: Icons.admin_panel_settings,
+            label: 'Gestor',
+            color: authService.isLoggedIn
+                ? JalapaoTheme.ok
+                : JalapaoTheme.textMuted,
             tooltip: 'Gestor',
           ),
         ),
-        IconButton(
+        HeaderActionButton(
           onPressed: () => _confirmChangeSession(context),
-          icon: const Icon(Icons.swap_horiz),
+          icon: Icons.swap_horiz,
+          label: 'Local',
           color: JalapaoTheme.textMuted,
           tooltip: 'Trocar local',
         ),
@@ -709,9 +741,9 @@ class _CounterScreenState extends State<CounterScreen> {
                   'REGISTRAR CHEGADA',
                   style: TextStyle(
                     color: JalapaoTheme.primaryDeep,
-                    fontSize: 12,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    letterSpacing: 1.2,
+                    letterSpacing: 1.0,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -760,9 +792,9 @@ class _CounterScreenState extends State<CounterScreen> {
                               'HOJE',
                               style: TextStyle(
                                 color: JalapaoTheme.textMuted,
-                                fontSize: 11,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w700,
-                                letterSpacing: 1.1,
+                                letterSpacing: 1.0,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -783,7 +815,7 @@ class _CounterScreenState extends State<CounterScreen> {
                                 effectiveCap.statusLabel,
                                 style: const TextStyle(
                                   color: JalapaoTheme.textMuted,
-                                  fontSize: 11,
+                                  fontSize: 14,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -799,9 +831,9 @@ class _CounterScreenState extends State<CounterScreen> {
                               'GIRO DIÁRIO',
                               style: TextStyle(
                                 color: JalapaoTheme.textMuted,
-                                fontSize: 11,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w700,
-                                letterSpacing: 0.8,
+                                letterSpacing: 0.6,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -869,24 +901,71 @@ class _CounterScreenState extends State<CounterScreen> {
       );
     }
 
+    final waiting = active.where((v) => v.entryTime == null).toList();
+    final inside = active.where((v) => v.entryTime != null).toList();
+
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       children: [
-        if (active.isNotEmpty) ...[
-          _sectionLabel('NO LOCAL (${active.length})'),
-          const SizedBox(height: 10),
-          ...active.map(
-            (v) => _VisitTile(
-              visit: v,
-              fmt: _fmt,
-              onEntry: v.entryTime == null
-                  ? () => _registerEntry(pp, v.id)
-                  : null,
-              onExit: () => _registerExit(pp, v.id),
-              onCorrect: () => _showCorrectionMenu(pp, v),
+        if (waiting.isNotEmpty) ...[
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: JalapaoTheme.cardQueue.withValues(alpha: 0.45),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: JalapaoTheme.primaryDeep.withValues(alpha: 0.35),
+                width: 1.5,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _sectionLabel('NA FILA / CHEGARAM (${waiting.length})'),
+                const SizedBox(height: 10),
+                ...waiting.map(
+                  (v) => _VisitTile(
+                    visit: v,
+                    fmt: _fmt,
+                    onEntry: () => _registerEntry(pp, v.id),
+                    onExit: null,
+                    onCorrect: () => _showCorrectionMenu(pp, v),
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
+        ],
+        if (inside.isNotEmpty) ...[
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: JalapaoTheme.secondary.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: JalapaoTheme.secondaryDeep.withValues(alpha: 0.35),
+                width: 1.5,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _sectionLabel('NO LOCAL (${inside.length})'),
+                const SizedBox(height: 10),
+                ...inside.map(
+                  (v) => _VisitTile(
+                    visit: v,
+                    fmt: _fmt,
+                    onEntry: null,
+                    onExit: () => _registerExit(pp, v),
+                    onCorrect: () => _showCorrectionMenu(pp, v),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
         ],
         if (exited.isNotEmpty) ...[
           _sectionLabel('SAÍRAM HOJE (${exited.length})'),
@@ -908,7 +987,7 @@ class _CounterScreenState extends State<CounterScreen> {
           const Center(
             child: Text(
               'Toque longo num registro para corrigir ou remover',
-              style: TextStyle(color: JalapaoTheme.textMuted, fontSize: 12),
+              style: TextStyle(color: JalapaoTheme.textMuted, fontSize: 14),
             ),
           ),
         ],
@@ -921,9 +1000,9 @@ class _CounterScreenState extends State<CounterScreen> {
       text,
       style: const TextStyle(
         color: JalapaoTheme.textMuted,
-        fontSize: 12,
+        fontSize: 14,
         fontWeight: FontWeight.w700,
-        letterSpacing: 1.2,
+        letterSpacing: 1.0,
       ),
     );
   }
@@ -1065,7 +1144,7 @@ class _VisitTile extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: JalapaoTheme.textMuted,
-                              fontSize: 13,
+                              fontSize: 14,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -1119,7 +1198,7 @@ class _VisitTile extends StatelessWidget {
                 ],
               ),
             ),
-            // Ações táteis ≥48dp com Material ripple
+            // Ações táteis ≥48dp com Material ripple, em áreas distintas (A07/A02)
             if (!isExited) ...[
               if (onEntry != null) ...[
                 const SizedBox(width: 8),
@@ -1131,14 +1210,17 @@ class _VisitTile extends StatelessWidget {
                   onTap: onEntry!,
                 ),
               ],
-              const SizedBox(width: 8),
-              _actionBtn(
-                icon: Icons.logout,
-                label: 'SAIU',
-                color: JalapaoTheme.danger,
-                solid: onEntry == null,
-                onTap: onExit!,
-              ),
+              if (onExit != null) ...[
+                const SizedBox(width: 8),
+                _actionBtn(
+                  key: Key('counter_register_exit_${visit.id}'),
+                  icon: Icons.logout,
+                  label: 'Registrar saída',
+                  color: JalapaoTheme.secondaryDeep,
+                  solid: true,
+                  onTap: onExit!,
+                ),
+              ],
             ],
           ],
         ),
@@ -1156,7 +1238,7 @@ class _VisitTile extends StatelessWidget {
           '$label $time',
           style: TextStyle(
             color: color,
-            fontSize: 13,
+            fontSize: 14,
             fontWeight: FontWeight.w600,
             fontFeatures: JalapaoTheme.tabularFigures,
           ),
@@ -1166,6 +1248,7 @@ class _VisitTile extends StatelessWidget {
   }
 
   Widget _actionBtn({
+    Key? key,
     required IconData icon,
     required String label,
     required Color color,
@@ -1173,6 +1256,7 @@ class _VisitTile extends StatelessWidget {
     required VoidCallback onTap,
   }) {
     return Material(
+      key: key,
       color: solid ? color : JalapaoTheme.surface,
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
@@ -1202,7 +1286,7 @@ class _VisitTile extends StatelessWidget {
                 label,
                 style: TextStyle(
                   color: solid ? JalapaoTheme.onPrimary : color,
-                  fontSize: 13,
+                  fontSize: 14,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.4,
                 ),

@@ -391,7 +391,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         '$convoyGroups grupos × $selected pax — códigos sequenciais',
                         textAlign: TextAlign.center,
                         style: const TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           color: JalapaoTheme.textMuted,
                           fontWeight: FontWeight.w600,
                         ),
@@ -629,13 +629,62 @@ class _DashboardScreenState extends State<DashboardScreen> {
   // ── Release Dialog ───────────────────────────────────
   void _releaseAndClosePlaceVisit(Visit visit) {
     HapticFeedback.mediumImpact();
-    context.read<VisitProvider>().release(visit);
+    final visitProvider = context.read<VisitProvider>();
     final placeProvider = context.read<PlaceProvider>();
-    if (placeProvider.activeSessionPlaceId != null) {
-      placeProvider.registerExit(
-        visit.groupId.isNotEmpty ? visit.groupId : visit.id,
-      );
+    final pvId = visit.groupId.isNotEmpty ? visit.groupId : visit.id;
+    final hasSession = placeProvider.activeSessionPlaceId != null;
+    visitProvider.release(visit);
+    if (hasSession) {
+      placeProvider.registerExit(pvId);
     }
+    _showUndoReleaseSnack(
+      visitProvider: visitProvider,
+      placeProvider: placeProvider,
+      visit: visit,
+      exitedCount: visit.paxQty,
+      closedPlaceVisit: hasSession,
+      placeVisitId: pvId,
+    );
+  }
+
+  void _showUndoReleaseSnack({
+    required VisitProvider visitProvider,
+    required PlaceProvider placeProvider,
+    required Visit visit,
+    required int exitedCount,
+    required bool closedPlaceVisit,
+    required String placeVisitId,
+    Visit? splitConcluded,
+  }) {
+    if (!mounted) return;
+    final groupCode = EphemeralGroupCode.displayLabel(
+      visit.groupName,
+      fallbackId: visit.groupId.isNotEmpty ? visit.groupId : visit.id,
+    );
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Saída de $groupCode registrada.'),
+          duration: const Duration(seconds: 6),
+          action: SnackBarAction(
+            label: 'Desfazer',
+            onPressed: () async {
+              await visitProvider.undoRelease(
+                visit,
+                splitConcluded: splitConcluded,
+                restoredPax: splitConcluded != null ? exitedCount : null,
+              );
+              if (closedPlaceVisit) {
+                await placeProvider.undoExit(
+                  placeVisitId,
+                  reason: 'desfazer rápido na tela do posto',
+                );
+              }
+            },
+          ),
+        ),
+      );
   }
 
   void _showReleaseDialog(Visit visit) {
@@ -697,24 +746,35 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         flex: 2,
                         child: ElevatedButton(
                           onPressed: selected > 0
-                              ? () {
+                              ? () async {
                                   HapticFeedback.mediumImpact();
-                                  context
-                                      .read<VisitProvider>()
+                                  final visitProvider = context
+                                      .read<VisitProvider>();
+                                  final placeProvider = context
+                                      .read<PlaceProvider>();
+                                  final pvId = visit.groupId.isNotEmpty
+                                      ? visit.groupId
+                                      : visit.id;
+                                  final isFull = selected >= visit.paxQty;
+                                  final hasSession =
+                                      placeProvider.activeSessionPlaceId !=
+                                      null;
+                                  final split = await visitProvider
                                       .releasePartially(visit, selected);
-                                  if (selected >= visit.paxQty) {
-                                    final placeProvider = context
-                                        .read<PlaceProvider>();
-                                    if (placeProvider.activeSessionPlaceId !=
-                                        null) {
-                                      placeProvider.registerExit(
-                                        visit.groupId.isNotEmpty
-                                            ? visit.groupId
-                                            : visit.id,
-                                      );
-                                    }
+                                  if (isFull && hasSession) {
+                                    await placeProvider.registerExit(pvId);
                                   }
+                                  if (!ctx.mounted) return;
                                   Navigator.pop(ctx);
+                                  _showUndoReleaseSnack(
+                                    visitProvider: visitProvider,
+                                    placeProvider: placeProvider,
+                                    visit: visit,
+                                    exitedCount: selected,
+                                    closedPlaceVisit: isFull && hasSession,
+                                    placeVisitId: pvId,
+                                    splitConcluded: split,
+                                  );
                                 }
                               : null,
                           style: ElevatedButton.styleFrom(
@@ -773,7 +833,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.4,
-                          fontSize: 13,
+                          fontSize: 14,
                         ),
                       ),
                     ),
@@ -832,6 +892,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
             return Column(
               children: [
                 _buildHeader(provider, placeProvider),
+                PendingOutboxBanner(
+                  pending: provider.pendingOutboxCount,
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    provider.forceSync();
+                  },
+                ),
                 // EVT-1: programação do dia — tags glanceable no painel
                 if (placeProvider.activeSessionPlaceId != null)
                   TodayEventsBanner(
@@ -847,11 +914,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       // ── Left: Queue Column (Terra) ─────
                       Expanded(
                         child: Container(
-                          decoration: const BoxDecoration(
-                            border: Border(
+                          decoration: BoxDecoration(
+                            color: JalapaoTheme.cardQueue.withValues(
+                              alpha: 0.35,
+                            ),
+                            border: const Border(
                               right: BorderSide(
                                 color: JalapaoTheme.outline,
-                                width: 1.5,
+                                width: 2.5,
                               ),
                             ),
                           ),
@@ -1016,7 +1086,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   'Offline (>${errorDuration.inMinutes}min) · dados salvos no tablet: $error',
                   style: const TextStyle(
                     color: JalapaoTheme.onPrimary,
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
                   overflow: TextOverflow.ellipsis,
@@ -1080,53 +1150,56 @@ class _DashboardScreenState extends State<DashboardScreen> {
       actions: [
         // GRAFO-PAY4: portaria verifica comprovantes de entrada vendidos
         // online — aresta do no TicketVerify, antes orfao total.
-        IconButton(
+        HeaderActionButton(
           onPressed: () =>
               TicketVerifyScreen.openLocal(context, placeName: placeName),
-          icon: const Icon(Icons.qr_code_scanner, color: JalapaoTheme.info),
+          icon: Icons.qr_code_scanner,
+          label: 'QR',
+          color: JalapaoTheme.info,
           tooltip: 'Verificar ticket',
         ),
         // Venda em qualquer local (2026-12-14): bilhete avulso + comanda.
         if (activePlace != null) SalesActionButtons(place: activePlace),
-        IconButton(
+        HeaderActionButton(
           onPressed: () => Navigator.of(
             context,
           ).push(MaterialPageRoute(builder: (_) => const PlaceVisitsScreen())),
-          icon: const Icon(Icons.people_rounded, color: JalapaoTheme.info),
+          icon: Icons.people_rounded,
+          label: 'Visitas',
+          color: JalapaoTheme.info,
           tooltip: 'Rastreio de Visitantes',
         ),
-        Tooltip(
-          message: authService.isLoggedIn
+        HeaderActionButton(
+          onPressed: () {
+            if (authService.isLoggedIn) {
+              Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const GestorScreen()));
+            } else {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const GestorLoginScreen()),
+              );
+            }
+          },
+          icon: Icons.admin_panel_settings,
+          label: 'Gestor',
+          color: authService.isLoggedIn
+              ? JalapaoTheme.ok
+              : JalapaoTheme.textMuted,
+          tooltip: authService.isLoggedIn
               ? 'Painel do Gestor (${authService.gestorName})'
               : 'Acesso do Gestor',
-          child: IconButton(
-            onPressed: () {
-              if (authService.isLoggedIn) {
-                Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => const GestorScreen()));
-              } else {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const GestorLoginScreen()),
-                );
-              }
-            },
-            icon: Icon(
-              Icons.admin_panel_settings,
-              color: authService.isLoggedIn
-                  ? JalapaoTheme.ok
-                  : JalapaoTheme.textMuted,
-            ),
-          ),
         ),
-        IconButton(
+        HeaderActionButton(
           onPressed: () => Navigator.of(context)
               .push(MaterialPageRoute(builder: (_) => const HistoryScreen())),
-          icon: const Icon(Icons.history, color: JalapaoTheme.primaryDeep),
+          icon: Icons.history,
+          label: 'Hist.',
+          color: JalapaoTheme.primaryDeep,
           tooltip: 'Histórico',
         ),
         // Registros do dia: corrigir pessoas / excluir lançamento errado.
-        IconButton(
+        HeaderActionButton(
           onPressed: () {
             final id = placeProvider.activeSessionPlaceId;
             final place = id == null ? null : placeProvider.getPlace(id);
@@ -1135,12 +1208,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
               MaterialPageRoute(builder: (_) => RecordsScreen(place: place)),
             );
           },
-          icon: const Icon(Icons.fact_check, color: JalapaoTheme.primaryDeep),
+          icon: Icons.fact_check,
+          label: 'Reg.',
+          color: JalapaoTheme.primaryDeep,
           tooltip: 'Registros (corrigir / excluir)',
         ),
-        IconButton(
+        HeaderActionButton(
           onPressed: () => _confirmChangeSession(placeProvider),
-          icon: const Icon(Icons.swap_horiz, color: JalapaoTheme.textMuted),
+          icon: Icons.swap_horiz,
+          label: 'Local',
+          color: JalapaoTheme.textMuted,
           tooltip: 'Trocar local de monitoramento',
         ),
         const SizedBox(width: 4),
@@ -1155,7 +1232,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ? (provider.lastSyncError ??
                     placeProvider.lastSyncError ??
                     'Erro de sync')
-              : 'Sincronizar',
+              : (provider.pendingOutboxCount > 0
+                    ? formatPendingOutboxLabel(provider.pendingOutboxCount)
+                    : 'Sincronizar'),
         ),
       ],
     );
@@ -1482,7 +1561,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final int cap = provider.poolCapacity;
 
     return Container(
-      color: JalapaoTheme.secondary.withValues(alpha: 0.06),
+      color: JalapaoTheme.secondary.withValues(alpha: 0.08),
       child: Column(
         children: [
           Padding(
@@ -1628,205 +1707,234 @@ class _QueueCard extends StatelessWidget {
                 width: isFirst ? 2.5 : 1.5,
               ),
             ),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Posição + contagem PAX
-                Container(
-                  constraints: const BoxConstraints(minWidth: 74),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: JalapaoTheme.surface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: isFirst
-                          ? JalapaoTheme.primaryDeep
-                          : JalapaoTheme.outline,
-                      width: 1.5,
-                    ),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        '${visit.paxQty} PAX',
-                        style: const TextStyle(
-                          fontSize: 19,
-                          fontWeight: FontWeight.w700,
-                          color: JalapaoTheme.textPrimary,
-                          fontFeatures: JalapaoTheme.tabularFigures,
-                        ),
+                Row(
+                  children: [
+                    // Posição + contagem PAX
+                    Container(
+                      constraints: const BoxConstraints(minWidth: 74),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        isFirst ? '#1 PRÓXIMO' : '#$position NA FILA',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.4,
+                      decoration: BoxDecoration(
+                        color: JalapaoTheme.surface,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
                           color: isFirst
                               ? JalapaoTheme.primaryDeep
-                              : JalapaoTheme.textMuted,
+                              : JalapaoTheme.outline,
+                          width: 1.5,
                         ),
                       ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 14),
-                // Identidade + tempo de espera (atualiza isolado via ValueListenable)
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        groupCode,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                          color: JalapaoTheme.textPrimary,
-                          fontFeatures: JalapaoTheme.tabularFigures,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          ValueListenableBuilder<DateTime>(
-                            valueListenable: clock,
-                            builder: (context, now, _) {
-                              final diff = now.difference(visit.arrivalTime);
-                              final text = diff.inHours > 0
-                                  ? '${diff.inHours}h ${diff.inMinutes % 60}min de espera'
-                                  : '${diff.inMinutes}min de espera';
-                              return Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.schedule,
-                                    size: 14,
-                                    color: JalapaoTheme.textMuted,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Flexible(
-                                    child: Text(
-                                      text,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 13,
-                                        color: JalapaoTheme.textMuted,
-                                        fontWeight: FontWeight.w600,
-                                        fontFeatures:
-                                            JalapaoTheme.tabularFigures,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              );
-                            },
+                          Text(
+                            '${visit.paxQty} PAX',
+                            style: const TextStyle(
+                              fontSize: 19,
+                              fontWeight: FontWeight.w700,
+                              color: JalapaoTheme.textPrimary,
+                              fontFeatures: JalapaoTheme.tabularFigures,
+                            ),
                           ),
-                          if (hasOrigin)
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.location_on_outlined,
-                                  size: 14,
-                                  color: JalapaoTheme.textMuted,
-                                ),
-                                const SizedBox(width: 2),
-                                Flexible(
-                                  child: Text(
-                                    visit.originCity!,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      color: JalapaoTheme.textMuted,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ],
+                          const SizedBox(height: 2),
+                          Text(
+                            isFirst ? '#1 PRÓXIMO' : '#$position NA FILA',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.3,
+                              color: isFirst
+                                  ? JalapaoTheme.primaryDeep
+                                  : JalapaoTheme.textMuted,
                             ),
-                          if (estimateMinutes > 0)
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.hourglass_top,
-                                  size: 14,
-                                  color: JalapaoTheme.primaryDeep,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  '≈${estimateMinutes}min previstos',
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    color: JalapaoTheme.primaryDeep,
-                                    fontWeight: FontWeight.w700,
-                                    fontFeatures: JalapaoTheme.tabularFigures,
-                                  ),
-                                ),
-                              ],
-                            ),
+                          ),
                         ],
                       ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: 14),
+                    // Identidade + tempo de espera (atualiza isolado via ValueListenable)
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            groupCode,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              color: JalapaoTheme.textPrimary,
+                              fontFeatures: JalapaoTheme.tabularFigures,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Wrap(
+                            spacing: 10,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              ValueListenableBuilder<DateTime>(
+                                valueListenable: clock,
+                                builder: (context, now, _) {
+                                  final diff = now.difference(
+                                    visit.arrivalTime,
+                                  );
+                                  final text = diff.inHours > 0
+                                      ? '${diff.inHours}h ${diff.inMinutes % 60}min de espera'
+                                      : '${diff.inMinutes}min de espera';
+                                  return Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.schedule,
+                                        size: 14,
+                                        color: JalapaoTheme.textMuted,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Flexible(
+                                        child: Text(
+                                          text,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 14,
+                                            color: JalapaoTheme.textMuted,
+                                            fontWeight: FontWeight.w600,
+                                            fontFeatures:
+                                                JalapaoTheme.tabularFigures,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                },
+                              ),
+                              if (hasOrigin)
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.location_on_outlined,
+                                      size: 14,
+                                      color: JalapaoTheme.textMuted,
+                                    ),
+                                    const SizedBox(width: 2),
+                                    Flexible(
+                                      child: Text(
+                                        visit.originCity!,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          color: JalapaoTheme.textMuted,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              if (estimateMinutes > 0)
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.hourglass_top,
+                                      size: 14,
+                                      color: JalapaoTheme.primaryDeep,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Flexible(
+                                      child: Text(
+                                        '≈${estimateMinutes}min previstos',
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          color: JalapaoTheme.primaryDeep,
+                                          fontWeight: FontWeight.w700,
+                                          fontFeatures:
+                                              JalapaoTheme.tabularFigures,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 10),
-                // Affordance explícita: tocar chama o grupo para a água
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: JalapaoTheme.secondaryDeep,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'ÁGUA',
-                        style: TextStyle(
-                          color: JalapaoTheme.onPrimary,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.5,
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    // Affordance explícita ≥48dp: tocar chama o grupo para a água
+                    Material(
+                      key: Key('queue_call_water_${visit.id}'),
+                      color: JalapaoTheme.secondaryDeep,
+                      borderRadius: BorderRadius.circular(10),
+                      child: InkWell(
+                        onTap: onCallToWater,
+                        borderRadius: BorderRadius.circular(10),
+                        child: Container(
+                          constraints: const BoxConstraints(
+                            minWidth: JalapaoTheme.minTouch,
+                            minHeight: JalapaoTheme.minTouch,
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'ÁGUA',
+                                style: TextStyle(
+                                  color: JalapaoTheme.onPrimary,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
+                              SizedBox(width: 4),
+                              Icon(
+                                Icons.arrow_forward,
+                                color: JalapaoTheme.onPrimary,
+                                size: 18,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                      SizedBox(width: 4),
-                      Icon(
-                        Icons.arrow_forward,
-                        color: JalapaoTheme.onPrimary,
-                        size: 16,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                // Remoção isolada com alvo ≥48dp e borda clara
-                Container(
-                  decoration: BoxDecoration(
-                    color: JalapaoTheme.surface,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: JalapaoTheme.danger.withValues(alpha: 0.45),
-                      width: 1.5,
                     ),
-                  ),
-                  child: IconButton(
-                    tooltip: 'Remover da fila',
-                    onPressed: onRemove,
-                    icon: const Icon(Icons.close, color: JalapaoTheme.danger),
-                  ),
+                    const SizedBox(width: 48),
+                    const Spacer(),
+                    // Remoção isolada com alvo ≥48dp e >=48dp longe de ÁGUA (A01)
+                    Container(
+                      key: Key('queue_remove_${visit.id}'),
+                      decoration: BoxDecoration(
+                        color: JalapaoTheme.surface,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: JalapaoTheme.danger.withValues(alpha: 0.45),
+                          width: 1.5,
+                        ),
+                      ),
+                      child: IconButton(
+                        tooltip: 'Remover da fila',
+                        onPressed: onRemove,
+                        icon: const Icon(
+                          Icons.close,
+                          color: JalapaoTheme.danger,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -1886,189 +1994,207 @@ class _WaterCard extends StatelessWidget {
           child: Material(
             color: JalapaoTheme.cardWater,
             borderRadius: BorderRadius.circular(16),
-            child: InkWell(
-              onTap: onRelease,
-              borderRadius: BorderRadius.circular(16),
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: borderColor,
-                    width: info.isExpired ? 3 : 2,
-                  ),
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: borderColor,
+                  width: info.isExpired ? 3 : 2,
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        // Identidade + banhistas (preserva texto 'banhista' p/ E2E)
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 6,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: JalapaoTheme.surface,
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(
-                                        color: JalapaoTheme.secondaryDeep,
-                                        width: 1.5,
-                                      ),
-                                    ),
-                                    child: Text(
-                                      '${visit.paxQty} banhista${visit.paxQty > 1 ? 's' : ''}',
-                                      style: const TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w700,
-                                        color: JalapaoTheme.secondaryDeep,
-                                        fontFeatures:
-                                            JalapaoTheme.tabularFigures,
-                                      ),
-                                    ),
-                                  ),
-                                  if (info.isFree)
-                                    const StatusPill(
-                                      label: 'HÓSPEDES',
-                                      color: JalapaoTheme.secondaryDeep,
-                                      icon: Icons.nights_stay,
-                                      solid: true,
-                                    )
-                                  else if (info.isExpired)
-                                    const StatusPill(
-                                      label: 'CHAMAR SAÍDA',
-                                      color: JalapaoTheme.danger,
-                                      icon: Icons.notifications_active,
-                                      solid: true,
-                                    )
-                                  else if (info.isPhotoPhase)
-                                    const StatusPill(
-                                      label: 'FOTOS',
-                                      color: JalapaoTheme.info,
-                                      icon: Icons.photo_camera,
-                                    )
-                                  else if (info.isEndingSoon)
-                                    const StatusPill(
-                                      label: 'FINALIZANDO',
-                                      color: JalapaoTheme.warn,
-                                      icon: Icons.hourglass_bottom,
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                groupCode,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w700,
-                                  color: JalapaoTheme.textPrimary,
-                                  fontFeatures: JalapaoTheme.tabularFigures,
-                                ),
-                              ),
-                              if (hasOrigin)
-                                Text(
-                                  visit.originCity!,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    color: JalapaoTheme.textMuted,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        // Timer tabular em superfície sólida de alto contraste
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      // Identidade + banhistas (preserva texto 'banhista' p/ E2E)
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: info.isExpired
-                                    ? JalapaoTheme.danger
-                                    : JalapaoTheme.surface,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: info.isExpired
-                                      ? JalapaoTheme.danger
-                                      : borderColor,
-                                  width: 2,
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 6,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: JalapaoTheme.surface,
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                      color: JalapaoTheme.secondaryDeep,
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    '${visit.paxQty} banhista${visit.paxQty > 1 ? 's' : ''}',
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                      color: JalapaoTheme.secondaryDeep,
+                                      fontFeatures: JalapaoTheme.tabularFigures,
+                                    ),
+                                  ),
                                 ),
-                              ),
-                              child: Text(
-                                info.label,
-                                style: TextStyle(
-                                  fontSize: 26,
-                                  fontWeight: FontWeight.w700,
-                                  fontFeatures: JalapaoTheme.tabularFigures,
-                                  color: info.isExpired
-                                      ? JalapaoTheme.onPrimary
-                                      : (info.isEndingSoon
-                                            ? JalapaoTheme.warn
-                                            : JalapaoTheme.textPrimary),
-                                ),
+                                if (info.isFree)
+                                  const StatusPill(
+                                    label: 'HÓSPEDES',
+                                    color: JalapaoTheme.secondaryDeep,
+                                    icon: Icons.nights_stay,
+                                    solid: true,
+                                  )
+                                else if (info.isExpired)
+                                  const StatusPill(
+                                    label: 'CHAMAR SAÍDA',
+                                    color: JalapaoTheme.danger,
+                                    icon: Icons.notifications_active,
+                                    solid: true,
+                                  )
+                                else if (info.isPhotoPhase)
+                                  const StatusPill(
+                                    label: 'FOTOS',
+                                    color: JalapaoTheme.info,
+                                    icon: Icons.photo_camera,
+                                  )
+                                else if (info.isEndingSoon)
+                                  const StatusPill(
+                                    label: 'FINALIZANDO',
+                                    color: JalapaoTheme.warn,
+                                    icon: Icons.hourglass_bottom,
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              groupCode,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                                color: JalapaoTheme.textPrimary,
+                                fontFeatures: JalapaoTheme.tabularFigures,
                               ),
                             ),
+                            if (hasOrigin)
+                              Text(
+                                visit.originCity!,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  color: JalapaoTheme.textMuted,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      // Timer tabular em superfície sólida de alto contraste
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: info.isExpired
+                                  ? JalapaoTheme.danger
+                                  : JalapaoTheme.surface,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: info.isExpired
+                                    ? JalapaoTheme.danger
+                                    : borderColor,
+                                width: 2,
+                              ),
+                            ),
+                            child: Text(
+                              info.label,
+                              style: TextStyle(
+                                fontSize: 26,
+                                fontWeight: FontWeight.w700,
+                                fontFeatures: JalapaoTheme.tabularFigures,
+                                color: info.isExpired
+                                    ? JalapaoTheme.onPrimary
+                                    : (info.isEndingSoon
+                                          ? JalapaoTheme.warn
+                                          : JalapaoTheme.textPrimary),
+                              ),
+                            ),
+                          ),
+                          if (info.isFree) ...[
                             const SizedBox(height: 6),
-                            Row(
+                            const Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
-                                  info.isFree
-                                      ? Icons.nights_stay
-                                      : Icons.logout,
-                                  size: 14,
-                                  color: info.isExpired
-                                      ? JalapaoTheme.danger
-                                      : JalapaoTheme.secondaryDeep,
+                                  Icons.nights_stay,
+                                  size: 16,
+                                  color: JalapaoTheme.secondaryDeep,
                                 ),
-                                const SizedBox(width: 4),
+                                SizedBox(width: 4),
                                 Text(
-                                  info.isFree
-                                      ? 'Janela de hóspedes'
-                                      : 'Toque p/ saída',
+                                  'Janela de hóspedes',
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: 14,
                                     fontWeight: FontWeight.w700,
-                                    color: info.isExpired
-                                        ? JalapaoTheme.danger
-                                        : JalapaoTheme.secondaryDeep,
+                                    color: JalapaoTheme.secondaryDeep,
                                   ),
                                 ),
                               ],
                             ),
                           ],
-                        ),
-                      ],
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: info.progress,
+                      minHeight: 6,
+                      backgroundColor: JalapaoTheme.surface,
+                      valueColor: AlwaysStoppedAnimation<Color>(borderColor),
                     ),
-                    const SizedBox(height: 10),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: info.progress,
-                        minHeight: 6,
-                        backgroundColor: JalapaoTheme.surface,
-                        valueColor: AlwaysStoppedAnimation<Color>(borderColor),
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      key: Key('water_register_exit_${visit.id}'),
+                      onPressed: onRelease,
+                      style: ElevatedButton.styleFrom(
+                        minimumSize: const Size(
+                          JalapaoTheme.minTouch,
+                          JalapaoTheme.minTouch,
+                        ),
+                        backgroundColor: info.isExpired
+                            ? JalapaoTheme.danger
+                            : JalapaoTheme.secondaryDeep,
+                        foregroundColor: JalapaoTheme.onPrimary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      icon: const Icon(Icons.logout, size: 18),
+                      label: const Text(
+                        'Registrar saída',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -2239,7 +2365,7 @@ class _GuestModeToggle extends StatelessWidget {
                 Text(
                   'HÓSPEDES',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.4,
                     color: enabled
@@ -2286,7 +2412,7 @@ class _CycleStepper extends StatelessWidget {
           child: Text(
             label,
             style: const TextStyle(
-              fontSize: 13,
+              fontSize: 14,
               fontWeight: FontWeight.w700,
               color: JalapaoTheme.textPrimary,
               letterSpacing: 0.4,

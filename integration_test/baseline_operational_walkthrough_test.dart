@@ -282,9 +282,9 @@ void main() {
       await snap(tester, '19_dashboard_grupo_na_agua_timer');
 
       // C3: Dialog SAÍDA DO BANHO
-      final banhistaCard = find.textContaining('banhista');
-      if (banhistaCard.evaluate().isNotEmpty) {
-        await tester.tap(banhistaCard.first);
+      final exitWaterBtn = find.text('Registrar saída');
+      if (exitWaterBtn.evaluate().isNotEmpty) {
+        await tester.tap(exitWaterBtn.first);
         await tester.pumpAndSettle(const Duration(seconds: 1));
         await snap(tester, '20_dashboard_dialog_saida_banho');
         final cancelSaida = find.text('CANCELAR');
