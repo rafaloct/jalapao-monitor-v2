@@ -417,6 +417,27 @@ class MealOrder {
         message: 'app_tablet exige session_id',
       );
     }
+    if (unitAmountCents != null && unitAmountCents! < 0) {
+      throw FolioConflict(
+        'ORDER_SERVICE_INVALID',
+        422,
+        message: 'unit_amount_cents negativo',
+      );
+    }
+    if (itemLabel != null && itemLabel!.length > 80) {
+      throw FolioConflict(
+        'ORDER_SERVICE_INVALID',
+        422,
+        message: 'item_label acima de 80 caracteres',
+      );
+    }
+    if (notes != null && notes!.length > 200) {
+      throw FolioConflict(
+        'ORDER_SERVICE_INVALID',
+        422,
+        message: 'notes acima de 200 caracteres',
+      );
+    }
   }
 
   final String orderRef;
@@ -445,6 +466,68 @@ class MealOrder {
 
   bool get isOpen =>
       state == MealOrderState.placed || state == MealOrderState.confirmed;
+
+  /// Valor projetado do pedido (`covers × unit_amount_cents`); refeição
+  /// inclusa no pacote (`null`/`0`) projeta zero (§4).
+  int get projectedAmountCents => covers * (unitAmountCents ?? 0);
+
+  /// `placed → confirmed` (§6.8): a cozinha garante os covers. Repetir a
+  /// confirmação é replay seguro (devolve o mesmo estado); confirmar
+  /// pedido terminal rejeita `ORDER_NOT_PLACED`.
+  MealOrder confirmed({required DateTime at}) {
+    if (state == MealOrderState.confirmed) return this;
+    if (state != MealOrderState.placed) {
+      throw FolioConflict('ORDER_NOT_PLACED', 409, entityId: orderRef);
+    }
+    return _copy(state: MealOrderState.confirmed, confirmedAt: at);
+  }
+
+  /// `placed|confirmed → cancelled` (§6.8). Cancelar de novo é replay
+  /// seguro; `fulfilled` não cancela — o caminho é `charge.void`.
+  MealOrder cancelled({required DateTime at}) {
+    if (state == MealOrderState.cancelled) return this;
+    if (state == MealOrderState.fulfilled) {
+      throw FolioConflict('ORDER_ALREADY_FULFILLED', 409, entityId: orderRef);
+    }
+    return _copy(state: MealOrderState.cancelled, cancelledAt: at);
+  }
+
+  /// `confirmed → fulfilled` (§6.8). A cascata para `folio_charge` é do
+  /// comando; aqui só a transição da máquina §7.3.
+  MealOrder fulfilled({required DateTime at}) {
+    if (state == MealOrderState.fulfilled) return this;
+    if (state != MealOrderState.confirmed) {
+      throw FolioConflict('ORDER_NOT_CONFIRMED', 409, entityId: orderRef);
+    }
+    return _copy(state: MealOrderState.fulfilled, fulfilledAt: at);
+  }
+
+  MealOrder _copy({
+    MealOrderState? state,
+    DateTime? confirmedAt,
+    DateTime? cancelledAt,
+    DateTime? fulfilledAt,
+  }) {
+    return MealOrder(
+      orderRef: orderRef,
+      folioRef: folioRef,
+      placeId: placeId,
+      sessionId: sessionId,
+      service: service,
+      serviceDate: serviceDate,
+      covers: covers,
+      itemLabel: itemLabel,
+      unitAmountCents: unitAmountCents,
+      cutoffAt: cutoffAt,
+      notes: notes,
+      source: source,
+      state: state ?? this.state,
+      placedAt: placedAt,
+      confirmedAt: confirmedAt ?? this.confirmedAt,
+      cancelledAt: cancelledAt ?? this.cancelledAt,
+      fulfilledAt: fulfilledAt ?? this.fulfilledAt,
+    );
+  }
 }
 
 /// Parcela de acerto já existente (`payment` com `linked_ref=fol_*`, §5).

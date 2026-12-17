@@ -13,8 +13,9 @@
 /// `idempotency_key` devolve o resultado já aplicado (`duplicate`, F3 do
 /// envelope), nunca duplica lançamento.
 ///
-/// Fora deste incremento: UI de lançamento, meal orders/cascata da
-/// cozinha (inc. 3), settlement/daily_close (inc. 4) e `/conta/<token>`
+/// Meal orders/cascata da cozinha vivem em `meal_order_commands.dart`
+/// (inc. 3), sobre a mesma store/outbox. Fora daqui: UI de lançamento,
+/// settlement/daily_close (inc. 4) e `/conta/<token>`
 /// (inc. 5). O token da conta já nasce aqui (verificador persistido,
 /// token em claro só no retorno da abertura) para a superfície do inc. 5.
 library;
@@ -65,6 +66,7 @@ abstract class FolioLocalStore {
   List<MealOrder> orders();
   Future<void> saveFolio(GuestFolio folio);
   Future<void> saveCharge(FolioCharge charge);
+  Future<void> saveOrder(MealOrder order);
 
   /// `idempotency_key` já aplicada → ref do resultado (retry = duplicate).
   String? processedResult(String idempotencyKey);
@@ -92,6 +94,9 @@ class InMemoryFolioStore implements FolioLocalStore {
   @override
   Future<void> saveCharge(FolioCharge charge) async =>
       _charges[charge.chargeRef] = charge;
+  @override
+  Future<void> saveOrder(MealOrder order) async =>
+      _orders[order.orderRef] = order;
   @override
   String? processedResult(String idempotencyKey) => _processed[idempotencyKey];
   @override
@@ -150,6 +155,9 @@ class KeyValueFolioStore implements FolioLocalStore {
   Future<void> saveCharge(FolioCharge charge) =>
       _write('$_chargePrefix${charge.chargeRef}', jsonEncode(charge.toJson()));
   @override
+  Future<void> saveOrder(MealOrder order) =>
+      _write('$_orderPrefix${order.orderRef}', jsonEncode(order.toJson()));
+  @override
   String? processedResult(String idempotencyKey) {
     final raw = _read('$_processedPrefix$idempotencyKey');
     return raw is String && raw.isNotEmpty ? raw : null;
@@ -176,6 +184,7 @@ class FolioStaySnapshot {
     required this.placeId,
     required this.status,
     this.tableLabel,
+    this.paxQty,
   });
 
   final String reservationRef;
@@ -184,6 +193,10 @@ class FolioStaySnapshot {
   /// Ciclo RES-01: `reserva` | `no_local` | `concluida` | `cancelada`.
   final String status;
   final String? tableLabel;
+
+  /// Tamanho do grupo da estadia — teto de covers do canal público
+  /// (`source=tourist_qr`, §4/§6.7). `null` = desconhecido.
+  final int? paxQty;
 
   bool get isInHouse => status == 'no_local';
 }

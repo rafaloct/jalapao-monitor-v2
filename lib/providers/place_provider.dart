@@ -18,6 +18,7 @@ import '../models/reservation.dart';
 import '../models/visit.dart';
 import '../services/auth_service.dart';
 import '../services/folio/folio_commands.dart';
+import '../services/folio/meal_order_commands.dart';
 import '../services/sync/peer_merge.dart' show correctionMark;
 import '../services/sync/peer_pull.dart';
 import '../services/visits/stale_visits.dart';
@@ -35,9 +36,16 @@ class PlaceProvider extends ChangeNotifier {
   final Box _configBox; // tabletId e outras configurações locais
   late final SyncService _syncService;
   late final FolioCommands _folioCommands;
+  late final MealOrderCommands _mealOrderCommands;
 
   /// Comandos do folio (FOL-01 inc. 2) — lançamento offline via outbox.
   FolioCommands get folioCommands => _folioCommands;
+
+  /// Meal orders/cozinha (FOL-01 inc. 3) — mesma projeção local e
+  /// outbox dos comandos do folio. Cutoff por place ainda no default
+  /// da spec (16:00 BRT): a config `places.meal_cutoff_local` entra
+  /// no resolver quando a tela de configuração/sync dela existir.
+  MealOrderCommands get mealOrderCommands => _mealOrderCommands;
   late final PlaceOfferStore _offerStore;
   final PocketBase _pb = DeviceSession.client();
   Timer? _syncDownTimer;
@@ -81,12 +89,17 @@ class PlaceProvider extends ChangeNotifier {
       onError: _handleSyncError,
     );
     _syncService.startPeriodicSync();
+    final folioStore = KeyValueFolioStore(
+      read: (key) => _configBox.get(key),
+      write: (key, value) => _configBox.put(key, value),
+      keys: () => _configBox.keys.map((k) => k.toString()),
+    );
     _folioCommands = FolioCommands(
-      store: KeyValueFolioStore(
-        read: (key) => _configBox.get(key),
-        write: (key, value) => _configBox.put(key, value),
-        keys: () => _configBox.keys.map((k) => k.toString()),
-      ),
+      store: folioStore,
+      recordMutations: _syncService.recordMutations,
+    );
+    _mealOrderCommands = MealOrderCommands(
+      store: folioStore,
       recordMutations: _syncService.recordMutations,
     );
     _peers = PeerPuller(
