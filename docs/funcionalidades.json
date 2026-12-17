@@ -172,6 +172,20 @@
       ]
     },
     {
+      "id": "app.folio-contas",
+      "superficie": "app",
+      "nome": "Contas da estadia (folio) e cozinha",
+      "onde": "Reservas (pousadas e restaurantes) → Contas",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "lib/screens/place_reservation_screen.dart",
+          "contem": "FolioScreen("
+        }
+      ],
+      "desde": "FOL-01 UI"
+    },
+    {
       "id": "app.cobrancas-do-dia",
       "superficie": "app",
       "nome": "Cobranças do dia",
