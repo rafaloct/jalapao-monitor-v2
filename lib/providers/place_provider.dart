@@ -19,7 +19,6 @@ import '../models/visit.dart';
 import '../services/auth_service.dart';
 import '../services/folio/folio_commands.dart';
 import '../services/folio/folio_sync_down.dart';
-import '../services/folio/meal_order_commands.dart';
 import '../services/sync/peer_merge.dart' show correctionMark;
 import '../services/sync/peer_pull.dart';
 import '../services/visits/stale_visits.dart';
@@ -27,6 +26,7 @@ import '../services/reservations/stale_reservations.dart';
 import '../services/sync_service.dart';
 import '../utils/secure_id.dart';
 import '../services/device_session.dart';
+import '../services/folio/meal_order_commands.dart';
 
 class PlaceProvider extends ChangeNotifier {
   static const String _normativeCacheKey = 'normativeCapacitiesCache';
@@ -38,7 +38,6 @@ class PlaceProvider extends ChangeNotifier {
   late final SyncService _syncService;
   late final FolioLocalStore _folioStore;
   late final FolioCommands _folioCommands;
-  late final MealOrderCommands _mealOrderCommands;
   late final FolioSyncDown _folioSyncDown;
   bool _pullingFolios = false;
 
@@ -50,6 +49,7 @@ class PlaceProvider extends ChangeNotifier {
   /// da spec (16:00 BRT): a config `places.meal_cutoff_local` entra
   /// no resolver quando a tela de configuração/sync dela existir.
   MealOrderCommands get mealOrderCommands => _mealOrderCommands;
+  late final MealOrderCommands _mealOrderCommands;
   late final PlaceOfferStore _offerStore;
   final PocketBase _pb = DeviceSession.client();
   Timer? _syncDownTimer;
@@ -102,10 +102,6 @@ class PlaceProvider extends ChangeNotifier {
       store: _folioStore,
       recordMutations: _syncService.recordMutations,
     );
-    _mealOrderCommands = MealOrderCommands(
-      store: _folioStore,
-      recordMutations: _syncService.recordMutations,
-    );
     // Sync-down multi-tablet do folio (#320): mesma projeção local dos
     // comandos; pendências/descartes/convergência passam pela outbox.
     _folioSyncDown = FolioSyncDown(
@@ -133,6 +129,11 @@ class PlaceProvider extends ChangeNotifier {
     _clearStaleSession();
     // Sync-down: baixa places ativos e tabela normativa do PocketBase periodicamente
     _startSyncDownTimer();
+    // Meal orders (FOL-01 inc. 3): mesma projeção local e outbox do folio.
+    _mealOrderCommands = MealOrderCommands(
+      store: _folioStore,
+      recordMutations: _syncService.recordMutations,
+    );
   }
 
   void _loadNormativeCapacitiesFromCache() {
