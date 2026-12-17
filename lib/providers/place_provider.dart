@@ -18,6 +18,7 @@ import '../models/reservation.dart';
 import '../models/visit.dart';
 import '../services/auth_service.dart';
 import '../services/folio/folio_commands.dart';
+import '../services/folio/folio_sync_down.dart';
 import '../services/sync/peer_merge.dart' show correctionMark;
 import '../services/sync/peer_pull.dart';
 import '../services/visits/stale_visits.dart';
@@ -34,7 +35,10 @@ class PlaceProvider extends ChangeNotifier {
   final Box<Reservation> _reservationsBox;
   final Box _configBox; // tabletId e outras configurações locais
   late final SyncService _syncService;
+  late final FolioLocalStore _folioStore;
   late final FolioCommands _folioCommands;
+  late final FolioSyncDown _folioSyncDown;
+  bool _pullingFolios = false;
 
   /// Comandos do folio (FOL-01 inc. 2) — lançamento offline via outbox.
   FolioCommands get folioCommands => _folioCommands;
@@ -81,13 +85,32 @@ class PlaceProvider extends ChangeNotifier {
       onError: _handleSyncError,
     );
     _syncService.startPeriodicSync();
+    _folioStore = KeyValueFolioStore(
+      read: (key) => _configBox.get(key),
+      write: (key, value) => _configBox.put(key, value),
+      keys: () => _configBox.keys.map((k) => k.toString()),
+    );
     _folioCommands = FolioCommands(
-      store: KeyValueFolioStore(
-        read: (key) => _configBox.get(key),
-        write: (key, value) => _configBox.put(key, value),
-        keys: () => _configBox.keys.map((k) => k.toString()),
-      ),
+      store: _folioStore,
       recordMutations: _syncService.recordMutations,
+    );
+    // Sync-down multi-tablet do folio (#320): mesma projeção local dos
+    // comandos; pendências/descartes/convergência passam pela outbox.
+    _folioSyncDown = FolioSyncDown(
+      fetch: _fetchRemote,
+      folios: _folioStore.folios,
+      charges: _folioStore.charges,
+      saveFolio: _folioStore.saveFolio,
+      saveCharge: _folioStore.saveCharge,
+      pendingEntityIds: () => _syncService.pendingEntityIds(const {
+        OutboxStore.entityGuestFolio,
+        OutboxStore.entityFolioCharge,
+      }),
+      discardPending: _syncService.discardPending,
+      recordMutations: (mutations) => _syncService.recordMutations([
+        for (final m in mutations)
+          SyncMutation.upsert(m.entityType, m.entityId, m.payload),
+      ]),
     );
     _peers = PeerPuller(
       fetch: _fetchRemote,
@@ -178,6 +201,7 @@ class PlaceProvider extends ChangeNotifier {
     notifyListeners();
     await _syncService.syncAll();
     if (_boxesUsable) await syncDownActivePlaces();
+    if (_boxesUsable) await pullPeers();
     notifyListeners();
   }
 
@@ -215,6 +239,9 @@ class PlaceProvider extends ChangeNotifier {
     // sempre no regime público normal (o monitor religa se aplicável).
     await _configBox.delete('guestExclusiveMode');
     notifyListeners();
+    // Tablet que acabou de assumir o local enxerga grupos e folios dos
+    // colegas sem esperar o próximo ciclo do timer.
+    unawaited(pullPeers());
   }
 
   Future<void> clearActiveSession() async {
@@ -327,8 +354,10 @@ class PlaceProvider extends ChangeNotifier {
   }
 
   /// MULTI-01: funde os grupos do local ativo vindos de outros tablets
-  /// (fervedouro por nome em `visits`, demais em `place_visits`). Falha de
-  /// rede é silenciosa — o tablet segue offline-first com o que tem.
+  /// (fervedouro por nome em `visits`, demais em `place_visits`) e, no
+  /// mesmo ciclo de 20 s, os folios/charges do local (#320). Falha de
+  /// rede é silenciosa e isolada por frente — o tablet segue
+  /// offline-first com o que tem, sem uma frente bloquear a outra.
   Future<void> pullPeers() async {
     if (!_boxesUsable) return;
     final placeId = activeSessionPlaceId;
@@ -337,18 +366,50 @@ class PlaceProvider extends ChangeNotifier {
     try {
       final place = _placesBox.get(placeId);
       var changed = false;
-      if (place?.type == 'fervedouro') {
-        final atrativo =
-            (_configBox.get('atrativo') as String?) ?? place?.name ?? '';
-        changed |= (await _peers.pullVisits(atrativo)).changed;
-      } else {
-        changed |= (await _peers.pullPlaceVisits(placeId)).changed;
+      try {
+        if (place?.type == 'fervedouro') {
+          final atrativo =
+              (_configBox.get('atrativo') as String?) ?? place?.name ?? '';
+          changed |= (await _peers.pullVisits(atrativo)).changed;
+        } else {
+          changed |= (await _peers.pullPlaceVisits(placeId)).changed;
+        }
+      } catch (e) {
+        debugPrint('[PlaceProvider] pullPeers: $e');
       }
-      if (changed) notifyListeners();
-    } catch (e) {
-      debugPrint('[PlaceProvider] pullPeers: $e');
+      changed |= (await syncDownFolios())?.changed ?? false;
+      if (changed && !_disposed) notifyListeners();
     } finally {
       _pullingPeers = false;
+    }
+  }
+
+  /// Sync-down de folios/charges do local ativo (#320): o segundo
+  /// tablet enxerga a conta aberta pelo primeiro e para de aceitar
+  /// lançamento em folio fechado/settled, sem reiniciar o app.
+  /// Devolve `null` sem local ativo, com pull já em voo ou em falha de
+  /// rede (registrada; o timer tenta de novo no próximo ciclo).
+  Future<FolioSyncDownResult?> syncDownFolios() async {
+    if (!_boxesUsable || _pullingFolios) return null;
+    final placeId = activeSessionPlaceId;
+    if (placeId == null || placeId.isEmpty) return null;
+    _pullingFolios = true;
+    try {
+      final result = await _folioSyncDown.pull(placeId);
+      if (result.skipped > 0 || result.conflicts > 0) {
+        debugPrint(
+          '[PlaceProvider] syncDownFolios: skipped=${result.skipped} '
+          'conflicts=${result.conflicts} '
+          'converged=${result.convergedDuplicates}',
+        );
+      }
+      if (result.changed && !_disposed) notifyListeners();
+      return result;
+    } catch (e) {
+      debugPrint('[PlaceProvider] syncDownFolios: $e');
+      return null;
+    } finally {
+      _pullingFolios = false;
     }
   }
 

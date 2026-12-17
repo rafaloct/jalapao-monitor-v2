@@ -518,6 +518,27 @@ próxima revisão de `daily-close.md`:
 | `GET /v1/payments?linked_ref={fol_*}` | Settlements do folio (consulta existente por `linked_ref`) |
 | `GET /conta/{token}` (Hub público) | Projeção sanitizada §9 — escopo do token |
 
+### 12.1 Sync-down multi-tablet (comportamento entregue, #320)
+
+Registro de implementação, sem alteração desta spec: o tablet baixa
+periodicamente (ciclo de pull de 20 s do local ativo) os folios
+`open` de qualquer idade e os terminais atualizados nos últimos 35
+dias do seu `place_id` (escopo SEC-3), mais os charges desses folios
+e os atualizados na janela, e funde na projeção local sem reiniciar.
+Estado nunca regride (terminal/voided remoto vence; cópia velha
+`open`/`posted` não ressuscita), mutação local ainda na outbox não é
+sobrescrita por remoto do mesmo estágio, e a op pendente que
+ressuscitaria um folio encerrado ou charge voided é descartada.
+Abertura duplicada offline da mesma estadia/agência converge para o
+folio que o servidor aceitou: o duplicado é encerrado como
+`transferred`, seus charges migram ao vigente sem perda nem
+duplicidade e a op pendente do duplicado é descartada. Charge lançado
+offline em folio que fechou no outro tablet é preservado (consumo
+real não some); a divergência aparece no saldo do folio encerrado.
+O `id` do record PocketBase é derivado do ref (`fol_*`/`chg_*`/
+`ord_*` → 15 chars `[a-z0-9]`, único formato aceito pelo PocketBase
+0.40.6); refs e chaves naturais desta spec não mudam.
+
 ## 13. Autorização (resumo; matriz completa em `../security/ACCESS_MATRIX.md`)
 
 | Papel | `folio.open` | `folio.close` | `folio.transfer` | `charge.post` | `charge.void` | `*.correct` | `order.place/confirm/fulfill` | `order.cancel` | leitura operacional |
