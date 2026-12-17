@@ -781,6 +781,7 @@ class _ActivePlaceCard extends StatelessWidget {
                     builder: (_) => CatalogManageScreen(
                       placeId: place.id,
                       placeName: place.name,
+                      placeType: place.type,
                       naturatinsManaged:
                           EntranceChargeService.isNaturatinsManaged(
                             place,

@@ -6,6 +6,7 @@ class FakeCatalogGateway implements CatalogGateway {
   final Map<String, List<Map<String, dynamic>>> store = {
     'menu_items': [],
     'ticket_products': [],
+    'places': [],
   };
   final List<String> calls = [];
   Object? nextError;
@@ -30,6 +31,18 @@ class FakeCatalogGateway implements CatalogGateway {
         .where((r) => r['place_id'] == placeId)
         .map((r) => Map<String, dynamic>.from(r))
         .toList();
+  }
+
+  @override
+  Future<Map<String, dynamic>?> getOne(String collection, String pbId) async {
+    _maybeThrow();
+    calls.add('getOne:$collection');
+    for (final row in store[collection] ?? const <Map<String, dynamic>>[]) {
+      if (row['id'] == pbId) {
+        return Map<String, dynamic>.from(row);
+      }
+    }
+    return null;
   }
 
   @override
@@ -347,6 +360,42 @@ void main() {
     test('erro de rede propaga como falha de carga', () async {
       gw.nextError = StateError('offline');
       expect(() => svc.loadCatalog('p1'), throwsStateError);
+    });
+
+    test(
+      'preenche dailyRateCents de places quando presente e null se ausente',
+      () async {
+        final emptyCat = await svc.loadCatalog('p1');
+        expect(emptyCat.dailyRateCents, isNull);
+
+        gw.store['places']!.add({
+          'id': 'p1',
+          'name': 'Pousada',
+          'daily_rate_cents': 18500,
+        });
+        final withRate = await svc.loadCatalog('p1');
+        expect(withRate.dailyRateCents, 18500);
+      },
+    );
+  });
+
+  group('saveDailyRate', () {
+    test(
+      'atualiza daily_rate_cents e daily_rate_updated_at UTC em places',
+      () async {
+        gw.store['places']!.add({'id': 'p1', 'name': 'Pousada'});
+        await svc.saveDailyRate(placeId: 'p1', dailyRateCents: 22000);
+        final row = gw.store['places']!.single;
+        expect(row['daily_rate_cents'], 22000);
+        expect(row['daily_rate_updated_at'], endsWith('Z'));
+      },
+    );
+
+    test('rejeita valor negativo com ArgumentError', () async {
+      expect(
+        () => svc.saveDailyRate(placeId: 'p1', dailyRateCents: -100),
+        throwsArgumentError,
+      );
     });
   });
 }

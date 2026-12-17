@@ -11,7 +11,7 @@ import '../services/catalog/catalog_admin_service_test.dart'
 void main() {
   late FakeCatalogGateway gw;
 
-  Widget buildScreen() {
+  Widget buildScreen({String? placeType}) {
     return MaterialApp(
       // NoSplash: o toolchain pinado não decodifica ink_sparkle.frag no
       // harness de teste desta máquina (falha ambiental que também atinge
@@ -20,6 +20,7 @@ void main() {
       home: CatalogManageScreen(
         placeId: 'p1',
         placeName: 'Fervedouro da Ceiça',
+        placeType: placeType,
         service: CatalogAdminService(gateway: gw),
       ),
     );
@@ -236,6 +237,60 @@ void main() {
       await tester.tap(find.text('BALCÃO'));
       await tester.pumpAndSettle();
       expect(find.text('Água mineral 500ml'), findsOneWidget);
+    });
+  });
+
+  group('diária padrão', () {
+    testWidgets('pousada exibe banner, edita e persiste daily_rate_cents', (
+      tester,
+    ) async {
+      gw.store['places']!.add({'id': 'p1', 'name': 'Pousada Teste'});
+
+      await tester.pumpWidget(buildScreen(placeType: 'pousada'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Diária padrão'), findsOneWidget);
+      expect(find.text('Não configurada'), findsOneWidget);
+
+      await tester.tap(find.text('EDITAR DIÁRIA'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), '180,00');
+      await tester.tap(find.text('SALVAR'));
+      await tester.pumpAndSettle();
+
+      expect(gw.store['places']!.single['daily_rate_cents'], 18000);
+      expect(find.text('R\$ 180,00 / noite'), findsOneWidget);
+    });
+
+    testWidgets('valor inválido mostra erro sem gravar no gateway', (
+      tester,
+    ) async {
+      gw.store['places']!.add({'id': 'p1', 'name': 'Pousada Teste'});
+
+      await tester.pumpWidget(buildScreen(placeType: 'pousada'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('EDITAR DIÁRIA'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), 'abc');
+      await tester.tap(find.text('SALVAR'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Valor inválido'), findsOneWidget);
+      expect(gw.calls.where((c) => c == 'update:places'), isEmpty);
+    });
+
+    testWidgets('fervedouro sem diária configurada não exibe banner', (
+      tester,
+    ) async {
+      gw.store['places']!.add({'id': 'p1', 'name': 'Fervedouro'});
+
+      await tester.pumpWidget(buildScreen(placeType: 'fervedouro'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Diária padrão'), findsNothing);
     });
   });
 }
