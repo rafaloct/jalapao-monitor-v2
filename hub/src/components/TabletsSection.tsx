@@ -42,7 +42,13 @@ function errorMessage(e: unknown): string {
 }
 
 /** Aba "Tablets" do painel: uma linha por tablet de posto (#277). */
-export function TabletsSection({ active }: { active: boolean }) {
+export function TabletsSection({
+  active,
+  placeNames,
+}: {
+  active: boolean;
+  placeNames?: ReadonlyMap<string, string>;
+}) {
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
 
   const load = useCallback(async () => {
@@ -101,12 +107,20 @@ export function TabletsSection({ active }: { active: boolean }) {
         </p>
       )}
 
-      {state.kind === 'ok' && state.rows.length > 0 && <TabletsTable rows={state.rows} />}
+      {state.kind === 'ok' && state.rows.length > 0 && (
+        <TabletsTable rows={state.rows} placeNames={placeNames} />
+      )}
     </section>
   );
 }
 
-function TabletsTable({ rows }: { rows: TabletRow[] }) {
+function TabletsTable({
+  rows,
+  placeNames,
+}: {
+  rows: TabletRow[];
+  placeNames?: ReadonlyMap<string, string>;
+}) {
   const counts = summarize(rows);
   const parts = (Object.keys(counts) as TabletState[])
     .filter((k) => counts[k] > 0)
@@ -131,9 +145,18 @@ function TabletsTable({ rows }: { rows: TabletRow[] }) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
-              <tr key={r.id} className="border-b border-jalapao-border/60 last:border-b-0 align-top">
-                <td className="py-2.5 pr-4 font-semibold text-jalapao-text">{r.tabletId}</td>
+            {rows.map((r) => {
+              const placeLabel = r.placeId ? placeNames?.get(r.placeId) ?? r.placeId : '';
+              return (
+                <tr key={r.id} className="border-b border-jalapao-border/60 last:border-b-0 align-top">
+                  <td className="py-2.5 pr-4 font-semibold text-jalapao-text">
+                    {r.tabletId}
+                    {placeLabel && (
+                      <span className="block text-xs font-normal text-jalapao-textMuted">
+                        {placeLabel}
+                      </span>
+                    )}
+                  </td>
                 <td className="py-2.5 pr-4">
                   <span className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold ${STATE_STYLE[r.state]}`}>
                     {r.label}
@@ -158,7 +181,8 @@ function TabletsTable({ rows }: { rows: TabletRow[] }) {
                 <td className="py-2.5 pr-4 text-jalapao-textMuted">{r.lastSyncAgo || '—'}</td>
                 <td className="py-2.5 text-jalapao-textMuted">{r.version}</td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>

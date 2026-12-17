@@ -70,6 +70,11 @@ class VisitProvider extends ChangeNotifier {
 
   // ── Config Getters ───────────────────────────────────
   String get atrativo => _configBox.get('atrativo', defaultValue: '');
+  String? get activePlaceId {
+    final raw = (_configBox.get('activeSessionPlaceId') as String?)?.trim();
+    return (raw == null || raw.isEmpty) ? null : raw;
+  }
+
   String get tabletId => _configBox.get('tabletId', defaultValue: '');
   int get poolCapacity => _configBox.get('poolCapacity', defaultValue: 6);
   int get bathTimeMinutes =>
@@ -294,6 +299,7 @@ class VisitProvider extends ChangeNotifier {
           ? null
           : originCity!.trim(),
       originsJson: originsJson,
+      placeId: activePlaceId,
     );
     await _visitsBox.put(visit.id, visit);
     return visit;
@@ -426,6 +432,7 @@ class VisitProvider extends ChangeNotifier {
         groupName: visit.groupName,
         originCity: visit.originCity,
         originsJson: visit.originsJson,
+        placeId: visit.placeId ?? activePlaceId,
       );
       // QUEUE-01 §6: o token é do GRUPO, não do registro — propaga para
       // que `returnToQueue` a partir da água preserve o QR do ticket.
@@ -512,6 +519,7 @@ class VisitProvider extends ChangeNotifier {
         groupName: visit.groupName,
         originCity: visit.originCity,
         originsJson: visit.originsJson,
+        placeId: visit.placeId ?? activePlaceId,
       );
       // QUEUE-01 §6: token é do grupo — registros derivados carregam o
       // mesmo `queue_token` (lookup público acha todos os registros).
@@ -877,6 +885,7 @@ class VisitProvider extends ChangeNotifier {
         groupId: uid,
         capacityLimit: poolCapacity,
         groupName: code,
+        placeId: activePlaceId,
       );
       await _visitsBox.put(reconciledVisit.id, reconciledVisit);
       mutations.add(

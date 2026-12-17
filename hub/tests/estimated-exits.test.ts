@@ -91,6 +91,25 @@ describe('permanência do fervedouro começa na água, não na fila (#206)', () 
     const [p] = enrichPlacesWithStats([ferv], today, []);
     assert.equal(p.avgDurationMinutes, 20);
   });
+
+  it('convertLegacyVisits resolve place_id canônico mesmo se nome mudou (ENT-4)', () => {
+    const ferv = { ...pousada, id: 'plc_beija', name: 'Fervedouro Beija-Flor', type: 'fervedouro', capacity_total: 10 } as Place;
+    const legacy: LegacyVisit = {
+      id: 'g2',
+      group_id: 'g2',
+      atrativo: 'Fervedouro Beija Flor (cadastro antigo)',
+      place_id: 'plc_beija',
+      tablet_id: 'TAB-T',
+      pax_qty: 3,
+      status: 'concluido',
+      arrival_time: '2026-12-12 14:00:00.000Z',
+      entry_time: '2026-12-12 14:05:00.000Z',
+      exit_time: '2026-12-12 14:25:00.000Z',
+      capacity_limit: 10,
+    };
+    const [converted] = convertLegacyVisits([legacy], [ferv]);
+    assert.equal(converted.place_id, 'plc_beija');
+  });
 });
 
 describe('capacidade ausente não vira "fluxo livre" (#206)', () => {

@@ -355,6 +355,8 @@ class SyncService {
     try {
       final tabletId = (config.get('tabletId') as String? ?? '').trim();
       if (tabletId.isEmpty) return;
+      final rawPlace = config.get('activeSessionPlaceId') as String? ?? '';
+      final placeId = rawPlace.trim();
       final recordId = await DeviceHeartbeat.recordIdFor(config, tabletId);
       final report = DeviceStatusReport.current(
         tabletId: tabletId,
@@ -363,6 +365,7 @@ class SyncService {
         lastSyncOkAt: _reportLastCleanAt,
         lastErrorKind: _reportErrorKind,
         consecutiveFailures: _consecutiveFailures,
+        placeId: placeId,
       );
       await heartbeat.maybeSend(recordId, report);
     } catch (e) {

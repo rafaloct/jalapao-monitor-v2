@@ -1,7 +1,12 @@
 'use client';
 
 import { buildSituationMap } from '@/lib/public-attractions';
-import { attractionTotals } from '@/lib/territory-totals';
+import { attractionTotals, isAttraction } from '@/lib/territory-totals';
+import { summarizePressure } from '@/lib/tv-insights';
+import { resolveFervedouroCycle } from '@/lib/tv-metrics';
+import { summarizeDayCoverage } from '@/lib/research-export';
+import pb from '@/lib/pb';
+import type { DeviceStatusRecord } from '@/lib/device-status';
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { MethodologyFooter } from './MethodologyFooter';
 import { PlaceDrawer } from './PlaceDrawer';
@@ -130,6 +135,7 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
   const [loading, setLoading] = useState(true);
   const [syncError, setSyncError] = useState(false);
   const [lastUpdate, setLastUpdate] = useState<Date>(() => new Date());
+  const [deviceStatus, setDeviceStatus] = useState<DeviceStatusRecord[]>([]);
 
   const today = todayBRT();
 
@@ -164,7 +170,7 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
   const fetchData = useCallback(async () => {
     onRefreshingChange?.(true);
     try {
-      const [rawP, normativeCaps, todayPvRaw, activeRes, todayRes, legacy, adjustments] = await Promise.all([
+      const [rawP, normativeCaps, todayPvRaw, activeRes, todayRes, legacy, adjustments, devStatus] = await Promise.all([
         fetchActivePlaces(),
         fetchNormativeCapacities(),
         fetchAllPlaceVisits(true),
@@ -172,6 +178,7 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
         fetchTodayReservations(),
         fetchTodayLegacyVisits(),
         fetchManualAdjustmentEvents(),
+        pb.collection('device_status').getFullList<DeviceStatusRecord>({ sort: '-updated', batch: 200 }).catch(() => [] as DeviceStatusRecord[]),
       ]);
       const { today: mergedToday, active: mergedActive } = mergeDayVisits(todayPvRaw, legacy, rawP);
 
@@ -182,6 +189,7 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
       setTodayReservations(todayRes);
       setTodayAdjustments(adjustments);
       setLegacyToday(legacy);
+      setDeviceStatus(devStatus);
       setPlaces(
         enrichPlacesWithStats(rawP, mergedToday, mergedActive, activeRes, todayRes, normativeCaps),
       );
@@ -251,19 +259,20 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
   );
   const visitsToday = attractionsTotals.today;
 
-  const avgCompletedStayMin = useMemo(() => {
-    const withAvg = places.filter((p) => p.avgDurationMinutes !== null);
-    if (withAvg.length === 0) return null;
-    return withAvg.reduce((s, p) => s + (p.avgDurationMinutes ?? 0), 0) / withAvg.length;
-  }, [places]);
+  const avgCompletedStayMin = useMemo(
+    () => summarizePressure(places).avgStayMin,
+    [places],
+  );
 
   const fervedouroData = useMemo(() => {
     const nowMs = Date.now();
     return rawPlaces
       .filter((p) => p.type === 'fervedouro' && p.status === 'active')
       .map((place) => {
-        const visits = legacyToday.filter(
-          (v) => v.atrativo.toLowerCase().trim() === place.name.toLowerCase().trim(),
+        const visits = legacyToday.filter((v) =>
+          v.place_id?.trim()
+            ? v.place_id.trim() === place.id
+            : v.atrativo.toLowerCase().trim() === place.name.toLowerCase().trim(),
         );
         const inQueue = visits
           .filter((v) => v.status === 'fila')
@@ -288,7 +297,19 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
           .sort((a, b) => b.stayMin - a.stayMin);
         const waterPax = inWater.reduce((s, v) => s + v.pax, 0);
         const queuePax = inQueue.reduce((s, v) => s + v.pax, 0);
-        return { place, inQueue, inWater, waterPax, queuePax };
+        const cycle = resolveFervedouroCycle(
+          visits.filter((v) => v.status === 'concluido' && !!v.exit_time),
+        );
+        return {
+          place,
+          inQueue,
+          inWater,
+          waterPax,
+          queuePax,
+          cycleMinutes: cycle.cycleMinutes,
+          overstayMinutes: cycle.overstayMinutes,
+          cycleFromFallback: cycle.fromFallback,
+        };
       })
       .filter((d) => d.inQueue.length > 0 || d.inWater.length > 0);
   }, [rawPlaces, legacyToday]);
@@ -379,6 +400,54 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
 
   const selectedPlace = places.find((p) => p.id === selectedPlaceId) ?? null;
 
+  const placeNamesMap = useMemo(
+    () => new Map(rawPlaces.map((p) => [p.id, p.name])),
+    [rawPlaces],
+  );
+
+  const attractionCoverage = useMemo(() => {
+    const attractions = rawPlaces.filter((p) => isAttraction(p.type));
+    const summary = summarizeDayCoverage({
+      places: attractions,
+      visits: todayVisits,
+      reservations: todayReservations,
+      deviceStatus,
+      dateBrt: today,
+      now: lastUpdate,
+    });
+    return {
+      coveredAttractions: summary.coveredPlaces,
+      totalAttractions: summary.totalPlaces,
+      activeTablets: summary.activeTablets,
+      pendingTablets: summary.pendingTablets,
+    };
+  }, [rawPlaces, todayVisits, todayReservations, deviceStatus, today, lastUpdate]);
+
+  const flowCoverageNote = useMemo(() => {
+    const scopedPlaces = rawPlaces.filter((p) => {
+      if (filterPlace !== 'all') return p.id === filterPlace;
+      if (filterType !== 'all') return p.type === filterType;
+      return true;
+    });
+    const summary = summarizeDayCoverage({
+      places: scopedPlaces,
+      visits: historyVisits,
+      reservations: historyReservations,
+      deviceStatus,
+      dateBrt: historyDate,
+      now: lastUpdate,
+    });
+    return {
+      coveredPlaces: summary.coveredPlaces,
+      totalPlaces: summary.totalPlaces,
+      hasCoverageForFilter:
+        filterPlace !== 'all'
+          ? summary.coveredPlaceIds.has(filterPlace)
+          : summary.coveredPlaces > 0,
+      isPastDate: historyDate !== today,
+    };
+  }, [rawPlaces, filterPlace, filterType, historyVisits, historyReservations, deviceStatus, historyDate, today, lastUpdate]);
+
   if (loading) {
     return (
       <div className="space-y-8 min-h-[820px]" aria-busy="true" aria-label="Carregando dados territoriais">
@@ -449,6 +518,7 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
           window.history.replaceState(null, '', '#aba-capacidade');
         }}
         onOpenPlace={setSelectedPlaceId}
+        coverage={attractionCoverage}
       />
 
       <FervedouroPipeline items={fervedouroData} />
@@ -484,6 +554,7 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
         filterPlace={filterPlace}
         onFilterTypeChange={setFilterType}
         onFilterPlaceChange={setFilterPlace}
+        coverageNote={flowCoverageNote}
       />
 
       </div>
@@ -506,7 +577,7 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
       </div>
 
       <div id="gestor-tablets" hidden={tab !== 'tablets'}>
-        <TabletsSection active={tab === 'tablets'} />
+        <TabletsSection active={tab === 'tablets'} placeNames={placeNamesMap} />
       </div>
       {selectedPlace && (
         <PlaceDrawer place={selectedPlace} allPlaces={places} onClose={() => setSelectedPlaceId(null)} />

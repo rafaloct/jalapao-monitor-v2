@@ -112,6 +112,7 @@ export interface LegacyVisit {
   id: string;
   group_id: string;
   atrativo: string;
+  place_id?: string | null;
   tablet_id: string;
   pax_qty: number;
   status: 'fila' | 'agua' | 'concluido';
@@ -196,12 +197,17 @@ export function convertLegacyVisits(
   legacyVisits: LegacyVisit[],
   places: Place[],
 ): PlaceVisit[] {
+  const byId = new Set(places.map((p) => p.id));
   const nameToId = new Map(places.map((p) => [p.name.toLowerCase().trim(), p.id]));
   return legacyVisits
     .map((v): PlaceVisit | null => {
       // MULTI-01: grupo retirado da fila não é visitante.
       if ((v.status as string) === 'removido') return null;
-      const placeId = nameToId.get(v.atrativo.toLowerCase().trim());
+      const rawPlaceId = v.place_id?.trim();
+      const placeId =
+        rawPlaceId && byId.has(rawPlaceId)
+          ? rawPlaceId
+          : nameToId.get(v.atrativo.toLowerCase().trim());
       if (!placeId) return null;
       return {
         id: `legacy_${v.id}`,

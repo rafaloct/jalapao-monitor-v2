@@ -21,3 +21,31 @@ test('/guia não usa "(s)" nos contadores', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Visão do guia' })).toBeVisible();
   await expect(page.locator('main')).not.toContainText('(s)');
 });
+
+test('TopBar do /painel não colide em tablet paisagem (1024px) nem notebook (1280px)', async ({ page }) => {
+  const payload = {
+    token: 'e2e-sessao-sintetica',
+    model: { id: 'e2ecoordenacao1', email: 'coord@example.invalid', role: 'coordenador' },
+    exp: Math.floor(Date.now() / 1000) + 3600,
+  };
+  const value = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const url = new URL(test.info().project.use.baseURL ?? 'http://127.0.0.1:3100');
+  await page.context().addCookies([{ name: 'jm_pb_auth', value, domain: url.hostname, path: '/' }]);
+
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto('/painel');
+  await expect(page.getByRole('button', { name: /menu/i })).toBeVisible();
+  const brandBox1024 = await page.getByRole('link', { name: /Jalapão Monitor/ }).boundingBox();
+  const menuBox1024 = await page.getByRole('button', { name: /menu/i }).boundingBox();
+  expect(brandBox1024 && menuBox1024).toBeTruthy();
+  expect(brandBox1024!.x + brandBox1024!.width).toBeLessThanOrEqual(menuBox1024!.x);
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.reload();
+  const nav = page.getByRole('navigation', { name: 'Seções do painel' });
+  await expect(nav).toBeVisible();
+  const brandBox1280 = await page.getByRole('link', { name: /Jalapão Monitor/ }).boundingBox();
+  const navBox1280 = await nav.boundingBox();
+  expect(brandBox1280 && navBox1280).toBeTruthy();
+  expect(brandBox1280!.x + brandBox1280!.width).toBeLessThanOrEqual(navBox1280!.x);
+});

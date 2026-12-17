@@ -47,6 +47,7 @@
     "src/lib/pb-service.ts",
     "src/lib/painel-access.ts",
     "src/lib/device-status.ts",
+    "src/lib/research-export.ts",
     "tests/**/*.ts"
   ],
   "exclude": ["node_modules", ".next"]
