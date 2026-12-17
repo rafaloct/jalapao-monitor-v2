@@ -15,6 +15,8 @@ import type { CapacityLevel, PlaceType } from '@/lib/types';
 import { PLACE_TYPE_CONFIG } from '@/lib/types';
 import type { HourlyFlowPoint } from '@/lib/places-service';
 import {
+  resolveTvFocusHero,
+  type TvFocusHeroTone,
   type TvGroupSnapshot,
   type TvPlaceSummary,
 } from '@/lib/tv-metrics';
@@ -38,10 +40,11 @@ interface TvPlaceViewProps {
   offers?: PublicDailyOffer[];
 }
 
-const HERO_STATUS: Record<CapacityLevel, string> = {
+const HERO_STATUS: Record<TvFocusHeroTone, string> = {
   ok: 'bg-[#4ADE80] text-[#062012]',
   warn: 'bg-[#F7C948] text-[#231802]',
   critical: 'bg-[#F87171] text-[#2A0707]',
+  neutral: 'bg-[#2C2E33] text-[#F4F1EA] ring-1 ring-[#4B4E57]',
 };
 
 const GROUP_TIME: Record<TvGroupSnapshot['tone'], string> = {
@@ -133,6 +136,7 @@ export function TvPlaceView({
   const alert = alerts.find((a) => a.severity === 'critical') ?? alerts.find((a) => a.severity === 'warn');
   const maxHourly = Math.max(1, ...hourlyFlow.map((h) => h.pax));
   const offer = offers.find((item) => item.place.placeId === place.id);
+  const hero = resolveTvFocusHero(situation, directive);
 
   return (
     <main id="conteudo-tv" className="flex-1 min-h-0 grid grid-cols-12 gap-6 px-8 pb-8 pt-6">
@@ -164,15 +168,21 @@ export function TvPlaceView({
             {subtitle && <p className="mt-3 text-2xl text-[#D6D3CE] [text-wrap:balance]">{subtitle}</p>}
           </div>
           <div className="space-y-3">
-            <span
-              className={`inline-block rounded-2xl px-6 py-3 font-display text-[2.25rem] leading-none font-bold uppercase tracking-wide ${HERO_STATUS[place.capacityLevel]}`}
-            >
-              {directive.badge}
-            </span>
-            <p className="text-2xl font-medium text-white [text-wrap:balance]">{directive.action}</p>
-            <p className="text-xl text-[#D6D3CE]">
-              Situação pública: <span className="font-semibold text-white">{SITUATION_LABEL[situation.level]}</span>
+            <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#D6D3CE]">
+              Situação pública
             </p>
+            <span
+              className={`inline-block rounded-2xl px-6 py-3 font-display text-[2.25rem] leading-none font-bold uppercase tracking-wide ${HERO_STATUS[hero.tone]}`}
+            >
+              {hero.badge}
+            </span>
+            <p className="text-2xl font-medium text-white [text-wrap:balance]">{hero.headline}</p>
+            {hero.directiveLabel && (
+              <p className="text-xl text-[#D6D3CE]">
+                Diretiva operacional:{' '}
+                <span className="font-semibold text-white">{hero.directiveLabel}</span>
+              </p>
+            )}
           </div>
           {photo && credit && (
             <p className="absolute top-4 right-5 rounded-md bg-black/60 px-2.5 py-1 text-sm text-white/90">Foto: {credit}</p>

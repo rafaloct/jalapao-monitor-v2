@@ -42,4 +42,55 @@ void main() {
     );
     expect(tester.getSize(find.byType(OccupancyGaugePill)).width, 199.6);
   });
+
+  group('SyncBadge sem locais', () {
+    Future<void> pump(
+      WidgetTester tester, {
+      int pending = 0,
+      bool hasError = false,
+      bool noPlaces = false,
+    }) {
+      return tester.pumpWidget(
+        MaterialApp(
+          theme: JalapaoTheme.fieldHighContrast,
+          home: Scaffold(
+            body: Center(
+              child: SyncBadge(
+                pending: pending,
+                hasError: hasError,
+                noPlaces: noPlaces,
+                onTap: () {},
+                tooltip: 'Sincronizar',
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    testWidgets('sem local ativo não mostra "Sync OK"', (tester) async {
+      await pump(tester, noPlaces: true);
+      expect(find.text('Sync OK'), findsNothing);
+      expect(find.text(SyncBadge.noPlacesLabel), findsOneWidget);
+      expect(find.byIcon(Icons.location_off), findsOneWidget);
+      final tip = tester.widget<Tooltip>(find.byType(Tooltip));
+      expect(tip.message, SyncBadge.noPlacesTooltip);
+    });
+
+    testWidgets('com locais continua "Sync OK"', (tester) async {
+      await pump(tester);
+      expect(find.text('Sync OK'), findsOneWidget);
+      expect(find.text(SyncBadge.noPlacesLabel), findsNothing);
+    });
+
+    testWidgets('pendência e erro têm prioridade sobre "Sem locais"', (
+      tester,
+    ) async {
+      await pump(tester, noPlaces: true, pending: 2);
+      expect(find.text('2 pend.'), findsOneWidget);
+      await pump(tester, noPlaces: true, hasError: true);
+      expect(find.text('Offline'), findsOneWidget);
+      expect(find.text(SyncBadge.noPlacesLabel), findsNothing);
+    });
+  });
 }

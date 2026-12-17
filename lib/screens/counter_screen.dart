@@ -823,31 +823,36 @@ class _CounterScreenState extends State<CounterScreen> {
                           ],
                         ),
                       ),
-                      if (pressure != null)
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            const Text(
-                              'GIRO DIÁRIO',
-                              style: TextStyle(
-                                color: JalapaoTheme.textMuted,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.6,
+                      if (pressure != null) ...[
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              const Text(
+                                'VISITAS ÷ CAPACIDADE',
+                                textAlign: TextAlign.right,
+                                style: TextStyle(
+                                  color: JalapaoTheme.textMuted,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.6,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              '${pressure.toStringAsFixed(1).replaceAll('.', ',')}×',
-                              style: const TextStyle(
-                                color: JalapaoTheme.secondaryDeep,
-                                fontSize: 20,
-                                fontWeight: FontWeight.w700,
-                                fontFeatures: JalapaoTheme.tabularFigures,
+                              const SizedBox(height: 4),
+                              Text(
+                                '${pressure.toStringAsFixed(1).replaceAll('.', ',')}×',
+                                style: const TextStyle(
+                                  color: JalapaoTheme.secondaryDeep,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w700,
+                                  fontFeatures: JalapaoTheme.tabularFigures,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
+                      ],
                     ],
                   ),
                 ),

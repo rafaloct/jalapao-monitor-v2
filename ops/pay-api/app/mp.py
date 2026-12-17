@@ -32,19 +32,23 @@ async def create_pix_payment(
     mp-connect). `application_fee` credita a conta do integrador.
     Retorna o JSON da API (status, point_of_interaction com qr_code).
     """
+    s = get_settings()
     payload = {
         "transaction_amount": round(amount_cents / 100, 2),
         "description": description[:230],
         "payment_method_id": "pix",
         "payer": {"email": payer_email},
         "external_reference": external_reference,
-        "notification_url": f"{get_settings().public_base_url}/webhooks/mp",
+        "notification_url": f"{s.public_base_url}/webhooks/mp",
     }
+    descriptor = s.mp_statement_descriptor.strip()[:22]
+    if descriptor:
+        payload["statement_descriptor"] = descriptor
     if fee_cents > 0:
         payload["application_fee"] = round(fee_cents / 100, 2)
     async with httpx.AsyncClient(timeout=20) as client:
         r = await client.post(
-            f"{get_settings().mp_api_base}/v1/payments",
+            f"{s.mp_api_base}/v1/payments",
             json=payload,
             headers={
                 "Authorization": f"Bearer {seller_access_token}",

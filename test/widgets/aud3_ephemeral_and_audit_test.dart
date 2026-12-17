@@ -162,5 +162,108 @@ void main() {
         expect(result!.reason.length, greaterThanOrEqualTo(5));
       },
     );
+
+    testWidgets(
+      'showQueueRemovalReasonDialog resolve motivos comuns com 1 toque sem abrir teclado',
+      (tester) async {
+        ({String reasonCategory, String reason})? result;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: JalapaoTheme.themeData,
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    onPressed: () async {
+                      result = await showQueueRemovalReasonDialog(
+                        context: context,
+                        groupCode: 'G-009',
+                        paxQty: 2,
+                        actorId: 'operador:TAB-02',
+                      );
+                    },
+                    child: const Text('REMOVER'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('REMOVER'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(TextField), findsNothing);
+        expect(find.text('Grupo desistiu'), findsOneWidget);
+        expect(find.text('Lançamento errado / teste'), findsOneWidget);
+
+        await tester.tap(find.text('Grupo desistiu'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(TextField), findsNothing);
+        expect(find.text('Adicionar observação (opcional)'), findsOneWidget);
+
+        await tester.tap(find.text('CONFIRMAR REMOÇÃO'));
+        await tester.pumpAndSettle();
+
+        expect(result, isNotNull);
+        expect(result!.reasonCategory, ManualAdjustmentReasonCategory.other);
+        expect(result!.reason, contains('desistiu'));
+      },
+    );
+
+    testWidgets(
+      'showQueueRemovalReasonDialog abre campo obrigatório em Outro motivo',
+      (tester) async {
+        ({String reasonCategory, String reason})? result;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: JalapaoTheme.themeData,
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    onPressed: () async {
+                      result = await showQueueRemovalReasonDialog(
+                        context: context,
+                        groupCode: 'G-010',
+                        paxQty: 3,
+                        actorId: 'operador:TAB-02',
+                      );
+                    },
+                    child: const Text('REMOVER'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('REMOVER'));
+        await tester.pumpAndSettle();
+
+        ElevatedButton confirmButton() => tester.widget<ElevatedButton>(
+          find.widgetWithText(ElevatedButton, 'CONFIRMAR REMOÇÃO'),
+        );
+
+        await tester.tap(find.text('Outro motivo'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(TextField), findsOneWidget);
+        expect(confirmButton().onPressed, isNull);
+
+        await tester.enterText(find.byType(TextField), 'Motivo específico');
+        await tester.pumpAndSettle();
+        expect(confirmButton().onPressed, isNotNull);
+
+        await tester.tap(find.text('CONFIRMAR REMOÇÃO'));
+        await tester.pumpAndSettle();
+
+        expect(result?.reasonCategory, ManualAdjustmentReasonCategory.other);
+        expect(result?.reason, 'Motivo específico');
+      },
+    );
   });
 }

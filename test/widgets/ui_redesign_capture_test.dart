@@ -719,7 +719,7 @@ void main() {
     );
     expect(find.text('NOITE EXCLUSIVA'), findsOneWidget);
     expect(find.text('HÓSPEDES'), findsNWidgets(3)); // toggle + 2 cards de água
-    expect(find.text('LIVRE'), findsNWidgets(2));
+    expect(find.text('Sem grupo na água'), findsNWidgets(2));
     expect(find.text('CHAMAR SAÍDA'), findsNothing);
     expect(find.textContaining('exclusiva de hóspedes'), findsOneWidget);
   });
@@ -736,7 +736,7 @@ void main() {
     expect(find.text('REGISTRAR CHEGADA'), findsOneWidget);
     expect(find.text('G-006'), findsOneWidget);
     expect(find.text('G-007'), findsOneWidget);
-    expect(find.text('GIRO DIÁRIO'), findsOneWidget);
+    expect(find.text('VISITAS ÷ CAPACIDADE'), findsOneWidget);
 
     final entrouBtn = find.ancestor(
       of: find.text('ENTROU'),
@@ -761,6 +761,25 @@ void main() {
     );
     expect(find.text('ENTRADA RÁPIDA'), findsOneWidget);
     expect(find.text('Encerrar (estimado)'), findsOneWidget);
+    expect(find.textContaining('atrasado '), findsWidgets);
+    expect(find.textContaining('chega em '), findsWidgets);
+    expect(find.text('Cancelar reserva'), findsWidgets);
+
+    final checkInText = find.text('CHECK-IN').first;
+    final cancelText = find.text('Cancelar reserva').first;
+    expect(
+      tester.getRect(cancelText).top,
+      greaterThanOrEqualTo(tester.getRect(checkInText).bottom),
+    );
+
+    await tester.tap(find.text('Cancelar reserva').first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('Cancelar reserva?'), findsOneWidget);
+    await tester.tap(find.text('Voltar'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('Cancelar reserva?'), findsNothing);
 
     final staleBtn = find.ancestor(
       of: find.text('Encerrar (estimado)'),
@@ -796,7 +815,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 500));
       },
     );
-    expect(find.text('PRESSÃO DIÁRIA (GIRO)'), findsOneWidget);
+    expect(find.text('VISITAS ÷ CAPACIDADE'), findsOneWidget);
     expect(find.text('OCUPAÇÃO AGORA'), findsOneWidget);
   });
 

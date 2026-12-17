@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     # desconta do vendedor por conta propria). Env: PAYAPI_PLATFORM_FEE_BPS.
     # Substitui o antigo PAYAPI_FEE_PERCENT (0.01), agora ignorado.
     platform_fee_bps: int = Field(default=100, ge=0, le=1000)
+    # Descricao exibida na fatura/extrato do comprador (MP quality check 107;
+    # truncada em 22 caracteres conforme limite pratico das bandeiras).
+    mp_statement_descriptor: str = "JALAPAO MON"
     # Split na fonte via application_fee exige app com modelo Marketplace
     # (conta MP empresarial verificada). Enquanto a conta integradora for PF,
     # rodar com PAYAPI_MP_SPLIT_ENABLED=false: orders mp_link sao criados sem

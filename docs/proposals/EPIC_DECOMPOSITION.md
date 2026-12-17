@@ -90,7 +90,7 @@ Dependências: #13/#14 e protocolo de privacidade/pesquisa (D-consent pendente n
 | # | Tarefa proposta | Paths | Aceite | Verificação | Deps | HUMAN_GATE |
 |---|---|---|---|---|---|---|
 | 10.1 | **Protocolo de privacidade de mídia** (draft) — enquadramento, privacy masks, resolução, retenção, acesso por papel, sinalização, proibição de biometria; submete às decisões institucionais D1–D4 | `docs/security/MEDIA_PRIVACY_PROTOCOL.md` | Cobre stream sem histórico × snapshot científico separadamente | Revisão doc; exige aprovação do mantenedor antes de qualquer uso real | #13 | NO para redigir (aplicação = gate humano) |
-| 10.2 | Avaliação de arquitetura de mídia (ADR) — câmera/IP→gateway→WebRTC/LL-HLS; scheduler de snapshot; opções self-host × serviço; custo de banda do Jalapão | `docs/adr/0003-media-pipeline.md` | ≥2 alternativas com custos/riscos | Revisão doc | 10.1 draft | NO |
+| 10.2 | Avaliação de arquitetura de mídia (ADR) — câmera/IP→gateway→WebRTC/LL-HLS; scheduler de snapshot; opções self-host × serviço; custo de banda do Jalapão | `docs/adr/0005-media-pipeline.md` | ≥2 alternativas com custos/riscos | Revisão doc | 10.1 draft | NO |
 | 10.3 | Contrato `media_snapshot` — metadata (atrativo, timestamp, câmera, protocolo/versão), persistência separada, acesso `pesquisa` | `docs/contracts/media-snapshot.md` | Snapshot nunca no mesmo store do stream | Revisão doc | 10.1, 11.1 | NO |
 | — | Ativação de câmera real, stream ou armazenamento de imagens reais | — | — | — | protocolo aprovado + hardware + campo | **YES** (#manual) |
 

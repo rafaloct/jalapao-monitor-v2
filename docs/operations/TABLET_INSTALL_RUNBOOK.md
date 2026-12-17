@@ -82,20 +82,23 @@ adb install -r jalapao-monitor.apk
 
 ---
 
-## 5. Vincular a conta `posto-NN` e conferir no painel
+## 5. Primeiro uso: vincular a conta `posto-NN` e conferir no painel
 
-Em instalações novas (ou após instalação limpa autorizada), a tela inicial pede apenas o ID do tablet (ex.: `TAB-01`) e a escolha do local — **ela não vincula a conta de posto automaticamente**.
+Em instalações novas (ou após instalação limpa autorizada), a primeira abertura pede apenas o ID do tablet (ex.: `TAB-01`). Toque em **SALVAR E INICIAR**. A conta do posto **não** é vinculada automaticamente.
 
-1. Abra o app e vá à tela **SELECIONAR LOCAL DE MONITORAMENTO**.
-2. Toque no ícone de crachá (**Conta do posto**) no cabeçalho.
-3. Informe o e-mail `posto-NN` e a senha entregues pela coordenação e toque em **VINCULAR**.
+1. Depois de salvar o ID, veja em qual tela o tablet parou:
+   - **Aviso amarelo “Nenhum local aprovado vinculado a este tablet”**: é a tela de espera de um tablet novo ou sem locais baixados. Enquanto a conta não estiver vinculada, a própria faixa mostra o botão **VINCULAR CONTA DO POSTO**. Toque nele.
+   - **Tela SELECIONAR LOCAL DE MONITORAMENTO**: toque no ícone de crachá (**Conta do posto**) no cabeçalho.
+2. Na janela **Vincular conta do posto**, informe o e-mail `posto-NN` e a senha entregues pela coordenação e toque em **VINCULAR**.
    - A credencial fica salva no armazenamento seguro do Android e o app renova o token sozinho.
    - Quem opera o turno não precisa digitar senha depois. **Nunca** envie ou anote senhas em chat público ou papel.
-   - Se o tablet estiver sem sinal na hora, o app continua registrando normalmente; volte para vincular assim que houver conexão (etapa obrigatória antes de fechar o acesso anônimo no servidor).
-4. Escolha o local de trabalho deste tablet (ex.: fervedouro, cachoeira, pousada, restaurante, fazenda ou chácaras).
-5. Opcionalmente, toque no ícone **`ⓘ` (Sobre esta versão)** no cabeçalho para conferir a versão (`appVersion`), o commit (`gitSha`) e a lista de funcionalidades do APK instalado.
-6. Aguarde um ciclo de sincronização (~30 s) ou toque no selo no topo do app para sincronizar na hora.
-7. Abra `/painel` → aba **Tablets** e confirme que o tablet aparece com:
+   - Se aparecer **“E-mail ou senha incorretos”**, confira a conta com a coordenação. Se aparecer **“Sem conexão com o servidor”**, conecte o tablet à internet e tente de novo. Com o acesso anônimo fechado, o tablet novo não baixa os locais enquanto a conta não estiver vinculada.
+3. Quando o vínculo conclui, a janela fecha e o app mostra a confirmação **Tablet vinculado a ...**. Ele já começa a baixar os locais ativos na hora, sem esperar o próximo ciclo.
+   - Se o download encontrar local ativo, a tela de seleção aparece. Escolha o local de trabalho deste tablet (ex.: fervedouro, cachoeira, pousada, restaurante, fazenda ou chácaras).
+   - Se o aviso amarelo continuar, a conta já está vinculada (o botão grande some), mas ainda não há local aprovado no tablet. Peça ao gestor para aprovar e vincular um local; depois da aprovação, aguarde o próximo download automático de locais (até ~1 min com internet).
+4. Opcionalmente, toque no ícone **`ⓘ` (Sobre esta versão)** no cabeçalho para conferir a versão (`appVersion`), o commit (`gitSha`) e a lista de funcionalidades do APK instalado.
+5. Aguarde um ciclo de sincronização (~30 s) ou toque no selo no topo do app para sincronizar na hora.
+6. Abra `/painel` → aba **Tablets** e confirme que o tablet aparece com:
    - **Versão** esperada (ex.: `2.4.0`);
    - **Conta** exibindo o identificador **`posto-NN`** (e não *Sem conta*);
    - **Pendentes** igual a **`0`**;

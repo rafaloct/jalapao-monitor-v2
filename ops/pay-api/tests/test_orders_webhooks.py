@@ -284,3 +284,108 @@ async def test_mp_link_other_mp_errors_still_502(client, monkeypatch):
         },
     )
     assert r.status_code == 502
+
+
+async def test_create_pix_payment_sends_default_statement_descriptor(client, monkeypatch):
+    captured: dict = {}
+
+    class _Resp:
+        status_code = 201
+
+        def json(self):
+            return {"id": 12345}
+
+    async def fake_post(_self, _url, **kwargs):
+        captured["json"] = kwargs["json"]
+        return _Resp()
+
+    monkeypatch.setattr(mp.httpx.AsyncClient, "post", fake_post)
+    await mp.create_pix_payment(
+        seller_access_token="APP_USR-seller-tok",
+        amount_cents=2500,
+        description="Ingresso Cachoeira",
+        external_reference="ord_sd_default",
+        fee_cents=25,
+    )
+    assert captured["json"]["statement_descriptor"] == "JALAPAO MON"
+
+
+async def test_create_pix_payment_truncates_statement_descriptor_to_22_chars(
+    client, monkeypatch
+):
+    monkeypatch.setenv(
+        "PAYAPI_MP_STATEMENT_DESCRIPTOR", "  JALAPAO MONITOR TURISMO EXTRA  "
+    )
+    get_settings.cache_clear()
+    captured: dict = {}
+
+    class _Resp:
+        status_code = 201
+
+        def json(self):
+            return {"id": 12346}
+
+    async def fake_post(_self, _url, **kwargs):
+        captured["json"] = kwargs["json"]
+        return _Resp()
+
+    monkeypatch.setattr(mp.httpx.AsyncClient, "post", fake_post)
+    try:
+        await mp.create_pix_payment(
+            seller_access_token="APP_USR-seller-tok",
+            amount_cents=2500,
+            description="Ingresso Cachoeira",
+            external_reference="ord_sd_trunc",
+            fee_cents=0,
+        )
+        assert captured["json"]["statement_descriptor"] == "JALAPAO MONITOR TURISM"
+        assert len(captured["json"]["statement_descriptor"]) == 22
+    finally:
+        get_settings.cache_clear()
+
+
+async def test_create_pix_payment_omits_blank_statement_descriptor(client, monkeypatch):
+    monkeypatch.setenv("PAYAPI_MP_STATEMENT_DESCRIPTOR", "   ")
+    get_settings.cache_clear()
+    captured: dict = {}
+
+    class _Resp:
+        status_code = 201
+
+        def json(self):
+            return {"id": 12347}
+
+    async def fake_post(_self, _url, **kwargs):
+        captured["json"] = kwargs["json"]
+        return _Resp()
+
+    monkeypatch.setattr(mp.httpx.AsyncClient, "post", fake_post)
+    try:
+        await mp.create_pix_payment(
+            seller_access_token="APP_USR-seller-tok",
+            amount_cents=2500,
+            description="Ingresso Cachoeira",
+            external_reference="ord_sd_blank",
+            fee_cents=0,
+        )
+        assert "statement_descriptor" not in captured["json"]
+    finally:
+        get_settings.cache_clear()
+
+
+async def test_webhook_normalizes_alphanumeric_data_id_to_lowercase_for_hmac(client):
+    order_id = "ORDTST01MA282MN12SXJQ2R3YSXGS19G"
+    ok_res = await client.post(
+        f"/webhooks/mp?type=order&data.id={order_id}",
+        headers=_sign_webhook(order_id.lower(), "req-ord-lower"),
+        json={"action": "order.created", "data": {"id": order_id}},
+    )
+    assert ok_res.status_code == 200
+    assert ok_res.json()["status"] == "orphan"
+
+    bad_res = await client.post(
+        f"/webhooks/mp?type=order&data.id={order_id}",
+        headers=_sign_webhook(order_id, "req-ord-upper"),
+        json={"action": "order.created", "data": {"id": order_id}},
+    )
+    assert bad_res.status_code == 401

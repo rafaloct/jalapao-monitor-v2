@@ -22,6 +22,7 @@ import '../theme/jalapao_theme.dart';
 class CatalogManageScreen extends StatefulWidget {
   final String placeId;
   final String placeName;
+  final String? placeType;
 
   /// Injetável em testes; produção usa o gateway PocketBase padrão.
   final CatalogAdminService? service;
@@ -34,6 +35,7 @@ class CatalogManageScreen extends StatefulWidget {
     super.key,
     required this.placeId,
     required this.placeName,
+    this.placeType,
     this.service,
     this.naturatinsManaged = false,
   });
@@ -52,6 +54,12 @@ class _CatalogManageScreenState extends State<CatalogManageScreen>
         // preços com sessão de gestão (migração SEC-1).
         gateway: PbCatalogGateway(context.read<AuthService>().pb),
       );
+
+  static const Set<String> _lodgingTypes = {'pousada', 'fazenda', 'chacaras'};
+
+  bool get _showDailyRateCard =>
+      _lodgingTypes.contains(widget.placeType) ||
+      ((_catalog?.dailyRateCents ?? 0) > 0);
 
   PlaceCatalog? _catalog;
   bool _loading = true;
@@ -173,6 +181,22 @@ class _CatalogManageScreenState extends State<CatalogManageScreen>
     }
   }
 
+  Future<void> _editDailyRate() async {
+    final result = await showDialog<int?>(
+      context: context,
+      barrierLabel: 'Cancelar',
+      builder: (_) => _DailyRateDialog(initialCents: _catalog?.dailyRateCents),
+    );
+    if (result == null || !mounted) return;
+    try {
+      await _svc.saveDailyRate(placeId: widget.placeId, dailyRateCents: result);
+      _toast('Diária padrão atualizada.');
+      await _load();
+    } catch (_) {
+      _toast('Falha ao salvar diária — verifique a conexão.');
+    }
+  }
+
   // ── Build ────────────────────────────────────────────
 
   @override
@@ -264,11 +288,21 @@ class _CatalogManageScreenState extends State<CatalogManageScreen>
       );
     }
     final catalog = _catalog!;
-    return TabBarView(
+    final tabs = TabBarView(
       controller: _tabs,
       children: [
         _buildProductList(catalog.ticketProducts),
         _buildMenuItemList(catalog.menuItems),
+      ],
+    );
+    if (!_showDailyRateCard) return tabs;
+    return Column(
+      children: [
+        _DailyRateBanner(
+          dailyRateCents: catalog.dailyRateCents,
+          onEdit: _editDailyRate,
+        ),
+        Expanded(child: tabs),
       ],
     );
   }
@@ -926,4 +960,152 @@ Widget _field(
         : null,
     decoration: InputDecoration(labelText: label, prefixIcon: Icon(icon)),
   );
+}
+
+class _DailyRateBanner extends StatelessWidget {
+  final int? dailyRateCents;
+  final VoidCallback onEdit;
+
+  const _DailyRateBanner({required this.dailyRateCents, required this.onEdit});
+
+  @override
+  Widget build(BuildContext context) {
+    final cents = dailyRateCents ?? 0;
+    final formatted = cents > 0
+        ? 'R\$ ${(cents / 100).toStringAsFixed(2).replaceAll('.', ',')} / noite'
+        : 'Não configurada';
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: JalapaoTheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: JalapaoTheme.outline),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.hotel_outlined, color: JalapaoTheme.primaryDeep),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Diária padrão',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                    color: JalapaoTheme.textSync,
+                  ),
+                ),
+                Text(
+                  formatted,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: JalapaoTheme.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          OutlinedButton.icon(
+            onPressed: onEdit,
+            icon: const Icon(Icons.edit_outlined, size: 18),
+            label: const Text('EDITAR DIÁRIA'),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(0, JalapaoTheme.minTouch),
+              foregroundColor: JalapaoTheme.primaryDeep,
+              side: const BorderSide(color: JalapaoTheme.primaryDeep),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DailyRateDialog extends StatefulWidget {
+  final int? initialCents;
+
+  const _DailyRateDialog({required this.initialCents});
+
+  @override
+  State<_DailyRateDialog> createState() => _DailyRateDialogState();
+}
+
+class _DailyRateDialogState extends State<_DailyRateDialog> {
+  late final TextEditingController _rate = TextEditingController(
+    text: (widget.initialCents ?? 0) > 0
+        ? (widget.initialCents! / 100).toStringAsFixed(2).replaceAll('.', ',')
+        : '',
+  );
+  String? _error;
+
+  @override
+  void dispose() {
+    _rate.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final raw = _rate.text.trim();
+    if (raw.isEmpty) {
+      Navigator.pop(context, 0);
+      return;
+    }
+    final parsed = CatalogAdminService.parsePriceToCents(raw);
+    if (parsed == null) {
+      setState(() => _error = 'Valor inválido');
+      return;
+    }
+    Navigator.pop(context, parsed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: JalapaoTheme.background,
+      title: const Text('Diária padrão'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _rate,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(
+              labelText: 'Valor por noite (R\$)',
+              helperText: 'Deixe vazio ou 0 para limpar.',
+              prefixIcon: Icon(Icons.payments_outlined),
+            ),
+          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text(
+                _error!,
+                style: const TextStyle(
+                  color: JalapaoTheme.danger,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('CANCELAR'),
+        ),
+        ElevatedButton(
+          onPressed: _submit,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: JalapaoTheme.primaryDeep,
+            foregroundColor: JalapaoTheme.onPrimary,
+            minimumSize: const Size(110, JalapaoTheme.minTouch),
+          ),
+          child: const Text('SALVAR'),
+        ),
+      ],
+    );
+  }
 }
