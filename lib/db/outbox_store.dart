@@ -146,6 +146,8 @@ class OutboxStore {
   static const String entityGuestFolio = 'guest_folio';
   static const String entityFolioCharge = 'folio_charge';
   static const String entityMealOrder = 'meal_order';
+  // FOL-01 inc. 4: settlement é o `payment` existente (linked_ref=fol_*).
+  static const String entityPayment = 'payment';
 
   static const String opUpsert = 'upsert';
   static const String opCreate = 'create';
@@ -182,6 +184,8 @@ class OutboxStore {
         return 'folio_charge';
       case entityMealOrder:
         return 'meal_order';
+      case entityPayment:
+        return 'payments';
     }
     throw ArgumentError.value(entityType, 'entityType', 'Tipo desconhecido');
   }

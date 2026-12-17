@@ -4,11 +4,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jalapao_monitor/db/outbox_store.dart';
 import 'package:jalapao_monitor/models/folio.dart';
+import 'package:jalapao_monitor/models/payment.dart';
 import 'package:jalapao_monitor/utils/folio_labels.dart';
 import 'package:jalapao_monitor/screens/folio_screen.dart';
 import 'package:jalapao_monitor/widgets/folio_widgets.dart';
 import 'package:jalapao_monitor/services/folio/folio_commands.dart';
 import 'package:jalapao_monitor/services/folio/folio_operator.dart';
+import 'package:jalapao_monitor/services/folio/folio_settlement.dart';
+import 'package:jalapao_monitor/services/folio/folio_statement.dart';
 import 'package:jalapao_monitor/services/folio/meal_order_commands.dart';
 import 'package:jalapao_monitor/theme/jalapao_theme.dart';
 import 'package:jalapao_monitor/utils/brt.dart';
@@ -41,9 +44,22 @@ class _Harness {
       refGenerator: (prefix) =>
           '$prefix${(++_refSeq).toString().padLeft(4, '0')}',
     );
+    settlement = FolioSettlementCommands(
+      store: store,
+      recordMutations: (mutations) async => recorded.addAll(mutations),
+      refGenerator: (prefix) =>
+          '$prefix${(++_refSeq).toString().padLeft(4, '0')}',
+    );
     operator = FolioOperator(
       commands: commands,
       mealCommands: mealCommands,
+      settlement: settlement,
+      payments: store.payments,
+      issueStatement:
+          ({required folio, required placeName, required statement}) async {
+            issuedStatements.add(statement);
+            return 'SYN-F-000001';
+          },
       folios: store.folios,
       charges: store.charges,
       orders: store.orders,
@@ -70,7 +86,9 @@ class _Harness {
   };
   late final FolioCommands commands;
   late final MealOrderCommands mealCommands;
+  late final FolioSettlementCommands settlement;
   late final FolioOperator operator;
+  final issuedStatements = <FolioStatement>[];
   var _refSeq = 0;
 
   Future<GuestFolio> openStay(
@@ -380,7 +398,7 @@ void main() {
   });
 
   testWidgets(
-    'fechar: saldo 0 acerta; saldo > 0 prepara acerto e exige motivo',
+    'fechar: saldo 0 acerta; saldo > 0 oferece acerto e exige motivo',
     (tester) async {
       final harness = _Harness();
       final zero = await harness.openStay('res_synth01');
@@ -403,10 +421,11 @@ void main() {
       await _tap(tester, find.byKey(const Key('folio_back')));
       await _tap(tester, find.byKey(Key('folio_entry_${owing.folioRef}')));
       await _tap(tester, find.byKey(const Key('folio_close')));
-      // Entrada do acerto preparada, dependência do inc. 4 explícita.
-      expect(find.byKey(const Key('folio_settlement_pending')), findsOneWidget);
-      expect(find.textContaining('próximo incremento'), findsOneWidget);
+      // Acerto real do inc. 4 ligado: método + confirmar, sem aviso
+      // de incremento futuro.
+      expect(find.byKey(const Key('folio_settlement_pending')), findsNothing);
       expect(find.byKey(const Key('folio_settle_method_pix')), findsOneWidget);
+      expect(find.byKey(const Key('folio_settle_confirm')), findsOneWidget);
 
       final unpaid = find.byKey(const Key('folio_close_unpaid'));
       await tester.ensureVisible(unpaid);
@@ -465,5 +484,230 @@ void main() {
     expect(harness.operator.balanceCents(folio.folioRef), 0);
     expect(harness.operator.balanceCents(agency.folioRef), 9000);
     await _drain(tester);
+  });
+
+  testWidgets('acerto misto dinheiro+PIX zera saldo e liquida a conta', (
+    tester,
+  ) async {
+    final harness = _Harness();
+    final folio = await harness.openStay('res_synth01');
+    await harness.post(folio, unit: 9000);
+
+    await _pump(tester, harness);
+    await _tap(tester, find.byKey(Key('folio_entry_${folio.folioRef}')));
+    await _tap(tester, find.byKey(const Key('folio_close')));
+
+    // Parcela 1 (dinheiro, parcial): diálogo continua com o restante.
+    await tester.enterText(
+      find.byKey(const Key('folio_settle_amount')),
+      '40,00',
+    );
+    await _settle(tester);
+    await _tap(tester, find.byKey(const Key('folio_settle_confirm')));
+    expect(find.text('Saldo R\$ 50,00'), findsWidgets);
+    expect(
+      harness.store
+          .folios()
+          .firstWhere((f) => f.folioRef == folio.folioRef)
+          .state,
+      FolioState.open,
+      reason: 'parcial não liquida nem finge saldo zerado',
+    );
+
+    // Parcela 2 (PIX, restante): zera e liquida.
+    await _tap(tester, find.byKey(const Key('folio_settle_method_pix')));
+    await _tap(tester, find.byKey(const Key('folio_settle_confirm')));
+
+    expect(find.text('Saldo R\$ 0,00'), findsOneWidget);
+    expect(find.text('Acertada'), findsWidgets);
+    expect(
+      harness.store
+          .folios()
+          .firstWhere((f) => f.folioRef == folio.folioRef)
+          .state,
+      FolioState.settled,
+    );
+    final payments = harness.store.payments();
+    expect(payments.length, 2);
+    expect(
+      payments.map((p) => p.methodRef),
+      containsAll(['pm_dinheiro', 'pm_pix']),
+    );
+    expect(
+      payments.every(
+        (p) => p.linkedRef == folio.folioRef && p.state == PaymentState.settled,
+      ),
+      isTrue,
+    );
+    // Parcelas visíveis no extrato da tela.
+    expect(find.text('Acerto (pagamentos)'), findsOneWidget);
+    expect(find.text('Dinheiro'), findsOneWidget);
+    expect(find.text('PIX'), findsOneWidget);
+    // Payments registrados na outbox (offline-first).
+    expect(
+      harness.recorded
+          .where((m) => m.entityType == OutboxStore.entityPayment)
+          .length,
+      2,
+    );
+    await _drain(tester);
+  });
+
+  testWidgets('acerto parcial mantém conta aberta com saldo correto', (
+    tester,
+  ) async {
+    final harness = _Harness();
+    final folio = await harness.openStay('res_synth01');
+    await harness.post(folio, unit: 9000);
+
+    await _pump(tester, harness);
+    await _tap(tester, find.byKey(Key('folio_entry_${folio.folioRef}')));
+    await _tap(tester, find.byKey(const Key('folio_close')));
+    await _tap(tester, find.byKey(const Key('folio_settle_method_pix')));
+    await tester.enterText(
+      find.byKey(const Key('folio_settle_amount')),
+      '30,00',
+    );
+    await _settle(tester);
+    await _tap(tester, find.byKey(const Key('folio_settle_confirm')));
+    expect(find.text('Saldo R\$ 60,00'), findsWidgets);
+
+    // Valor acima do saldo não registra parcela.
+    await tester.enterText(
+      find.byKey(const Key('folio_settle_amount')),
+      '61,00',
+    );
+    await _settle(tester);
+    expect(
+      tester
+          .widget<FolioActionButton>(
+            find.byKey(const Key('folio_settle_confirm')),
+          )
+          .onPressed,
+      isNull,
+    );
+    expect(harness.store.payments().length, 1);
+
+    // Volta p/ detalhe: aberta, saldo derivado abatido da parcela.
+    await _tap(tester, find.text('VOLTAR'));
+    expect(find.text('Saldo R\$ 60,00'), findsOneWidget);
+    expect(harness.operator.balanceCents(folio.folioRef), 6000);
+    expect(
+      harness.store
+          .folios()
+          .firstWhere((f) => f.folioRef == folio.folioRef)
+          .state,
+      FolioState.open,
+    );
+    expect(find.text('PIX'), findsOneWidget);
+    await _drain(tester);
+  });
+
+  testWidgets('agência faturada fica pendente e só abate ao confirmar', (
+    tester,
+  ) async {
+    final harness = _Harness();
+    final folio = await harness.openStay('res_synth01');
+    await harness.post(folio, unit: 9000);
+
+    await _pump(tester, harness);
+    await _tap(tester, find.byKey(Key('folio_entry_${folio.folioRef}')));
+    await _tap(tester, find.byKey(const Key('folio_close')));
+    await _tap(tester, find.byKey(const Key('folio_settle_method_agencia')));
+    await _tap(tester, find.byKey(const Key('folio_settle_confirm')));
+
+    // Pendente não abate nem liquida: saldo integral, conta aberta.
+    expect(find.text('Saldo R\$ 90,00'), findsOneWidget);
+    expect(harness.operator.balanceCents(folio.folioRef), 9000);
+    expect(harness.operator.pendingPaymentsCents(folio.folioRef), 9000);
+    expect(
+      harness.store
+          .folios()
+          .firstWhere((f) => f.folioRef == folio.folioRef)
+          .state,
+      FolioState.open,
+    );
+    expect(find.textContaining('Pendente de confirmação'), findsOneWidget);
+
+    // Confirmar recebimento no extrato abate e liquida.
+    final payment = harness.store.payments().single;
+    expect(payment.state, PaymentState.authorized);
+    await _tap(
+      tester,
+      find.byKey(Key('folio_payment_confirm_${payment.paymentRef}')),
+    );
+    expect(find.text('Saldo R\$ 0,00'), findsOneWidget);
+    expect(
+      harness.store
+          .folios()
+          .firstWhere((f) => f.folioRef == folio.folioRef)
+          .state,
+      FolioState.settled,
+    );
+    await _drain(tester);
+  });
+
+  testWidgets('imprimir extrato emite folio_statement itemizado', (
+    tester,
+  ) async {
+    final harness = _Harness();
+    final folio = await harness.openStay('res_synth01');
+    await harness.post(folio, unit: 9000);
+    await harness.operator.settle(
+      folio: folio,
+      methodRef: 'pm_pix',
+      amountCents: 4000,
+    );
+
+    await _pump(tester, harness);
+    await _tap(tester, find.byKey(Key('folio_entry_${folio.folioRef}')));
+    await _tap(tester, find.byKey(const Key('folio_print_statement')));
+
+    expect(find.textContaining('Extrato SYN-F-000001 emitido'), findsOneWidget);
+    final statement = harness.issuedStatements.single;
+    expect(statement.folioRef, folio.folioRef);
+    expect(statement.charges.length, 1);
+    expect(statement.payments.length, 1);
+    expect(statement.payments.single.methodLabel, 'PIX');
+    expect(statement.postedCents, 9000);
+    expect(statement.paidCents, 4000);
+    expect(statement.balanceCents, 5000);
+    await _drain(tester);
+  });
+
+  test('operador: lote de agência pendente, confirmação liquida', () async {
+    final harness = _Harness();
+    final agency = (await harness.commands.openAgency(
+      placeId: _placeId,
+      agencyRef: 'agencia-sintetica',
+      period: FolioOperator.currentPeriod(),
+      sessionId: 'ses_synth02',
+      actor: _gerente,
+    )).folio;
+    // Charge direto na conta de agência (transferência cobre o caminho
+    // de estadia; aqui o foco é o lote).
+    await harness.commands.postCharge(
+      folioRef: agency.folioRef,
+      actor: _gerente,
+      sessionId: 'ses_synth02',
+      kind: ChargeKind.dinner,
+      label: 'Jantar grupo',
+      qty: 1,
+      unitAmountCents: 12000,
+    );
+
+    final batch = await harness.operator.settle(
+      folio: agency,
+      methodRef: 'pm_conta_agencia',
+      amountCents: 12000,
+    );
+    expect(batch.payment.channel, PaymentChannel.agency);
+    expect(batch.payment.state, PaymentState.authorized);
+    expect(batch.balanceCents, 12000, reason: 'pendente não abate');
+    expect(batch.folioSettled, isFalse);
+
+    final confirmed = await harness.operator.confirmPayment(batch.payment);
+    expect(confirmed.balanceCents, 0);
+    expect(confirmed.folioSettled, isTrue);
   });
 }

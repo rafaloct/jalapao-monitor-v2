@@ -6,24 +6,40 @@
 /// elegibilidade, persistem a projeção e registram na outbox. Saldo é
 /// sempre derivado (spec §1.3) — nenhum total é digitado ou guardado.
 ///
-/// Settlement (acerto) é o `payment` existente com `linked_ref=fol_*`
-/// (spec §5) e entra no Incremento 4, em frente paralela. Esta fachada
-/// **não inventa** um livro de pagamentos local: a tela prepara o
-/// acerto (método/valor) e o fechamento consome `folio.close`
-/// (acertada com saldo 0, sem acerto com motivo, ou transferência p/
-/// agência). Quando o inc. 4 pousar, [closeFolio] passa a receber os
-/// `FolioSettlement` reais sem mudar a tela.
+/// Settlement (acerto, inc. 4) é o `payment` existente com
+/// `linked_ref=fol_*` (spec §5), executado por
+/// `FolioSettlementCommands`: parcela imediata (dinheiro/PIX/cartão)
+/// abate o saldo derivado na hora, pagamento misto é N parcelas,
+/// parcial mantém a conta aberta com o saldo restante e a parcela que
+/// zera liquida a conta (`settled`). Método faturado
+/// (`agency_invoice`) nasce `authorized` pendente: **não** abate o
+/// saldo nem finge conta acertada — confirma depois, no extrato.
+/// O extrato numerado série `F` (`folio_statement`, §10) é emitido
+/// pelo `ReceiptIssuer` via callback injetado ([printStatement]).
 library;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/folio.dart';
+import '../../models/payment.dart';
+import '../../providers/enterprise_provider.dart';
 import '../../providers/place_provider.dart';
 import '../../utils/brt.dart';
 import '../auth_service.dart';
 import 'folio_commands.dart';
+import 'folio_settlement.dart';
+import 'folio_statement.dart';
 import 'meal_order_commands.dart';
+
+/// Emite o extrato numerado (`folio_statement` série `F`, §10) e
+/// enfileira a impressão; devolve o número do documento. Injetado
+/// para a tela/teste não conhecerem o `ReceiptIssuer`.
+typedef FolioStatementIssuer = Future<String> Function({
+  required GuestFolio folio,
+  required String placeName,
+  required FolioStatement statement,
+});
 
 /// Linha da lista de contas: folio + saldo derivado + elegibilidade.
 class FolioListEntry {
@@ -76,6 +92,9 @@ class FolioOperator extends ChangeNotifier {
   FolioOperator({
     required FolioCommands commands,
     required MealOrderCommands mealCommands,
+    FolioSettlementCommands? settlement,
+    List<Payment> Function()? payments,
+    FolioStatementIssuer? issueStatement,
     required List<GuestFolio> Function() folios,
     required List<FolioCharge> Function() charges,
     required List<MealOrder> Function() orders,
@@ -90,6 +109,9 @@ class FolioOperator extends ChangeNotifier {
     Listenable? upstream,
   }) : _commands = commands,
        _mealCommands = mealCommands,
+       _settlement = settlement,
+       _payments = payments,
+       _issueStatement = issueStatement,
        _folios = folios,
        _charges = charges,
        _orders = orders,
@@ -114,9 +136,23 @@ class FolioOperator extends ChangeNotifier {
   }) {
     final provider = context.read<PlaceProvider>();
     final auth = context.read<AuthService>();
+    final enterprise = context.read<EnterpriseProvider>();
     return FolioOperator(
       commands: provider.folioCommands,
       mealCommands: provider.mealOrderCommands,
+      settlement: provider.folioSettlement,
+      payments: () => provider.allFolioPayments,
+      issueStatement:
+          ({required folio, required placeName, required statement}) async {
+            final receipt = await enterprise.issueFolioStatement(
+              placeId: folio.placeId,
+              placeName: placeName,
+              statement: statement,
+              sessionId: provider.folioSessionId,
+              deviceId: provider.tabletId.isEmpty ? null : provider.tabletId,
+            );
+            return receipt.receiptNumber;
+          },
       folios: () => provider.allFolios,
       charges: () => provider.allFolioCharges,
       orders: () => provider.allMealOrders,
@@ -173,6 +209,9 @@ class FolioOperator extends ChangeNotifier {
 
   final FolioCommands _commands;
   final MealOrderCommands _mealCommands;
+  final FolioSettlementCommands? _settlement;
+  final List<Payment> Function()? _payments;
+  final FolioStatementIssuer? _issueStatement;
   final List<GuestFolio> Function() _folios;
   final List<FolioCharge> Function() _charges;
   final List<MealOrder> Function() _orders;
@@ -270,6 +309,34 @@ class FolioOperator extends ChangeNotifier {
       ..sort((a, b) => b.postedAt.compareTo(a.postedAt));
     return charges;
   }
+
+  /// Parcelas do acerto da conta, da mais antiga à mais nova (§5).
+  /// `authorized` pendente aparece no extrato sem abater o saldo.
+  List<Payment> paymentsForFolio(String folioRef) {
+    final payments =
+        (_payments?.call() ?? const <Payment>[])
+            .where((p) => p.linkedRef == folioRef)
+            .toList()
+          ..sort((a, b) => a.authorizedAt.compareTo(b.authorizedAt));
+    return payments;
+  }
+
+  /// Soma das parcelas faturadas ainda pendentes de confirmação.
+  int pendingPaymentsCents(String folioRef) =>
+      paymentsForFolio(folioRef)
+          .where((p) => p.isAuthorized)
+          .fold(0, (sum, p) => sum + p.amountCents);
+
+  bool get canSettle => _settlement != null;
+  bool get canPrintStatement => _issueStatement != null;
+
+  /// Extrato itemizado derivado do estado corrente (§10): charges,
+  /// parcelas, subcontas e saldo — nenhum total digitado.
+  FolioStatement statementDocument(GuestFolio folio) => buildFolioStatement(
+    folio: folio,
+    charges: _charges(),
+    payments: _payments?.call() ?? const [],
+  );
 
   Map<String?, int> subfolioTotals(String folioRef) =>
       folioSubfolioTotalsCents(folioRef: folioRef, charges: _charges());
@@ -467,10 +534,114 @@ class FolioOperator extends ChangeNotifier {
     return result;
   }
 
-  /// Fechamento (§6.2): saldo 0 → acertada; saldo > 0 exige
-  /// `mode=unpaid` + motivo. [settlements] é a entrada do acerto do
-  /// inc. 4 (`payment` com `linked_ref=fol_*`, §5) — hoje a tela não
-  /// passa nenhum, porque nenhum payment de folio é registrado ainda.
+  FolioSettlementCommands get _requireSettlement {
+    final settlement = _settlement;
+    if (settlement == null) {
+      throw StateError('settlement do folio não ligado nesta fachada');
+    }
+    return settlement;
+  }
+
+  /// Registra uma parcela do acerto (§5) e devolve o resultado com o
+  /// saldo restante derivado:
+  /// - método imediato (dinheiro/PIX/cartão): `payment.settle` direto,
+  ///   abate na hora; parcial mantém a conta aberta, a parcela que
+  ///   zera liquida (`settled`);
+  /// - `agency_invoice` em conta de agência pelo saldo integral:
+  ///   liquidação em lote da competência (`settleAgencyBatch`);
+  /// - `agency_invoice` parcial ou em conta de estadia:
+  ///   `payment.authorize` — nasce pendente, **não** abate o saldo.
+  Future<FolioSettlementResult> settle({
+    required GuestFolio folio,
+    required String methodRef,
+    required int amountCents,
+  }) async {
+    final settlement = _requireSettlement;
+    PaymentMethod? method;
+    for (final candidate in defaultPaymentMethods) {
+      if (candidate.methodRef == methodRef) method = candidate;
+    }
+    final FolioSettlementResult result;
+    if (method != null && method.isAgencyInvoice) {
+      result =
+          folio.kind == FolioKind.agency &&
+              amountCents == balanceCents(folio.folioRef)
+          ? await settlement.settleAgencyBatch(
+              folioRef: folio.folioRef,
+              actor: actor,
+              sessionId: _sessionId(),
+              methodRef: methodRef,
+            )
+          : await settlement.authorizePayment(
+              folioRef: folio.folioRef,
+              actor: actor,
+              sessionId: _sessionId(),
+              methodRef: methodRef,
+              amountCents: amountCents,
+              channel: PaymentChannel.agency,
+            );
+    } else {
+      result = await settlement.settlePayment(
+        folioRef: folio.folioRef,
+        actor: actor,
+        sessionId: _sessionId(),
+        methodRef: methodRef,
+        amountCents: amountCents,
+      );
+    }
+    _changed();
+    return result;
+  }
+
+  /// Confirma parcela faturada pendente (`payment.settle` perfil a):
+  /// só agora ela abate o saldo — e liquida a conta se zerar.
+  Future<FolioSettlementResult> confirmPayment(Payment payment) async {
+    final result = await _requireSettlement.confirmPayment(
+      paymentRef: payment.paymentRef,
+      actor: actor,
+    );
+    _changed();
+    return result;
+  }
+
+  /// Cancela parcela faturada pendente (`payment.void`), com motivo.
+  Future<FolioSettlementResult> voidPayment(
+    Payment payment, {
+    required String reason,
+  }) async {
+    final result = await _requireSettlement.voidPayment(
+      paymentRef: payment.paymentRef,
+      actor: actor,
+      reason: reason.trim(),
+    );
+    _changed();
+    return result;
+  }
+
+  /// Emite e enfileira a impressão do extrato numerado série `F`
+  /// (§10); devolve o número do documento. Falha física de impressão
+  /// não bloqueia: o documento existe e o job fica na fila.
+  Future<String> printStatement(
+    GuestFolio folio, {
+    required String placeName,
+  }) async {
+    final issue = _issueStatement;
+    if (issue == null) {
+      throw StateError('emissor de extrato não ligado nesta fachada');
+    }
+    final number = await issue(
+      folio: folio,
+      placeName: placeName,
+      statement: statementDocument(folio),
+    );
+    _changed();
+    return number;
+  }
+
+  /// Fechamento (§6.2): saldo derivado 0 (charges menos parcelas
+  /// settled do acerto) → acertada; saldo > 0 exige `mode=unpaid` +
+  /// motivo. Parcela pendente não zera saldo, então não fecha como
+  /// acertada por este caminho.
   Future<GuestFolio> closeFolio(
     GuestFolio folio, {
     bool unpaid = false,

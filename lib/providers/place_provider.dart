@@ -15,6 +15,7 @@ import '../models/place_offer.dart';
 import '../models/place_visit.dart';
 import '../models/tourist_origin.dart';
 import '../models/folio.dart';
+import '../models/payment.dart';
 import '../models/reservation.dart';
 import '../models/visit.dart';
 import '../services/auth_service.dart';
@@ -28,6 +29,7 @@ import '../services/sync_service.dart';
 import '../utils/secure_id.dart';
 import '../services/device_session.dart';
 import '../services/folio/meal_order_commands.dart';
+import '../services/folio/folio_settlement.dart';
 
 class PlaceProvider extends ChangeNotifier {
   static const String _normativeCacheKey = 'normativeCapacitiesCache';
@@ -59,6 +61,10 @@ class PlaceProvider extends ChangeNotifier {
   List<FolioCharge> get allFolioCharges => _folioStore.charges();
   List<MealOrder> get allMealOrders => _folioStore.orders();
 
+  /// Parcelas do acerto (inc. 4): `payment` com `linked_ref=fol_*`.
+  /// O saldo derivado já as abate via `FolioCommands.balanceCents`.
+  List<Payment> get allFolioPayments => _folioStore.payments();
+
   /// Sessão operacional derivada do tablet — mesmo `session_id` da
   /// cascata de check-in, até existir entidade de sessão de
   /// monitoramento (ver `_openFolioOnCheckIn`).
@@ -81,6 +87,11 @@ class PlaceProvider extends ChangeNotifier {
   /// A UI do folio executou um comando: republica p/ badge de sync e
   /// demais telas enxergarem a pendência na outbox.
   void notifyFolioChanged() => notifyListeners();
+
+  /// Settlement do folio (FOL-01 inc. 4): parcelas do `payment`
+  /// existente com `linked_ref=fol_*`, misto e lote de agência.
+  FolioSettlementCommands get folioSettlement => _folioSettlement;
+  late final FolioSettlementCommands _folioSettlement;
   late final PlaceOfferStore _offerStore;
   final PocketBase _pb = DeviceSession.client();
   Timer? _syncDownTimer;
@@ -141,9 +152,12 @@ class PlaceProvider extends ChangeNotifier {
       charges: _folioStore.charges,
       saveFolio: _folioStore.saveFolio,
       saveCharge: _folioStore.saveCharge,
+      payments: _folioStore.payments,
+      savePayment: _folioStore.savePayment,
       pendingEntityIds: () => _syncService.pendingEntityIds(const {
         OutboxStore.entityGuestFolio,
         OutboxStore.entityFolioCharge,
+        OutboxStore.entityPayment,
       }),
       discardPending: _syncService.discardPending,
       recordMutations: (mutations) => _syncService.recordMutations([
@@ -162,6 +176,10 @@ class PlaceProvider extends ChangeNotifier {
     _startSyncDownTimer();
     // Meal orders (FOL-01 inc. 3): mesma projeção local e outbox do folio.
     _mealOrderCommands = MealOrderCommands(
+      store: _folioStore,
+      recordMutations: _syncService.recordMutations,
+    );
+    _folioSettlement = FolioSettlementCommands(
       store: _folioStore,
       recordMutations: _syncService.recordMutations,
     );
@@ -440,11 +458,14 @@ class PlaceProvider extends ChangeNotifier {
     _pullingFolios = true;
     try {
       final result = await _folioSyncDown.pull(placeId);
-      if (result.skipped > 0 || result.conflicts > 0) {
+      if (result.skipped > 0 ||
+          result.conflicts > 0 ||
+          result.paymentsUnavailable) {
         debugPrint(
           '[PlaceProvider] syncDownFolios: skipped=${result.skipped} '
           'conflicts=${result.conflicts} '
-          'converged=${result.convergedDuplicates}',
+          'converged=${result.convergedDuplicates} '
+          'paymentsUnavailable=${result.paymentsUnavailable}',
         );
       }
       if (result.changed && !_disposed) notifyListeners();

@@ -1,15 +1,17 @@
 /// Extrato e ações de uma conta de estadia (folio) no tablet.
 ///
-/// Saldo derivado sempre visível (§1.3), lançamento por seleção de
-/// tipo/valor/subconta (§6.4), estorno com motivo (§6.5), pedido de
-/// refeição (§6.7) e fechamento (§6.2) com a entrada do acerto
-/// preparada para o Incremento 4 (`payment` com `linked_ref=fol_*`,
-/// §5) — sem inventar livro de pagamentos local.
+/// Saldo derivado sempre visível (§1.3 — charges menos parcelas
+/// settled do acerto), lançamento por seleção de tipo/valor/subconta
+/// (§6.4), estorno com motivo (§6.5), pedido de refeição (§6.7),
+/// fechamento com acerto real (§6.2/§5: total, parcial ou misto
+/// dinheiro+PIX+cartão, agência faturada pendente) e extrato
+/// numerado série `F` imprimível (§10).
 library;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../models/folio.dart';
+import '../models/payment.dart';
 import '../services/folio/folio_operator.dart';
 import '../theme/jalapao_theme.dart';
 import '../utils/brt.dart';
@@ -68,12 +70,12 @@ class FolioDetailScreen extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       children: [
         _balanceCard(context, folio, balance, subtotals),
-        if (folio.isOpen) ...[
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            if (folio.isOpen) ...[
               FolioActionButton(
                 key: const Key('folio_post_charge'),
                 label: 'Lançar consumo',
@@ -108,8 +110,16 @@ class FolioDetailScreen extends StatelessWidget {
                   ),
                 ),
             ],
-          ),
-        ],
+            if (operator.canPrintStatement)
+              FolioActionButton(
+                key: const Key('folio_print_statement'),
+                label: 'Imprimir extrato',
+                icon: Icons.print_outlined,
+                color: JalapaoTheme.secondaryDeep,
+                onPressed: () => _printStatement(context, folio),
+              ),
+          ],
+        ),
         const SizedBox(height: 20),
         const Text(
           'Extrato',
@@ -135,6 +145,23 @@ class FolioDetailScreen extends StatelessWidget {
             _chargeTile(context, folio, charge),
             const SizedBox(height: 8),
           ],
+        if (operator.paymentsForFolio(folio.folioRef).isNotEmpty) ...[
+          const SizedBox(height: 12),
+          const Text(
+            'Acerto (pagamentos)',
+            style: TextStyle(
+              fontFamily: JalapaoTheme.fontFamily,
+              color: JalapaoTheme.textPrimary,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 8),
+          for (final payment in operator.paymentsForFolio(folio.folioRef)) ...[
+            _paymentTile(context, folio, payment),
+            const SizedBox(height: 8),
+          ],
+        ],
         if (orders.isNotEmpty) ...[
           const SizedBox(height: 12),
           const Text(
@@ -380,6 +407,126 @@ class FolioDetailScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Widget _paymentTile(BuildContext context, GuestFolio folio, Payment payment) {
+    final pending = payment.isAuthorized;
+    final refunded = payment.refundedAmountCents > 0;
+    return Card(
+      color: JalapaoTheme.surface,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  pending ? Icons.schedule : Icons.payments_outlined,
+                  color: pending ? JalapaoTheme.warn : JalapaoTheme.ok,
+                  size: 22,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    paymentMethodLabel(payment.methodRef),
+                    style: const TextStyle(
+                      fontFamily: JalapaoTheme.fontFamily,
+                      color: JalapaoTheme.textPrimary,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                Text(
+                  '-${formatBrlCents(payment.amountCents)}',
+                  style: const TextStyle(
+                    fontFamily: JalapaoTheme.fontFamily,
+                    color: JalapaoTheme.textPrimary,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: JalapaoTheme.tabularFigures,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '${paymentStateLabel(payment.state)} · '
+              '${brtHm(payment.authorizedAt)}'
+              '${refunded ? ' · estornado ${formatBrlCents(payment.refundedAmountCents)}' : ''}',
+              style: TextStyle(
+                fontFamily: JalapaoTheme.fontFamily,
+                color: pending ? JalapaoTheme.warn : JalapaoTheme.textMuted,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            if (pending && folio.isOpen) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  FolioActionButton(
+                    key: Key('folio_payment_confirm_${payment.paymentRef}'),
+                    label: 'Confirmar recebimento',
+                    icon: Icons.check_circle_outline,
+                    filled: true,
+                    color: JalapaoTheme.ok,
+                    onPressed: () => runFolioCommand(
+                      context,
+                      () async => operator.confirmPayment(payment),
+                      successMessage:
+                          'Recebimento confirmado — saldo atualizado.',
+                    ),
+                  ),
+                  FolioActionButton(
+                    key: Key('folio_payment_void_${payment.paymentRef}'),
+                    label: 'Cancelar parcela',
+                    icon: Icons.cancel_outlined,
+                    color: JalapaoTheme.danger,
+                    onPressed: () => _voidPayment(context, payment),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _voidPayment(BuildContext context, Payment payment) async {
+    final reason = await showFolioReasonDialog(
+      context,
+      title: 'Cancelar parcela pendente?',
+      hint: 'Ex.: agência desistiu do faturamento',
+      confirmLabel: 'CANCELAR PARCELA',
+      intro:
+          '${paymentMethodLabel(payment.methodRef)} · '
+          '${formatBrlCents(payment.amountCents)}\n'
+          'A parcela continua no extrato como cancelada — nada se apaga.',
+    );
+    if (reason == null || !context.mounted) return;
+    await runFolioCommand(
+      context,
+      () async => operator.voidPayment(payment, reason: reason),
+      successMessage: 'Parcela cancelada.',
+    );
+  }
+
+  Future<void> _printStatement(BuildContext context, GuestFolio folio) async {
+    String? number;
+    final ok = await runFolioCommand(context, () async {
+      number = await operator.printStatement(folio, placeName: placeName);
+    });
+    if (ok && context.mounted) {
+      folioSnack(
+        context,
+        'Extrato $number emitido — impressão na fila da impressora.',
+      );
+    }
   }
 
   Future<void> _voidCharge(BuildContext context, FolioCharge charge) async {
@@ -828,8 +975,12 @@ class _PlaceOrderDialogState extends State<_PlaceOrderDialog> {
   }
 }
 
-/// Fechamento: acertada (saldo 0), sem acerto com motivo, transferência
-/// p/ agência (gerente) e a entrada do acerto preparada p/ o inc. 4.
+/// Fechamento com acerto real (§6.2/§5): parcela total/parcial/mista
+/// (dinheiro, PIX, cartão) registra `payment` ligado à conta e abate
+/// o saldo derivado na hora — parcial mantém a conta aberta com o
+/// saldo restante, a parcela que zera liquida (`settled`). Agência
+/// faturada nasce pendente e não abate. Sem acerto exige motivo;
+/// transferência p/ agência é do gerente.
 class _CloseFolioDialog extends StatefulWidget {
   const _CloseFolioDialog({
     required this.operator,
@@ -846,13 +997,39 @@ class _CloseFolioDialog extends StatefulWidget {
 }
 
 class _CloseFolioDialogState extends State<_CloseFolioDialog> {
-  String _method = 'dinheiro';
-  late final _amount = TextEditingController(
-    text: (widget.balanceCents / 100).toStringAsFixed(2).replaceAll('.', ','),
-  );
+  /// Métodos oferecidos: chave da tela → `pm_*` do catálogo (inc. 4).
+  /// Conta de agência só liquida no canal de agência (§5).
+  static const _stayMethods = {
+    'dinheiro': ('Dinheiro', 'pm_dinheiro'),
+    'pix': ('PIX', 'pm_pix'),
+    'cartao_debito': ('Cartão débito', 'pm_cartao_debito'),
+    'cartao_credito': ('Cartão crédito', 'pm_cartao_credito'),
+    'agencia': ('Agência faturada', 'pm_conta_agencia'),
+  };
+  static const _agencyMethods = {
+    'agencia': ('Agência faturada (lote)', 'pm_conta_agencia'),
+  };
+
+  late String _method = widget.folio.kind == FolioKind.agency
+      ? 'agencia'
+      : 'dinheiro';
+  late int _balance = widget.balanceCents;
+  late final _amount = TextEditingController(text: _formatAmount(_balance));
   final _reason = TextEditingController();
   GuestFolio? _agencyFolio;
   bool _busy = false;
+
+  static String _formatAmount(int cents) =>
+      (cents / 100).toStringAsFixed(2).replaceAll('.', ',');
+
+  Map<String, (String, String)> get _methods =>
+      widget.folio.kind == FolioKind.agency ? _agencyMethods : _stayMethods;
+
+  int? get _amountCents => parseBrlCents(_amount.text);
+  bool get _amountValid {
+    final cents = _amountCents;
+    return cents != null && cents >= 1 && cents <= _balance;
+  }
 
   @override
   void dispose() {
@@ -869,11 +1046,68 @@ class _CloseFolioDialogState extends State<_CloseFolioDialog> {
     if (ok) Navigator.pop(context);
   }
 
+  /// Registra a parcela e reage ao saldo derivado resultante: zerou →
+  /// conta liquidada, fecha o diálogo; parcial → diálogo continua com
+  /// o saldo restante p/ próxima parcela do misto; faturada pendente →
+  /// fecha o diálogo sem fingir acerto (saldo continua devido).
+  Future<void> _settle() async {
+    final cents = _amountCents;
+    if (cents == null) return;
+    setState(() => _busy = true);
+    try {
+      final result = await widget.operator.settle(
+        folio: widget.folio,
+        methodRef: _methods[_method]!.$2,
+        amountCents: cents,
+      );
+      if (!mounted) return;
+      if (result.payment.isAuthorized) {
+        folioSnack(
+          context,
+          'Parcela faturada registrada como pendente — o saldo de '
+          '${formatBrlCents(result.balanceCents)} só abate quando o '
+          'recebimento for confirmado no extrato.',
+        );
+        Navigator.pop(context);
+      } else if (result.folioSettled) {
+        folioSnack(context, 'Conta acertada — saldo zerado.');
+        Navigator.pop(context);
+      } else {
+        setState(() {
+          _balance = result.balanceCents;
+          _amount.text = _formatAmount(_balance);
+          _busy = false;
+        });
+        folioSnack(
+          context,
+          'Parcela registrada. Saldo restante '
+          '${formatBrlCents(_balance)} — conta continua aberta.',
+        );
+      }
+    } on FolioConflict catch (conflict) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      folioSnack(context, folioConflictMessage(conflict));
+    } on PaymentConflict catch (conflict) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      folioSnack(context, paymentConflictMessage(conflict));
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      folioSnack(
+        context,
+        'Não foi possível registrar o acerto. Tente de novo.',
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final folio = widget.folio;
-    final balance = widget.balanceCents;
+    final balance = _balance;
     final agencies = widget.operator.openAgencyFolios(folio.placeId);
+    final pending = widget.operator.pendingPaymentsCents(folio.folioRef);
     return AlertDialog(
       backgroundColor: JalapaoTheme.background,
       title: Text('Fechar conta ${folioDisplayName(folio)}'),
@@ -894,6 +1128,19 @@ class _CloseFolioDialogState extends State<_CloseFolioDialog> {
                   fontFeatures: JalapaoTheme.tabularFigures,
                 ),
               ),
+              if (pending > 0) ...[
+                const SizedBox(height: 4),
+                Text(
+                  'Faturado pendente de confirmação: '
+                  '${formatBrlCents(pending)} (não abate o saldo).',
+                  style: const TextStyle(
+                    fontFamily: JalapaoTheme.fontFamily,
+                    color: JalapaoTheme.warn,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
               if (balance <= 0) ...[
                 const Text(
@@ -924,17 +1171,14 @@ class _CloseFolioDialogState extends State<_CloseFolioDialog> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    for (final method in const {
-                      'dinheiro': 'Dinheiro',
-                      'pix': 'PIX',
-                      'cartao': 'Cartão',
-                      'agencia': 'Agência faturada',
-                    }.entries)
+                    for (final method in _methods.entries)
                       ChoiceChip(
                         key: Key('folio_settle_method_${method.key}'),
-                        label: Text(method.value),
+                        label: Text(method.value.$1),
                         selected: _method == method.key,
-                        onSelected: (_) => setState(() => _method = method.key),
+                        onSelected: _busy
+                            ? null
+                            : (_) => setState(() => _method = method.key),
                       ),
                   ],
                 ),
@@ -947,40 +1191,52 @@ class _CloseFolioDialogState extends State<_CloseFolioDialog> {
                   ),
                   decoration: const InputDecoration(
                     labelText: 'Valor do acerto (R\$)',
+                    helperText:
+                        'Total fecha a conta; parcial mantém aberta '
+                        'com o saldo restante (misto = várias parcelas).',
                     border: OutlineInputBorder(),
                   ),
+                  onChanged: (_) => setState(() {}),
                 ),
-                const SizedBox(height: 8),
-                Container(
-                  key: const Key('folio_settlement_pending'),
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: JalapaoTheme.surfaceMuted,
-                    borderRadius: BorderRadius.circular(12),
+                if (!_amountValid) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Informe um valor entre R\$ 0,01 e '
+                    '${formatBrlCents(balance)}.',
+                    style: const TextStyle(
+                      fontFamily: JalapaoTheme.fontFamily,
+                      color: JalapaoTheme.danger,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                  child: const Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(Icons.schedule, color: JalapaoTheme.warn, size: 22),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Registro do acerto entra no próximo '
-                          'incremento (pagamento ligado à conta). '
-                          'Por enquanto: transfira p/ agência ou feche '
-                          'sem acerto com o motivo — o saldo continua '
-                          'devido e visível no fechamento do dia.',
-                          style: TextStyle(
-                            fontFamily: JalapaoTheme.fontFamily,
-                            color: JalapaoTheme.textPrimary,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
+                ],
+                if (_method == 'agencia') ...[
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Agência faturada entra como pendente: não abate o '
+                    'saldo nem fecha a conta até o recebimento ser '
+                    'confirmado no extrato.',
+                    style: TextStyle(
+                      fontFamily: JalapaoTheme.fontFamily,
+                      color: JalapaoTheme.warn,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
+                ],
+                const SizedBox(height: 12),
+                FolioActionButton(
+                  key: const Key('folio_settle_confirm'),
+                  label: _method == 'agencia'
+                      ? 'Registrar faturamento (pendente)'
+                      : _amountCents == balance
+                      ? 'Registrar acerto e fechar'
+                      : 'Registrar parcela',
+                  icon: Icons.point_of_sale,
+                  filled: true,
+                  color: JalapaoTheme.ok,
+                  onPressed: _busy || !_amountValid ? null : _settle,
                 ),
                 if (folio.kind == FolioKind.stay) ...[
                   const SizedBox(height: 20),

@@ -8,6 +8,7 @@
 library;
 
 import '../models/folio.dart';
+import '../models/payment.dart';
 
 /// `R$ 1.234,56` a partir de centavos. Negativo: `-R$ 10,00`.
 String formatBrlCents(int cents) {
@@ -137,6 +138,50 @@ String folioConflictMessage(FolioConflict conflict) {
     'ORDER_CANCEL_REASON_REQUIRED' => 'Informe o motivo do cancelamento.',
     'ORDER_SERVICE_INVALID' => 'Pedido inválido. Confira pratos e serviço.',
     _ => 'Não foi possível concluir. Tente de novo.',
+  };
+  return '$base (${conflict.code})';
+}
+
+/// Rótulo do método de acerto (`pm_*` do catálogo, inc. 4). Método fora
+/// do catálogo local mostra o próprio ref — nunca inventa nome.
+String paymentMethodLabel(String methodRef) {
+  for (final method in defaultPaymentMethods) {
+    if (method.methodRef == methodRef) return method.label;
+  }
+  return methodRef;
+}
+
+/// Estado da parcela do acerto em linguagem de campo. `authorized`
+/// pendente não abate o saldo (§5) — o rótulo diz isso.
+String paymentStateLabel(PaymentState state) => switch (state) {
+  PaymentState.settled => 'Acertado',
+  PaymentState.authorized => 'Pendente de confirmação — não abate o saldo',
+  PaymentState.refunded => 'Estornado',
+  PaymentState.voided => 'Cancelado',
+};
+
+/// Frase de campo para conflito de pagamento do acerto (inc. 4).
+String paymentConflictMessage(PaymentConflict conflict) {
+  final base = switch (conflict.code) {
+    'PAYMENT_EXCEEDS_BALANCE' =>
+      'O valor passa do saldo da conta. Confira o saldo e o valor '
+          'recebido antes de registrar.',
+    'PAYMENT_AMOUNT_INVALID' => 'Informe um valor de acerto maior que zero.',
+    'PAYMENT_NOT_FOUND' =>
+      'Parcela não encontrada neste tablet. Sincronize e tente de novo.',
+    'PAYMENT_INVALID_STATE' =>
+      'Esta parcela já mudou de estado. Confira o extrato da conta.',
+    'PAYMENT_NOT_SETTLED' =>
+      'Só parcela acertada pode ser estornada. Confira o extrato.',
+    'METHOD_NOT_FOUND' || 'METHOD_INACTIVE' || 'METHOD_SCOPE_MISMATCH' =>
+      'Este método de pagamento não está ativo para este local.',
+    'METHOD_CHANNEL_MISMATCH' =>
+      'Este método não vale para o tipo desta conta (agência liquida '
+          'no canal de agência).',
+    'METHOD_REQUIRES_AUTHORIZE' =>
+      'Este método é faturado: ele entra como pendente e só abate o '
+          'saldo quando confirmado.',
+    _ => 'Não foi possível registrar o acerto. Tente de novo.',
   };
   return '$base (${conflict.code})';
 }

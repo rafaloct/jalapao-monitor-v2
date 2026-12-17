@@ -37,6 +37,7 @@ library;
 import 'dart:convert';
 
 import '../../models/folio.dart';
+import '../../models/payment.dart';
 
 /// `(collection, filter, params)` → registros como mapas (com `id`).
 /// Mesmo contrato de `RemoteFetch` do peer pull de visits.
@@ -62,6 +63,9 @@ class FolioSyncDownResult {
     this.foliosReplaced = 0,
     this.chargesInserted = 0,
     this.chargesReplaced = 0,
+    this.paymentsInserted = 0,
+    this.paymentsReplaced = 0,
+    this.paymentsUnavailable = false,
     this.keptPending = 0,
     this.convergedDuplicates = 0,
     this.discardedPending = 0,
@@ -73,6 +77,17 @@ class FolioSyncDownResult {
   final int foliosReplaced;
   final int chargesInserted;
   final int chargesReplaced;
+
+  /// Parcelas do settlement baixadas/mescladas (inc. 4): sem elas o
+  /// segundo tablet não enxerga o acerto e cobraria de novo.
+  final int paymentsInserted;
+  final int paymentsReplaced;
+
+  /// Collection `payments` inacessível neste ciclo (ex.: migration do
+  /// inc. 4 ainda não aplicada no servidor): folios/charges baixam
+  /// normalmente e as parcelas tentam de novo no próximo pull — app
+  /// novo contra servidor antigo não pode quebrar o sync-down inteiro.
+  final bool paymentsUnavailable;
 
   /// Remotos do mesmo estágio ignorados para não sobrescrever mutação
   /// local ainda pendente na outbox.
@@ -98,6 +113,8 @@ class FolioSyncDownResult {
           foliosReplaced +
           chargesInserted +
           chargesReplaced +
+          paymentsInserted +
+          paymentsReplaced +
           convergedDuplicates +
           discardedPending >
       0;
@@ -110,6 +127,8 @@ class FolioSyncDown {
     required List<FolioCharge> Function() charges,
     required Future<void> Function(GuestFolio folio) saveFolio,
     required Future<void> Function(FolioCharge charge) saveCharge,
+    List<Payment> Function()? payments,
+    Future<void> Function(Payment payment)? savePayment,
     required Future<Set<String>> Function() pendingEntityIds,
     required Future<void> Function(String entityType, String entityId)
     discardPending,
@@ -121,6 +140,8 @@ class FolioSyncDown {
        _charges = charges,
        _saveFolio = saveFolio,
        _saveCharge = saveCharge,
+       _payments = payments,
+       _savePayment = savePayment,
        _pendingEntityIds = pendingEntityIds,
        _discardPending = discardPending,
        _recordMutations = recordMutations,
@@ -131,6 +152,8 @@ class FolioSyncDown {
   final List<FolioCharge> Function() _charges;
   final Future<void> Function(GuestFolio folio) _saveFolio;
   final Future<void> Function(FolioCharge charge) _saveCharge;
+  final List<Payment> Function()? _payments;
+  final Future<void> Function(Payment payment)? _savePayment;
   final Future<Set<String>> Function() _pendingEntityIds;
   final Future<void> Function(String entityType, String entityId)
   _discardPending;
@@ -140,6 +163,7 @@ class FolioSyncDown {
 
   static const entityGuestFolio = 'guest_folio';
   static const entityFolioCharge = 'folio_charge';
+  static const entityPayment = 'payment';
 
   /// Janela de terminais/voids recentes (ver doc da biblioteca).
   static const recentWindow = Duration(days: 35);
@@ -214,12 +238,46 @@ class FolioSyncDown {
       }
     }
 
+    // Payments dos folios baixados + atualizados na janela (inc. 4):
+    // saldo do segundo tablet só fecha com as parcelas do primeiro.
+    final remotePayments = <String, Payment>{};
+    var paymentsUnavailable = false;
+    if (_payments != null && _savePayment != null) {
+      try {
+        for (final chunk in chunks) {
+          final params = <String, dynamic>{'p': placeId, 'since': since};
+          final orRefs = StringBuffer();
+          for (var i = 0; i < chunk.length; i++) {
+            params['f$i'] = chunk[i];
+            orRefs.write(' || linked_ref = {:f$i}');
+          }
+          final rows = await _fetch(
+            'payments',
+            'place_id = {:p} && (updated >= {:since}$orRefs)',
+            params,
+          );
+          for (final row in rows) {
+            final payment = paymentFromRemoteRow(row, placeId: placeId);
+            if (payment == null) {
+              skipped++;
+              continue;
+            }
+            remotePayments[payment.paymentRef] = payment;
+          }
+        }
+      } catch (_) {
+        paymentsUnavailable = true;
+        remotePayments.clear();
+      }
+    }
+
     // Pendências lidas depois do fetch: mutação registrada durante a
     // consulta entra na proteção e não é sobrescrita pela fusão.
     final pending = await _pendingEntityIds();
 
     var foliosInserted = 0, foliosReplaced = 0;
     var chargesInserted = 0, chargesReplaced = 0;
+    var paymentsInserted = 0, paymentsReplaced = 0;
     var keptPending = 0, discardedPending = 0;
 
     final localFolios = {for (final f in _folios()) f.folioRef: f};
@@ -276,6 +334,37 @@ class FolioSyncDown {
       }
     }
 
+    if (_payments != null && _savePayment != null) {
+      final localPayments = {for (final p in _payments()) p.paymentRef: p};
+      for (final remote in remotePayments.values) {
+        final local = localPayments[remote.paymentRef];
+        if (local == null) {
+          await _savePayment(remote);
+          paymentsInserted++;
+          continue;
+        }
+        if (_paymentEquals(local, remote)) continue;
+        // Estado nunca regride: authorized < settled < refunded/voided;
+        // estorno parcial (mesmo settled, refunded maior) também vence.
+        final remoteWins =
+            _paymentRank(remote) > _paymentRank(local) ||
+            (_paymentRank(remote) == _paymentRank(local) &&
+                remote.refundedAmountCents > local.refundedAmountCents);
+        if (!remoteWins) continue;
+        if (pending.contains(remote.paymentRef) &&
+            _paymentRank(remote) == _paymentRank(local)) {
+          keptPending++;
+          continue;
+        }
+        await _savePayment(remote);
+        paymentsReplaced++;
+        if (pending.contains(remote.paymentRef)) {
+          await _discardPending(entityPayment, remote.paymentRef);
+          discardedPending++;
+        }
+      }
+    }
+
     final convergence = await _convergeDuplicates(
       placeId: placeId,
       remoteFolios: remoteFolios,
@@ -287,6 +376,9 @@ class FolioSyncDown {
       foliosReplaced: foliosReplaced,
       chargesInserted: chargesInserted,
       chargesReplaced: chargesReplaced,
+      paymentsInserted: paymentsInserted,
+      paymentsReplaced: paymentsReplaced,
+      paymentsUnavailable: paymentsUnavailable,
       keptPending: keptPending,
       convergedDuplicates: convergence.converged,
       discardedPending: discardedPending + convergence.discarded,
@@ -384,6 +476,22 @@ class FolioSyncDown {
               moved.toJson(),
             ),
           );
+        }
+        // Parcelas do perdedor acompanham os charges ao vigente —
+        // dinheiro já recebido não some do saldo do folio válido.
+        if (_payments != null && _savePayment != null) {
+          for (final payment in _payments()) {
+            if (payment.linkedRef != loser.folioRef) continue;
+            final moved = payment.relinkedTo(winnerRef);
+            await _savePayment(moved);
+            mutations.add(
+              FolioSyncMutation(
+                entityPayment,
+                moved.paymentRef,
+                moved.toJson(),
+              ),
+            );
+          }
         }
         final transferred = loser.copyWith(
           state: FolioState.transferred,
@@ -568,3 +676,39 @@ bool _chargeEquals(FolioCharge a, FolioCharge b) =>
     a.voidReason == b.voidReason &&
     a.voidedBy == b.voidedBy &&
     _sameInstant(a.postedAt, b.postedAt);
+
+int _paymentRank(Payment payment) => switch (payment.state) {
+  PaymentState.authorized => 0,
+  PaymentState.settled => 1,
+  PaymentState.refunded => 2,
+  PaymentState.voided => 2,
+};
+
+bool _paymentEquals(Payment a, Payment b) =>
+    a.linkedRef == b.linkedRef &&
+    a.state == b.state &&
+    a.amountCents == b.amountCents &&
+    a.refundedAmountCents == b.refundedAmountCents &&
+    a.methodRef == b.methodRef;
+
+/// `payments` remoto → [Payment]; `null` se malformado ou de outro
+/// place (escopo SEC-3 também no cliente).
+Payment? paymentFromRemoteRow(
+  Map<String, dynamic> row, {
+  required String placeId,
+}) {
+  try {
+    final json = _normalized(
+      row,
+      refKey: 'payment_ref',
+      optionalText: const ['settled_at', 'refunded_at', 'voided_at'],
+    );
+    if (json['place_id'] != placeId) return null;
+    if (json['refunded_amount_cents'] == null) {
+      json['refunded_amount_cents'] = 0;
+    }
+    return Payment.fromJson(json);
+  } catch (_) {
+    return null;
+  }
+}

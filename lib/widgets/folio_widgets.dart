@@ -9,6 +9,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../models/folio.dart';
+import '../models/payment.dart';
 import '../services/folio/folio_operator.dart';
 import '../theme/jalapao_theme.dart';
 import 'screen_header.dart';
@@ -338,6 +339,9 @@ Future<bool> runFolioCommand(
     return true;
   } on FolioConflict catch (conflict) {
     if (context.mounted) folioSnack(context, folioConflictMessage(conflict));
+    return false;
+  } on PaymentConflict catch (conflict) {
+    if (context.mounted) folioSnack(context, paymentConflictMessage(conflict));
     return false;
   } catch (_) {
     if (context.mounted) {

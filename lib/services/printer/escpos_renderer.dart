@@ -21,6 +21,10 @@ enum PrintDocumentKind {
 
   /// Recibo de consumo com pagamento confirmado.
   receipt,
+
+  /// Extrato/conferência da conta do folio (folio.md §10) — itens,
+  /// subcontas, payments aplicados e saldo; não-fiscal.
+  folioStatement,
 }
 
 /// Dados já resolvidos da transação para compor o papel — o renderer não
@@ -79,6 +83,10 @@ class ReceiptPrintData {
   /// `REIMPRESSÃO #n` (`receipt.md` §4.2).
   final int reprintCount;
 
+  /// Linhas itemizadas do extrato (`folio_statement`): lançamentos,
+  /// subcontas, payments e saldo, já formatadas pelo domínio.
+  final List<String> statementLines;
+
   /// Dados do documento a compor.
   const ReceiptPrintData({
     required this.kind,
@@ -96,6 +104,7 @@ class ReceiptPrintData {
     this.paymentMethodLabel,
     this.paymentAmountCents,
     this.reprintCount = 0,
+    this.statementLines = const [],
   });
 }
 
@@ -155,6 +164,11 @@ class EscPosRenderer {
         if (doc.ticketLabel != null) {
           _line(out, doc.ticketLabel!, cols, bold: true, big: true);
         }
+      case PrintDocumentKind.folioStatement:
+        _line(out, 'EXTRATO DA CONTA', cols, bold: true);
+        if (doc.ticketLabel != null) {
+          _line(out, doc.ticketLabel!, cols, bold: true, big: true);
+        }
     }
 
     if (doc.reprintCount > 0) {
@@ -162,7 +176,9 @@ class EscPosRenderer {
     }
 
     _rule(out, cols);
-    _line(out, 'Pessoas: ${doc.paxQty}', cols);
+    if (doc.kind != PrintDocumentKind.folioStatement) {
+      _line(out, 'Pessoas: ${doc.paxQty}', cols);
+    }
     final channel = doc.channel;
     if (channel != null && channel.isNotEmpty) {
       _line(out, 'Canal: ${_channelLabel(channel)}', cols);
@@ -176,6 +192,12 @@ class EscPosRenderer {
     if (utc != null && utc.isNotEmpty) _line(out, 'UTC: $utc', cols);
     final brt = doc.issuedAtBrt;
     if (brt != null && brt.isNotEmpty) _line(out, 'BRT: $brt', cols);
+
+    if (doc.kind == PrintDocumentKind.folioStatement) {
+      for (final line in doc.statementLines) {
+        _lineLeft(out, line, cols, bold: line.startsWith('SALDO:'));
+      }
+    }
 
     final amount = doc.paymentAmountCents;
     if (doc.kind == PrintDocumentKind.receipt && amount != null) {
@@ -220,6 +242,23 @@ class EscPosRenderer {
           : null,
       cut: cut,
     );
+  }
+
+  /// Linha alinhada à esquerda (itens do extrato — leitura de tabela,
+  /// não de senha). Quebra por palavras como [_line].
+  static void _lineLeft(
+    BytesBuilder out,
+    String text,
+    int cols, {
+    bool bold = false,
+  }) {
+    out.add(_alignLeft);
+    if (bold) out.add(_boldOn);
+    for (final line in _wrap(text, cols)) {
+      out.add(latin1.encode(line));
+      out.add(const [_lf]);
+    }
+    if (bold) out.add(_boldOff);
   }
 
   static void _rule(BytesBuilder out, int cols) {
