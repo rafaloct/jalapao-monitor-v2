@@ -293,7 +293,12 @@ class FolioOperator extends ChangeNotifier {
     required String serviceDate,
   }) {
     return [
-      for (final service in MealService.values)
+      // Ordem do dia na cozinha: café → almoço → jantar.
+      for (final service in const [
+        MealService.breakfast,
+        MealService.lunch,
+        MealService.dinner,
+      ])
         () {
           final orders = _mealCommands.ordersForService(
             placeId: placeId,
