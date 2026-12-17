@@ -1,8 +1,28 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../providers/place_provider.dart';
 import '../services/device_session.dart';
 import '../theme/jalapao_theme.dart';
+
+/// Abre o diálogo de vínculo da conta do posto. Também usado pela tela de
+/// espera de tablet sem local: com o acesso anônimo fechado (SEC-3), um
+/// tablet novo só baixa os locais depois de vinculado.
+Future<void> showPostoAccountDialog(
+  BuildContext context,
+  DeviceSession session,
+) {
+  return showDialog<void>(
+    context: context,
+    barrierLabel: 'Fechar',
+    builder: (_) => ChangeNotifierProvider<DeviceSession>.value(
+      value: session,
+      child: const _PostoAccountDialog(),
+    ),
+  );
+}
 
 /// Botão "Conta do posto" (tela de escolha do local). Vincula o tablet a uma
 /// conta `posto-NN` uma única vez; depois mostra a qual conta está ligado.
@@ -19,14 +39,7 @@ class PostoAccountButton extends StatelessWidget {
         ? JalapaoTheme.textMuted
         : (problem ? JalapaoTheme.warn : JalapaoTheme.ok);
     return IconButton(
-      onPressed: () => showDialog<void>(
-        context: context,
-        barrierLabel: 'Fechar',
-        builder: (_) => ChangeNotifierProvider<DeviceSession>.value(
-          value: session,
-          child: const _PostoAccountDialog(),
-        ),
-      ),
+      onPressed: () => showPostoAccountDialog(context, session),
       icon: Icon(
         session.isLinked ? Icons.verified_user : Icons.badge_outlined,
         color: color,
@@ -66,6 +79,15 @@ class _PostoAccountDialogState extends State<_PostoAccountDialog> {
     final err = await session.link(_email.text, _password.text);
     if (!mounted) return;
     if (err == null) {
+      // Baixa os locais já com o token do posto: sem isso o tablet novo
+      // seguia na tela de espera até o próximo ciclo de sync.
+      unawaited(
+        Provider.of<PlaceProvider?>(
+              context,
+              listen: false,
+            )?.syncDownActivePlaces() ??
+            Future<void>.value(),
+      );
       Navigator.of(context).pop();
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(content: Text('Tablet vinculado a ${session.email}')),
