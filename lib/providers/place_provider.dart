@@ -54,40 +54,6 @@ class PlaceProvider extends ChangeNotifier {
   MealOrderCommands get mealOrderCommands => _mealOrderCommands;
   late final MealOrderCommands _mealOrderCommands;
 
-  /// Projeção local do folio para a UI do operador (contas/extrato/
-  /// cozinha). Somente leitura: escrita é pelos comandos, que
-  /// registram na outbox. Sem nome/telefone de hóspede (spec §1.1).
-  List<GuestFolio> get allFolios => _folioStore.folios();
-  List<FolioCharge> get allFolioCharges => _folioStore.charges();
-  List<MealOrder> get allMealOrders => _folioStore.orders();
-
-  /// Parcelas do acerto (inc. 4): `payment` com `linked_ref=fol_*`.
-  /// O saldo derivado já as abate via `FolioCommands.balanceCents`.
-  List<Payment> get allFolioPayments => _folioStore.payments();
-
-  /// Sessão operacional derivada do tablet — mesmo `session_id` da
-  /// cascata de check-in, até existir entidade de sessão de
-  /// monitoramento (ver `_openFolioOnCheckIn`).
-  String get folioSessionId =>
-      'ses_${tabletId.isNotEmpty ? tabletId : 'tablet-sem-id'}';
-
-  /// Fotografias de estadia (sem PII) p/ elegibilidade do folio:
-  /// só referência, local, estado, mesa e tamanho do grupo.
-  Map<String, FolioStaySnapshot> folioStaysByRef(String placeId) => {
-    for (final r in _reservationsBox.values.where((r) => r.placeId == placeId))
-      r.id: FolioStaySnapshot(
-        reservationRef: r.id,
-        placeId: r.placeId,
-        status: r.status,
-        tableLabel: r.tableLabel,
-        paxQty: r.paxQty,
-      ),
-  };
-
-  /// A UI do folio executou um comando: republica p/ badge de sync e
-  /// demais telas enxergarem a pendência na outbox.
-  void notifyFolioChanged() => notifyListeners();
-
   /// Settlement do folio (FOL-01 inc. 4): parcelas do `payment`
   /// existente com `linked_ref=fol_*`, misto e lote de agência.
   FolioSettlementCommands get folioSettlement => _folioSettlement;
@@ -1573,6 +1539,40 @@ class PlaceProvider extends ChangeNotifier {
         .toList()
       ..sort((a, b) => b.scheduledTime.compareTo(a.scheduledTime));
   }
+
+  /// Projeção local do folio para a UI do operador (contas/extrato/
+  /// cozinha). Somente leitura: escrita é pelos comandos, que
+  /// registram na outbox. Sem nome/telefone de hóspede (spec §1.1).
+  List<GuestFolio> get allFolios => _folioStore.folios();
+  List<FolioCharge> get allFolioCharges => _folioStore.charges();
+  List<MealOrder> get allMealOrders => _folioStore.orders();
+
+  /// Parcelas do acerto (inc. 4): `payment` com `linked_ref=fol_*`.
+  /// O saldo derivado já as abate via `FolioCommands.balanceCents`.
+  List<Payment> get allFolioPayments => _folioStore.payments();
+
+  /// Sessão operacional derivada do tablet — mesmo `session_id` da
+  /// cascata de check-in, até existir entidade de sessão de
+  /// monitoramento (ver `_openFolioOnCheckIn`).
+  String get folioSessionId =>
+      'ses_${tabletId.isNotEmpty ? tabletId : 'tablet-sem-id'}';
+
+  /// Fotografias de estadia (sem PII) p/ elegibilidade do folio:
+  /// só referência, local, estado, mesa e tamanho do grupo.
+  Map<String, FolioStaySnapshot> folioStaysByRef(String placeId) => {
+    for (final r in _reservationsBox.values.where((r) => r.placeId == placeId))
+      r.id: FolioStaySnapshot(
+        reservationRef: r.id,
+        placeId: r.placeId,
+        status: r.status,
+        tableLabel: r.tableLabel,
+        paxQty: r.paxQty,
+      ),
+  };
+
+  /// A UI do folio executou um comando: republica p/ badge de sync e
+  /// demais telas enxergarem a pendência na outbox.
+  void notifyFolioChanged() => notifyListeners();
 
   @override
   void dispose() {
