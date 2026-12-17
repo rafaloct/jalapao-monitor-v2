@@ -78,7 +78,7 @@ class SalesActionButtons extends StatelessWidget {
               ),
             ),
             icon: Icons.restaurant_menu,
-            label: 'Comanda',
+            label: 'Menu',
             color: JalapaoTheme.secondaryDeep,
             tooltip: 'Comanda / Cardápio',
           ),

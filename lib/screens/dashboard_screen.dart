@@ -1154,7 +1154,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           onPressed: () =>
               TicketVerifyScreen.openLocal(context, placeName: placeName),
           icon: Icons.qr_code_scanner,
-          label: 'Ticket',
+          label: 'QR',
           color: JalapaoTheme.info,
           tooltip: 'Verificar ticket',
         ),
@@ -1194,7 +1194,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           onPressed: () => Navigator.of(context)
               .push(MaterialPageRoute(builder: (_) => const HistoryScreen())),
           icon: Icons.history,
-          label: 'Histórico',
+          label: 'Hist.',
           color: JalapaoTheme.primaryDeep,
           tooltip: 'Histórico',
         ),
@@ -1209,7 +1209,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             );
           },
           icon: Icons.fact_check,
-          label: 'Registros',
+          label: 'Reg.',
           color: JalapaoTheme.primaryDeep,
           tooltip: 'Registros (corrigir / excluir)',
         ),
@@ -1707,215 +1707,234 @@ class _QueueCard extends StatelessWidget {
                 width: isFirst ? 2.5 : 1.5,
               ),
             ),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Posição + contagem PAX
-                Container(
-                  constraints: const BoxConstraints(minWidth: 74),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: JalapaoTheme.surface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: isFirst
-                          ? JalapaoTheme.primaryDeep
-                          : JalapaoTheme.outline,
-                      width: 1.5,
-                    ),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        '${visit.paxQty} PAX',
-                        style: const TextStyle(
-                          fontSize: 19,
-                          fontWeight: FontWeight.w700,
-                          color: JalapaoTheme.textPrimary,
-                          fontFeatures: JalapaoTheme.tabularFigures,
-                        ),
+                Row(
+                  children: [
+                    // Posição + contagem PAX
+                    Container(
+                      constraints: const BoxConstraints(minWidth: 74),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        isFirst ? '#1 PRÓXIMO' : '#$position NA FILA',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.3,
+                      decoration: BoxDecoration(
+                        color: JalapaoTheme.surface,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
                           color: isFirst
                               ? JalapaoTheme.primaryDeep
-                              : JalapaoTheme.textMuted,
+                              : JalapaoTheme.outline,
+                          width: 1.5,
                         ),
                       ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 14),
-                // Identidade + tempo de espera (atualiza isolado via ValueListenable)
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        groupCode,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                          color: JalapaoTheme.textPrimary,
-                          fontFeatures: JalapaoTheme.tabularFigures,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          ValueListenableBuilder<DateTime>(
-                            valueListenable: clock,
-                            builder: (context, now, _) {
-                              final diff = now.difference(visit.arrivalTime);
-                              final text = diff.inHours > 0
-                                  ? '${diff.inHours}h ${diff.inMinutes % 60}min de espera'
-                                  : '${diff.inMinutes}min de espera';
-                              return Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.schedule,
-                                    size: 14,
-                                    color: JalapaoTheme.textMuted,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Flexible(
-                                    child: Text(
-                                      text,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 14,
-                                        color: JalapaoTheme.textMuted,
-                                        fontWeight: FontWeight.w600,
-                                        fontFeatures:
-                                            JalapaoTheme.tabularFigures,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              );
-                            },
-                          ),
-                          if (hasOrigin)
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.location_on_outlined,
-                                  size: 14,
-                                  color: JalapaoTheme.textMuted,
-                                ),
-                                const SizedBox(width: 2),
-                                Flexible(
-                                  child: Text(
-                                    visit.originCity!,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      color: JalapaoTheme.textMuted,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          if (estimateMinutes > 0)
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.hourglass_top,
-                                  size: 14,
-                                  color: JalapaoTheme.primaryDeep,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  '≈${estimateMinutes}min previstos',
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    color: JalapaoTheme.primaryDeep,
-                                    fontWeight: FontWeight.w700,
-                                    fontFeatures: JalapaoTheme.tabularFigures,
-                                  ),
-                                ),
-                              ],
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 10),
-                // Affordance explícita ≥48dp: tocar chama o grupo para a água
-                Material(
-                  key: Key('queue_call_water_${visit.id}'),
-                  color: JalapaoTheme.secondaryDeep,
-                  borderRadius: BorderRadius.circular(10),
-                  child: InkWell(
-                    onTap: onCallToWater,
-                    borderRadius: BorderRadius.circular(10),
-                    child: Container(
-                      constraints: const BoxConstraints(
-                        minWidth: JalapaoTheme.minTouch,
-                        minHeight: JalapaoTheme.minTouch,
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
-                      ),
-                      child: const Row(
+                      child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            'ÁGUA',
-                            style: TextStyle(
-                              color: JalapaoTheme.onPrimary,
-                              fontSize: 14,
+                            '${visit.paxQty} PAX',
+                            style: const TextStyle(
+                              fontSize: 19,
                               fontWeight: FontWeight.w700,
-                              letterSpacing: 0.5,
+                              color: JalapaoTheme.textPrimary,
+                              fontFeatures: JalapaoTheme.tabularFigures,
                             ),
                           ),
-                          SizedBox(width: 4),
-                          Icon(
-                            Icons.arrow_forward,
-                            color: JalapaoTheme.onPrimary,
-                            size: 18,
+                          const SizedBox(height: 2),
+                          Text(
+                            isFirst ? '#1 PRÓXIMO' : '#$position NA FILA',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.3,
+                              color: isFirst
+                                  ? JalapaoTheme.primaryDeep
+                                  : JalapaoTheme.textMuted,
+                            ),
                           ),
                         ],
                       ),
                     ),
-                  ),
-                ),
-                const SizedBox(width: 48),
-                // Remoção isolada com alvo ≥48dp e >=48dp longe de ÁGUA (A01)
-                Container(
-                  key: Key('queue_remove_${visit.id}'),
-                  decoration: BoxDecoration(
-                    color: JalapaoTheme.surface,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: JalapaoTheme.danger.withValues(alpha: 0.45),
-                      width: 1.5,
+                    const SizedBox(width: 14),
+                    // Identidade + tempo de espera (atualiza isolado via ValueListenable)
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            groupCode,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              color: JalapaoTheme.textPrimary,
+                              fontFeatures: JalapaoTheme.tabularFigures,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Wrap(
+                            spacing: 10,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              ValueListenableBuilder<DateTime>(
+                                valueListenable: clock,
+                                builder: (context, now, _) {
+                                  final diff = now.difference(
+                                    visit.arrivalTime,
+                                  );
+                                  final text = diff.inHours > 0
+                                      ? '${diff.inHours}h ${diff.inMinutes % 60}min de espera'
+                                      : '${diff.inMinutes}min de espera';
+                                  return Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.schedule,
+                                        size: 14,
+                                        color: JalapaoTheme.textMuted,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Flexible(
+                                        child: Text(
+                                          text,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 14,
+                                            color: JalapaoTheme.textMuted,
+                                            fontWeight: FontWeight.w600,
+                                            fontFeatures:
+                                                JalapaoTheme.tabularFigures,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                },
+                              ),
+                              if (hasOrigin)
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.location_on_outlined,
+                                      size: 14,
+                                      color: JalapaoTheme.textMuted,
+                                    ),
+                                    const SizedBox(width: 2),
+                                    Flexible(
+                                      child: Text(
+                                        visit.originCity!,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          color: JalapaoTheme.textMuted,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              if (estimateMinutes > 0)
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.hourglass_top,
+                                      size: 14,
+                                      color: JalapaoTheme.primaryDeep,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Flexible(
+                                      child: Text(
+                                        '≈${estimateMinutes}min previstos',
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          color: JalapaoTheme.primaryDeep,
+                                          fontWeight: FontWeight.w700,
+                                          fontFeatures:
+                                              JalapaoTheme.tabularFigures,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  child: IconButton(
-                    tooltip: 'Remover da fila',
-                    onPressed: onRemove,
-                    icon: const Icon(Icons.close, color: JalapaoTheme.danger),
-                  ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    // Affordance explícita ≥48dp: tocar chama o grupo para a água
+                    Material(
+                      key: Key('queue_call_water_${visit.id}'),
+                      color: JalapaoTheme.secondaryDeep,
+                      borderRadius: BorderRadius.circular(10),
+                      child: InkWell(
+                        onTap: onCallToWater,
+                        borderRadius: BorderRadius.circular(10),
+                        child: Container(
+                          constraints: const BoxConstraints(
+                            minWidth: JalapaoTheme.minTouch,
+                            minHeight: JalapaoTheme.minTouch,
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'ÁGUA',
+                                style: TextStyle(
+                                  color: JalapaoTheme.onPrimary,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
+                              SizedBox(width: 4),
+                              Icon(
+                                Icons.arrow_forward,
+                                color: JalapaoTheme.onPrimary,
+                                size: 18,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 48),
+                    const Spacer(),
+                    // Remoção isolada com alvo ≥48dp e >=48dp longe de ÁGUA (A01)
+                    Container(
+                      key: Key('queue_remove_${visit.id}'),
+                      decoration: BoxDecoration(
+                        color: JalapaoTheme.surface,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: JalapaoTheme.danger.withValues(alpha: 0.45),
+                          width: 1.5,
+                        ),
+                      ),
+                      child: IconButton(
+                        tooltip: 'Remover da fila',
+                        onPressed: onRemove,
+                        icon: const Icon(
+                          Icons.close,
+                          color: JalapaoTheme.danger,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),

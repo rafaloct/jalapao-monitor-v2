@@ -44,7 +44,7 @@ class ScreenHeader extends StatelessWidget implements PreferredSizeWidget {
         children: [
           if (leading != null) leading!,
           Expanded(
-            flex: 3,
+            flex: 2,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -80,7 +80,19 @@ class ScreenHeader extends StatelessWidget implements PreferredSizeWidget {
             ),
           ),
           if (center != null) ...[const SizedBox(width: 12), center!],
-          if (actions.isNotEmpty) ...[const SizedBox(width: 8), ...actions],
+          if (actions.isNotEmpty) ...[
+            const SizedBox(width: 8),
+            Flexible(
+              flex: 5,
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(mainAxisSize: MainAxisSize.min, children: actions),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -126,8 +138,8 @@ class OccupancyGaugePill extends StatelessWidget {
     final content = Builder(
       builder: (context) {
         final compact = screenWidth < 900;
-        final horizontalPadding = compact ? 8.0 : 14.0;
-        final progressWidth = compact ? 56.0 : 110.0;
+        final horizontalPadding = compact ? 8.0 : 10.0;
+        final progressWidth = compact ? 56.0 : 68.0;
         final statusText = compact ? statusLabel : '$statusLabel · $pct%';
 
         final countRow = Row(
@@ -163,15 +175,20 @@ class OccupancyGaugePill extends StatelessWidget {
                   color: color,
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: Text(
-                  statusText,
-                  style: const TextStyle(
-                    fontFamily: JalapaoTheme.fontFamily,
-                    color: JalapaoTheme.onPrimary,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.3,
-                    fontFeatures: JalapaoTheme.tabularFigures,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 148),
+                  child: Text(
+                    statusText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontFamily: JalapaoTheme.fontFamily,
+                      color: JalapaoTheme.onPrimary,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.3,
+                      fontFeatures: JalapaoTheme.tabularFigures,
+                    ),
                   ),
                 ),
               ),
@@ -237,13 +254,18 @@ class OccupancyGaugePill extends StatelessWidget {
                           ),
                         ] else if (hint != null) ...[
                           const SizedBox(width: 8),
-                          Text(
-                            hint!,
-                            style: const TextStyle(
-                              fontFamily: JalapaoTheme.fontFamily,
-                              color: JalapaoTheme.textMuted,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 160),
+                            child: Text(
+                              hint!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontFamily: JalapaoTheme.fontFamily,
+                                color: JalapaoTheme.textMuted,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ],
@@ -468,7 +490,7 @@ class HeaderActionButton extends StatelessWidget {
               minWidth: JalapaoTheme.minTouch,
               minHeight: JalapaoTheme.minTouch,
             ),
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
