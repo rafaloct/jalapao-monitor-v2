@@ -198,4 +198,4 @@ if (cenario === 'situacao') await seedSituacao();
 const count = async (c) => (await api('GET', `/api/collections/${c}/records?perPage=1&fields=id`)).totalItems;
 const resumo = await Promise.all(['places', 'visits', 'place_visits', 'reservations'].map(async (c) => `${c}=${await count(c)}`));
 console.log(`[seed] cenário "${cenario}" aplicado em ${URL_PB}: ${resumo.join(' ')}`);
-console.log(`[seed] contas sintéticas: ${USERS.map((u) => `${u.email} (${u.role})`).join(', ')} — senha em tooling/e2e-chain/fixtures.mjs`);
+console.log(`[seed] contas sintéticas: ${USERS.map((u) => `${u.email} (${u.role})`).join(', ')} — senha via E2E_MANAGER_PASSWORD (efêmera local, não versionada)`);
