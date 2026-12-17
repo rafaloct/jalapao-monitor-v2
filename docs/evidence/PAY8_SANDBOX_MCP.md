@@ -23,7 +23,7 @@
 | `mercadopago__quality_checklist` | `application_id="7302012936068082"` | **PASS** | Checklist obtido (`payer.email`, `payer.last_name` etc.) |
 | `mercadopago__notifications_history` | `application_id="7302012936068082"` | **PASS** | `Webhook System Status: Healthy` — 5 notificações (3 `payment`, 2 `mp-connect`), **5/5 HTTP 200 (100%)**, média **832,80 ms**, 0 falhas |
 | `mercadopago__get_credentials` | `application_id="7302012936068082"` | **PASS** | Credenciais de sandbox carregadas **exclusivamente em memória** para o teste (nenhum segredo persistido ou logado) |
-| `mercadopago__quality_evaluation` | `application_id="7302012936068082"`, `order_id="ORDTST01MA282MN12SXJQ2R3YSXGS19G"`, `lang="pt"`, `site_id="MLB"` | **EXECUTADO (36 / min 73)** | Avaliação real concluída (`homologationApprove: false`); detalhamento na §4 |
+| `mercadopago__quality_evaluation` | `application_id="7302012936068082"`, `order_id="ORDTST01MA282MN12SXJQ2R3YSXGS19G"`, `lang="pt"`, `site_id="MLB"` | **EXECUTADO (36 / min 73)** | Avaliação real concluída (`homologationApprove: false`); detalhamento na §5 |
 
 ---
 
@@ -39,10 +39,27 @@
 | Orders API Sandbox + `statement_descriptor` (`POST /v1/orders`, PIX `50.00`) | **REJEITADO PELO SCHEMA ORDERS PIX** | HTTP 400 `unsupported_properties` tanto na raiz (`$.statement_descriptor`) quanto em `$.transactions.payments[0].statement_descriptor` (`additionalProperties not allowed`). Confirma que `statement_descriptor` em `/v1/orders` PIX não é aceito pelo endpoint; o campo existe nativamente em `Payments API /v1/payments` (D1) e via *"Nome para extratos"* na conta MP. |
 | App Flutter (`test/services/payments`, `test/services/enterprise`, `test/services/catalog`, `charges_today_screen_test`, `entrance_charge_sheet_test`, `sales_actions_test`) | **PASS** | `86 passed` |
 | Serviço público `https://jalapao-pay.ipexdesenvolvimento.cloud/health` | **PASS** | HTTP 200 `{"status":"ok","db":"up"}` (`jalapao-pay` e `jalapao-pay-staging` `done` no Dokploy) |
+| Staging `https://pay-staging.ipexdesenvolvimento.cloud/health` | **PASS** | HTTP 200 `{"status":"ok","db":"up"}` |
 
 ---
 
-## 4. Resultado do `mercadopago__quality_evaluation` (`36 / 73`) e pendências objetivas
+## 4. Validação E2E ao vivo na Payments API Sandbox (Opção A — contrato D1)
+
+Com autorização do mantenedor (**Opção A**), foi criada uma aplicação sandbox dedicada à **Payments API** (`/v1/payments`), mantendo intacto o app de produção `7302012936068082`:
+
+- **Aplicação sandbox dedicada (`mercadopago__create_application`):** `JalapaoMonitorPaymentsSandbox` (`application_id: 1355827679697230`, `product: checkout_api`, `integrated_api: payments`, `product_id: 24`, `site_id: MLB`, `Owner ID: 643850371`).
+- **Webhook sandbox configurado (`mercadopago__save_webhook`):** `callback_sandbox = https://pay-staging.ipexdesenvolvimento.cloud/webhooks/mp`, `topics = ["payment"]` (somente ambiente sandbox do app `1355827679697230`; segredo não persistido).
+- **Criação PIX ao vivo via código do [PR #313](https://github.com/rafaloct/jalapao-monitor-v2/pull/313) (`ops/pay-api/app/mp.py`):**
+  - Credencial `Test (Sandbox)` com prefixo `TEST-` obtida via `get_credentials` **exclusivamente em memória** (nunca logada ou gravada).
+  - Chamada `mp.create_pix_payment` (`POST /v1/payments`, R$ 50,00, `statement_descriptor="JALAPAO MON"`, `payer.email` sintético padrão do `pay-api`): **PASS** — `payment_id = 1357283849`, `status = pending` (`pending_waiting_transfer`), **`has_qr_code = true`**.
+  - Chamada `mp.get_payment` (`GET /v1/payments/1357283849`): **PASS** — `status = pending`.
+  - **Achado operacional registrado:** com token `TEST-` na Payments API, endereços `@testuser.com` retornaram HTTP 403 `code 4390` (`Payer email forbidden`); o e-mail sintético padrão já adotado pelo `pay-api` (`turista@ipexdesenvolvimento.cloud`) foi aceito normalmente.
+- **Entrega real do webhook (`mercadopago__notifications_history` em `1355827679697230`):** **PASS** — `1/1` notificação `payment` entregue em `https://pay-staging.ipexdesenvolvimento.cloud/webhooks/mp` com **HTTP 200 (100% sucesso, média 1192,00 ms, `Webhook System Status: Healthy`)**.
+- **Limite documentado do `mercadopago__quality_evaluation` para Payments API:** chamadas `quality_evaluation(application_id="1355827679697230", payment_id=1357283849)` retornaram `Failed to Create quality evaluation` porque, conforme documentação oficial do Mercado Pago (`developers/pt/support/38022`), a medição de qualidade de **Payments API** exige um **`payment_id` de produção** (`Homologated (payments scope): no` no app sandbox novo) — etapa condicionada ao gate humano `D6 / PAY-CNPJ` (`PRODUCTION_ALLOWED=NO`).
+
+---
+
+## 5. Resultado do `mercadopago__quality_evaluation` em Orders API (`36 / 73`) e pendências objetivas
 
 Blocos **aprovados (`complete`)**:
 - **Experiência de compra** (logos oficiais, mensagens de resposta, aprovado/recusado, cancelamento)
@@ -52,21 +69,20 @@ Blocos **aprovados (`complete`)**:
 - Em **Aprovação dos pagamentos**: `741 Informações sensíveis na referência externa` (`complete`)
 - Em **Transacional**: `61 E-mail do comprador` (`complete`, peso 36), `117`, `743`, `744` (`complete`)
 
-Únicos **2 itens pendentes (`mandatory_strong`)** para atingir **100/100** (mínimo 73):
+Únicos **2 itens pendentes (`mandatory_strong`)** para atingir **100/100** (mínimo 73) na avaliação Orders API (`7302012936068082`):
 
 1. **`107` (`weight: 36`) — `Descrição - Fatura do cartão` (`statement_descriptor`):**
    - **Código corrigido em [PR #313](https://github.com/rafaloct/jalapao-monitor-v2/pull/313)** (`agent/pay-statement-descriptor`): `ops/pay-api/app/config.py` adiciona `PAYAPI_MP_STATEMENT_DESCRIPTOR` (padrão `"JALAPAO MON"`) e `ops/pay-api/app/mp.py` envia `statement_descriptor` (`.strip()[:22]`) em `POST /v1/payments` (contrato canônico D1), além de normalizar `data_id.lower()` no manifest do HMAC de webhooks (`ops/pay-api/app/routers/webhooks.py`).
-   - **Achado ao vivo em Orders API Sandbox:** `POST /v1/orders` (PIX) rejeitou `statement_descriptor` com HTTP 400 `unsupported_properties` (tanto na raiz quanto em `transactions.payments[0]`). Logo, no app `7302012936068082` (`Orders API`), o item `107` depende de preencher **"Nome para extratos"** diretamente nas configurações da conta Mercado Pago (ou migrar a avaliação sandbox para credencial `TEST-` de **Payments API**).
+   - **Achado ao vivo em Orders API Sandbox:** `POST /v1/orders` (PIX) rejeitou `statement_descriptor` com HTTP 400 `unsupported_properties` (tanto na raiz quanto em `transactions.payments[0]`). Logo, em Orders API (`7302012936068082`), o item `107` depende de preencher **"Nome para extratos"** diretamente nas configurações da conta Mercado Pago.
 2. **`998` (`weight: 28`) — `Notificações`:**
-   - **Por que `save_webhook` NÃO foi executado automaticamente (`PRODUCTION_ALLOWED=NO`):** o app `7302012936068082` já possui webhooks de produção ativos e saudáveis (`5/5` HTTP 200 em `payment` + `mp-connect`). Como `mercadopago__save_webhook` tem `callback=""` por padrão e pode sobrescrever a URL/tópicos de produção ou rotacionar a assinatura secreta (`x-signature`), ele não foi chamado sem autorização explícita do mantenedor.
+   - No app **Payments API** (`1355827679697230`, Opção A), o webhook `payment` em `https://pay-staging.ipexdesenvolvimento.cloud/webhooks/mp` já foi configurado e entregue ao vivo com **HTTP 200 (1/1)**.
+   - No app **Orders API** (`7302012936068082`), `save_webhook` **não** foi executado (`PRODUCTION_ALLOWED=NO`) para proteger os webhooks ativos de produção (`payment` + `mp-connect`, 5/5 HTTP 200) e evitar rotação da assinatura secreta `x-signature`.
 
 ---
 
-## 5. Próximos passos para fechar `#168` (`PAY-8`) em `100/100`
+## 6. Estado atual de `#168` (`PAY-8`) e próximo marco (`D6 / PAY-CNPJ`)
 
-Decisão do mantenedor para fechar o item `998` (+28 pts → `64/73` ou `100/100` junto com *"Nome para extratos"*):
-
-1. **Opção A (recomendada — alinhada à D1):** criar ou usar credenciais `TEST-` de **Payments API** (`/v1/payments`, que já aceita `statement_descriptor` do PR #313 + `application_fee` + tópico `payment` já ativo) e avaliar via `quality_evaluation(payment_id=...)`.
-2. **Opção B (se mantiver avaliação via Orders API no app `7302012936068082`):**
-   - Preencher **"Nome para extratos"** na conta Mercado Pago (item `107`, +36 pts → `72/73`); e
-   - Autorizar explicitamente chamar `mercadopago__save_webhook` passando **simultaneamente** a URL de produção atual em `callback`, a URL de sandbox em `callback_sandbox` e `topics=["payment", "mp-connect", "order"]` (atualizando `PAYAPI_MP_WEBHOOK_SECRET` se houver rotação da assinatura secreta) para habilitar o item `998` (+28 pts → **`100/100`**, `homologationApprove: true`).
+1. **Escopo técnico de sandbox (`PAY-8`) validado fim-a-fim:**
+   - Código do `pay-api` (`POST /v1/payments` PIX + `statement_descriptor` + `GET /v1/payments/{id}` + HMAC normalizado) testado ao vivo com token `TEST-` (`1357283849`) + QR PIX real + entrega real de webhook HTTP 200 no `pay-staging` (`1355827679697230`).
+2. **Medição formal de qualidade (`quality_evaluation`) em Payments API (`developers/pt/support/38022`):**
+   - Aguarda o primeiro `payment_id` com **credenciais de produção** após abertura do CNPJ TrioVia e liberação do gate `D6 / PAY-CNPJ` (`PAYAPI_MP_CLIENT_ID`, `PAYAPI_MP_CLIENT_SECRET`, `PAYAPI_MP_WEBHOOK_SECRET` no Dokploy).
