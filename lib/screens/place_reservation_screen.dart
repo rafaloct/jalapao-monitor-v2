@@ -23,6 +23,7 @@ import '../widgets/today_events_banner.dart';
 import '../widgets/ephemeral_code_badge.dart';
 import '../widgets/field_status_widgets.dart';
 import '../widgets/pax_selector.dart';
+import '../widgets/pix_qr_dialog.dart';
 import '../widgets/screen_header.dart';
 import 'daily_close_history_screen.dart';
 import 'gestor_login_screen.dart';
@@ -694,7 +695,8 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
       String payMethod;
       String? payRef;
       if (method == 'auto') {
-        final svc = OrderChargeService(api: PayApiClient());
+        final api = PayApiClient();
+        final svc = OrderChargeService(api: api);
         final res = await svc.charge(
           placeId: place.id,
           module: 'diaria',
@@ -705,8 +707,64 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
         payRef = res.order.orderRef;
         payMethod = res.order.method;
         if (res.needsPixDisplay) {
-          // PIX MP pendente: registra awaiting — webhook quita depois.
-          payMethod = 'mp_link';
+          // PIX MP pendente: registra awaiting antes do dialogo para nunca perder o order_ref.
+          r
+            ..dailyRateCents = (rateReais * 100).round()
+            ..nights = nights
+            ..paymentRefDiaria = payRef
+            ..paymentMethodDiaria = 'mp_link'
+            ..diariaPaidAt = null
+            ..isSynced = false;
+          await r.save();
+          try {
+            await pb
+                .collection('reservations')
+                .update(
+                  r.id,
+                  body: {
+                    'daily_rate_cents': r.dailyRateCents,
+                    'nights': nights,
+                    'payment_ref_diaria': payRef,
+                    'payment_method_diaria': 'mp_link',
+                  },
+                );
+          } catch (_) {}
+          if (!mounted) return;
+          final outcome = await showPixQrDialog(
+            context,
+            order: res.order,
+            title: 'Diária · ${r.guestName}',
+            pollOrder: api.getOrder,
+          );
+          if (outcome == PixQrOutcome.paid) {
+            final paidAt = DateTime.now().toUtc();
+            r
+              ..diariaPaidAt = paidAt
+              ..isSynced = false;
+            await r.save();
+            try {
+              await pb
+                  .collection('reservations')
+                  .update(
+                    r.id,
+                    body: {'diaria_paid_at': paidAt.toIso8601String()},
+                  );
+            } catch (_) {}
+            if (!mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('PIX confirmado — diária quitada · $payRef'),
+              ),
+            );
+          } else {
+            if (!mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('PIX pendente — aguardando pagamento · $payRef'),
+              ),
+            );
+          }
+          return;
         }
       } else {
         payMethod = method;
@@ -1805,9 +1863,8 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                       OccupancyGaugePill(
                         occupancy: occupancy,
                         capacity: capacity,
-                        unitLabel: _unitLabel(
-                          _selectedPlace!.type,
-                        ).toLowerCase(),
+                        unitLabel: _unitLabel(_selectedPlace!.type)
+                            .toLowerCase(),
                       ),
                       const SizedBox(width: 4),
                       // Venda avulsa de bilhete em qualquer local (2026-12-14).
