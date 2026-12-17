@@ -640,10 +640,16 @@ Regras propostas:
 
 ---
 
-## Collections do folio (FOL-01 · Incremento 1 — `1798000000`)
+## Collections do folio (FOL-01 · Incrementos 1–2 — `1798000000`)
 
 Fundação de dados da conta unificada de estadia (`docs/contracts/folio.md`
-§2–§4). Sem UI/comandos ainda; nenhuma collection existente é alterada.
+§2–§4). Incremento 2 adiciona os comandos `folio.open/close/transfer/
+correct` e `charge.post/void/correct` no tablet
+(`lib/services/folio/folio_commands.dart`), offline-first pela outbox
+SYNC-01: o `id` do record é o ref do cliente (`fol_*`/`chg_*`, ≤15
+chars) e a elegibilidade/conflitos da §6 são validados localmente antes
+do dreno. Sem UI de lançamento ainda; nenhuma collection existente é
+alterada e nenhuma migration nova foi necessária.
 Saldo **não** é persistido: derivado de charges `posted` atualmente
 atribuídos ao folio menos payments settled (§1.3). Zero PII de hóspede:
 `room_label`/`subfolios` são rótulos gerados pelo sistema.
