@@ -188,10 +188,12 @@ class FolioOperator extends ChangeNotifier {
 
   void _relay() => notifyListeners();
 
-  @override
-  void dispose() {
+  /// Solta a assinatura no provider quando a tela sai. Não chama
+  /// `dispose()` do ChangeNotifier: o `ListenableBuilder` da tela
+  /// ainda remove o listener dele depois do `dispose` do pai, e
+  /// remover listener de notifier disposto quebra em debug.
+  void detachFromUpstream() {
     _upstream?.removeListener(_relay);
-    super.dispose();
   }
 
   FolioActor get actor => _actor();

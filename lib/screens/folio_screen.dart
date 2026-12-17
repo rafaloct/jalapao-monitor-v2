@@ -47,7 +47,7 @@ class _FolioScreenState extends State<FolioScreen> {
   void dispose() {
     // A tela é dona da fachada (criada na navegação); o detalhe
     // empilhado compartilha a mesma instância.
-    widget.operator.dispose();
+    widget.operator.detachFromUpstream();
     super.dispose();
   }
 
@@ -440,8 +440,7 @@ class _FolioScreenState extends State<FolioScreen> {
     );
     final ref = agencyRef.text;
     final per = period.text.trim();
-    agencyRef.dispose();
-    period.dispose();
+    // Controllers vivem até a animação de saída do diálogo terminar.
     if (confirmed != true || !context.mounted) return;
     await runFolioCommand(
       context,

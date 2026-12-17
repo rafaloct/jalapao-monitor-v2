@@ -115,8 +115,14 @@ extension on FolioStaySnapshot {
   );
 }
 
-Future<void> _pump(WidgetTester tester, _Harness harness) async {
-  tester.view.physicalSize = const Size(1280, 800);
+Future<void> _pump(
+  WidgetTester tester,
+  _Harness harness, {
+  double height = 1600,
+}) async {
+  // Altura maior que o tablet p/ ListView construir as seções de
+  // baixo; o teste de lista roda em 1280×800 (tamanho de campo).
+  tester.view.physicalSize = Size(1280, height);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -143,6 +149,13 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
   await _settle(tester);
   await tester.tap(finder);
+  await _settle(tester);
+}
+
+/// Snackbars têm timer de 5s: drena o relógio falso no fim do teste
+/// p/ não sobrar timer pendente no teardown.
+Future<void> _drain(WidgetTester tester) async {
+  await tester.pump(const Duration(seconds: 12));
   await _settle(tester);
 }
 
@@ -183,7 +196,7 @@ void main() {
     await harness.post(folio);
     final gone = await harness.openStay('res_synth03');
 
-    await _pump(tester, harness);
+    await _pump(tester, harness, height: 800);
 
     expect(tester.takeException(), isNull);
     expect(find.text('Q-03'), findsOneWidget);
@@ -202,6 +215,7 @@ void main() {
     await _tap(tester, find.byKey(const Key('folio_open_stay_confirm')));
     expect(find.text('Estadias no local sem conta'), findsNothing);
     expect(harness.store.folios().where((f) => f.isOpen).length, 3);
+    await _drain(tester);
   });
 
   testWidgets('lança charge com tipo, valor, qtd. e subconta', (tester) async {
@@ -240,6 +254,7 @@ void main() {
     // Comando registrou na outbox (offline-first).
     expect(harness.recorded.length, before + 1);
     expect(harness.recorded.last.entityType, OutboxStore.entityFolioCharge);
+    await _drain(tester);
   });
 
   testWidgets('extrato estorna com motivo e saldo derivado cai', (
@@ -267,6 +282,7 @@ void main() {
     expect(find.textContaining('Estornado: lançado'), findsOneWidget);
     expect(find.text('Saldo R\$ 0,00'), findsOneWidget);
     expect(harness.store.charges().single.state, ChargeState.voided);
+    await _drain(tester);
   });
 
   testWidgets('cozinha: covers a preparar, confirmar e servir lança', (
@@ -334,6 +350,7 @@ void main() {
     expect(charges.single.source, ChargeSource.kitchen);
     expect(charges.single.amountCents, 3 * 4500);
     expect(harness.operator.balanceCents(folio.folioRef), 13500);
+    await _drain(tester);
   });
 
   testWidgets('pedir refeição pela conta entra na cozinha', (tester) async {
@@ -358,6 +375,7 @@ void main() {
     expect(find.text('Pedidos de refeição'), findsOneWidget);
     expect(find.textContaining('Jantar · 2 pratos'), findsOneWidget);
     expect(harness.store.orders().single.state, MealOrderState.placed);
+    await _drain(tester);
   });
 
   testWidgets(
@@ -411,6 +429,7 @@ void main() {
             .state,
         FolioState.closedUnpaid,
       );
+      await _drain(tester);
     },
   );
 
@@ -444,5 +463,6 @@ void main() {
     expect(find.text('Transferida p/ agência'), findsWidgets);
     expect(harness.operator.balanceCents(folio.folioRef), 0);
     expect(harness.operator.balanceCents(agency.folioRef), 9000);
+    await _drain(tester);
   });
 }

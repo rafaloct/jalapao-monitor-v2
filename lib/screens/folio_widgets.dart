@@ -403,7 +403,8 @@ Future<String?> showFolioReasonDialog(
       ),
     ),
   );
-  controller.dispose();
+  // Sem dispose imediato: o future completa no início da animação de
+  // saída, com o TextField ainda montado sobre o controller.
   return result;
 }
 
