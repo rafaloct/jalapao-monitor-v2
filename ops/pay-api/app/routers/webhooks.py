@@ -42,7 +42,7 @@ def _valid_signature(request: Request, data_id: str) -> bool:
     if not ts or not v1:
         return False
     req_id = request.headers.get("x-request-id", "")
-    manifest = f"id:{data_id};request-id:{req_id};ts:{ts};"
+    manifest = f"id:{data_id.lower()};request-id:{req_id};ts:{ts};"
     digest = hmac_mod.new(
         s.mp_webhook_secret.encode(), manifest.encode(), hashlib.sha256
     ).hexdigest()
