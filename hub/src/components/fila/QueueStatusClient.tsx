@@ -617,7 +617,7 @@ export default function QueueStatusClient({ lookup }: Props) {
             turista precisa de um caminho de saída para o produto. target blank
             para nunca perder a posição na fila. */}
         <a
-          href="https://triovia.org/jalapao/"
+          href="/participar"
           target="_blank"
           rel="noopener noreferrer"
           className="mt-2 inline-block min-h-[24px] font-medium text-jalapao-primaryDeep underline decoration-jalapao-primary/40 underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jalapao-primaryDeep"
