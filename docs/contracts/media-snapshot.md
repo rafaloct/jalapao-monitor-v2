@@ -621,7 +621,7 @@ campo:
 | Pendência | Origem | O que define quando aprovada | Efeito neste contrato |
 |---|---|---|---|
 | **Protocolo de privacidade de mídia** (`docs/security/MEDIA_PRIVACY_PROTOCOL.md`) | Issue [#95](https://github.com/rafaloct/jalapao-monitor-v2/issues/95) (tarefa 10.1) | Regras concretas de enquadramento, *privacy masks*, resolução máxima, sinalização, acesso e proibição de biometria | Preenche `protocol_version`, `mask_profile_ref` e tetos de `privacy_profile` |
-| **ADR da arquitetura de mídia** (`docs/adr/0003-media-pipeline.md`) | Issue [#96](https://github.com/rafaloct/jalapao-monitor-v2/issues/96) (tarefa 10.2) | Topologia câmera → gateway → WebRTC/LL-HLS, scheduler separado, custos e banda do Jalapão | Fixa o meio concreto de `snapshot_store` e `media_gateway` |
+| **ADR da arquitetura de mídia** (`docs/adr/0005-media-pipeline.md`) | Issue [#96](https://github.com/rafaloct/jalapao-monitor-v2/issues/96) (tarefa 10.2) | Topologia câmera → gateway → WebRTC/LL-HLS, scheduler separado, custos e banda do Jalapão | Fixa o meio concreto de `snapshot_store` e `media_gateway` |
 | **Decisão D2 (Retenção de mídia)** | `ACCESS_MATRIX.md` §8, `RETENTION_POLICY.md` R8 | Prazo definitivo de guarda do snapshot científico e técnica de expurgo | Fixa `retention_class` e cálculo de `retain_until` |
 | **Decisão D3 (Consentimento e avisos)** | `ACCESS_MATRIX.md` §8, `RETENTION_POLICY.md` §7 | Base legal, sinalização física/digital ao turista e condições de coleta | Preenche `consent_notice_ref` e libera captura |
 | **Decisão D4 (Direitos do titular)** | `ACCESS_MATRIX.md` §8, `RETENTION_POLICY.md` §6 | Canal, verificação de identidade e prazo de resposta | Regula o fluxo excepcional de `turista` + `quarantine_reason_kind = "titular_request_d4"` |
@@ -635,7 +635,7 @@ campo:
 
 - Redação do protocolo de privacidade de mídia
   (`docs/security/MEDIA_PRIVACY_PROTOCOL.md`, issue #95) ou da ADR de mídia
-  (`docs/adr/0003-media-pipeline.md`, issue #96).
+  (`docs/adr/0005-media-pipeline.md`, issue #96).
 - Implementação de API v1 (`/v1/commands`, `/v1/media_snapshots`,
   `/v1/research/media_snapshots`), *media gateway*, *scheduler*, buckets S3 ou
   alteração de código em `lib/`, `hub/` ou `ops/pocketbase/`.
