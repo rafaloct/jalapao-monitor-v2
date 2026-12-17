@@ -14,6 +14,8 @@ import '../models/place.dart';
 import '../models/place_offer.dart';
 import '../models/place_visit.dart';
 import '../models/tourist_origin.dart';
+import '../models/folio.dart';
+import '../models/payment.dart';
 import '../models/reservation.dart';
 import '../models/visit.dart';
 import '../services/auth_service.dart';
@@ -1537,6 +1539,40 @@ class PlaceProvider extends ChangeNotifier {
         .toList()
       ..sort((a, b) => b.scheduledTime.compareTo(a.scheduledTime));
   }
+
+  /// Projeção local do folio para a UI do operador (contas/extrato/
+  /// cozinha). Somente leitura: escrita é pelos comandos, que
+  /// registram na outbox. Sem nome/telefone de hóspede (spec §1.1).
+  List<GuestFolio> get allFolios => _folioStore.folios();
+  List<FolioCharge> get allFolioCharges => _folioStore.charges();
+  List<MealOrder> get allMealOrders => _folioStore.orders();
+
+  /// Parcelas do acerto (inc. 4): `payment` com `linked_ref=fol_*`.
+  /// O saldo derivado já as abate via `FolioCommands.balanceCents`.
+  List<Payment> get allFolioPayments => _folioStore.payments();
+
+  /// Sessão operacional derivada do tablet — mesmo `session_id` da
+  /// cascata de check-in, até existir entidade de sessão de
+  /// monitoramento (ver `_openFolioOnCheckIn`).
+  String get folioSessionId =>
+      'ses_${tabletId.isNotEmpty ? tabletId : 'tablet-sem-id'}';
+
+  /// Fotografias de estadia (sem PII) p/ elegibilidade do folio:
+  /// só referência, local, estado, mesa e tamanho do grupo.
+  Map<String, FolioStaySnapshot> folioStaysByRef(String placeId) => {
+    for (final r in _reservationsBox.values.where((r) => r.placeId == placeId))
+      r.id: FolioStaySnapshot(
+        reservationRef: r.id,
+        placeId: r.placeId,
+        status: r.status,
+        tableLabel: r.tableLabel,
+        paxQty: r.paxQty,
+      ),
+  };
+
+  /// A UI do folio executou um comando: republica p/ badge de sync e
+  /// demais telas enxergarem a pendência na outbox.
+  void notifyFolioChanged() => notifyListeners();
 
   @override
   void dispose() {

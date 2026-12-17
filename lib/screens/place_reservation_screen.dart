@@ -26,7 +26,9 @@ import '../widgets/field_status_widgets.dart';
 import '../widgets/pax_selector.dart';
 import '../widgets/pix_qr_dialog.dart';
 import '../widgets/screen_header.dart';
+import '../services/folio/folio_operator.dart';
 import 'daily_close_history_screen.dart';
+import 'folio_screen.dart';
 import 'gestor_login_screen.dart';
 import 'menu_comanda_screen.dart';
 import '../widgets/sales_actions.dart';
@@ -1889,6 +1891,28 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                         label: 'Menu',
                         color: JalapaoTheme.secondaryDeep,
                         tooltip: 'Comanda / consumo',
+                      ),
+                      const SizedBox(width: 4),
+                      // FOL-01: conta unificada da estadia (folio) +
+                      // cozinha — lançamento/extrato offline por seleção.
+                      HeaderActionButton(
+                        key: const Key('folio_open_screen'),
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (routeContext) => FolioScreen(
+                              operator: FolioOperator.fromContext(
+                                routeContext,
+                                placeId: _selectedPlace!.id,
+                              ),
+                              placeId: _selectedPlace!.id,
+                              placeName: _selectedPlace!.name,
+                            ),
+                          ),
+                        ),
+                        icon: Icons.account_balance_wallet_outlined,
+                        label: 'Contas',
+                        color: JalapaoTheme.primaryDeep,
+                        tooltip: 'Contas da estadia e cozinha',
                       ),
                       const SizedBox(width: 4),
                       // RES-01: fechamento diário + conciliação
