@@ -14,10 +14,11 @@
 /// envelope), nunca duplica lançamento.
 ///
 /// Meal orders/cascata da cozinha vivem em `meal_order_commands.dart`
-/// (inc. 3), sobre a mesma store/outbox. Fora daqui: UI de lançamento,
-/// settlement/daily_close (inc. 4) e `/conta/<token>`
-/// (inc. 5). O token da conta já nasce aqui (verificador persistido,
-/// token em claro só no retorno da abertura) para a superfície do inc. 5.
+/// (inc. 3) e o settlement em `folio_settlement.dart` (inc. 4), sobre a
+/// mesma store/outbox. Fora daqui: UI de lançamento (frente paralela) e
+/// `/conta/<token>` (inc. 5). O token da conta já nasce aqui
+/// (verificador persistido, token em claro só no retorno da abertura)
+/// para a superfície do inc. 5.
 library;
 
 import 'dart:convert';
@@ -26,6 +27,7 @@ import 'package:crypto/crypto.dart';
 
 import '../../db/outbox_store.dart';
 import '../../models/folio.dart';
+import '../../models/payment.dart';
 import '../../utils/brt.dart';
 import '../../utils/secure_id.dart';
 
@@ -64,9 +66,14 @@ abstract class FolioLocalStore {
   List<GuestFolio> folios();
   List<FolioCharge> charges();
   List<MealOrder> orders();
+
+  /// Payments do settlement (inc. 4) — entidade `payment` existente com
+  /// `linked_ref=fol_*`; o saldo derivado lê daqui por padrão.
+  List<Payment> payments();
   Future<void> saveFolio(GuestFolio folio);
   Future<void> saveCharge(FolioCharge charge);
   Future<void> saveOrder(MealOrder order);
+  Future<void> savePayment(Payment payment);
 
   /// `idempotency_key` já aplicada → ref do resultado (retry = duplicate).
   String? processedResult(String idempotencyKey);
@@ -78,6 +85,7 @@ class InMemoryFolioStore implements FolioLocalStore {
   final Map<String, GuestFolio> _folios = {};
   final Map<String, FolioCharge> _charges = {};
   final Map<String, MealOrder> _orders = {};
+  final Map<String, Payment> _payments = {};
   final Map<String, String> _processed = {};
 
   void seedOrder(MealOrder order) => _orders[order.orderRef] = order;
@@ -89,6 +97,8 @@ class InMemoryFolioStore implements FolioLocalStore {
   @override
   List<MealOrder> orders() => _orders.values.toList();
   @override
+  List<Payment> payments() => _payments.values.toList();
+  @override
   Future<void> saveFolio(GuestFolio folio) async =>
       _folios[folio.folioRef] = folio;
   @override
@@ -97,6 +107,9 @@ class InMemoryFolioStore implements FolioLocalStore {
   @override
   Future<void> saveOrder(MealOrder order) async =>
       _orders[order.orderRef] = order;
+  @override
+  Future<void> savePayment(Payment payment) async =>
+      _payments[payment.paymentRef] = payment;
   @override
   String? processedResult(String idempotencyKey) => _processed[idempotencyKey];
   @override
@@ -124,6 +137,7 @@ class KeyValueFolioStore implements FolioLocalStore {
   static const _folioPrefix = 'folio:guest_folio:';
   static const _chargePrefix = 'folio:folio_charge:';
   static const _orderPrefix = 'folio:meal_order:';
+  static const _paymentPrefix = 'folio:payment:';
   static const _processedPrefix = 'folio:processed:';
 
   List<T> _load<T>(String prefix, T Function(Map<String, dynamic>) parse) {
@@ -149,6 +163,8 @@ class KeyValueFolioStore implements FolioLocalStore {
   @override
   List<MealOrder> orders() => _load(_orderPrefix, MealOrderJson.fromJson);
   @override
+  List<Payment> payments() => _load(_paymentPrefix, Payment.fromJson);
+  @override
   Future<void> saveFolio(GuestFolio folio) =>
       _write('$_folioPrefix${folio.folioRef}', jsonEncode(folio.toJson()));
   @override
@@ -157,6 +173,11 @@ class KeyValueFolioStore implements FolioLocalStore {
   @override
   Future<void> saveOrder(MealOrder order) =>
       _write('$_orderPrefix${order.orderRef}', jsonEncode(order.toJson()));
+  @override
+  Future<void> savePayment(Payment payment) => _write(
+    '$_paymentPrefix${payment.paymentRef}',
+    jsonEncode(payment.toJson()),
+  );
   @override
   String? processedResult(String idempotencyKey) {
     final raw = _read('$_processedPrefix$idempotencyKey');
@@ -264,14 +285,23 @@ class FolioCommands {
     throw FolioConflict('CHARGE_NOT_FOUND', 404, entityId: chargeRef);
   }
 
-  int balanceCents(
-    String folioRef, {
-    Iterable<FolioSettlement> settlements = const [],
-  }) => folioBalanceCents(
-    folioRef: folioRef,
-    charges: _store.charges(),
-    settlements: settlements,
-  );
+  /// Parcelas settled do folio a partir dos payments da store (inc. 4).
+  List<FolioSettlement> settlementsOf(String folioRef) => [
+    for (final payment in _store.payments())
+      if (payment.linkedRef == folioRef)
+        FolioSettlement(
+          folioRef: folioRef,
+          amountCents: payment.settledAmountCents,
+          settled: payment.isSettled,
+        ),
+  ];
+
+  int balanceCents(String folioRef, {Iterable<FolioSettlement>? settlements}) =>
+      folioBalanceCents(
+        folioRef: folioRef,
+        charges: _store.charges(),
+        settlements: settlements ?? settlementsOf(folioRef),
+      );
 
   /// Folios elegíveis para lançamento, para **seleção por lista** na tela
   /// (§1.4 — nunca digitação de quarto): `stay` aberto com estadia
@@ -423,7 +453,7 @@ class FolioCommands {
     required FolioActor actor,
     String? mode,
     String? reason,
-    Iterable<FolioSettlement> settlements = const [],
+    Iterable<FolioSettlement>? settlements,
   }) async {
     final folio = _requireOpenFolio(folioRef);
     actor.ensurePlace(folio.placeId);
@@ -586,7 +616,7 @@ class FolioCommands {
     String? subfolioRef,
     String? serviceDate,
     FolioStaySnapshot? stay,
-    Iterable<FolioSettlement> settlements = const [],
+    Iterable<FolioSettlement>? settlements,
     String? idempotencyKey,
   }) async {
     if (idempotencyKey != null) {

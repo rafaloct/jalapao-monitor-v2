@@ -27,6 +27,7 @@ import '../services/sync_service.dart';
 import '../utils/secure_id.dart';
 import '../services/device_session.dart';
 import '../services/folio/meal_order_commands.dart';
+import '../services/folio/folio_settlement.dart';
 
 class PlaceProvider extends ChangeNotifier {
   static const String _normativeCacheKey = 'normativeCapacitiesCache';
@@ -50,6 +51,11 @@ class PlaceProvider extends ChangeNotifier {
   /// no resolver quando a tela de configuração/sync dela existir.
   MealOrderCommands get mealOrderCommands => _mealOrderCommands;
   late final MealOrderCommands _mealOrderCommands;
+
+  /// Settlement do folio (FOL-01 inc. 4): parcelas do `payment`
+  /// existente com `linked_ref=fol_*`, misto e lote de agência.
+  FolioSettlementCommands get folioSettlement => _folioSettlement;
+  late final FolioSettlementCommands _folioSettlement;
   late final PlaceOfferStore _offerStore;
   final PocketBase _pb = DeviceSession.client();
   Timer? _syncDownTimer;
@@ -110,9 +116,12 @@ class PlaceProvider extends ChangeNotifier {
       charges: _folioStore.charges,
       saveFolio: _folioStore.saveFolio,
       saveCharge: _folioStore.saveCharge,
+      payments: _folioStore.payments,
+      savePayment: _folioStore.savePayment,
       pendingEntityIds: () => _syncService.pendingEntityIds(const {
         OutboxStore.entityGuestFolio,
         OutboxStore.entityFolioCharge,
+        OutboxStore.entityPayment,
       }),
       discardPending: _syncService.discardPending,
       recordMutations: (mutations) => _syncService.recordMutations([
@@ -131,6 +140,10 @@ class PlaceProvider extends ChangeNotifier {
     _startSyncDownTimer();
     // Meal orders (FOL-01 inc. 3): mesma projeção local e outbox do folio.
     _mealOrderCommands = MealOrderCommands(
+      store: _folioStore,
+      recordMutations: _syncService.recordMutations,
+    );
+    _folioSettlement = FolioSettlementCommands(
       store: _folioStore,
       recordMutations: _syncService.recordMutations,
     );
@@ -409,11 +422,14 @@ class PlaceProvider extends ChangeNotifier {
     _pullingFolios = true;
     try {
       final result = await _folioSyncDown.pull(placeId);
-      if (result.skipped > 0 || result.conflicts > 0) {
+      if (result.skipped > 0 ||
+          result.conflicts > 0 ||
+          result.paymentsUnavailable) {
         debugPrint(
           '[PlaceProvider] syncDownFolios: skipped=${result.skipped} '
           'conflicts=${result.conflicts} '
-          'converged=${result.convergedDuplicates}',
+          'converged=${result.convergedDuplicates} '
+          'paymentsUnavailable=${result.paymentsUnavailable}',
         );
       }
       if (result.changed && !_disposed) notifyListeners();

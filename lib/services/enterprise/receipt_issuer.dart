@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:hive/hive.dart';
 
 import '../../db/outbox_store.dart';
@@ -7,6 +9,7 @@ import '../../models/reservation.dart';
 import '../../utils/brt.dart';
 import '../../utils/secure_id.dart';
 import '../../utils/tablet_slot.dart';
+import '../folio/folio_statement.dart';
 import '../printer/escpos_renderer.dart';
 import '../printer/print_queue_service.dart';
 
@@ -230,6 +233,102 @@ class ReceiptIssuer {
     return receipt;
   }
 
+  /// Emite o extrato da conta (`document_kind=folio_statement`,
+  /// folio.md §10): série própria `F` por place, `linked_ref=fol_*`,
+  /// snapshot do conteúdo persistido para a reimpressão reproduzir a
+  /// evidência original mesmo se o folio mudar depois.
+  ///
+  /// Diferente do recibo, o extrato **não** é único por `linked_ref`:
+  /// pré-fechamento na véspera e checkout emitem documentos distintos,
+  /// cada um numerado. Retry da mesma emissão usa [idempotencyKey].
+  /// Falha física não bloqueia: o job fica na fila e o documento existe.
+  Future<EnterpriseReceipt> issueFolioStatement({
+    required String placeId,
+    required String placeName,
+    required FolioStatement statement,
+    String? idempotencyKey,
+    String? sessionId,
+    String? deviceId,
+  }) async {
+    if (idempotencyKey != null) {
+      final existingId = _configBox.get('folio_statement_idem:$idempotencyKey');
+      if (existingId is String) {
+        final existing = _receiptsBox.get(existingId);
+        if (existing != null) return existing;
+      }
+    }
+    final now = DateTime.now();
+    final receipt = EnterpriseReceipt(
+      id: SecureIds.short(),
+      receiptRef: 'rcp_${SecureIds.short()}',
+      placeId: placeId,
+      linkedRef: statement.folioRef,
+      documentKind: FolioStatement.documentKind,
+      receiptNumber: _nextNumberFor(
+        placeId: placeId,
+        placeName: placeName,
+        documentKind: FolioStatement.documentKind,
+        suffix: 'F',
+      ),
+      ticketLabel: statement.ticketLabel,
+      tableLabel: statement.roomLabel,
+      // pax_qty é a contagem do documento: itens do extrato (≥1).
+      paxQty: statement.charges.isEmpty ? 1 : statement.charges.length,
+      channel: statement.folioKind == 'agency' ? 'agency' : 'walk_in',
+      verifyCode: SecureIds.short(length: 16),
+      issuedAt: now,
+      issuedAtBrt: brtStamp(now),
+      sessionId: sessionId,
+      deviceId: deviceId,
+    );
+    await _receiptsBox.put(receipt.id, receipt);
+    await _configBox.put(
+      'folio_statement:${receipt.receiptRef}',
+      jsonEncode(statement.toJson()),
+    );
+    if (idempotencyKey != null) {
+      await _configBox.put('folio_statement_idem:$idempotencyKey', receipt.id);
+    }
+    await _recordUpsert(receipt);
+    await _enqueuePrint(receipt, placeName, statement: statement);
+    return receipt;
+  }
+
+  /// Snapshot do extrato emitido (evidência de disputa, §10); `null`
+  /// se o documento não é extrato ou o snapshot não está neste tablet.
+  FolioStatement? folioStatementSnapshot(String receiptRef) {
+    final raw = _configBox.get('folio_statement:$receiptRef');
+    if (raw is! String || raw.isEmpty) return null;
+    try {
+      return FolioStatement.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Reimpressão auditada do extrato: mesmo número, `reprint_count`
+  /// incrementado e conteúdo do snapshot original.
+  Future<EnterpriseReceipt> reprintFolioStatement(
+    String receiptId, {
+    required String placeName,
+  }) async {
+    final r = _receiptsBox.get(receiptId);
+    if (r == null) throw StateError('RECEIPT_NOT_FOUND');
+    if (r.documentKind != FolioStatement.documentKind) {
+      throw StateError('RECEIPT_NOT_FOLIO_STATEMENT');
+    }
+    if (r.state != 'issued') throw StateError('RECEIPT_VOIDED');
+    final updated = r.copyWith(reprintCount: r.reprintCount + 1);
+    await _receiptsBox.put(updated.id, updated);
+    await _recordUpsert(updated);
+    await _enqueuePrint(
+      updated,
+      placeName,
+      statement: folioStatementSnapshot(r.receiptRef),
+    );
+    return updated;
+  }
+
   /// Reimpressão auditada (`receipt.reprint`, spec §4.2): mesmo
   /// `receipt_number`/`verify_code`, marca `REIMPRESSÃO #n` no papel e
   /// incremento de `reprint_count` no documento.
@@ -325,8 +424,8 @@ class ReceiptIssuer {
   );
 
   /// Série local independente por `document_kind`: `R` = recibo de consumo,
-  /// `S` = senha de fila. Buracos de void/restart permanecem evidência —
-  /// nunca se reutiliza número.
+  /// `S` = senha de fila, `F` = extrato do folio. Buracos de void/restart
+  /// permanecem evidência — nunca se reutiliza número.
   String _nextNumberFor({
     required String placeId,
     required String placeName,
@@ -375,15 +474,18 @@ class ReceiptIssuer {
     String placeName, {
     String? methodLabel,
     String? queueUrl,
+    FolioStatement? statement,
   }) async {
     final queue = _printQueue;
     if (queue == null) return;
     final jobRef = 'prj_${SecureIds.short()}';
     final doc = EscPosRenderer.render(
       ReceiptPrintData(
-        kind: r.documentKind == 'queue_ticket'
-            ? PrintDocumentKind.queueTicket
-            : PrintDocumentKind.receipt,
+        kind: switch (r.documentKind) {
+          'queue_ticket' => PrintDocumentKind.queueTicket,
+          FolioStatement.documentKind => PrintDocumentKind.folioStatement,
+          _ => PrintDocumentKind.receipt,
+        },
         placeName: placeName,
         receiptNumber: r.receiptNumber,
         ticketLabel: r.ticketLabel,
@@ -398,6 +500,7 @@ class ReceiptIssuer {
         paymentMethodLabel: methodLabel,
         paymentAmountCents: r.paymentAmountCents,
         reprintCount: r.reprintCount,
+        statementLines: statement?.printLines() ?? const [],
       ),
       jobRef: jobRef,
     );
