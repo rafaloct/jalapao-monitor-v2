@@ -105,7 +105,7 @@ Rascunho da estrutura e da cópia inicial de uma página para convidar atrativos
 
 **Texto:** Fale com a equipe. A conversa é sem compromisso, e a decisão de participar é sua.
 
-**Botão:** Quero participar → \[canal de contato a confirmar: e-mail do projeto, WhatsApp institucional ou formulário simples de interesse\]
+**Botão:** Quero participar → WhatsApp (63) 9 2003-8724 (https://wa.me/5563920038724) e e-mail adm@triovia.org
 
 **Rodapé:** Realização NERUDS/UFT · Apoio FAPT e SEPLAN, Governo do Tocantins · Tecnologia TrioVia. \[Confirmar os logos oficiais; hoje o telão mostra o apoio por extenso.\]
 

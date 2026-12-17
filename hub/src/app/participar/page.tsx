@@ -532,12 +532,18 @@ export default function ParticiparPage() {
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <a
-                href="https://triovia.org/jalapao/"
+                href="https://wa.me/5563920038724?text=Ol%C3%A1%2C%20quero%20participar%20do%20piloto%20do%20Jalap%C3%A3o%20Monitor."
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex min-h-[48px] items-center rounded-full bg-jalapao-primaryDeep px-6 font-semibold text-white hover:underline"
               >
-                Quero participar →
+                Quero participar pelo WhatsApp →
+              </a>
+              <a
+                href="mailto:adm@triovia.org?subject=Piloto%20Jalap%C3%A3o%20Monitor%202027"
+                className="inline-flex min-h-[48px] items-center rounded-full border border-jalapao-borderStrong bg-jalapao-surface px-5 text-sm font-semibold text-jalapao-primaryDeep hover:underline"
+              >
+                Enviar e-mail · adm@triovia.org
               </a>
               <Link
                 href="/atrativos"
@@ -547,8 +553,10 @@ export default function ParticiparPage() {
               </Link>
             </div>
             <p className="mt-4 text-xs text-jalapao-textMuted">
-              A ficha de adesão online está em preparação; por enquanto, o primeiro contato com a coordenação acontece pela
-              página institucional do projeto.
+              Atendimento direto da equipe: WhatsApp{' '}
+              <strong className="text-jalapao-text">(63) 9 2003-8724</strong> e e-mail{' '}
+              <strong className="text-jalapao-text">adm@triovia.org</strong>. A ficha de adesão online está em
+              preparação.
             </p>
           </section>
         </div>

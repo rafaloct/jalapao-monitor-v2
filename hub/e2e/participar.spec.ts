@@ -47,6 +47,22 @@ test('/participar responde 200, exibe os dois vídeos configurados e omite formu
   await expect(
     page.locator('video source[src="/captacao/cenario_02_restaurante.mp4"]'),
   ).toHaveCount(1);
+
+  const whatsappLink = page.getByRole('link', {
+    name: /Quero participar pelo WhatsApp/,
+  });
+  await expect(whatsappLink).toBeVisible();
+  expect(await whatsappLink.getAttribute('href')).toMatch(
+    /^https:\/\/wa\.me\/5563920038724/,
+  );
+
+  const emailLink = page.getByRole('link', {
+    name: /adm@triovia\.org/,
+  });
+  await expect(emailLink).toBeVisible();
+  expect(await emailLink.getAttribute('href')).toMatch(
+    /^mailto:adm@triovia\.org/,
+  );
 });
 
 test('rodapé de /fila aponta para /participar', async ({ page }) => {
