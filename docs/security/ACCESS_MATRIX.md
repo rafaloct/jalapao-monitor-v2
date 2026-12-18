@@ -16,11 +16,16 @@
   `admin` nos recursos de governança operacional dos contratos de comandos
   (§3, linhas `maintenance.*`/`incident.*`/`decision.*`/`workflow.*`), em vez
   de restringir os contratos a `admin`. Base da emenda: `main @ 6aab905`.
-  A emenda é a autorização de desenho para a implementação futura da API de
-  comandos; ela **não** afirma que `POST /v1/commands` já imponha estes
-  papéis em produção — a imposição (auth + testes negativos T11/T12) é tarefa
-  de implementação própria, e até lá nenhuma tabela PROPOSED vira autorização
-  efetiva por si só.
+  A imposição em código foi entregue no
+  [PR #345](https://github.com/rafaloct/jalapao-monitor-v2/pull/345)
+  (merge `e8a7076`, commit `3d9f5b8`): `api/app/auth.py` impõe papel/escopo
+  dos comandos de governança em `POST /v1/commands`, com testes T11/T12 em
+  `api/tests/test_commands_auth.py` executados no CI pelo job `ci/api`
+  (`.github/workflows/ci.yml`). Isto **não** afirma deploy nem uso
+  operacional da API v1: o registro de tokens por env é scaffold
+  fail-closed, não o provisionamento §5, e os limites do que ainda não é
+  imposto estão em §3.1 — nenhuma tabela PROPOSED vira autorização efetiva
+  além do que §3.1 lista como imposto.
 
 ## 1. Papéis
 
@@ -84,6 +89,61 @@ Legenda de ações: `C`=criar, `R`=ler, `U`=atualizar, `X`=excluir, `A`=aprovar/
 criadas pela própria agência/guia** (dado que ela mesma informou no ato da
 reserva). PII fora desse escopo é proibida — ver N3.
 
+### 3.1 Imposição implementada na API v1 (PR #345) e limites
+
+Imposto hoje em `POST /v1/commands` (`api/app/auth.py`,
+`api/app/routers/commands.py`), antes de dedup/persistência — recusa não
+tem efeito colateral nem vaza confirmação de duplicata:
+
+- **Credencial:** `Authorization: Bearer <token>`; o servidor guarda só o
+  SHA-256 no registro `JALAPAO_API_COMMAND_TOKENS_JSON`
+  (`actor_id`/papel/`place_ids` vêm do registro, nunca do cliente).
+  Sem registro configurado ou com token inválido, comando de governança é
+  recusado `401 UNAUTHENTICATED` (fail-closed); registro inválido responde
+  `503 AUTH_NOT_CONFIGURED`, nunca degrada para aberto. `actor_id` do
+  envelope divergente do principal: `403 ACTOR_MISMATCH`.
+- **Famílias de governança** (`maintenance.*`, `maintenance_plan.*`,
+  `supplier.*`, `incident.*`, `decision.*`, `workflow.*`): verbo
+  desconhecido na família é recusado `403 FORBIDDEN_ROLE`.
+  `coordenador`/`admin` executam qualquer verbo conhecido em escopo
+  territorial; `workflow.close`/`start_recovery`/`reopen` exigem
+  `decision_ref` presente (`409 WORKFLOW_MISSING_DECISION` sem ele — N11).
+- **`operador` (atr) / `gerente` (emp):** restritos aos `place_ids` do
+  registro (`403 FORBIDDEN_PLACE` fora do escopo, resolvido também pelo
+  contexto do evento de criação referenciado). `operador` só
+  `maintenance.create/schedule/start/complete` e
+  `incident.report/acknowledge` — sem `maintenance_plan.*`, `supplier.*`,
+  `decision.*` nem `workflow.*`. `gerente` escreve `supplier.*` só com
+  `scope="place"`, `decision.record/supersede` só `scope="place"` com
+  `kind` `limit_change`/`incident_resolution` (nunca
+  `temporary_closure`/`reopening`/`policy` — N12) e `workflow.*` só
+  `pause`/`resume`/`set_visibility`/`declare_interest` (nunca
+  initialize/close/start_recovery/reopen/correct — N12).
+- **Demais papéis** (`pesquisador`, `agencia_guia`, `display_tv`,
+  `turista`): nenhum comando de governança (`403 FORBIDDEN_ROLE`).
+- **Administração backend:** prefixos `admin`/`system`/`user`/`backup`/
+  `secret`/`rule` só para `admin` (N8/N11); nenhum comando administrativo
+  está implementado no scaffold — o guarda existe para `coordenador`
+  nunca alcançar essa família.
+
+Ainda **não** imposto (não ler a matriz como garantia nestes pontos):
+
+- Comandos fora das famílias de governança (ex.: `session.open`,
+  `queue.*`, `visit.*`) sem header `Authorization` mantêm o comportamento
+  do scaffold: T1/T2/T5 dessas famílias não são impostos; se um
+  `Authorization` é enviado, ele é sempre validado e o `actor_id` conferido.
+- `device_id` não é conferido contra credencial de dispositivo (N10 segue
+  aberto para a API v1); o registro de tokens por env não é o
+  provisionamento §5 (pareamento, contas pessoais, MFA/D6).
+- Validade substantiva do `decision_ref` (existência, `kind`, verificação,
+  trava CLPI/AUD-5), proibição de auto-verificação de `critical` havendo
+  outro verificador, duração curta de `workflow.pause/resume` do `gerente`
+  e `declare_interest` apenas `unverified` são semântica por comando dos
+  contratos, fora deste scaffold — só a presença do `decision_ref` e os
+  verbos/papéis/escopos acima são impostos.
+- `GET /v1/commands/{idempotency_key}` (consulta F3) não exige
+  autenticação no scaffold.
+
 ## 4. Casos negativos explícitos
 
 | # | Caso proibido | Teste |
@@ -131,7 +191,7 @@ Proposta para substituir o modelo atual — nada embarcado no APK concede privil
 | R6 | Duplicata multi-tablet na janela de sync de 30s — mitigável por dedup server-side (#18), continua limitação | `docs/ARCHITECTURE.md` |
 | R7 | Dados pessoais (`guest_name`, `contact_phone`) coexistem sem separação PII×pesquisa | `docs/POCKETBASE_SCHEMA.md` |
 
-## 7. Cenários de teste planejados (sem implementação nesta tarefa)
+## 7. Cenários de teste (T11/T12 implementados; demais planejados)
 
 | # | Cenário | Verifica |
 |---|---|---|
@@ -145,8 +205,8 @@ Proposta para substituir o modelo atual — nada embarcado no APK concede privil
 | T8 | Dispositivo sem token válido tenta escrever; papel comum tenta alterar regra/backup | linha admin; N8, N10 |
 | T9 | Coordenador/admin cadastra dispositivo e emite código de pareamento; tablet pareado é revogado; token seguinte é rejeitado e re-pareamento emite novo | linha `devices`; §5 provisionamento |
 | T10 | Operação em modo offline nunca marca item como salvo sem confirmação (cruza com ADR §5) | integridade transacional |
-| T11 | Coordenador e admin executam comandos territoriais de manutenção, incidente/decisão e workflow (com `decision_ref` quando exigido); coordenador tenta alterar regra/usuário/backup e fechar sem `decision_ref` | emenda #170; N11 |
-| T12 | Gerente tenta `temporary_closure`/`workflow.close` e operador tenta `workflow.*`; ambos são recusados (`FORBIDDEN_ROLE`) sem efeito colateral | emenda #170; N12 |
+| T11 | Coordenador e admin executam comandos territoriais de manutenção, incidente/decisão e workflow (com `decision_ref` quando exigido); coordenador tenta alterar regra/usuário/backup e fechar sem `decision_ref` | emenda #170; N11 — **implementado** (PR #345): `api/tests/test_commands_auth.py::test_t11_*` (6 testes), job `ci/api` |
+| T12 | Gerente tenta `temporary_closure`/`workflow.close` e operador tenta `workflow.*`; ambos são recusados (`FORBIDDEN_ROLE`) sem efeito colateral | emenda #170; N12 — **implementado** (PR #345): `api/tests/test_commands_auth.py::test_t12_*` (4 testes), job `ci/api` |
 
 ## 8. Decisões pendentes que exigem responsável (sem aprovação inventada)
 

@@ -80,8 +80,9 @@ Testes: `.venv/bin/pytest` (não exige Postgres — usa SQLite em memória).
   contra credencial de dispositivo.
 - **Realtime (SSE), projeções por audiência, projeção pública e exportação
   de pesquisa** — ADR §6/§8, tarefas próprias.
-- **Alembic completo, CI do serviço Python e deploy (Dokploy/staging)** —
-  as migrations leves atuais cobrem apenas upgrades críticos autocontidos;
-  provisionamento é decisão D-E da ADR e `docker-compose.yml` aqui é só dev
-  local.
+- **Alembic completo e deploy (Dokploy/staging)** — as migrations leves
+  atuais cobrem apenas upgrades críticos autocontidos; provisionamento é
+  decisão D-E da ADR e `docker-compose.yml` aqui é só dev local. O CI do
+  serviço Python existe: job `ci/api` em `.github/workflows/ci.yml` roda
+  `pytest` (SQLite em memória, sem segredos) em todo PR/push para `main`.
 - Nenhum acesso a dados reais, hardware de campo ou ambiente operacional.
