@@ -3,9 +3,26 @@
 - **Status:** `PROPOSED` — registro dos tipos canônicos de evento do
   [epic #11](https://github.com/rafaloct/jalapao-monitor-v2/issues/11).
   Aguarda revisão na
-  [#97](https://github.com/rafaloct/jalapao-monitor-v2/issues/97). Nenhum
-  store de eventos ou API v1 existe — este documento é especificação e ponto
-  de referência para os contratos detalhados.
+  [#97](https://github.com/rafaloct/jalapao-monitor-v2/issues/97). Este
+  documento é especificação e ponto de referência para os contratos
+  detalhados; a existência do scaffold abaixo **não** aprova esta taxonomia
+  nem os contratos por tipo.
+- **Estado de implementação (verificado em 2026-12-18, `main` `8c12c63`):**
+  o scaffold da API v1 existe em [`api/`](../../../api/README.md)
+  (FastAPI + PostgreSQL, #116): `POST /v1/commands` valida o envelope,
+  persiste na série imutável `events` com dedup por
+  `actor_id + device_id + idempotency_key`, responde
+  `applied | duplicate | rejected` e exige autenticação em todo comando
+  (`api/app/auth.py`, fail-closed). Os 72 exemplos sintéticos de
+  [`../examples/`](../examples/) (30 requests, 42 responses) são validados
+  contra o envelope por `api/tests/test_contract_examples.py`. Limites
+  atuais, sem inflar estado: é scaffold, não o caminho de escrita do campo
+  (app/Hub seguem no PocketBase); pré-condições e conflitos por família
+  (ex.: os `rejected` de recibo/pagamento/impressão/decisão dos exemplos)
+  ainda **não** são impostos como máquina de estados no serviço; projeções
+  por audiência, exportação de pesquisa e provisionamento final de
+  identidade seguem tarefas próprias. Nada aqui afirma ativação em
+  produção ou validação em campo.
 - **Escopo:** monitoramento turístico apenas — cartografia/DRP é domínio
   separado (ADR 0001 §1, decisão D-I) e não tem eventos nesta taxonomia.
 - **Depende de:** ADR 0001 aprovada (ata na #2), matriz de acesso aprovada
@@ -61,23 +78,24 @@ Regras herdadas do envelope para **todo** tipo, sem exceção:
 
 Legenda de status: `CONTRATADO` já tem spec aprovada; `EM USO (legado)` o app
 Flutter/PocketBase atual já produz dados equivalentes (baseline a preservar);
-`PROPOSED` registrado aqui, contrato detalhado pendente; `GAP` domínio
-previsto sem epic/tarefa de contrato; `BLOCKED` depende de decisão
-humana/protocolo antes do detalhamento.
+`PROPOSED` registrado aqui — o contrato detalhado pode já existir como
+documento, mas segue `PROPOSED` até revisão/aprovação do mantenedor;
+`GAP` domínio previsto sem epic/tarefa de contrato; `BLOCKED` depende de
+decisão humana/protocolo antes de qualquer ativação.
 
-| # | Tipo | Epic dono | Status | Detalhamento previsto |
+| # | Tipo | Epic dono | Status | Contrato detalhado |
 |---|---|---|---|---|
 | — | `monitoring_session` | #11 | `CONTRATADO` (#23) | [`monitoring-session.md`](../monitoring-session.md) — recipiente ao qual os demais eventos se associam via `session_id` |
-| 1 | `queue_event` | #11 | `PROPOSED` | `queue-visit.md` (tarefa 11.2) |
-| 2 | `arrival`/`entry`/`exit` | #11 | `PROPOSED` | `queue-visit.md` (tarefa 11.2) |
-| 3 | `voucher_event` | #7 | `GAP` (base em #5 fechada) | `public-voucher-query.md` (7.3) cobre consulta; ciclo de vida pendente — §5 |
-| 4 | `payment_event` | #6 | `PROPOSED` | `payment-print-events.md` (6.2) |
-| 5 | `print_event` | #6 | `PROPOSED` | `payment-print-events.md` (6.2) |
-| 6 | `incident_event` | #9 | `PROPOSED` | `incident-decision-events.md` (9.2) |
-| 7 | `environmental_observation` | #9 | `PROPOSED` | `environmental-indicators.md` (9.1) + `incident-decision-events.md` (9.2) |
+| 1 | `queue_event` | #11 | `PROPOSED` | [`queue-visit.md`](../queue-visit.md) (tarefa 11.2) |
+| 2 | `arrival`/`entry`/`exit` | #11 | `PROPOSED` | [`queue-visit.md`](../queue-visit.md) (tarefa 11.2) |
+| 3 | `voucher_event` | #7 | `GAP` (base em #5 fechada) | [`public-voucher-query.md`](../public-voucher-query.md) (7.3) cobre consulta; ciclo de vida pendente — §5 |
+| 4 | `payment_event` | #6 | `PROPOSED` | [`payment-print-events.md`](../payment-print-events.md) (6.2) |
+| 5 | `print_event` | #6 | `PROPOSED` | [`payment-print-events.md`](../payment-print-events.md) (6.2) |
+| 6 | `incident_event` | #9 | `PROPOSED` | [`incident-decision-events.md`](../incident-decision-events.md) (9.2) |
+| 7 | `environmental_observation` | #9 | `PROPOSED` | [`environmental-indicators.md`](../environmental-indicators.md) (9.1) + [`incident-decision-events.md`](../incident-decision-events.md) (9.2) |
 | 8 | `agency_arrival` | #11 | `GAP` (domínio em #5 fechada) | sem tarefa — §5 |
-| 9 | `media_snapshot` | #10 | `BLOCKED` (protocolo 10.1 + D3) | `media-snapshot.md` (10.3) |
-| 10 | `decision_log` | #9 | `PROPOSED` | `incident-decision-events.md` (9.2) |
+| 9 | `media_snapshot` | #10 | `BLOCKED` (protocolo 10.1 + D3) | [`media-snapshot.md`](../media-snapshot.md) (10.3, `PROPOSED` gated) |
+| 10 | `decision_log` | #9 | `PROPOSED` | [`incident-decision-events.md`](../incident-decision-events.md) (9.2) |
 
 Os nomes de eventos abaixo são **propostas de família** — os verbos exatos são
 fixados no contrato detalhado de cada tipo.
@@ -255,12 +273,12 @@ saída, distintos).
 | Ciclo de vida completo de `voucher_event` | Epic #5 fechada sem decomposição; mínimo em 7.3 + este registro | Decisão humana: reabrir #5 ou formalizar mínimo em #11/#7 |
 | Contrato detalhado de `agency_arrival` | Mesmo gap de #5; nenhuma tarefa 5.x existe na decomposição | Idem — registrar na revisão desta taxonomia |
 | Reservas do legado (`reservations`: pousada/restaurante) | **Divergência:** a lista de 10 tipos do epic #11 não inclui um tipo de reserva; check-in/out aparece só via `agency_arrival`/`voucher_event` | Divergência registrada nesta entrega; se o mantenedor quiser `reservation_event` canônico, decidir na revisão da #97 — não inventado aqui |
-| Implementação de qualquer tipo | Scaffold da API v1 (FastAPI+PostgreSQL) não existe (decomposição §14.3) | Issue de scaffold própria, dependente de staging #14 e matriz #13 |
+| Implementação de qualquer tipo | Scaffold da API v1 existe (`api/`, #116) com envelope, série imutável, idempotência e auth fail-closed; máquina de estados/conflitos por família, projeções e exportação não impostos | Recortes por família com teste próprio (um PR por família, serviço compartilhado serializado); ativação/produção segue gate humano (#13/#14) |
 
 ## 6. Fora de escopo
 
-- Contratos detalhados por tipo (transições, conflitos, exemplos) — sequência
-  da fila: 11.2, 6.2, 9.2, 10.3, 7.3.
+- Aprovar esta taxonomia ou os contratos detalhados por tipo — revisão do
+  mantenedor; este registro só alinha o estado descrito ao código da `main`.
 - Implementação de API, store de eventos, views ou qualquer código fora de
   `docs/contracts/events/README.md`.
 - Alteração das collections PocketBase atuais (`visits`, `place_visits`,
@@ -278,3 +296,6 @@ saída, distintos).
 3. Conferência cruzada epic a epic — §3.
 4. Revisão documental: links locais resolvidos, nenhum artefato executável
    novo, zero alteração funcional (mudança exclusivamente documental).
+5. Exemplos executáveis: `api/tests/test_contract_examples.py` valida os
+   exemplos de `../examples/` contra o envelope — evidência de consistência
+   documental, não de máquina de estados nem de produção.
