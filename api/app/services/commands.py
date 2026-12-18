@@ -18,6 +18,15 @@ SUPPORTED_SCHEMA_MAJORS = frozenset({"1"})
 # (monitoring-session.md §2).
 NULL_EVENT_ID = uuid.UUID("00000000-0000-4000-8000-000000000000")
 
+# Salvaguarda anti-automacao (incident-decision-events.md §1.3/§3, epic
+# #9): decisao territorial exige ator humano; `decision.record` e
+# `decision.supersede` com fonte automatica sao rejeitados com
+# AUTO_DECISION_FORBIDDEN, sem persistir evento. Fontes humanas do
+# contrato (`hub`, `api`, `app_tablet`, `import`) e os demais comandos
+# seguem inalterados.
+AUTO_DECISION_COMMANDS = frozenset({"decision.record", "decision.supersede"})
+FORBIDDEN_DECISION_SOURCES = frozenset({"sensor", "public_token"})
+
 
 class PayloadFingerprintMismatch(Exception):
     """Mesma idempotency_key reutilizada com payload diferente → HTTP 422.
@@ -80,6 +89,31 @@ async def apply_command(db: AsyncSession, req: CommandRequest) -> CommandRespons
                 code="SCHEMA_VERSION_UNSUPPORTED",
                 message=f"schema_version {req.schema_version} nao suportada por este servico",
                 details={"supported_majors": sorted(SUPPORTED_SCHEMA_MAJORS)},
+            ),
+        )
+
+    # Antes de dedup/persistencia: a tentativa automatizada nunca vira
+    # evento, entao retry com a mesma chave tambem e `rejected`, nunca
+    # `duplicate` de uma decisao que nao existiu.
+    source = req.payload.get("source")
+    if (
+        req.command in AUTO_DECISION_COMMANDS
+        and source in FORBIDDEN_DECISION_SOURCES
+    ):
+        details: dict[str, str] = {"source": source}
+        kind = req.payload.get("kind")
+        if isinstance(kind, str) and kind:
+            details["kind"] = kind
+        return _rejected(
+            entity,
+            entity_id,
+            CommandError(
+                code="AUTO_DECISION_FORBIDDEN",
+                message=(
+                    "Decisoes exigem ator humano autenticado; fontes "
+                    "automaticas ou sensores sao proibidos."
+                ),
+                details=details,
             ),
         )
 
