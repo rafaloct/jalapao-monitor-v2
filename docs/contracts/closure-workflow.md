@@ -571,6 +571,12 @@ Conformes à regra 2 de [`events/README.md`](./events/README.md) §1 e
 | `admin` | `ter` | `ter` (com `decision_ref` válido) | `ter` (sujeito à trava absoluta `AUD-5`) | `ter` | `ter` | `ter` + auditoria |
 | `agencia_guia`, `display_tv`, `turista` | — | — | — | — | — | **Nenhum acesso** ao workflow interno (**N3, N6, N7**); consomem apenas projeção `publico` de §4 |
 
+> **Governança resolvida (#170, 2026-12-18):** escrita territorial de
+> `coordenador`/`admin` neste contrato está incorporada a
+> `ACCESS_MATRIX.md` §3 (emenda #170, base `main @ 6aab905`; negativos
+> N11/N12, testes T11/T12). Autoriza o desenho da implementação; a
+> imposição em `POST /v1/commands` é tarefa própria verificável.
+
 > **`workflow.initialize`:** somente `coordenador` (`ter`) ou `admin` (`ter`),
 > porque cria o baseline governado do agregado com interesse declarado e
 > visibilidade inicial explícitos. Não é uma transição operacional de rotina e

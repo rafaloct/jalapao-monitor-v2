@@ -10,6 +10,17 @@
   ADR 0001 (`docs/adr/0001-authoritative-backend.md`, [PR #28](https://github.com/rafaloct/jalapao-monitor-v2/pull/28)).
 - **Escopo:** definição de acesso. Não altera usuários, regras de banco, segredos
   ou dispositivos.
+- **Emenda #170 (2026-12-18):** decisão do mantenedor Rafael, opção 1 da
+  [Issue #170](https://github.com/rafaloct/jalapao-monitor-v2/issues/170) —
+  **emendar esta matriz** para conceder escrita territorial a `coordenador` e
+  `admin` nos recursos de governança operacional dos contratos de comandos
+  (§3, linhas `maintenance.*`/`incident.*`/`decision.*`/`workflow.*`), em vez
+  de restringir os contratos a `admin`. Base da emenda: `main @ 6aab905`.
+  A emenda é a autorização de desenho para a implementação futura da API de
+  comandos; ela **não** afirma que `POST /v1/commands` já imponha estes
+  papéis em produção — a imposição (auth + testes negativos T11/T12) é tarefa
+  de implementação própria, e até lá nenhuma tabela PROPOSED vira autorização
+  efetiva por si só.
 
 ## 1. Papéis
 
@@ -54,7 +65,10 @@ Legenda de ações: `C`=criar, `R`=ler, `U`=atualizar, `X`=excluir, `A`=aprovar/
 | `place_visits`/`visits` ler operacional | R(atr) T1 | R(emp) T2 | R(ter) T3 | R(agg) T4 | — | R(agg,atr) T6 | — | R(ter) |
 | `reservations` criar/check-in/out | C,U(atr) T1 | C,U(emp) T2 | R(ter) T3 | — | C,U(self) T5 | — | R(self) T7 | R(ter) |
 | `reservations` PII (nome/telefone) | R(atr) T1 | R(emp) T2 | R(ter) T3 | — | R(self)¹ T5 | — | — T7 | R(ter) |
-| API de comandos (alvo #18) | executar(atr) T1 | executar(emp) T2 | R(ter) | — | executar(self) T5 | — | — (auto-serviço só após desenho do #5 — D7) | R(ter) |
+| API de comandos (alvo #18) | executar(atr) T1 | executar(emp) T2 | executar(ter) nos recursos de governança abaixo; R(ter) nos demais T11 | — | executar(self) T5 | — | — (auto-serviço só após desenho do #5 — D7) | executar(ter) T11 |
+| `maintenance.*`/`maintenance_plan.*`/`supplier.*` (contrato `maintenance-events.md` §8.1) | C,U(atr) só corretiva/ocorrência e tarefa do turno; R(atr) planos/fornecedores reduzidos | C,U(emp); verificar(emp) sem auto-verificar `critical` havendo outro verificador | C,U(ter) incl. `supplier scope="territory"`; verificar/cancelar/corrigir(ter) T11 | — | — | — | — | C,U(ter) + auditoria T11 |
+| `incident.*`/`decision.*` (contrato `incident-decision-events.md` §7.1) | reportar/acknowledge(atr), sem auto-verificar `critical` | reportar/acknowledge/verificar/fechar(emp); `decision.record`(emp) só `limit_change`/`incident_resolution` — nunca `temporary_closure`/`reopening`/`policy` territorial T12 | C,U(ter) qualquer `scope`/`kind`, incl. `temporary_closure`/`reopening` T11 | — | — | — | — | C,U(ter) + auditoria T11 |
+| `workflow.*` fechamento/reabertura (contrato `closure-workflow.md` §8.1) | — T12 | pause/resume(emp) curto e `declare_interest`(emp) `unverified`; nunca close/reopen T12 | C,U(ter) incl. initialize/close/start_recovery/reopen **com `decision_ref` válido** e trava CLPI/AUD-5 T11 | — | — | — | — | C,U(ter) com `decision_ref` válido T11 |
 | Eventos realtime operacionais | S(atr) T1 | S(emp) T2 | S(ter) T3 | — | — | S(agg,atr) T6 | — | S(ter) |
 | Hub dashboard | — | R(emp) T2 | R(ter) T3 | — | — | — | — | R(ter) |
 | Exportação CSV completa (D:operacional+pii) | — | E(emp) T2 | E(ter) T3 | — | — | — | — | E(ter) |
@@ -84,6 +98,8 @@ reserva). PII fora desse escopo é proibida — ver N3.
 | N8 | Qualquer papel ≠ admin altera regras, usuários ou backups | T8 |
 | N9 | Token público enumerável acessa dados de outros turistas | T7 |
 | N10 | Sync/write sem autenticação de dispositivo | T1/T8 |
+| N11 | `coordenador` altera regras, usuários, backups ou secrets (só `admin`, N8); fecha/reabre atrativo sem `decision_ref` válido; auto-verifica incidente/manutenção `critical` havendo outro verificador; acessa PII fora do escopo territorial operacional | T11 |
+| N12 | `gerente`/`operador` emite `decision.record(temporary_closure\|reopening\|policy territorial)`, `workflow.close/reopen/initialize` ou escrita territorial fora do próprio `emp`/`atr` | T12 |
 
 ## 5. Provisionamento e recuperação (sem credencial privilegiada no cliente)
 
@@ -129,6 +145,8 @@ Proposta para substituir o modelo atual — nada embarcado no APK concede privil
 | T8 | Dispositivo sem token válido tenta escrever; papel comum tenta alterar regra/backup | linha admin; N8, N10 |
 | T9 | Coordenador/admin cadastra dispositivo e emite código de pareamento; tablet pareado é revogado; token seguinte é rejeitado e re-pareamento emite novo | linha `devices`; §5 provisionamento |
 | T10 | Operação em modo offline nunca marca item como salvo sem confirmação (cruza com ADR §5) | integridade transacional |
+| T11 | Coordenador e admin executam comandos territoriais de manutenção, incidente/decisão e workflow (com `decision_ref` quando exigido); coordenador tenta alterar regra/usuário/backup e fechar sem `decision_ref` | emenda #170; N11 |
+| T12 | Gerente tenta `temporary_closure`/`workflow.close` e operador tenta `workflow.*`; ambos são recusados (`FORBIDDEN_ROLE`) sem efeito colateral | emenda #170; N12 |
 
 ## 8. Decisões pendentes que exigem responsável (sem aprovação inventada)
 
