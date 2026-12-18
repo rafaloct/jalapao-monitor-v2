@@ -1,6 +1,6 @@
 # Jalapão Monitor — apresentação visual aos autores (PT)
 
-> Prints reais de triovia.org/jalapao e tablet/folio. Sem tração inventada.
+> Prints reais de triovia.org/jalapao e tablet/folio (print no PDF local; imagem: painel web). Sem tração inventada.
 
 
 ## Jalapão Monitor — apresentação aos autores citados
@@ -103,7 +103,7 @@
 - Cozinha: pedido → confirma → serve → lançamento; cutoff padrão 16:00.
 - /conta/<token>: hóspede vê conta e pede refeição, preço do servidor, sem PII. Mock/staging ≠ Mercado Pago real; CNPJ gate.
 
-`check-in → folio aberto → consumo/cozinha → extrato → acerto → settled`
+`check-in → folio (print no PDF local; imagem: painel web) aberto → consumo/cozinha → extrato → acerto → settled`
 
 
 ![Contas da estadia (tablet)](https://triovia.org/jalapao/assets/g-03-painel-web-ao-vivo.png)
