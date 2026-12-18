@@ -142,3 +142,22 @@ Não promovidos, com descarte justificado: Ukpabi (2025, cripto, evidência
 fraca), Lukovic (2025, só resumo, saúde fora de escopo), Aspridis (2025,
 apresentação não localizada), Tsiklauri (2025, e-health, não turismo),
 Ghosh (2023, sem texto completo, método divergente).
+
+## 7. Promoções 2026-12-18 — Zotero storage, 9 prioritários
+
+Leitura integral direta do acervo local (8 de 9 localizados; Stamatiou 2025
+ausente no storage, só no .bib). Promovidos com ressalvas; citação não é
+endosso.
+
+| Estudo | Aplicação / ressalva |
+|---|---|
+| Tussyadiah, Li & Miller (2019), DOI 10.1007/978-3-030-05940-8_22 — *Privacy Protection in Tourism* | #10: checklist de nudges de privacidade para `/conta`, tablet de sessão compartilhada e envio de fotos; folio sem PII. |
+| Qiu, Xu & Li (2016) — *Agent-based Modeling of the Spatial Diffusion of Tourist Flow* (Sichuan) | Promoção condicional, ressalva forte: padrão de desenho de simulação/hipóteses (#9/#11); proibido citar como evidência de eficácia de alerta de lotação ou limiar numérico. |
+| Wallinger, Grundner, Majic & Lampoltshammer (2023), DOI 10.1007/978-3-031-25752-0_40 — *Agent-Based Modelling for Sustainable Tourism* | Promoção condicional: spillover rural, validação com stakeholders, privacy-by-design; fundido à entrada Majic, sem resultados próprios. |
+| Luo et al. (2023), DOI 10.1108/K-07-2021-0584 — imagem de destino via reviews | Promover desenho atributo×sentimento×tempo com codebook auditável; descartar LDA/PHFA como implementação. |
+| Shutler et al. (2015), DOI 10.1016/j.cageo.2015.01.010 — AlgaRisk | Promover padrão operacional observação+previsão+in situ, ausência de dado explícita; descartar sensor/algoritmo para fervedouro/cachoeira. |
+
+Não promovidos: Tee (2025, arquivo só resumo+2pp, capítulo incompleto),
+Vrasida & Vlaseros (2025, advocacy sem protocolo/métrica), Ning (2023, sem
+experimento; score explicável vence GA), Ahmed et al. (2024, revisão
+narrativa sem método). Lacuna de indicador de pressão #9/#11 segue aberta.
