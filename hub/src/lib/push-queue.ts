@@ -1,19 +1,18 @@
 /**
  * Push real da fila do turista (Web Push/VAPID) — issue #324.
  *
- * Desenho e limitação honesta do gatilho:
- * - Não existe hoje um evento servidor de "grupo chamado": a chamada é a
- *   transição `visits.status: fila → agua` escrita pelo tablet direto no
- *   PocketBase, e o Hub só a observa quando alguém consulta
- *   `GET /api/fila/posicao` (polling de 20 s da página, pausado com a aba
- *   oculta). Não há cron/worker no Hub.
- * - Por isso o envio é acionado de forma oportunista e com throttle a cada
- *   consulta de posição (de qualquer turista — a varredura cobre todas as
- *   inscrições ativas do dia, não só a de quem consultou) e também pela
- *   rota protegida `POST /api/fila/push/dispatch`, pensada para um cron
- *   externo de 1 min quando a operação quiser garantia sem depender de
- *   polling alheio. Sem nenhum dos dois, não há push — a página aberta
- *   continua com o alerta local (vibração/beep/notificação local).
+ * Gatilhos do envio (a chamada é a transição `visits.status: fila → agua`
+ * escrita pelo tablet direto no PocketBase):
+ * - Principal: watcher realtime (`push-watcher.ts`, subido no boot via
+ *   `src/instrumentation.ts`) assinando `visits/*` no `/api/realtime` do
+ *   PocketBase; cada evento agenda a varredura com debounce curto, sem
+ *   depender de polling de turista. Reconecta com backoff e faz uma
+ *   varredura de reconciliação a cada (re)conexão.
+ * - Rede de segurança: disparo oportunista com throttle a cada consulta de
+ *   `GET /api/fila/posicao` (de qualquer turista — a varredura cobre todas
+ *   as inscrições ativas do dia) e a rota protegida
+ *   `POST /api/fila/push/dispatch` para cron externo. Se o watcher cair,
+ *   o push degrada para esse comportamento, sem quebrar a fila.
  *
  * Privacidade: a inscrição guarda endpoint + chaves do navegador + o
  * `queue_token` apenas hasheado (SHA-256). O token em claro só é relido de
@@ -522,10 +521,45 @@ async function fetchTodayVisitsFromPocketBase(): Promise<QueueVisitRecord[]> {
 }
 
 // Throttle do disparo oportunista: no máximo uma varredura a cada 15 s por
-// processo, sem empilhar varreduras concorrentes.
+// processo, sem empilhar varreduras concorrentes. O watcher realtime não
+// passa pelo throttle (ele já coalesce rajadas com debounce), mas compartilha
+// o mesmo runner: se uma varredura está em andamento quando chega um evento
+// novo, agenda exatamente uma varredura extra ao final (trailing), para o
+// estado que mudou durante a varredura não esperar o próximo gatilho.
 const DISPATCH_THROTTLE_MS = 15_000;
 let lastDispatchAtMs = 0;
 let dispatchInflight: Promise<DispatchResult | null> | null = null;
+let dispatchPending = false;
+
+function runDispatchSweep(vapid: VapidConfig): Promise<DispatchResult | null> {
+  if (dispatchInflight) {
+    dispatchPending = true;
+    return dispatchInflight;
+  }
+  lastDispatchAtMs = Date.now();
+  dispatchInflight = (async (): Promise<DispatchResult | null> => {
+    let result: DispatchResult | null = null;
+    try {
+      do {
+        dispatchPending = false;
+        lastDispatchAtMs = Date.now();
+        result = await dispatchQueuePushes({
+          store: pocketbasePushStore,
+          sender: createWebPushSender(vapid),
+          fetchTodayVisits: fetchTodayVisitsFromPocketBase,
+        });
+      } while (dispatchPending);
+      return result;
+    } catch (err) {
+      console.error('[push-fila] varredura falhou', err instanceof Error ? err.message : err);
+      return null;
+    } finally {
+      dispatchInflight = null;
+      dispatchPending = false;
+    }
+  })();
+  return dispatchInflight;
+}
 
 /**
  * Disparo oportunista chamado pela rota de posição. Sem VAPID/conta de
@@ -537,23 +571,22 @@ export function maybeDispatchQueuePushes(
 ): Promise<DispatchResult | null> {
   const vapid = pushEnabled(env);
   if (!vapid) return Promise.resolve(null);
-  if (dispatchInflight) return dispatchInflight;
-  const nowMs = Date.now();
-  if (nowMs - lastDispatchAtMs < DISPATCH_THROTTLE_MS) return Promise.resolve(null);
-  lastDispatchAtMs = nowMs;
-  dispatchInflight = dispatchQueuePushes({
-    store: pocketbasePushStore,
-    sender: createWebPushSender(vapid),
-    fetchTodayVisits: fetchTodayVisitsFromPocketBase,
-  })
-    .catch((err) => {
-      console.error('[push-fila] varredura falhou', err instanceof Error ? err.message : err);
-      return null;
-    })
-    .finally(() => {
-      dispatchInflight = null;
-    });
-  return dispatchInflight;
+  if (dispatchInflight) return runDispatchSweep(vapid);
+  if (Date.now() - lastDispatchAtMs < DISPATCH_THROTTLE_MS) return Promise.resolve(null);
+  return runDispatchSweep(vapid);
+}
+
+/**
+ * Disparo do watcher realtime: imediato (sem o throttle de 15 s do
+ * oportunista), coalescido com varredura em andamento via trailing.
+ * Sem VAPID/conta de serviço é no-op.
+ */
+export function dispatchQueuePushesFromWatcher(
+  env: Record<string, string | undefined> = process.env,
+): Promise<DispatchResult | null> {
+  const vapid = pushEnabled(env);
+  if (!vapid) return Promise.resolve(null);
+  return runDispatchSweep(vapid);
 }
 
 /** Despacho forçado (rota protegida por segredo, para cron externo). */

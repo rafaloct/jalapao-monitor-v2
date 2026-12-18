@@ -51,11 +51,11 @@ export function PlaceDrawer({ place, allPlaces, onClose }: PlaceDrawerProps) {
           <dd className="font-semibold text-jalapao-text">{pct === null ? 'sem capacidade' : `${pct}%`}</dd>
         </div>
         <div>
-          <dt className="text-jalapao-textMuted">Hoje (pax)</dt>
+          <dt className="text-jalapao-textMuted">Pessoas hoje</dt>
           <dd className="font-semibold text-jalapao-text">{place.todayPax}</dd>
         </div>
         <div>
-          <dt className="text-jalapao-textMuted">Giro / cap.</dt>
+          <dt className="text-jalapao-textMuted">Visitas hoje ÷ capacidade</dt>
           <dd className="font-semibold text-jalapao-text">
             {place.dailyTurnover === null ? '—' : `${place.dailyTurnover.toFixed(1).replace('.', ',')}x`}
           </dd>

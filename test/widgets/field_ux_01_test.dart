@@ -129,6 +129,8 @@ class _PlaceStub extends ChangeNotifier implements PlaceProvider {
   final Place place;
   final List<PlaceVisit> placeVisits;
   int undoExitCalls = 0;
+  String? cancelReason;
+  int undoCancelCalls = 0;
 
   @override
   int get pendingOutboxCount => 0;
@@ -205,6 +207,29 @@ class _PlaceStub extends ChangeNotifier implements PlaceProvider {
     placeVisits[i] = placeVisits[i].copyWith(status: 'visiting')
       ..exitTime = null;
     notifyListeners();
+  }
+
+  @override
+  Future<void> cancelVisit(String visitId, String reason) async {
+    cancelReason = reason;
+    final i = placeVisits.indexWhere((v) => v.id == visitId);
+    if (i < 0) return;
+    placeVisits[i] = placeVisits[i].copyWith(status: 'cancelled');
+    notifyListeners();
+  }
+
+  @override
+  Future<bool> undoCancelVisit(
+    String visitId, {
+    required String actorId,
+    String actorRole = 'operador',
+  }) async {
+    undoCancelCalls++;
+    final i = placeVisits.indexWhere((v) => v.id == visitId);
+    if (i < 0) return false;
+    placeVisits[i] = placeVisits[i].copyWith(status: 'visiting');
+    notifyListeners();
+    return true;
   }
 
   @override
@@ -492,6 +517,87 @@ void main() {
     expect(pp.undoExitCalls, 1);
     expect(find.text('NO LOCAL (1)'), findsOneWidget);
   });
+
+  testWidgets(
+    '#215: remover no contador usa motivo predefinido e oferece desfazer',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final place = Place(
+        id: 'p-formiga',
+        name: 'Cachoeira do Formiga',
+        type: 'cachoeira',
+        latitude: -10.35,
+        longitude: -46.47,
+        capacityTotal: 25,
+        ownerName: 'Comunidade',
+        contactPhone: '',
+        status: 'active',
+      );
+      final pp = _PlaceStub(
+        place: place,
+        placeVisits: [
+          PlaceVisit(
+            id: 'pv-wait',
+            placeId: 'p-formiga',
+            paxQty: 4,
+            arrivalTime: DateTime.now().subtract(const Duration(minutes: 6)),
+            status: 'visiting',
+            tabletId: 'TAB-01',
+            groupName: 'G-011',
+          ),
+        ],
+      );
+      final auth = _AuthStub();
+      addTearDown(pp.dispose);
+      addTearDown(auth.dispose);
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<PlaceProvider>.value(value: pp),
+            ChangeNotifierProvider<AuthService>.value(value: auth),
+          ],
+          child: MaterialApp(
+            theme: JalapaoTheme.fieldHighContrast,
+            home: const CounterScreen(),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+
+      // Long-press no cartão abre a correção; remover pede motivo
+      // predefinido (sem campo de texto livre obrigatório).
+      await tester.longPress(find.text('G-011').first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.tap(find.text('REMOVER REGISTRO'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+
+      expect(find.text('Registro duplicado'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+
+      await tester.tap(find.text('Registro duplicado'));
+      await tester.pump();
+      await tester.tap(find.text('CONFIRMAR REMOÇÃO'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+
+      expect(pp.cancelReason, contains('duplicado'));
+      expect(pp.cancelReason, contains('operador:TAB-01'));
+      expect(find.text('DESFAZER'), findsOneWidget);
+
+      await tester.tap(find.text('DESFAZER'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(pp.undoCancelCalls, 1);
+    },
+  );
 
   testWidgets('A05: pendências no singular/plural e rótulo no cabeçalho', (
     tester,

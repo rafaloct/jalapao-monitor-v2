@@ -53,7 +53,8 @@ Verificação:
 
 ```bash
 curl localhost:8000/health
-curl -X POST localhost:8000/v1/commands -H 'content-type: application/json' -d '{
+curl -X POST localhost:8000/v1/commands -H 'content-type: application/json' \
+  -H "Authorization: Bearer <token-do-registro>" -d '{
   "schema_version": "1.0.0", "command": "session.open",
   "idempotency_key": "3f8b2c1a-aaaa-4bbb-8ccc-111111111111",
   "actor_id": "act_synth01", "device_id": "dev_synth01",

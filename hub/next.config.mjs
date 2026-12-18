@@ -11,6 +11,9 @@ const nextConfig = {
   compress: true,
   experimental: {
     optimizePackageImports: ['lucide-react'],
+    // Boot do servidor (src/instrumentation.ts): watcher realtime do push
+    // da fila (#324). Sem isto o register() nunca é chamado.
+    instrumentationHook: true,
   },
   async redirects() {
     if (!TWA_PUBLIC_HOST) return [];
