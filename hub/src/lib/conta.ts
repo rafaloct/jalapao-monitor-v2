@@ -17,11 +17,12 @@
  * `source=tourist_qr`, `session_id=null` (ator de serviço `svc_hub_conta`
  * — a conta de serviço do Hub, `PB_SERVICE_*`, precisa de papel de
  * operação de campo para criar/atualizar `meal_order` nas regras SEC-3).
- * O hóspede NUNCA informa preço nem rótulo do item: sem fonte de
- * cardápio no servidor, o pedido nasce sem `unit_amount_cents`/
- * `item_label` e quem precifica é o operador (a cascata do
- * `order.fulfill` registra o valor acordado). Aceitar preço do cliente
- * deixaria o hóspede encomendar jantar a R$ 0.
+ * O hóspede NUNCA informa preço nem rótulo do item: o preço nasce da
+ * fonte server-side `menu_items` (PAY-5, por `place_id`), lida aqui —
+ * item escolhido por `itemId` opaco ou, sem escolha, o item disponível
+ * da categoria do serviço. Sem item precificado no cardápio do place,
+ * o pedido é REJEITADO (`ORDER_PRICE_UNAVAILABLE`): preço antes do
+ * consumo (Termos) e nunca preço do cliente (jantar a R$ 0).
  *
  * Nunca expõe: folio_ref, reservation_ref, account_token/verificador,
  * actor/device/session ids, guest_name/contact_phone, outros folios.
@@ -115,6 +116,16 @@ export interface OrderRecord {
   source: string;
 }
 
+export interface MenuItemRecord {
+  item_id: string;
+  place_id: string;
+  category: string;
+  name: string;
+  price_cents: number;
+  is_available?: boolean | null;
+  sort_order?: number | null;
+}
+
 export interface StayRecord {
   pax_qty?: number | null;
   status?: string | null;
@@ -164,6 +175,7 @@ export type ContaErrorCode =
   | 'ORDER_CUTOFF_PASSED'
   | 'STAY_NOT_IN_HOUSE'
   | 'CREDIT_LIMIT_EXCEEDED'
+  | 'ORDER_PRICE_UNAVAILABLE'
   | 'ORDER_NOT_FOUND'
   | 'ORDER_ALREADY_FULFILLED'
   | 'FOLIO_NOT_OPEN';
@@ -189,6 +201,7 @@ export interface ContaDataSource {
   findOrder(orderRef: string): Promise<OrderRecord | null>;
   fetchStay(reservationRef: string): Promise<StayRecord | null>;
   fetchMealCutoffLocal(placeId: string): Promise<string | null>;
+  fetchMenuItems(placeId: string): Promise<MenuItemRecord[]>;
   createOrder(record: Record<string, unknown>): Promise<OrderRecord>;
   updateOrder(id: string, patch: Record<string, unknown>): Promise<OrderRecord>;
 }
@@ -265,6 +278,18 @@ export const pocketbaseContaSource: ContaDataSource = {
       return place.meal_cutoff_local || null;
     } catch {
       return null; // sem config legível → default da spec
+    }
+  },
+  async fetchMenuItems(placeId) {
+    try {
+      return await pb.collection('menu_items').getFullList<MenuItemRecord>({
+        filter: `place_id = "${escapeFilter(placeId)}" && is_available = true`,
+        sort: 'sort_order',
+        fields: 'item_id,place_id,category,name,price_cents,is_available,sort_order',
+      });
+    } catch (err) {
+      rethrowIfUnavailable(err, { strict: true });
+      return [];
     }
   },
   createOrder(record) {
@@ -393,6 +418,8 @@ export interface PlaceOrderInput {
   covers: number;
   serviceDate?: string | null;
   notes?: string | null;
+  /** Item do cardápio escolhido (id opaco); preço/rótulo vêm do servidor. */
+  itemId?: string | null;
   idempotencyKey?: string | null;
 }
 
@@ -407,11 +434,35 @@ function newOrderRef(idempotencyKey?: string | null): string {
   return `ord_${Array.from(bytes).map((b) => chars[b % chars.length]).join('')}`;
 }
 
+const SERVICE_CATEGORY_ALIASES: Record<MealService, string[]> = {
+  dinner: ['dinner', 'jantar'],
+  lunch: ['lunch', 'almoco', 'almoço'],
+  breakfast: ['breakfast', 'cafe', 'café', 'cafe_da_manha', 'café da manhã'],
+};
+
+/**
+ * Preço server-side: item do `menu_items` do place, disponível e com
+ * `price_cents` inteiro > 0. Com `itemId`, exige esse item; sem, o
+ * primeiro (sort_order) da categoria do serviço. `null` = sem preço.
+ */
+export function resolveMenuPrice(
+  items: MenuItemRecord[],
+  service: MealService,
+  itemId?: string | null,
+): MenuItemRecord | null {
+  const priced = items.filter(
+    (i) => i.is_available !== false && Number.isInteger(i.price_cents) && i.price_cents > 0,
+  );
+  if (itemId) return priced.find((i) => i.item_id === itemId) ?? null;
+  const aliases = SERVICE_CATEGORY_ALIASES[service];
+  return priced.find((i) => aliases.includes((i.category || '').trim().toLowerCase())) ?? null;
+}
+
 /**
  * `order.place` do canal público (§6.7/§9): folio open kind=stay, estadia
- * `no_local`, covers ≤ pax_qty, antes do cutoff, teto de crédito sobre o
- * saldo projetado (preço ainda não definido pelo operador → projeção é o
- * saldo atual). Replay com a mesma idempotencyKey devolve o pedido já
+ * `no_local`, covers ≤ pax_qty, antes do cutoff, preço do cardápio
+ * server-side (`menu_items`) e teto de crédito sobre o saldo projetado
+ * já incluindo covers × preço. Replay com a mesma idempotencyKey devolve o pedido já
  * criado, nunca duplica.
  */
 export async function placeContaOrder(
@@ -448,12 +499,19 @@ export async function placeContaOrder(
   }
   if (now >= cutoffAt) throw new ContaError('ORDER_CUTOFF_PASSED', 409);
 
+  const menuItem = resolveMenuPrice(
+    await source.fetchMenuItems(folio.place_id),
+    input.service as MealService,
+    input.itemId,
+  );
+  if (!menuItem) throw new ContaError('ORDER_PRICE_UNAVAILABLE', 409);
+
   if (folio.credit_limit_cents != null) {
     const [charges, payments] = await Promise.all([
       source.fetchCharges(folio.folio_ref),
       source.fetchPayments(folio.folio_ref),
     ]);
-    if (balanceCents(charges, payments) > folio.credit_limit_cents) {
+    if (balanceCents(charges, payments) + input.covers * menuItem.price_cents > folio.credit_limit_cents) {
       throw new ContaError('CREDIT_LIMIT_EXCEEDED', 409);
     }
   }
@@ -470,7 +528,8 @@ export async function placeContaOrder(
       service: input.service,
       service_date: serviceDate,
       covers: input.covers,
-      item_label: '',
+      item_label: menuItem.name.slice(0, 80),
+      unit_amount_cents: menuItem.price_cents,
       cutoff_at: cutoffAt.toISOString(),
       notes,
       source: 'tourist_qr',
