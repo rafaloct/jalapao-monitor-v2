@@ -598,14 +598,14 @@ BRT (`server_timestamp`), respeitando `min_n` e `not_computable` no legado
 | `admin` | `ter` | `ter` | `ter` | `ter` | `ter` + auditoria |
 | `agencia_guia`, `display_tv`, `turista` | — | — | — | — | **Nenhum acesso** a ocorrências/manutenção/fornecedores (**N3, N6, N7**) |
 
-> **Dependência de governança — não é autorização vigente:** as células de
-> escrita territorial do `coordenador` acima são uma **proposta de extensão**
-> da matriz para o novo domínio de manutenção, registrada para decisão na
-> [#170](https://github.com/rafaloct/jalapao-monitor-v2/issues/170). Enquanto a
-> matriz aprovada não for emendada — ou esta tabela não for restringida — a
-> autoridade efetiva permanece a de `ACCESS_MATRIX.md` §3 (`coordenador` com
-> `R(ter)` na API de comandos). Nenhuma implementação pode tratar esta linha
-> PROPOSED como concessão operacional antes dessa decisão versionada.
+> **Governança resolvida (#170, 2026-12-18):** o mantenedor escolheu a
+> opção 1 — emendar a matriz. As células de escrita territorial do
+> `coordenador` (e do `admin`) acima estão incorporadas a
+> `ACCESS_MATRIX.md` §3 (emenda #170, base `main @ 6aab905`), com casos
+> negativos N11/N12 e testes planejados T11/T12. Isto autoriza o **desenho**
+> da implementação; a imposição em `POST /v1/commands` (auth por papel +
+> testes negativos) continua sendo tarefa própria e, até ela existir e ser
+> verificada, esta tabela não é por si só autorização efetiva em produção.
 
 Nota sobre projeção pública (`display_tv`, `turista`):
 - O turista e a TV pública **nunca** recebem ordens de manutenção, custos ou

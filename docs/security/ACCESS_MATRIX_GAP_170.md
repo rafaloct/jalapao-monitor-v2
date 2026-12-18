@@ -21,7 +21,20 @@ Verificado em `main`: **já implementado no código e coberto por testes**.
 | `place_media` (CTB-1) | Mídia sob política e sem exposição de PII | `1797600000_ctb1_place_media.js`: fechada para anônimos; escrita só `hub-servico@`; leitura/moderação por `coordenador`/`admin` ou `gestor`/`gerente` do próprio `place` | Alinhado |
 | Pagamentos (`/pagamentos`, `pay-api`) | Fora da matriz original; RBAC por empreendimento | `PAY-7c` (`payments-rbac.ts`): `agente_arrecadador` restrito a `users.place_id`; `gestor`/`admin` veem tudo; `/pagamentos` e `/api/payments/*` enviam `X-Device-Key` (#285) | Documentar `agente_arrecadador` na `ACCESS_MATRIX.md` |
 
-## 3. Próxima sequência recomendada (pós-SEC-3)
+## 3. Decisão #170 registrada (2026-12-18)
+
+O mantenedor Rafael escolheu a **opção 1** da #170: emendar
+`ACCESS_MATRIX.md` concedendo escrita territorial a `coordenador` e `admin`
+nos recursos de governança operacional (`maintenance.*`, `incident.*`,
+`decision.*`, `workflow.*`), com escopo, negativos N11/N12 e testes T11/T12
+na matriz §3/§4/§7 e notas de governança nos três contratos. Base:
+`main @ 6aab905`. Isto fecha a divergência **documental** matriz × contratos;
+não afirma imposição em código — `POST /v1/commands` ainda precisa impor
+papel/escopo com testes negativos antes de qualquer uso operacional, e os
+gaps de papéis novos (`gestor`, `lideranca_comunitaria`, `agente_arrecadador`
+na §1) e de escopo por `place_id` seguem como tarefas próprias abaixo.
+
+## 4. Próxima sequência recomendada (pós-SEC-3)
 
 1. Expandir vinculação `posto-NN` para novos aparelhos da frota que entrarem em campo (via aba **Tablets** do `/painel`).
 2. Abrir tarefa específica para escopo por `users.place_id` em `gerente`/`operador` e trava de `status`/`approved_at` em `places` para `gerente`.
