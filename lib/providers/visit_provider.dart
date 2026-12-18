@@ -26,6 +26,81 @@ class VisitProvider extends ChangeNotifier {
   late final SyncService _syncService;
 
   String? _lastSyncError;
+
+  /// #322: snapshot da última exclusão/remoção auditada, desfazível por
+  /// 30 s com evento compensatório (nada se apaga da trilha).
+  ({Visit visit, DateTime expiresAt})? _lastRemoval;
+  static const undoWindow = Duration(seconds: 30);
+  bool canUndoRemoval(String visitId) =>
+      _lastRemoval != null &&
+      _lastRemoval!.visit.id == visitId &&
+      DateTime.now().isBefore(_lastRemoval!.expiresAt);
+
+  Visit _snapshot(Visit v) => Visit(
+    id: v.id,
+    paxQty: v.paxQty,
+    status: v.status,
+    arrivalTime: v.arrivalTime,
+    entryTime: v.entryTime,
+    exitTime: v.exitTime,
+    isSynced: false,
+    atrativo: v.atrativo,
+    tabletId: v.tabletId,
+    groupId: v.groupId,
+    capacityLimit: v.capacityLimit,
+    groupName: v.groupName,
+    originCity: v.originCity,
+    originsJson: v.originsJson,
+    placeId: v.placeId,
+  );
+
+  /// Desfaz a última exclusão/remoção dentro da janela de 30 s (#322):
+  /// restaura o registro e grava evento compensatório auditável.
+  Future<bool> undoRemovalAudited({
+    required String actorId,
+    String actorRole = 'operador',
+    String? placeId,
+  }) async {
+    final pending = _lastRemoval;
+    if (pending == null || !canUndoRemoval(pending.visit.id)) return false;
+    _lastRemoval = null;
+    final visit = pending.visit;
+    final event = ManualAdjustmentEvent.create(
+      adjustmentType: ManualAdjustmentType.occupancyRecount,
+      placeId: placeId ?? visit.placeId,
+      placeName: atrativo.isNotEmpty ? atrativo : 'Fervedouro',
+      targetVisitId: visit.id,
+      targetGroupCode: EphemeralGroupCode.displayLabel(
+        visit.groupName,
+        fallbackId: visit.groupId.isNotEmpty ? visit.groupId : visit.id,
+      ),
+      previousValue: 0,
+      newValue: visit.paxQty,
+      reasonCategory: ManualAdjustmentReasonCategory.other,
+      reason: 'Desfazer exclusão/cancelamento dentro de 30 s (#322)',
+      actorId: actorId,
+      actorRole: actorRole,
+      deviceId: tabletId.isNotEmpty ? tabletId : 'tablet-sem-id',
+    );
+    await ManualAdjustmentStore.append(_configBox, event);
+    await _visitsBox.put(visit.id, visit);
+    await _syncService.recordMutations([
+      SyncMutation.create(
+        OutboxStore.entityManualAdjustment,
+        event.id,
+        event.toJson(),
+      ),
+      SyncMutation.upsert(
+        OutboxStore.entityVisit,
+        visit.id,
+        _visitPayload(visit),
+      ),
+    ]);
+    notifyListeners();
+    _syncService.syncAll();
+    return true;
+  }
+
   String? get lastSyncError => _lastSyncError;
 
   VisitProvider(
@@ -655,6 +730,10 @@ class VisitProvider extends ChangeNotifier {
         event.toJson(),
       ),
     );
+    _lastRemoval = (
+      visit: _snapshot(visit),
+      expiresAt: DateTime.now().add(undoWindow),
+    );
     await _retireQueued(visit);
     notifyListeners();
     _syncService.syncAll();
@@ -769,6 +848,10 @@ class VisitProvider extends ChangeNotifier {
         event.id,
         event.toJson(),
       ),
+    );
+    _lastRemoval = (
+      visit: _snapshot(visit),
+      expiresAt: DateTime.now().add(undoWindow),
     );
     await _retireQueued(visit);
     notifyListeners();
