@@ -85,4 +85,20 @@ Blocos **aprovados (`complete`)**:
 1. **Escopo técnico de sandbox (`PAY-8`) validado fim-a-fim:**
    - Código do `pay-api` (`POST /v1/payments` PIX + `statement_descriptor` + `GET /v1/payments/{id}` + HMAC normalizado) testado ao vivo com token `TEST-` (`1357283849`) + QR PIX real + entrega real de webhook HTTP 200 no `pay-staging` (`1355827679697230`).
 2. **Medição formal de qualidade (`quality_evaluation`) em Payments API (`developers/pt/support/38022`):**
-   - Aguarda o primeiro `payment_id` com **credenciais de produção** após abertura do CNPJ TrioVia e liberação do gate `D6 / PAY-CNPJ` (`PAYAPI_MP_CLIENT_ID`, `PAYAPI_MP_CLIENT_SECRET`, `PAYAPI_MP_WEBHOOK_SECRET` no Dokploy).
+   - Aguarda o primeiro `payment_id` com **credenciais de produção** da
+     aplicação PJ no `pay-api` (resíduo do gate `D6 / PAY-CNPJ` abaixo).
+3. **Atualização 2026-12-18 — sub-gate CNPJ/conta/aplicação/webhook:**
+   - CNPJ ativo `70.750.195/0001-72` (ANTRANPOTECH SOLUCOES E PROJETOS
+     TRIO VIA LTDA, fantasia TRIOVIA, ME, Palmas/TO, ATIVA desde
+     07/12/2026); conta Mercado Pago PJ (`adm@triovia.org`) criada;
+     aplicação de produção "Jalapao Monitor" (Checkout Pro) ativada; MCP
+     oficial conectado; webhook de produção configurado para
+     `https://jalapao-pay.ipexdesenvolvimento.cloud/webhooks/mp`
+     (tópicos `payment`/`order`).
+   - **Não aplicado/validado:** o trio `PAYAPI_MP_CLIENT_ID` /
+     `PAYAPI_MP_CLIENT_SECRET` / `PAYAPI_MP_WEBHOOK_SECRET` ainda não foi
+     aplicado ao `pay-api` — troca conjunta com backup, re-OAuth do seller
+     sob a aplicação PJ e pagamento real + estorno/conciliação seguem
+     pendentes. Split segue `false`/não validado; as evidências sandbox
+     acima (mock/teste) ≠ Mercado Pago real, e `#168` não fecha por esta
+     atualização.
