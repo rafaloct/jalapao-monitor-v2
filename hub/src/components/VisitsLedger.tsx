@@ -15,6 +15,7 @@ import {
   PLACE_TYPE_CONFIG,
 } from '@/lib/types';
 import { parsePbDate, toPublicGroupCode } from '@/lib/places-service';
+import { pessoasLabel } from '@/lib/glossario';
 import {
   isLowCapacityAttraction,
   publicRecordId,
@@ -295,7 +296,7 @@ export function VisitsLedger({
                         </p>
                       </div>
                       <span className="shrink-0 px-2 py-0.5 rounded bg-jalapao-surface border border-jalapao-border text-xs font-bold text-jalapao-primaryDeep tabular-nums">
-                        {row.paxQty} pax
+                        {pessoasLabel(row.paxQty)}
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-xs text-jalapao-textMuted pt-1.5 border-t border-jalapao-border/70 tabular-nums">
@@ -450,7 +451,7 @@ export function VisitsLedger({
                           {fmtPublicTime(v.arrival_time, lowCap)} → {fmtPublicTime(v.exit_time, lowCap)}
                           {dur !== null ? ` (${fmtDur(dur, isEstimatedVisit(v))})` : ''}
                         </span>
-                        <span className="font-bold text-jalapao-text">{v.pax_qty} pax</span>
+                        <span className="font-bold text-jalapao-text">{pessoasLabel(v.pax_qty)}</span>
                       </div>
                     </li>
                   );
@@ -478,7 +479,7 @@ export function VisitsLedger({
                           {fmtPublicTime(arrival, lowCap)} → {fmtPublicTime(r.exit_time, lowCap)}
                           {r.is_estimated && r.exit_time ? ' (estimada)' : ''}
                         </span>
-                        <span className="font-bold text-jalapao-text">{r.pax_qty} pax</span>
+                        <span className="font-bold text-jalapao-text">{pessoasLabel(r.pax_qty)}</span>
                       </div>
                     </li>
                   );

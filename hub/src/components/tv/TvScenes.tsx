@@ -107,11 +107,11 @@ export function TvPressureScene({ rows }: { rows: TvPlaceSummary[] }) {
   const maxTurn = Math.max(1, ...s.pressed.map((p) => p.dailyTurnover));
   return (
     <div className="h-full grid grid-cols-[1fr_1fr_420px] gap-6">
-      <Panel title="Mais pressionados hoje" hint="giro = visitas do dia ÷ capacidade">
+      <Panel title="Mais pressionados hoje" hint="visitas hoje ÷ capacidade">
         {s.pressed.length === 0 ? (
           <Quiet
             title="Sem visitas registradas hoje"
-            text="O giro diário aparece assim que os monitores de campo registram as primeiras chegadas."
+            text="As visitas de hoje aparecem assim que os monitores de campo registram as primeiras chegadas."
           />
         ) : (
           <ul className="space-y-5">
