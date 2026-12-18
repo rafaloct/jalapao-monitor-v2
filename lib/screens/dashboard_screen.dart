@@ -1408,7 +1408,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('Remoção de $code registrada em trilha auditável.'),
-        duration: const Duration(seconds: 3),
+        duration: const Duration(seconds: 30),
+        action: SnackBarAction(
+          label: 'DESFAZER',
+          onPressed: () async {
+            final ok = await provider.undoRemovalAudited(
+              actorId: actor.actorId,
+              actorRole: actor.actorRole,
+              placeId: placeId,
+            );
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    ok
+                        ? '$code restaurado na fila.'
+                        : 'Janela de 30 s encerrada; remoção mantida.',
+                  ),
+                ),
+              );
+            }
+          },
+        ),
       ),
     );
   }
