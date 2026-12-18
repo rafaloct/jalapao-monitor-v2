@@ -4,13 +4,14 @@
 # tocar no backend de produção.
 #
 # Uso:
+#   export E2E_MANAGER_PASSWORD="$(openssl rand -hex 18)"  # efêmera, só local
 #   PB_BIN=/caminho/pocketbase ./ops/pocketbase/seed_ci.sh
 #
 # Depois:  flutter test integration_test/baseline_operational_walkthrough_test.dart \
 #            -d emulator-5554 \
 #            --dart-define=PB_URL=http://10.0.2.2:8090 \
 #            --dart-define=TEST_GESTOR_EMAIL=gestor-e2e@example.invalid \
-#            --dart-define=TEST_GESTOR_PASSWORD=e2e-gestor-sintetico
+#            --dart-define=TEST_GESTOR_PASSWORD="$E2E_MANAGER_PASSWORD"
 set -euo pipefail
 
 PB_BIN=${PB_BIN:-pocketbase}
@@ -23,7 +24,16 @@ PIDFILE=${PB_PIDFILE:-/tmp/jalapao-e2e-pb.pid}
 ADMIN_EMAIL="ci-admin@example.invalid"
 ADMIN_PASS="ci-superuser-not-secret"
 TEST_EMAIL="gestor-e2e@example.invalid"
-TEST_PASS="e2e-gestor-sintetico"
+# Senha do gestor sintético: vem do ambiente, nunca literal versionado
+# (docs/security/CREDENTIAL_TRANSITION.md §6). Valor efêmero só para este
+# PB local — nunca reuse aqui a senha de staging (secret do CI).
+TEST_PASS="${E2E_MANAGER_PASSWORD:-${TEST_GESTOR_PASSWORD:-}}"
+if [ -z "$TEST_PASS" ]; then
+  echo "[seed] ERRO: defina E2E_MANAGER_PASSWORD com um valor efêmero só para este PB local, ex.:" >&2
+  echo '  export E2E_MANAGER_PASSWORD="$(openssl rand -hex 18)"' >&2
+  echo "[seed] Use o MESMO valor no --dart-define=TEST_GESTOR_PASSWORD do flutter test." >&2
+  exit 1
+fi
 
 # teardown: mata o PB anterior antes de apagar o data dir debaixo dele
 if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
@@ -77,4 +87,4 @@ seed_place "Cachoeira da Formiga"   cachoeira  25
 seed_place "Pousada E2E"            pousada    30
 
 echo "[seed] OK — PB efêmero no ar em http://$PB_ADDR (pid $(cat "$PIDFILE"))"
-echo "[seed] credenciais sintéticas: $TEST_EMAIL / $TEST_PASS"
+echo "[seed] conta sintética: $TEST_EMAIL (senha = valor exportado em E2E_MANAGER_PASSWORD)"

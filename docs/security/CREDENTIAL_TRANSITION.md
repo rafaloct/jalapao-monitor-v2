@@ -61,3 +61,31 @@ git — **trate-o como comprometido**:
   depende do desenho D-E da ADR, ainda pendente de aprovação.
 - `network_security_config.xml` ainda lista cleartext para o VPS (risco R4,
   documentado — mitigação via TLS/rede privada é tarefa separada).
+
+## 6. Credencial sintética do gestor e2e (staging × local)
+
+A conta sintética de gestor usada pela walkthrough em staging
+(`gestor-e2e@example.invalid`, papel `coordenador`) tinha a senha literal
+versionada neste repositório público, e o mesmo valor era reusado nos seeds
+locais. Trate o valor antigo como comprometido — ele permanece no histórico
+git mesmo após a remoção dos arquivos:
+
+1. **Staging/CI:** a senha vive só no secret `E2E_MANAGER_PASSWORD`
+   (Settings → Secrets and variables → Actions). O job `ci/e2e-testlab`
+   lê o secret e falha com mensagem explícita se ele estiver ausente —
+   não há fallback literal.
+2. **Rotação (gate do mantenedor, antes do merge):** gerar um valor **novo**,
+   gravá-lo no secret e trocar a senha da conta no PocketBase de staging
+   para o mesmo valor novo — inclusive em qualquer outra instância onde o
+   valor antigo valia (ex.: env do compose staging no Dokploy, PB de
+   staging do Firebase App Testing). Só então o valor antigo deixa de
+   autenticar; remover o literal dos arquivos, sozinho, não revoga nada.
+3. **Local descartável:** `ops/pocketbase/seed_ci.sh`,
+   `tooling/e2e-chain/fixtures.mjs` e os wrappers
+   (`hub/e2e/run-cadeia.sh`, `tooling/e2e-chain/pb-local.sh`) usam
+   `E2E_MANAGER_PASSWORD` do ambiente, com valor efêmero gerado na hora
+   pelos wrappers. Nunca reuse a senha de staging num PB local, nem um
+   valor local em staging.
+4. **Firebase App Testing:** `ops/firebase/app_test_cases.yaml` leva só o
+   placeholder `${E2E_MANAGER_PASSWORD}`; a substituição acontece numa
+   cópia local fora do repo (ver `docs/DEVELOPMENT.md`).

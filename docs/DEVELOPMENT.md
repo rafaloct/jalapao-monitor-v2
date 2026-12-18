@@ -56,23 +56,31 @@ tablet:
 curl -sLO https://github.com/pocketbase/pocketbase/releases/download/v0.36.2/pocketbase_0.36.2_linux_amd64.zip
 unzip -q pocketbase_0.36.2_linux_amd64.zip -d /tmp/pb-bin
 
-# 2) subir o backend efêmero (schema + dados sintéticos)
+# 2) senha efêmera do gestor sintético LOCAL (só este PB descartável;
+#    nunca a senha de staging, que vive no secret E2E_MANAGER_PASSWORD)
+export E2E_MANAGER_PASSWORD="$(openssl rand -hex 18)"
+
+# 3) subir o backend efêmero (schema + dados sintéticos)
 PB_BIN=/tmp/pb-bin/pocketbase ./ops/pocketbase/seed_ci.sh
 
-# 3) zerar o estado do app no emulador (Hive/secure-storage persistem entre runs)
+# 4) zerar o estado do app no emulador (Hive/secure-storage persistem entre runs)
 adb -s emulator-5554 uninstall br.gov.to.jalapao.jalapao_monitor.staging
 
-# 4) rodar a walkthrough num emulador/AVD local
+# 5) rodar a walkthrough num emulador/AVD local
 flutter test integration_test/baseline_operational_walkthrough_test.dart \
   -d emulator-5554 --flavor staging \
   --dart-define=PB_URL=http://10.0.2.2:8090 \
   --dart-define=TEST_GESTOR_EMAIL=gestor-e2e@example.invalid \
-  --dart-define=TEST_GESTOR_PASSWORD=e2e-gestor-sintetico
+  --dart-define=TEST_GESTOR_PASSWORD="$E2E_MANAGER_PASSWORD"
 ```
 
-O job `ci/e2e-emulator` executa exatamente isso no GitHub Actions
-(`android-emulator-runner` roda uma linha por `sh -c` — o comando de teste fica
-numa única linha, sem continuação `\`).
+No CI, o job `ci/e2e-testlab` roda a walkthrough contra o PocketBase de
+staging e lê a senha da conta sintética do secret `E2E_MANAGER_PASSWORD`
+(Settings → Secrets and variables → Actions); sem o secret, o job falha
+cedo com mensagem explícita — não há fallback literal. Localmente vale o
+inverso: gere um valor efêmero como acima e nunca reuse a senha de staging
+no PB local (nem um valor local em staging). Ver
+[security/CREDENTIAL_TRANSITION.md](security/CREDENTIAL_TRANSITION.md) §6.
 
 ## Teste exploratório com IA (Firebase App Testing)
 
@@ -87,13 +95,18 @@ Para smoke exploratório (agente Gemini navega o APK sozinho em device de nuvem)
    `cp env/staging.example.json env/staging.local.json`
    `flutter build apk --flavor staging --dart-define-from-file=env/staging.local.json`
    → artefato: `build/app/outputs/flutter-apk/app-staging-release.apk`
-2. Upload + execução dos test cases de `ops/firebase/` num **tablet** de nuvem
+2. Substitua o placeholder da senha numa cópia local **fora do repo** (o
+   `app_test_cases.yaml` versionado não contém a senha, só
+   `${E2E_MANAGER_PASSWORD}`):
+   `mkdir -p /tmp/jalapao-firebase-tests && E2E_MANAGER_PASSWORD='<valor atual de staging>' python3 -c 'import os,string,sys; sys.stdout.write(string.Template(sys.stdin.read()).substitute(E2E_MANAGER_PASSWORD=os.environ["E2E_MANAGER_PASSWORD"]))' < ops/firebase/app_test_cases.yaml > /tmp/jalapao-firebase-tests/app_test_cases.yaml`
+   Nunca commite a cópia substituída.
+3. Upload + execução dos test cases de `/tmp/jalapao-firebase-tests/` num **tablet** de nuvem
    (o app é desenhado para tablet e força landscape; MediumTablet cobre API 26–35):
-   `firebase apptesting:execute build/app/outputs/flutter-apk/app-staging-release.apk --app <staging-app-id> --test-dir ops/firebase --test-devices "model=MediumTablet.arm,version=35,locale=pt_BR,orientation=landscape" --test-non-blocking`
+   `firebase apptesting:execute build/app/outputs/flutter-apk/app-staging-release.apk --app <staging-app-id> --test-dir /tmp/jalapao-firebase-tests --test-devices "model=MediumTablet.arm,version=35,locale=pt_BR,orientation=landscape" --test-non-blocking`
    (`--app` é o app id **staging** do Firebase; `locale` usa underscore —
    `pt_BR`, não `pt-BR`. Sem `<apk>` o comando reusa o último release do
-   App Distribution.)
-3. Resultados: console Firebase → App Distribution → release → aba de testes.
+   App Distribution; ajuste `--test-dir` para a cópia substituída do passo 2.)
+4. Resultados: console Firebase → App Distribution → release → aba de testes.
    `appdistribution:distribute` sozinho só distribui para testers humanos e
    **não** executa os casos de `ops/firebase/app_test_cases.yaml` — sintéticos,
    nunca apontar o agente ou APK de teste para produção.

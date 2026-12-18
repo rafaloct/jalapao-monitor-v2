@@ -17,7 +17,9 @@
 #   tooling/e2e-chain/pb-local.sh down
 #
 # Variáveis: E2E_PB_PORT (8090), E2E_PB_VERSION (lida do Dockerfile),
-#            E2E_PB_BIN (binário já baixado, pula o download).
+#            E2E_PB_BIN (binário já baixado, pula o download),
+#            E2E_MANAGER_PASSWORD (senha efêmera do gestor local; gerada e
+#            impressa por up/seed quando ausente — nunca a de staging).
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -33,6 +35,7 @@ MIGRATIONS="$ROOT/ops/pocketbase/pb_migrations"
 
 # Credenciais SINTÉTICAS de um banco descartável (domínio .invalid, RFC 2606).
 # Não valem em nenhum outro lugar; repetidas em seed.mjs e no Playwright.
+# A senha do gestor sintético NÃO fica aqui: ver seed() abaixo.
 export E2E_ADMIN_EMAIL="e2e-admin@example.invalid"
 export E2E_ADMIN_PASS="e2e-superuser-sintetico"
 
@@ -87,6 +90,16 @@ down() {
 
 seed() {
   local cenario="${1:-situacao}"
+  # Senha do gestor sintético local: efêmera gerada aqui quando o ambiente
+  # não traz uma (run-cadeia.sh exporta a dele para o Playwright reusar).
+  # Impressa só neste caso, para o login manual no tablet — vale apenas
+  # neste PB descartável de loopback; nunca é a senha de staging.
+  # Reseed gera outra e o upsert do seed.mjs rotaciona a conta local.
+  if [ -z "${E2E_MANAGER_PASSWORD:-}" ] && [ -z "${TEST_GESTOR_PASSWORD:-}" ]; then
+    E2E_MANAGER_PASSWORD="$(openssl rand -hex 18 2>/dev/null || head -c 18 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+    export E2E_MANAGER_PASSWORD
+    log "senha efêmera do gestor local (só este PB): $E2E_MANAGER_PASSWORD"
+  fi
   E2E_PB_URL="$URL" node "$HERE/seed.mjs" "$cenario"
 }
 

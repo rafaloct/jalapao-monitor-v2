@@ -41,7 +41,12 @@ Nenhum destes aparece como validado.
 
 - Workflow: `.github/workflows/ci.yml` — triggers `pull_request`/`push` para `main`,
   `permissions: contents: read`, `concurrency` com cancel-in-progress, timeouts por job.
-- Nenhum secret de produção é usado; `pull_request` (não `pull_request_target`).
+- Único secret consumido: `E2E_MANAGER_PASSWORD` (senha da conta gestor
+  sintética de **staging**, job `ci/e2e-testlab`; sem ele o job falha com
+  mensagem explícita — sem fallback literal). Nenhum secret de produção é
+  usado; `pull_request` (não `pull_request_target`). PRs de fork não
+  recebem secrets, então esse job falha neles — comportamento aceito.
+  Gate de rotação: `docs/security/CREDENTIAL_TRANSITION.md` §6.
 - Os nomes acima são os checks que aparecerão nos PRs. A exigência de status
   obrigatório na proteção de branch é ato administrativo do mantenedor — este
   documento é o read-back de nomes/origem exigido pelo aceite da #21.
