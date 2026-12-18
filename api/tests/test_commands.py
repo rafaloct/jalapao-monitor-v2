@@ -99,13 +99,13 @@ async def test_version_increments_per_entity(client):
     cmd = make_command(
         command="visit.arrive",
         idempotency_key="7a8b9c0d-1006-4aaa-8bbb-333333333333",
-        payload={"visit_ref": "vis_synth01", "pax_qty": 8},
+        payload={"visit_ref": "vis_synth01", "place_id": "plc_synth01", "pax_qty": 8},
     )
     assert (await client.post("/v1/commands", json=cmd)).json()["version"] == 1
     second = make_command(
         command="visit.enter",
         idempotency_key="7a8b9c0d-2006-4aaa-8bbb-333333333333",
-        payload={"visit_ref": "vis_synth01", "pax_qty": 8},
+        payload={"visit_ref": "vis_synth01", "place_id": "plc_synth01", "pax_qty": 8},
     )
     assert (await client.post("/v1/commands", json=second)).json()["version"] == 2
 

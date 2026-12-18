@@ -21,10 +21,14 @@ Modelo de credencial (scaffold, fail-closed):
 - O ``actor_id`` do envelope tem de ser o do principal autenticado; o papel
   e o escopo (``place_ids`` para ``operador``/``gerente``; territorial para
   ``coordenador``/``admin``) vem do registro, nao do payload.
-- Comandos fora das familias de governanca (ex.: ``session.open``) mantem o
-  comportamento do scaffold quando nenhum ``Authorization`` e enviado: a
-  imposicao T1/T2/T5 dessas familias e tarefa propria. Se um
-  ``Authorization`` e enviado, ele e sempre validado.
+- Todo comando exige ``Authorization`` valido (T1/T2/T5/T11/T12): nao
+  existe mais caminho anonimo no scaffold. Operador/gerente executam as
+  familias operacionais apenas no proprio escopo (``place_ids``);
+  ``agencia_guia`` apenas ``reservation.*``/``agency_arrival.*`` dos
+  proprios registros (``self``, N5); ``coordenador`` escreve governanca,
+  ``place.*`` e ``device.*`` no territorio e nos demais recursos apenas
+  le (matriz §3) — comando operacional dele e recusado. Familia
+  desconhecida e recusada para qualquer papel (fail-closed).
 
 Limites honestos: isto nao e o provisionamento final da matriz §5 (pareamento
 de dispositivo, contas pessoais, MFA — D6 pendente) nem a maquina de estados
@@ -89,8 +93,40 @@ GOVERNANCE_COMMANDS: dict[str, frozenset[str]] = {
 # (matriz §3, N8/N11). Nao ha comando administrativo implementado no scaffold;
 # o guarda existe para ``coordenador`` nunca alcancar essa familia.
 ADMIN_ONLY_PREFIXES = frozenset(
-    {"admin", "system", "user", "backup", "secret", "rule"}
+    {"admin", "system", "user", "backup", "secret", "rule", "actor"}
 )
+
+# Familias operacionais de campo (contratos monitoring-session, queue-visit,
+# payment-print-events, receipt, folio): operador (atr, T1) e gerente (emp,
+# T2) executam no proprio escopo; admin no territorio.
+OPERATIONAL_PREFIXES = frozenset(
+    {
+        "session",
+        "queue",
+        "visit",
+        "reservation",
+        "agency_arrival",
+        "payment",
+        "print",
+        "receipt",
+        "voucher",
+        "folio",
+        "charge",
+        "order",
+        "settlement",
+        "observation",
+        "snapshot",
+    }
+)
+
+# Agencia/guia (T5): apenas reservas/chegadas proprias (self, N5).
+AGENCY_PREFIXES = frozenset({"reservation", "agency_arrival"})
+
+# Cadastro de local e dispositivos tem regra propria na matriz §3:
+# place.* gerente(emp) exceto status/approved_at, coordenador/admin A(ter);
+# device.* coordenador/admin C,U(ter) T9.
+PLACE_PREFIX = "place"
+DEVICE_PREFIX = "device"
 
 _OPERADOR_MAINTENANCE = frozenset({"create", "schedule", "start", "complete"})
 _OPERADOR_INCIDENT = frozenset({"report", "acknowledge"})
@@ -154,8 +190,8 @@ def parse_token_registry(raw: str) -> dict[str, Principal]:
 
 
 def requires_auth(command: str) -> bool:
-    prefix = command.split(".", 1)[0]
-    return prefix in GOVERNANCE_COMMANDS or prefix in ADMIN_ONLY_PREFIXES
+    # Matriz §3, linha "API de comandos": nenhum papel executa anonimo.
+    return True
 
 
 def authenticate(
@@ -163,7 +199,7 @@ def authenticate(
 ) -> Principal:
     if not authorization or not authorization.startswith("Bearer "):
         raise AuthError(
-            401, "UNAUTHENTICATED", "comando de governanca exige token Bearer"
+            401, "UNAUTHENTICATED", "comando exige token Bearer"
         )
     presented = hash_token(authorization[len("Bearer ") :].strip())
     for token_hash, principal in registry.items():
@@ -174,6 +210,71 @@ def authenticate(
 
 def _forbidden(message: str) -> AuthError:
     return AuthError(403, "FORBIDDEN_ROLE", message)
+
+
+def _check_place_scope(principal: Principal, effective: dict[str, Any]) -> None:
+    place_id = effective.get("place_id")
+    if not isinstance(place_id, str) or place_id not in principal.place_ids:
+        raise AuthError(
+            403,
+            "FORBIDDEN_PLACE",
+            "place_id fora do escopo do principal ou nao resolvivel",
+        )
+
+
+def _authorize_non_governance(
+    principal: Principal, prefix: str, effective: dict[str, Any]
+) -> None:
+    """T1/T2/T5 + place/device da matriz §3; familia desconhecida recusa."""
+    role = principal.role
+    known = (
+        prefix in OPERATIONAL_PREFIXES
+        or prefix in (PLACE_PREFIX, DEVICE_PREFIX)
+    )
+    if not known:
+        raise _forbidden(f"familia de comando desconhecida: {prefix}.*")
+    if role == "admin":
+        return
+    if prefix == DEVICE_PREFIX:
+        if role != "coordenador":
+            raise _forbidden("device.* e coordenador/admin (T9)")
+        return
+    if prefix == PLACE_PREFIX:
+        if role == "coordenador":
+            return
+        if role != "gerente":
+            raise _forbidden(f"papel {role} nao escreve place.*")
+        if effective.get("status") is not None or (
+            effective.get("approved_at") is not None
+        ):
+            raise _forbidden(
+                "gerente nao altera status/approved_at do local (T2)"
+            )
+        _check_place_scope(principal, effective)
+        return
+    # Familias operacionais.
+    if role == "coordenador":
+        raise _forbidden(
+            "coordenador le os recursos operacionais; escrita e do "
+            "operador/gerente no escopo (matriz §3, T11)"
+        )
+    if role == "agencia_guia":
+        if prefix not in AGENCY_PREFIXES:
+            raise _forbidden(
+                "agencia_guia so executa reservation.*/agency_arrival.* "
+                "proprios (T5)"
+            )
+        owner = effective.get("_context_actor_id")
+        if owner is not None and owner != principal.actor_id:
+            raise AuthError(
+                403,
+                "FORBIDDEN_SELF",
+                "registro pertence a outra agencia/guia (N5)",
+            )
+        return
+    if role not in SCOPED_ROLES:
+        raise _forbidden(f"papel {role} nao executa comandos operacionais")
+    _check_place_scope(principal, effective)
 
 
 def authorize(
@@ -198,7 +299,17 @@ def authorize(
         )
 
     prefix, _, verb = command.partition(".")
-    effective: dict[str, Any] = {**(context or {}), **payload}
+    # Campos internos do contexto (ex.: _context_actor_id) nunca vem do
+    # payload do cliente.
+    effective: dict[str, Any] = {
+        **(context or {}),
+        **{k: v for k, v in payload.items() if not k.startswith("_")},
+    }
+    role = principal.role
+
+    if prefix not in GOVERNANCE_COMMANDS and prefix not in ADMIN_ONLY_PREFIXES:
+        _authorize_non_governance(principal, prefix, effective)
+        return
 
     if prefix in ADMIN_ONLY_PREFIXES:
         if principal.role != "admin":
@@ -210,7 +321,6 @@ def authorize(
     if verb not in GOVERNANCE_COMMANDS.get(prefix, frozenset()):
         raise _forbidden(f"comando de governanca desconhecido: {command}")
 
-    role = principal.role
     if role in TERRITORIAL_ROLES:
         # Escrita territorial coordenador+admin (emenda #170). Unico limite
         # imposto aqui alem do papel: fechar/recuperar/reabrir exige
@@ -261,10 +371,4 @@ def authorize(
                 "coordenador/admin; operador nao emite workflow.* (N12)"
             )
 
-    place_id = effective.get("place_id")
-    if not isinstance(place_id, str) or place_id not in principal.place_ids:
-        raise AuthError(
-            403,
-            "FORBIDDEN_PLACE",
-            "place_id fora do escopo do principal ou nao resolvivel",
-        )
+    _check_place_scope(principal, effective)
