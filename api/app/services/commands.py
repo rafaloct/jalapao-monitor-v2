@@ -145,20 +145,25 @@ async def apply_command(db: AsyncSession, req: CommandRequest) -> CommandRespons
 
 async def command_result(
     db: AsyncSession, idempotency_key: uuid.UUID
-) -> CommandResponse | None:
+) -> tuple[CommandResponse, str] | None:
+    """Confirmacao original + actor dono (monitoring-session.md §7, F3).
+
+    O router decide quem pode reproduzi-la (dono ou leitura territorial);
+    a chave sozinha nao autoriza leitura.
+    """
     stmt = select(Event).where(Event.idempotency_key == idempotency_key)
     event = (await db.execute(stmt)).scalar_one_or_none()
     if event is None:
         return None
-    # Reproduz a confirmacao original (monitoring-session.md §7, F3). O
-    # escopo actor_id+device_id passa a valer quando a auth da matriz #13
-    # for implementada — fora do scaffold.
-    return CommandResponse(
-        event_id=event.event_id,
-        status="applied",
-        server_timestamp=event.server_timestamp,
-        entity=event.entity,
-        entity_id=event.entity_id,
-        version=event.version,
-        error=None,
+    return (
+        CommandResponse(
+            event_id=event.event_id,
+            status="applied",
+            server_timestamp=event.server_timestamp,
+            entity=event.entity,
+            entity_id=event.entity_id,
+            version=event.version,
+            error=None,
+        ),
+        event.actor_id,
     )

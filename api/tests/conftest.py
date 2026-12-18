@@ -3,9 +3,11 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
+from app.auth import Principal, hash_token
 from app.db import get_session
 from app.main import app
 from app.models import Base
+from app.routers.commands import get_token_registry
 
 TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
 
@@ -31,8 +33,20 @@ async def client(session_factory):
             yield session
 
     app.dependency_overrides[get_session] = _get_session
+    # Cliente padrao autenticado como operador do local sintetico (T1):
+    # nenhum comando e anonimo. Testes de auth sobrescrevem o registro.
+    registry = {
+        hash_token("synth-token-operador-padrao"): Principal(
+            "act_synth01", "operador", ("plc_synth01",)
+        )
+    }
+    app.dependency_overrides[get_token_registry] = lambda: registry
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as c:
+    async with AsyncClient(
+        transport=transport,
+        base_url="http://test",
+        headers={"Authorization": "Bearer synth-token-operador-padrao"},
+    ) as c:
         yield c
     app.dependency_overrides.clear()
 

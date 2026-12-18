@@ -31,6 +31,22 @@ _CONTEXT_REF_FIELDS = {
     "incident": "incident_ref",
     "decision": "decision_ref",
     "workflow": "workflow_id",
+    "session": "session_id",
+    "queue": "group_ref",
+    "visit": "visit_ref",
+    "reservation": "reservation_ref",
+    "agency_arrival": "arrival_ref",
+    "payment": "payment_ref",
+    "print": "print_ref",
+    "receipt": "receipt_id",
+    "voucher": "voucher_ref",
+    "folio": "folio_ref",
+    "charge": "charge_ref",
+    "order": "order_ref",
+    "observation": "observation_ref",
+    "snapshot": "snapshot_ref",
+    "place": "place_id",
+    "device": "device_ref",
 }
 
 
@@ -67,7 +83,11 @@ async def _resolve_context(
         .limit(1)
     )
     event = (await db.execute(stmt)).scalar_one_or_none()
-    return dict(event.payload) if event is not None else {}
+    if event is None:
+        return {}
+    # _context_actor_id: dono do registro referenciado (self/N5); campo
+    # interno, removido de qualquer payload do cliente em auth.authorize.
+    return {**event.payload, "_context_actor_id": event.actor_id}
 
 
 @router.post("/commands", response_model=CommandResponse)
@@ -77,23 +97,17 @@ async def post_command(
     registry: dict[str, Principal] = Depends(get_token_registry),
     authorization: str | None = Header(default=None),
 ) -> CommandResponse:
-    # Auth antes de qualquer dedup/persistencia: comando de governanca sem
-    # token valido, com papel insuficiente ou fora de escopo e recusado sem
-    # efeito colateral e sem vazar confirmacao de duplicata (T11/T12).
-    if requires_auth(req.command) or authorization is not None:
+    # Auth antes de qualquer dedup/persistencia: todo comando sem token
+    # valido, com papel insuficiente ou fora de escopo e recusado sem
+    # efeito colateral e sem vazar confirmacao de duplicata
+    # (T1/T2/T5/T11/T12).
+    if requires_auth(req.command):
         try:
             principal = authenticate(authorization, registry)
-            if requires_auth(req.command):
-                context = await _resolve_context(db, req)
-                authorize(
-                    principal, req.actor_id, req.command, req.payload, context
-                )
-            elif principal.actor_id != req.actor_id:
-                raise AuthError(
-                    403,
-                    "ACTOR_MISMATCH",
-                    "actor_id do envelope difere do principal autenticado",
-                )
+            context = await _resolve_context(db, req)
+            authorize(
+                principal, req.actor_id, req.command, req.payload, context
+            )
         except AuthError as exc:
             headers = (
                 {"WWW-Authenticate": "Bearer"}
@@ -121,9 +135,31 @@ async def post_command(
 
 @router.get("/commands/{idempotency_key}", response_model=CommandResponse)
 async def get_command_result(
-    idempotency_key: uuid.UUID, db: AsyncSession = Depends(get_session)
+    idempotency_key: uuid.UUID,
+    db: AsyncSession = Depends(get_session),
+    registry: dict[str, Principal] = Depends(get_token_registry),
+    authorization: str | None = Header(default=None),
 ) -> CommandResponse:
-    result = await commands_service.command_result(db, idempotency_key)
+    # Confirmacao nao e publica: exige token e so o dono do comando (ou
+    # coordenador/admin, leitura territorial) a reproduz. Para os demais,
+    # 404 — nao confirma existencia de chave alheia.
+    try:
+        principal = authenticate(authorization, registry)
+    except AuthError as exc:
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail={"code": exc.code, "message": exc.message},
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    found = await commands_service.command_result(db, idempotency_key)
+    result = None
+    if found is not None:
+        response, owner_actor_id = found
+        if principal.actor_id == owner_actor_id or principal.role in (
+            "coordenador",
+            "admin",
+        ):
+            result = response
     if result is None:
         raise HTTPException(
             status_code=404,
