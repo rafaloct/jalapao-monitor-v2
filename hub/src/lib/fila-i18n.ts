@@ -63,6 +63,13 @@ const ptDictionary = {
   offersToday: 'No Jalapão hoje',
   notifyMe: 'Avisar quando chegar minha vez',
   notifyOn: 'Aviso ativado. Mantenha esta página aberta para ser avisado.',
+  notifyExplainPush:
+    'Avisamos neste aparelho quando faltarem até 2 grupos, quando você for o próximo e quando seu grupo for chamado — mesmo com a página fechada. A notificação não leva seu nome nem dado pessoal, e você pode desativar quando quiser.',
+  notifyExplainLocal:
+    'Avisamos nesta página quando faltarem até 2 grupos, quando você for o próximo e quando seu grupo entrar. Mantenha a página aberta: sem ela, não há aviso.',
+  notifyPushOn: 'Aviso ativado neste aparelho — pode fechar a página.',
+  notifyOff: 'Desativar avisos',
+  notifyError: 'Não deu para ativar o aviso agora. Mantenha esta página aberta.',
   connectionErrorTitle: 'Não foi possível consultar agora',
   connectionErrorBody: 'Sem conexão com o servidor. Verifique o sinal e tente de novo.',
   retry: 'Tentar de novo',
@@ -169,6 +176,13 @@ export const FILA_I18N: Record<FilaLang, FilaDictionary> = {
     offersToday: 'In Jalapão today',
     notifyMe: "Let me know when it's my turn",
     notifyOn: 'Notifications are on. Keep this page open to be alerted.',
+    notifyExplainPush:
+      'We will notify this device when 2 or fewer groups are ahead, when you are next, and when your group is called — even with the page closed. The notification carries no name or personal data, and you can turn it off anytime.',
+    notifyExplainLocal:
+      'We will alert you on this page when 2 or fewer groups are ahead, when you are next, and when your group goes in. Keep the page open: without it, there is no alert.',
+    notifyPushOn: 'Notifications are on for this device — you can close the page.',
+    notifyOff: 'Turn off notifications',
+    notifyError: "Couldn't turn notifications on right now. Keep this page open.",
     connectionErrorTitle: "Couldn't check right now",
     connectionErrorBody: 'No connection to the server. Check your signal and try again.',
     retry: 'Try again',
@@ -265,6 +279,13 @@ export const FILA_I18N: Record<FilaLang, FilaDictionary> = {
     offersToday: 'Hoy en el Jalapão',
     notifyMe: 'Avísame cuando llegue mi turno',
     notifyOn: 'Aviso activado. Mantén esta página abierta para recibir el aviso.',
+    notifyExplainPush:
+      'Avisaremos en este dispositivo cuando queden hasta 2 grupos, cuando seas el siguiente y cuando tu grupo sea llamado — incluso con la página cerrada. La notificación no lleva tu nombre ni datos personales, y puedes desactivarla cuando quieras.',
+    notifyExplainLocal:
+      'Avisaremos en esta página cuando queden hasta 2 grupos, cuando seas el siguiente y cuando tu grupo entre. Mantén la página abierta: sin ella, no hay aviso.',
+    notifyPushOn: 'Aviso activado en este dispositivo — puedes cerrar la página.',
+    notifyOff: 'Desactivar avisos',
+    notifyError: 'No se pudo activar el aviso ahora. Mantén esta página abierta.',
     connectionErrorTitle: 'No fue posible consultar ahora',
     connectionErrorBody: 'Sin conexión con el servidor. Revisa la señal e inténtalo de nuevo.',
     retry: 'Intentar de nuevo',

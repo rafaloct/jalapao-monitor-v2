@@ -847,3 +847,35 @@ Regras:
 - Venda nunca condiciona entrada (Dec. 099/2026 art. 11 §2). Locais de gestão
   `pej_naturatins` (tabela normativa) não recebem oferta de venda mesmo com
   `payments_mode` ligado.
+
+## Collections do push da fila (PUSH-01 · #324 — `1798400000_push01_queue_push`)
+
+Inscrições de Web Push do turista e claims de envio idempotente. Escrita e
+leitura **somente** pela conta de serviço do Hub (`hub-servico@…`, papel
+`pesquisador`); o turista fala com as rotas `/api/fila/push` do Hub, nunca
+direto com o PocketBase. Operação das chaves VAPID:
+`docs/operations/PUSH_FILA_VAPID.md` (sem valores).
+
+### `queue_push_subscriptions`
+
+| Campo | Tipo | Obrigatório | Notas |
+|---|---|---|---|
+| `endpoint` | text (máx 2048) | sim | Endpoint do serviço de push do navegador |
+| `endpoint_hash` | text (64, hex) | sim | SHA-256 do endpoint; índice único (upsert/desativação) |
+| `p256dh` | text (máx 256) | sim | Chave pública do navegador (base64url) |
+| `auth` | text (máx 128) | sim | Segredo de autenticação da inscrição (base64url) |
+| `queue_token_hash` | text (64, hex) | sim | SHA-256 do `queue_token` — o token em claro nunca é gravado aqui |
+| `lang` | select | sim | `pt` \| `en` \| `es` (idioma do texto do push) |
+
+Sem nome, código do grupo ou atrativo. Inscrição expirada/revogada
+(404/410 no envio) e resíduo de dias anteriores são apagados pelo Hub.
+
+### `queue_push_deliveries`
+
+| Campo | Tipo | Obrigatório | Notas |
+|---|---|---|---|
+| `event_key` | text (64, hex) | sim | SHA-256 de inscrição + token hasheado + tipo + dia BRT; índice único = idempotência |
+| `subscription_id` | text (máx 64) | sim | Id da inscrição em `queue_push_subscriptions` |
+| `kind` | select | sim | `approaching` \| `next` \| `called` |
+
+Retenção curta: o Hub poda registros com mais de 2 dias a cada varredura.
