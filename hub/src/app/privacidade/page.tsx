@@ -25,7 +25,7 @@ export const viewport: Viewport = {
 };
 
 /** Data da última revisão do texto (mudar junto com o texto). */
-const REVISED_AT = '15 de dezembro de 2026';
+const REVISED_AT = '17 de dezembro de 2026';
 
 function contactEmail(): string | null {
   const raw = (process.env.PRIVACY_CONTACT_EMAIL ?? '').trim();
@@ -142,6 +142,22 @@ export default function PrivacidadePage() {
               da gestão do atrativo revisa. Só a foto aprovada aparece na página do atrativo, com a origem
               (&quot;Visitante&quot;) e a data, sob licença CC BY 4.0, e pode ser usada na pesquisa sobre o fluxo
               turístico. Fotos recusadas não são publicadas.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="font-display text-xl font-semibold">Conta da estadia</h2>
+            <p className="mt-2">
+              Se o atrativo ou a pousada usa a conta unificada, a página <code>/conta/…</code> mostra os
+              lançamentos da sua estadia identificados só pelo rótulo da unidade (quarto/mesa) — sem seu nome,
+              telefone ou documento, e sem cadastro. O link é pessoal e temporário: ele expira no encerramento
+              da conta ou no prazo informado pelo operador, e o servidor guarda apenas um verificador dele, não
+              o link em si. Os registros de consumo e acerto são mantidos pelo tempo necessário à execução do
+              serviço, à contabilidade do operador e às obrigações legais (LGPD, art. 7º, II e V); pedidos de
+              refeição podem trazer observação curta sua (ex.: restrição alimentar), visível só à operação do
+              local. Para acesso, correção ou dúvidas sobre esses dados, use o contato em &quot;Seus
+              direitos&quot; — parte dos registros pode precisar ser mantida por obrigação legal ou fiscal do
+              operador mesmo após o pedido.
             </p>
           </section>
 
