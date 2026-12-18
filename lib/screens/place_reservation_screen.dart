@@ -1855,113 +1855,108 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (_selectedPlace != null) ...[
-                      OccupancyGaugePill(
-                        occupancy: occupancy,
-                        capacity: capacity,
-                        unitLabel: _unitLabel(_selectedPlace!.type)
-                            .toLowerCase(),
-                      ),
-                      const SizedBox(width: 4),
-                      // Venda avulsa de bilhete em qualquer local (2026-12-14).
-                      SalesActionButtons(
-                        place: _selectedPlace!,
-                        showComanda: false,
-                      ),
-                      // GRAFO-PAY5: aresta de consumo — o operador de
-                      // restaurante/pousada vende pelo catálogo (menu_items)
-                      // sem sair do fluxo de reservas.
-                      HeaderActionButton(
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => MenuComandaScreen(
-                              placeId: _selectedPlace!.id,
-                              placeName: _selectedPlace!.name,
-                            ),
-                          ),
+            // Gestor/Sync fixos fora da rolagem: o operador nunca deve
+            // concluir que sumiram (campo 2026-12-18). As demais ações
+            // rolam com indicador visual quando transbordam.
+            child: HeaderActionsBar(
+              scrollableActions: [
+                if (_selectedPlace != null) ...[
+                  OccupancyGaugePill(
+                    occupancy: occupancy,
+                    capacity: capacity,
+                    unitLabel: _unitLabel(_selectedPlace!.type).toLowerCase(),
+                  ),
+                  const SizedBox(width: 4),
+                  // Venda avulsa de bilhete em qualquer local (2026-12-14).
+                  SalesActionButtons(
+                    place: _selectedPlace!,
+                    showComanda: false,
+                  ),
+                  // GRAFO-PAY5: aresta de consumo — o operador de
+                  // restaurante/pousada vende pelo catálogo (menu_items)
+                  // sem sair do fluxo de reservas.
+                  HeaderActionButton(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => MenuComandaScreen(
+                          placeId: _selectedPlace!.id,
+                          placeName: _selectedPlace!.name,
                         ),
-                        icon: Icons.restaurant_menu,
-                        label: 'Menu',
-                        color: JalapaoTheme.secondaryDeep,
-                        tooltip: 'Comanda / consumo',
-                      ),
-                      const SizedBox(width: 4),
-                      // FOL-01: conta unificada da estadia (folio) +
-                      // cozinha — lançamento/extrato offline por seleção.
-                      HeaderActionButton(
-                        key: const Key('folio_open_screen'),
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (routeContext) => FolioScreen(
-                              operator: FolioOperator.fromContext(
-                                routeContext,
-                                placeId: _selectedPlace!.id,
-                              ),
-                              placeId: _selectedPlace!.id,
-                              placeName: _selectedPlace!.name,
-                            ),
-                          ),
-                        ),
-                        icon: Icons.account_balance_wallet_outlined,
-                        label: 'Contas',
-                        color: JalapaoTheme.primaryDeep,
-                        tooltip: 'Contas da estadia e cozinha',
-                      ),
-                      const SizedBox(width: 4),
-                      // RES-01: fechamento diário + conciliação
-                      HeaderActionButton(
-                        onPressed: () => _showDailyCloseDialog(provider),
-                        icon: Icons.point_of_sale,
-                        label: 'Caixa',
-                        color: JalapaoTheme.primaryDeep,
-                        tooltip: 'Fechamento diário',
-                      ),
-                      // Histórico de fechamentos: ver, imprimir e compartilhar.
-                      HeaderActionButton(
-                        onPressed: () {
-                          final place = _selectedPlace;
-                          if (place == null) return;
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) =>
-                                  DailyCloseHistoryScreen(place: place),
-                            ),
-                          );
-                        },
-                        icon: Icons.history_edu,
-                        label: 'Hist.',
-                        color: JalapaoTheme.primaryDeep,
-                        tooltip: 'Histórico de fechamentos',
-                      ),
-                    ],
-                    const SizedBox(width: 6),
-                    Consumer<AuthService>(
-                      builder: (context, authService, _) => HeaderActionButton(
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const GestorLoginScreen(),
-                          ),
-                        ),
-                        icon: Icons.admin_panel_settings,
-                        label: 'Gestor',
-                        color: authService.isLoggedIn
-                            ? JalapaoTheme.ok
-                            : JalapaoTheme.textMuted,
-                        tooltip: 'Gestor',
                       ),
                     ),
-                    const SizedBox(width: 4),
-                    const PlaceSyncBadge(),
-                  ],
+                    icon: Icons.restaurant_menu,
+                    label: 'Menu',
+                    color: JalapaoTheme.secondaryDeep,
+                    tooltip: 'Comanda / consumo',
+                  ),
+                  const SizedBox(width: 4),
+                  // FOL-01: conta unificada da estadia (folio) +
+                  // cozinha — lançamento/extrato offline por seleção.
+                  HeaderActionButton(
+                    key: const Key('folio_open_screen'),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (routeContext) => FolioScreen(
+                          operator: FolioOperator.fromContext(
+                            routeContext,
+                            placeId: _selectedPlace!.id,
+                          ),
+                          placeId: _selectedPlace!.id,
+                          placeName: _selectedPlace!.name,
+                        ),
+                      ),
+                    ),
+                    icon: Icons.account_balance_wallet_outlined,
+                    label: 'Contas',
+                    color: JalapaoTheme.primaryDeep,
+                    tooltip: 'Contas da estadia e cozinha',
+                  ),
+                  const SizedBox(width: 4),
+                  // RES-01: fechamento diário + conciliação
+                  HeaderActionButton(
+                    onPressed: () => _showDailyCloseDialog(provider),
+                    icon: Icons.point_of_sale,
+                    label: 'Caixa',
+                    color: JalapaoTheme.primaryDeep,
+                    tooltip: 'Fechamento diário',
+                  ),
+                  // Histórico de fechamentos: ver, imprimir e compartilhar.
+                  HeaderActionButton(
+                    onPressed: () {
+                      final place = _selectedPlace;
+                      if (place == null) return;
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => DailyCloseHistoryScreen(place: place),
+                        ),
+                      );
+                    },
+                    icon: Icons.history_edu,
+                    label: 'Hist.',
+                    color: JalapaoTheme.primaryDeep,
+                    tooltip: 'Histórico de fechamentos',
+                  ),
+                ],
+              ],
+              pinnedActions: [
+                Consumer<AuthService>(
+                  builder: (context, authService, _) => HeaderActionButton(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const GestorLoginScreen(),
+                      ),
+                    ),
+                    icon: Icons.admin_panel_settings,
+                    label: 'Gestor',
+                    color: authService.isLoggedIn
+                        ? JalapaoTheme.ok
+                        : JalapaoTheme.textMuted,
+                    tooltip: 'Gestor',
+                  ),
                 ),
-              ),
+                const SizedBox(width: 4),
+                const PlaceSyncBadge(),
+              ],
             ),
           ),
         ],
