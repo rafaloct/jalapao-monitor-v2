@@ -424,7 +424,36 @@ export interface PlaceOrderInput {
   idempotencyKey?: string | null;
 }
 
-/** `ord_` + 11 chars — ref e id PocketBase (≤15), padrão dos inc. 2–3. */
+const GENERATED_REF = /^[a-z]{3}_[a-z0-9]{11}$/;
+const POCKETBASE_ID = /^[a-z0-9]{15}$/;
+
+function fnv1aHex(value: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < value.length; i += 1) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, '0');
+}
+
+/**
+ * Id do record PocketBase (`^[a-z0-9]{15}$`) para um ref do folio.
+ * O PB 0.40.6 recusa `id = "ord_..."` (400 validation_invalid_format),
+ * então o ref segue `ord_*` no domínio e só o `id` é derivado — mesma
+ * regra do tablet (`lib/services/folio/folio_record_id.dart`), para o
+ * `SyncService` do tablet achar o pedido ao confirmar/servir/cancelar:
+ * ref gerado (`xxx_` + 11) → `0` + ref sem underscore; id já válido
+ * passa direto; outro ref → prefixo legível + FNV-1a do ref.
+ */
+export function folioRecordId(ref: string): string {
+  if (POCKETBASE_ID.test(ref)) return ref;
+  if (GENERATED_REF.test(ref)) return `0${ref.replace(/_/g, '')}`;
+  const stripped = ref.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const prefix = (stripped || 'folio').padEnd(7, '0');
+  return `${prefix.slice(0, 7)}${fnv1aHex(ref)}`;
+}
+
+/** `ord_` + 11 chars — ref do domínio; o id do record vem de `folioRecordId`. */
 function newOrderRef(idempotencyKey?: string | null): string {
   if (idempotencyKey) {
     const h = createHash('sha256').update(idempotencyKey, 'utf8').digest('hex');
@@ -521,7 +550,7 @@ export async function placeContaOrder(
   let created: OrderRecord;
   try {
     created = await source.createOrder({
-      id: orderRef,
+      id: folioRecordId(orderRef),
       order_ref: orderRef,
       folio_ref: folio.folio_ref,
       place_id: folio.place_id,
