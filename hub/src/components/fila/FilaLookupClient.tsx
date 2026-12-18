@@ -192,9 +192,7 @@ export default function FilaLookupClient() {
         {/* Mesma aresta comercial da página de status — a lookup é a porta
             de entrada pública do sistema. */}
         <a
-          href="https://triovia.org/jalapao/"
-          target="_blank"
-          rel="noopener noreferrer"
+          href="/participar"
           className="mt-2 inline-block min-h-[24px] font-medium text-jalapao-primaryDeep underline decoration-jalapao-primary/40 underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jalapao-primaryDeep"
         >
           {t.footerOwnerLink}
