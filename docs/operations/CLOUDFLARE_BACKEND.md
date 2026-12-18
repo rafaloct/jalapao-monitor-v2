@@ -4,10 +4,21 @@
 - **Objetivo:** servir PocketBase e Hub via Cloudflare Tunnel com TLS na borda,
   sem expor IP/porta do VPS e sem cleartext HTTP (mitiga o risco R4 da
   [matriz de acesso](../security/ACCESS_MATRIX.md)).
-- **Status:** **implantado em 2026-10-09** no VPS `srv1011336` — tunnel
-  `jalapao` ativo servindo `pb.neruds.org` e `hub.neruds.org` com origens em
-  loopback. Pendências de hardening/rate-limit e cleartext Android rastreadas
-  na [Issue #46](https://github.com/rafaloct/jalapao-monitor-v2/issues/46).
+- **Status:** histórico — **implantado em 2026-10-09** no VPS `srv1011336`
+  (tunnel `jalapao`, `pb.neruds.org`/`hub.neruds.org`, origens em loopback).
+  O mapa atual é o de [ENVIRONMENTS.md](ENVIRONMENTS.md) §1.1: domínios
+  `*.ipexdesenvolvimento.cloud` (PocketBase/pay-api de produção na VM GCP
+  `jalapao-prod`; staging e Hub no Dokploy; DNS proxied na zona Cloudflare
+  `ipexdesenvolvimento.cloud`) e `guia.triovia.org` para a TWA do turista
+  (#268). `*.neruds.org` é a implantação anterior, não o mapa canônico.
+- **Cleartext Android:** removido do app de produção no PR #48 — o
+  `AndroidManifest.xml` principal não declara `networkSecurityConfig` nem
+  `usesCleartextTraffic`; restam só as exceções dos flavors `staging`
+  (emulador) e `e2e` (loopback). A validação de sync em tablet real e o
+  hardening Zero Trust (Cloudflare Access e rate limit de
+  `auth-with-password`, §4) seguem como gate humano/infra na
+  [Issue #46](https://github.com/rafaloct/jalapao-monitor-v2/issues/46);
+  o repositório não comprova essas regras no painel.
 - **Escopo deste documento:** procedimento operacional, mantido como
   referência para staging e re-provisionamento.
 
@@ -69,7 +80,7 @@ O `credentials-file` e o `cert.pem` são segredos operacionais do VPS —
 | Cache | Desligado para `pb.*` | API e realtime nunca devem ser cacheados |
 | Bind loopback | VPS | `next start -H 127.0.0.1` (ou firewall) — `next start` padrão escuta 0.0.0.0 e bypassa o tunnel; idem PocketBase (`--http=127.0.0.1:8090`) |
 
-## 5. Fechando o cleartext (R4)
+## 5. Fechando o cleartext (R4) — executado no repositório (PR #48)
 
 Quando o tablet usar `PB_URL` HTTPS, o fallback por IP deixa de ser necessário:
 
