@@ -117,7 +117,7 @@
 
 ### Onda PAGAMENTOS — split MP 1% + cardápio/diária/ticket (epic GH #160)
 
-> Spec: docs/payments/PLANO-PAGAMENTOS-SPLIT.md. Não-exclusivo (caminho `external` sempre equivalente); ticket `JLPAY1:` Ed25519 anti-conflito com voucher normativo; fee 1% só no caminho MP; produção split gated em CNPJ (#manual PAY-CNPJ). Decisões D1-D6 em docs/decisions/PAGAMENTOS-ARQ-001.md aguardam veredito do curador (cron `17 */4 * * *` ops/agent/curador.sh).
+> Spec: docs/payments/PLANO-PAGAMENTOS-SPLIT.md. Não-exclusivo (caminho `external` sempre equivalente); ticket `JLPAY1:` Ed25519 anti-conflito com voucher normativo; fee 1% só no caminho MP; produção split gated no resíduo do #manual PAY-CNPJ (CNPJ/conta PJ/app/webhook feitos em 2026-12-18; trio de credenciais + re-OAuth + pagamento real/estorno pendentes, split false/não validado). Decisões D1-D6 em docs/decisions/PAGAMENTOS-ARQ-001.md aguardam veredito do curador (cron `17 */4 * * *` ops/agent/curador.sh).
 
 - [x] PAY-1 pay-api skeleton + deploy VERIFICADO: https://jalapao-pay.ipexdesenvolvimento.cloud/health → 200 `{"status":"ok","db":"up"}` (compose manual c/ override Traefik; githubId corrigido no DB Dokploy; DNS A criado via connector CF; cert LE válido; alias payapi-db p/ colisão DNS overlay) → commit 15dc60c → issue #161
 - [x] PAY-2 OAuth mp-connect: GET /oauth/connect?place_id&consent_terms_version → state one-time persistido → callback troca code→tokens Fernet-encrypted preservando chaves Ed25519; GET /oauth/status/{place_id} (alerta expiring_soon 30d); POST /oauth/refresh/{place_id} e /refresh-expiring; DELETE /oauth/disconnect/{place_id} (opt-out não-exclusivo) — 11/11 pytest verdes + live em jalapao-pay #P1 #backend → commit 513eebf → issue #162
@@ -133,7 +133,7 @@
 
 - [x] CUR-1 Curador de decisões ativo: `ops/agent/curador.sh` (sintaxe OK) + cron WSL ativo (`17 */4 * * *`, `cron.service` running) + 1ª curadoria executada em `docs/decisions/CURADORIA-2026-12-08.md` (D1–D5 aprovadas/ressalva normativa, D6 bloqueada em CNPJ; `PAGAMENTOS-ARQ-001.md` e `PLANO-PAGAMENTOS-SPLIT.md` alinhados) #P2 #ops → issue #169
 
-- [ ] PAY-CNPJ Gate produção: CNPJ TrioVia emitido → conta MP formal → credenciais prod em Secret Manager → webhook prod + marketplace_fee real — BLOQUEADO até CNPJ (em abertura pelo mantenedor 2026-12-08) #manual #P1 #infra
+- [ ] PAY-CNPJ Gate produção: FEITO 2026-12-18 — CNPJ ativo 70.750.195/0001-72 (ANTRANPOTECH SOLUCOES E PROJETOS TRIO VIA LTDA, fantasia TRIOVIA, ME, Palmas/TO, ATIVA desde 07/12/2026), conta MP PJ adm@triovia.org criada, aplicação produção Jalapao Monitor (Checkout Pro) ativada, MCP conectado, webhook prod https://jalapao-pay.ipexdesenvolvimento.cloud/webhooks/mp (payment/order) configurado. PENDENTE #manual: aplicar trio de credenciais ao pay-api em troca conjunta (backup + re-OAuth seller; cofre/Secret Manager, nunca repo) → pagamento real + estorno/conciliação → só então marketplace_fee/split real (hoje split false/não validado; mock/sandbox ≠ MP real) #manual #P1 #infra
 
 ## Bloqueadas — exigem humano
 
