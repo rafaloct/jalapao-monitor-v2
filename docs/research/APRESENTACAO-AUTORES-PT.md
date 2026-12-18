@@ -1,66 +1,105 @@
-# Jalapão Monitor — apresentação visual aos autores (PT)
+# Jalapão Monitor — autores/investidores (PT)
 
-> Prints reais de triovia.org/jalapao e tablet/folio (print no PDF local; imagem: painel web). Sem tração inventada.
-
-
-## Jalapão Monitor — apresentação aos autores citados
-- Gestão de fluxo turístico em território remoto do Cerrado brasileiro
-- Pesquisa de extensão UFT/FAPT/SEPLAN · TrioVia · repositório público
-- O que construímos, onde seu estudo entra — e o que ainda NÃO sabemos. Sem piloto contratado, sem cliente citável, sem receita.
-
-![Painel territorial web ao vivo (captura 13/12/2026, triovia.org/jalapao)](https://triovia.org/jalapao/assets/g-03-painel-web-ao-vivo.png)
-*Painel territorial web ao vivo (captura 13/12/2026, triovia.org/jalapao)*
+> Prints reais (assets locais; telão de hub/public/captacao/11_telao_recortado.webp). Identidade TrioVia. Sem tração inventada.
 
 
-## 1 · Cerrado, veredas e fervedouros
-- Cerrado: savana tropical, hotspot de biodiversidade, 'caixa d'água' do Brasil.
-- Veredas: faixas úmidas com buritis, solo frágil ao pisoteio.
-- Fervedouro: nascente cristalina sobre areia fina — poucos banhistas por vez, ciclos curtos. O atrativo é ecossistema frágil e meio de vida local.
+## Jalapão Monitor
+
+`TRIOVIA · AUTORES & INVESTIDORES`
+- Gestão de fluxo turístico e ordenamento territorial em território remoto do Cerrado brasileiro.
+- Para autores citados e investidores: o que construímos, a evidência de campo — e o que ainda NÃO sabemos.
+- Sem piloto contratado, sem cliente citável, sem receita. Mock/staging ≠ operação comercial.
+
+`triovia.org/jalapao · github.com/rafaloct/jalapao-monitor-v2`
+
+
+![Painel territorial web (captura 13/12/2026, triovia.org/jalapao)](https://triovia.org/jalapao/assets/g-03-painel-web-ao-vivo.png)
+*Painel territorial web (captura 13/12/2026, triovia.org/jalapao)*
+
+
+## Cerrado, veredas e fervedouros
+
+`TERRITÓRIO`
+- Cerrado: savana tropical, hotspot de biodiversidade, “caixa d'água” do Brasil.
+- Veredas: faixas úmidas com buritis, solo frágil ao pisoteio. Fervedouro: nascente cristalina sobre areia fina — poucos banhistas por vez, ciclos curtos.
+- O atrativo é, ao mesmo tempo, ecossistema frágil e meio de vida local. Capacidade pequena não é detalhe: é o problema.
 
 `nascente → vereda/buriti → fervedouro (capacidade pequena) → fila de grupos`
 
 
-![Grupo na água: fila, cronômetro e ocupação em tempo real](https://triovia.org/jalapao/assets/op-12-grupo-na-agua.png)
-*Grupo na água: fila, cronômetro e ocupação em tempo real*
+![Grupo na água: fila, cronômetro e ocupação](https://triovia.org/jalapao/assets/op-12-grupo-na-agua.png)
+*Grupo na água: fila, cronômetro e ocupação*
 
 
-## 2 · Território e regulação local
-- PEJ e entorno (Tocantins): estradas de terra, 4x4, conectividade intermitente.
-- Comunidades tradicionais/quilombolas, pousadas familiares, condutores locais.
-- Mateiros: guia/condutor obrigatório, máx. 10 pessoas/profissional. Dunas cota 600/dia; Serra do Espírito Santo 250/dia (IN Naturatins 02/2024).
+## Parque Estadual do Jalapão em números
 
-`norma vigente → cota versionada → contador → sugestão só <80% da cota`
+`TERRITÓRIO · NERUDS`
+- PEJ: 158.970 ha, gestão Naturatins. Entorno: estradas de terra, 4x4, comunidades tradicionais/quilombolas, pousadas familiares, condutores locais.
+- 53.966 visitantes em 2023 (NERUDS) — demanda real sobre atrativos de capacidade pequena e conectividade ruim.
+- Lacuna aberta: capacidade de carga por atrativo ainda não está estabelecida — sem ela, cota é chute.
 
-
-![Cadastro de local: entra pendente até aprovação](https://triovia.org/jalapao/assets/g-01-novo-local.png)
-*Cadastro de local: entra pendente até aprovação*
-
-
-## 3 · O problema: lotação invisível
-- Sem contagem na entrada, ninguém sabe quantos estão num fervedouro agora nem para onde redirecionar.
-- Filas sem informação, uns atrativos cheios, outros vazios, nenhuma série histórica.
-- Literatura pressupõe sensores/Wi-Fi/bilhetagem. Aqui: operador + tablet, sem internet, grupos de 4x4. Quanto da literatura sobrevive à transferência?
-
-![Fila com posição, tempo aguardando e previsão](https://triovia.org/jalapao/assets/op-09-fila-3grupos.png)
-*Fila com posição, tempo aguardando e previsão*
-
-
-## 4 · Ferramenta em uma página
-- Tablet offline-first conta entrada/saída, fila e reservas.
-- PocketBase sincroniza quando há sinal (outbox, idempotência, sync-down entre tablets).
-- Hub web: ocupação, pressão territorial, exportação agregada. Turista sem app: QR da fila e /conta.
-
-`tablet (offline) → outbox → PocketBase → Hub / QR turista / relatório`
+`PEJ 158970 ha · Naturatins · 53966 visitantes (2023)`
 
 
 ![Painel territorial do gestor](https://triovia.org/jalapao/assets/x-08-gestor-territorio.png)
 *Painel territorial do gestor*
 
 
-## 5 · Exemplo de fluxo — fervedouro, 10h
-- Grupo de 8 chega de 4x4; operador registra no tablet sem internet.
-- Fila: 3 grupos; QR no celular do grupo, sem app/cadastro, espera longe da água.
-- Timer libera a água; saída registrada; sync oportunista mostra 'sincronizado às HH:MM'.
+## Duas décadas de tentativas — e por que falharam
+
+`NERUDS BOLETINS 01–05`
+- 2018: voucher em papel — resistência dos operadores; controle manual não escala nem gera série histórica.
+- Decreto 131/2019: previu sistema offline — não implantado. A norma reconheceu o problema; a entrega não veio.
+- 2021: PPP cancelada. 2026: TTS (taxa) com liminar e depois reinstituída — instrumento fiscal sem contagem de fluxo continua cego.
+
+`papel (2018) → decreto offline não implantado (2019) → PPP cancelada (2021) → TTS liminar/reinstituída (2026)`
+
+
+## Fragmentação: ninguém vê o território inteiro
+
+`NERUDS BOLETINS 01–05`
+- Cada atrativo, pousada e condutor enxerga só o próprio portão. Uns lotam, outros esvaziam, ninguém redireciona com dado.
+- Sem contagem na entrada não há fila justa, previsão de espera, nem evidência para política pública (B2G).
+- Literatura pressupõe sensores/Wi-Fi/bilhetagem. Aqui: operador + tablet, sem internet, grupos de 4x4. Quanto da literatura sobrevive à transferência?
+
+![Fila com posição, tempo aguardando e previsão](https://triovia.org/jalapao/assets/op-09-fila-3grupos.png)
+*Fila com posição, tempo aguardando e previsão*
+
+
+## Beija-Flor, 06/09/2026: offline funciona
+
+`EVIDÊNCIA DE CAMPO · NERUDS`
+- Teste de campo no atrativo Beija-Flor: 16 grupos, 145 visitantes registrados sem conectividade.
+- Evidência TRL 6: protótipo demonstrado em ambiente relevante — não é piloto contratado nem operação comercial.
+- É a prova mínima que faltava às tentativas anteriores: contar na entrada, offline, com operador local.
+
+`06/09/2026 · 16 grupos · 145 visitantes · offline · TRL 6`
+
+
+![Registros do dia com filtros (demonstração)](https://triovia.org/jalapao/assets/op-20-registros.png)
+*Registros do dia com filtros (demonstração)*
+
+
+## Ferramenta em uma página
+
+`SISTEMA`
+- Tablet offline-first conta entrada/saída, fila e reservas — a conectividade ruim é premissa de desenho, não exceção.
+- PocketBase sincroniza quando há sinal: outbox, idempotência, sync-down entre tablets, “sincronizado às HH:MM”.
+- Hub web: ocupação, pressão territorial, exportação agregada. Turista sem app: QR da fila e /conta.
+
+`tablet (offline) → outbox → PocketBase → Hub / QR turista / telão / relatório`
+
+
+![Painel territorial do gestor](https://triovia.org/jalapao/assets/x-08-gestor-territorio.png)
+*Painel territorial do gestor*
+
+
+## Exemplo: fervedouro, 10h
+
+`FLUXO`
+- Grupo de 8 chega de 4x4; operador registra no tablet sem internet. Fila de 3 grupos; QR no celular do grupo, sem app/cadastro.
+- Espera longe da água, com posição e previsão. Timer libera a água; saída registrada; sync oportunista.
+- Benefício direto ao turista: menos espera no sol, menos frustração, destino alternativo com espaço.
 
 `chegada → fila (QR) → água (timer) → saída → próximo destino com espaço`
 
@@ -73,23 +112,26 @@
 *Grupo na água com cronômetro*
 
 
-## 6 · Exemplo — cachoeira sem fila e registros
-- Cachoeiras: chegadas, vagas em tempo real e giro diário por toque.
-- Correções sempre com motivo; desfazer em 30s com evento compensatório — nada se apaga.
-- Fechamento do dia vira relatório/CSV com trilha de auditoria (oficial ainda em desenvolvimento).
+## Telão territorial: 5 cenas, distribuído pelo território
 
-![Contador de cachoeira](https://triovia.org/jalapao/assets/x-01-contador-cachoeira.png)
-*Contador de cachoeira*
+`TELÃO KIOSK · /tv`
+- Kiosk TV em /tv com 5 cenas (pressão, números, origem, fluxo e território) para pousadas, portões e pontos de apoio.
+- Honesto: o telão NÃO é offline-first. Ele mantém o último snapshot sincronizado e exibe a idade do dado — sem inventar “tempo real” sem sinal.
+- Sem PII no telão: só agregados por atrativo. T6 não é imposto a ninguém — adesão é voluntária (bottom-up).
 
-
-![Registros do dia com filtros](https://triovia.org/jalapao/assets/op-20-registros.png)
-*Registros do dia com filtros*
+`snapshot sincronizado → 5 cenas → decisão local (com idade do dado visível)`
 
 
-## 7 · Hub e trava ecológica
-- Sugestão só se: aberto hoje + <80% da cota + aprovação comunitária em território tradicional + ≤60 min de 4x4.
-- Perto é estrada, não linha reta: km e minutos de 4x4 no mesmo corredor.
-- Listar não é recomendar: sugestões distribuídas para não criar comboio.
+![Telão kiosk /tv (hub/public/captacao/11_telao_recortado.webp)](https://triovia.org/jalapao/assets/11_telao_recortado.png)
+*Telão kiosk /tv (hub/public/captacao/11_telao_recortado.webp)*
+
+
+## Bottom-up: adesão do atrativo beneficia o turista
+
+`ORDENAMENTO TERRITORIAL`
+- Não impomos de cima: cada atrativo que adere passa a ser visível (ocupação, fila, alternativa próxima).
+- Quem adere ganha fluxo redistribuído; o turista ganha espera previsível; o território ganha dado para ordenamento.
+- Sugestão só se: aberto hoje + <80% da cota + aprovação comunitária (CLPI) + ≤60 min de 4x4. Listar ≠ recomendar.
 
 `aberto ✓ → cota <80% ✓ → CLPI ✓ → ≤60min 4x4 ✓ → sugerir`
 
@@ -98,59 +140,83 @@
 *Ocupação, fila e pressão diária no painel web*
 
 
-## 8 · Folio: conta da estadia
-- Consumo lançado pelo operador, extrato itemizado, saldo sempre derivado, acerto total/parcial/misto.
-- Cozinha: pedido → confirma → serve → lançamento; cutoff padrão 16:00.
-- /conta/<token>: hóspede vê conta e pede refeição, preço do servidor, sem PII. Mock/staging ≠ Mercado Pago real; CNPJ gate.
+## Conta da estadia (folio)
 
-`check-in → folio (print no PDF local; imagem: painel web) aberto → consumo/cozinha → extrato → acerto → settled`
+`FOLIO · ROI DO OPERADOR`
+- Consumo lançado pelo operador, extrato itemizado, saldo sempre derivado, acerto total/parcial/misto. Cozinha: pedido → confirma → serve → lançamento.
+- /conta/<token>: hóspede vê a conta e pede refeição, preço do servidor, sem PII.
+- ROI aqui é do operador local (menos caderno, menos vazamento) — não prometemos retorno a investidor sem receita. Cobrança real aguarda CNPJ/Mercado Pago de produção.
+
+`check-in → folio aberto → consumo/cozinha → extrato → acerto → settled`
 
 
-![Contas da estadia (tablet)](https://triovia.org/jalapao/assets/g-03-painel-web-ao-vivo.png)
+![Contas da estadia (tablet)](https://triovia.org/jalapao/assets/folio-contas.png)
 *Contas da estadia (tablet)*
 
 
-![Extrato itemizado](https://triovia.org/jalapao/assets/g-03-painel-web-ao-vivo.png)
+![Extrato itemizado](https://triovia.org/jalapao/assets/folio-extrato.png)
 *Extrato itemizado*
 
 
-![Cozinha: covers e estados](https://triovia.org/jalapao/assets/g-03-painel-web-ao-vivo.png)
+![Cozinha: covers e estados](https://triovia.org/jalapao/assets/folio-cozinha.png)
 *Cozinha: covers e estados*
 
 
-![Fechar conta: métodos e saldo](https://triovia.org/jalapao/assets/g-03-painel-web-ao-vivo.png)
+![Fechar conta: métodos e saldo](https://triovia.org/jalapao/assets/folio-fechar.png)
 *Fechar conta: métodos e saldo*
 
 
-## 9 · Governança, CLPI e privacidade
+## CLPI, privacidade e papéis
+
+`GOVERNANÇA`
 - Nenhum ponto público sem aprovação da comunidade (CLPI); residências podem ser vetadas.
-- Turista é quantidade, não cadastro: código temporário, sem nome/CPF/telefone (LGPD).
-- Dados públicos agregados; papéis por território; conta de serviço com menor privilégio.
+- Turista é quantidade, não cadastro: código temporário, sem nome/CPF/telefone (LGPD). Dados públicos agregados.
+- Papéis por território e conta de serviço com menor privilégio. Correção sempre com motivo; desfazer em 30 s com evento compensatório — nada se apaga.
 
-![Histórico do dia e sincronização (dados de demonstração)](https://triovia.org/jalapao/assets/g-02-historico-hoje.png)
-*Histórico do dia e sincronização (dados de demonstração)*
+![Cadastro de local: pendente até aprovação](https://triovia.org/jalapao/assets/g-01-novo-local.png)
+*Cadastro de local: pendente até aprovação*
 
 
-## 10 · Literatura como abstração
-- 335 entradas; promoções mapeadas por epic em LITERATURE_MAP, com ressalvas de transferência.
+![Histórico do dia e sincronização (demonstração)](https://triovia.org/jalapao/assets/g-02-historico-hoje.png)
+*Histórico do dia e sincronização (demonstração)*
+
+
+## Literatura como abstração — citação ≠ endosso
+
+`LITERATURA`
+- 335 entradas mapeadas por epic (LITERATURE_MAP), com ressalvas de transferência para território offline.
 - Treiblmaier→limiares por ator; Trihas/Cavada-Not→fallback humano; Gajdošík→partilha antes de big data; Tussyadiah→privacidade por desenho.
-- Registramos o que abstraímos, descartamos e por quê. Citação ≠ endosso.
+- Registramos o que abstraímos, descartamos e por quê. A pergunta ao autor é onde forçamos o modelo além do que ele sustenta.
 
 `estudo → abstração → função no sistema → ressalva → pergunta ao autor`
 
 
-## 11 · Evidência e limites honestos
-- Testado: 2 tablets reais em ambiente de testes (12/12/2026), 34 páginas públicas, sync 30s com sinal, staging sintético.
-- Não: piloto contratado, cliente citável, receita, cobrança real, indicador de pressão (#9/#11 lacuna aberta).
-- Falhas reais: erro humano, operador ausente, bateria. Meta mar/2027 é objetivo, não tração.
+## Evidência e limites
+
+`LIMITES HONESTOS`
+- Evidência: campo Beija-Flor TRL 6 (16 grupos/145 visitantes offline), 2 tablets reais em bancada, staging sintético, telão /tv com snapshot.
+- Não temos: piloto contratado, cliente citável, receita, cobrança real, capacidade de carga por atrativo, indicador de pressão fechado.
+- Falhas reais esperadas: erro humano, operador ausente, bateria, conectividade pior que o previsto.
 
 ![Evidência de bancada, não operação comercial](https://triovia.org/jalapao/assets/g-02-historico-hoje.png)
 *Evidência de bancada, não operação comercial*
 
 
-## 12 · O que pedimos a você
-- Comente nossa leitura: correção factual, ressalva de transferência, discordância ou aplicação perdida.
-- Onde forçamos seu modelo além do que ele sustenta? Que dado mínimo você exigiria?
-- Issue template 'autor citado', PR documental ou resposta ao e-mail. Divergência fica registrada.
+## Inovato e referências — só o que é fato
 
-`github.com/rafaloct/jalapao-monitor-v2 · triovia.org/jalapao · obrigado pelo texto completo`
+`ECOSSISTEMA · SEM INVENTAR`
+- Inovato: consta apenas Tutor TDS em pré-incubação na Unidade Turismo Inteligente. Não afirmamos Jalapão Monitor como produto Inovato.
+- Anexo 3 localizado é do Restaura Amazônia (FBDS) — NÃO é do Jalapão. Usamos só como referência rotulada de governança geoespacial.
+- Pedimos a quem tiver: nome exato do Anexo 3 aplicável ao Jalapão, se existir, para corrigir a citação.
+
+`Inovato = Tutor TDS pré-incubação · Anexo 3 = Restaura Amazônia/FBDS (referência)`
+
+
+## O que pedimos a você
+
+`CONVITE`
+- Autor: comente nossa leitura — correção factual, ressalva de transferência, discordância ou aplicação perdida. Divergência fica registrada.
+- Investidor/gestor B2G: o próximo passo é adesão bottom-up de atrativos + capacidade de carga — não venda de licença sem campo.
+- Issue “autor citado”, PR documental ou resposta ao e-mail. Obrigado pelo texto completo.
+
+`github.com/rafaloct/jalapao-monitor-v2 · triovia.org/jalapao`
