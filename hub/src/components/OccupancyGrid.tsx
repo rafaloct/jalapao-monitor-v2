@@ -9,6 +9,7 @@ import {
   getOperationalDirective,
 } from '@/lib/places-service';
 import { PlaceIcon } from './PlaceIcon';
+import { pessoasLabel } from '@/lib/glossario';
 
 export type ExceptionKey = 'movimento' | 'alerta' | 'sem_cota';
 export type GridDensity = 'cards' | 'tabela';
@@ -92,7 +93,7 @@ export function OccupancyGrid({
             Capacidade física e pressão por atrativo
           </h2>
           <p className="text-sm text-jalapao-textMuted mt-0.5">
-            Ordenado pela maior ocupação atual. Giro diário mede quantas vezes a capacidade física foi preenchida hoje.
+            Ordenado pela maior ocupação atual. Visitas hoje ÷ capacidade mede quantas vezes a capacidade física foi preenchida hoje.
           </p>
         </div>
 
@@ -299,11 +300,11 @@ export function OccupancyGrid({
                     <dd className="font-semibold text-jalapao-text mt-0.5">
                       {place.capacityDaily
                         ? `${place.todayPax}/${place.capacityDaily} cota`
-                        : `${place.todayPax} pax`}
+                        : pessoasLabel(place.todayPax)}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-jalapao-textMuted">Giro / cap.</dt>
+                    <dt className="text-jalapao-textMuted">Visitas hoje ÷ capacidade</dt>
                     <dd className="font-semibold text-jalapao-text mt-0.5">
                       {place.dailyTurnover === null
                         ? '—'
@@ -360,7 +361,7 @@ function PlaceTable({
             <th scope="col" className="py-2 pr-3 font-semibold">Tipo</th>
             <th scope="col" className="py-2 pr-3 font-semibold text-right">Ocupação</th>
             <th scope="col" className="py-2 pr-3 font-semibold text-right">Capacidade</th>
-            <th scope="col" className="py-2 pr-3 font-semibold text-right">Hoje (pax)</th>
+            <th scope="col" className="py-2 pr-3 font-semibold text-right">Pessoas hoje</th>
             <th scope="col" className="py-2 font-semibold">Status</th>
           </tr>
         </thead>
