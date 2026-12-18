@@ -508,6 +508,23 @@
       ]
     },
     {
+      "id": "hub.conta",
+      "superficie": "hub",
+      "nome": "Conta da estadia do hóspede (folio)",
+      "rota": "/conta/[token]",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/app/conta/[token]/page.tsx",
+          "contem": "export default"
+        },
+        {
+          "arquivo": "hub/src/app/api/conta/route.ts",
+          "contem": "resolveConta"
+        }
+      ]
+    },
+    {
       "id": "hub.guia",
       "superficie": "hub",
       "nome": "Visão do guia",
