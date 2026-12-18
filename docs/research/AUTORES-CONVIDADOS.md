@@ -69,3 +69,21 @@ our reading — via the "Cited author comment" issue template, a
 documentation PR, or by replying to the original e-mail. Comments are
 recorded with attribution; unresolved disagreement stays on record.
 Citation does not imply endorsement in either direction.
+
+## Apresentação completa da ferramenta
+
+Antes de comentar, leia a apresentação feita para quem só conhece o
+próprio estudo e talvez não conheça Cerrado/veredas:
+[`APRESENTACAO-AUTORES-PT.md`](APRESENTACAO-AUTORES-PT.md) /
+[`APRESENTACAO-AUTORES-EN.md`](APRESENTACAO-AUTORES-EN.md), com slides em
+[`apresentacao-autores.html`](apresentacao-autores.html). Ela cobre bioma e
+território, problema de lotação, tablet offline, Hub, folio/`/conta`,
+governança/CLPI, como a literatura vira abstração, limites sem validação
+de campo/cliente e o convite a comentar.
+
+## Full briefing
+
+[`APRESENTACAO-AUTORES-EN.md`](APRESENTACAO-AUTORES-EN.md) briefs cited
+authors on the Cerrado/veredas biome, the occupancy problem, the offline
+tablet, Hub, folio/`/conta`, governance/FPIC, literature-as-abstraction,
+honest limits (no field validation, no client) and how to comment.
