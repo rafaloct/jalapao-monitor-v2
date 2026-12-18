@@ -30,7 +30,10 @@ espontâneos do dia — OFR-01) e
 cadastros duplicados pelo gestor — MGR-1) e
 `1798000000_fol1_folio_foundation.js` (fundação do folio — FOL-01
 Incremento 1: `guest_folio`, `folio_charge`, `meal_order`, spec
-`docs/contracts/folio.md`).
+`docs/contracts/folio.md`) e
+`1798300000_fol5_conta_servico_sec3.js` (escrita mínima da conta de
+serviço do Hub em `meal_order` para o `/conta/<token>` — FOL-01
+Incremento 5, sem promover o papel `pesquisador`).
 Última auditoria de drift: `docs/operations/POCKETBASE_MIGRATION_AUDIT.md`
 (2026-11-17) — este documento reflete o schema **observado** nas migrations.
 
@@ -640,7 +643,7 @@ Regras propostas:
 
 ---
 
-## Collections do folio (FOL-01 · Incrementos 1–4 — `1798000000`, `1798200000`)
+## Collections do folio (FOL-01 · Incrementos 1–5 — `1798000000`, `1798200000`, `1798300000`)
 
 Fundação de dados da conta unificada de estadia (`docs/contracts/folio.md`
 §2–§4). Incremento 2 adiciona os comandos `folio.open/close/transfer/
@@ -653,6 +656,18 @@ alterada e nenhuma migration nova foi necessária.
 Saldo **não** é persistido: derivado de charges `posted` atualmente
 atribuídos ao folio menos payments settled (§1.3). Zero PII de hóspede:
 `room_label`/`subfolios` são rótulos gerados pelo sistema.
+Incremento 5 (`/conta/<token>`, §9) roda no Hub com a conta de serviço
+(`hub-servico@jalapao-monitor.invalid`, papel `pesquisador`, sem
+`users.place_id`): a leitura que ele faz (`guest_folio`, `folio_charge`,
+`payments`, `meal_order`, `reservations`, `menu_items`) já passa via
+`CONTA_COM_PAPEL` + escopo, e a única escrita — `order.place`/
+`order.cancel` em `meal_order` — é liberada à conta exata por e-mail na
+migration `1798300000`, restrita a criar `source=tourist_qr`/`placed`
+com preço positivo e a cancelar `placed|confirmed -> cancelled` sem
+tocar nos demais campos. O papel da conta **não** é promovido a
+operação de campo. `places` mantém a trava CLPI/AUD-5: place restrito
+não expõe `meal_cutoff_local` ao serviço e o Hub usa o default da spec
+(16:00 BRT).
 
 ### `guest_folio`
 
@@ -750,7 +765,8 @@ Estado após `1797800000_sec3_fechar_acesso_anonimo.js` (aplicar em produção *
 | `tickets` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` | `null` |
 | `ticket_uses` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` | `null` |
 | `menu_orders` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` | `null` |
-| `guest_folio`, `folio_charge`, `meal_order`, `payments` (FOL-01, `1798000000`/`1798200000`) | `OPERACAO_CAMPO` + escopo `users.place_id` quando vinculado | `CONTA_COM_PAPEL` + escopo `users.place_id` quando vinculado (coordenador/admin: território) | `OPERACAO_CAMPO` + escopo `users.place_id` quando vinculado | `null` (nada se apaga) |
+| `guest_folio`, `folio_charge`, `payments` (FOL-01, `1798000000`/`1798200000`) | `OPERACAO_CAMPO` + escopo `users.place_id` quando vinculado | `CONTA_COM_PAPEL` + escopo `users.place_id` quando vinculado (coordenador/admin: território) | `OPERACAO_CAMPO` + escopo `users.place_id` quando vinculado | `null` (nada se apaga) |
+| `meal_order` (FOL-01, `1798000000` + `1798300000`) | `OPERACAO_CAMPO` + escopo `users.place_id` quando vinculado; **ou** conta de serviço do Hub (e-mail exato `hub-servico@jalapao-monitor.invalid`) só com `source=tourist_qr`, `state=placed`, `session_id=""` e `unit_amount_cents > 0` (`order.place` do `/conta`) | `CONTA_COM_PAPEL` + escopo `users.place_id` quando vinculado (coordenador/admin: território) | `OPERACAO_CAMPO` + escopo `users.place_id` quando vinculado; **ou** conta de serviço do Hub só na transição `placed\|confirmed -> cancelled`, demais campos imutáveis (`order.cancel` do `/conta`) | `null` (nada se apaga) |
 | `place_events` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` | `null` |
 | `users` | role guard | `id = @request.auth.id` | self + role guard | `id = @request.auth.id` |
 | `ticket_products`, `menu_items` | gestor/coord/admin (SEC-1, `1797050000`) | `CONTA_COM_PAPEL` (SEC-3; leitura pública via rotas do Hub) | gestor/coord/admin | `null` (desativar com `active=false`) |
