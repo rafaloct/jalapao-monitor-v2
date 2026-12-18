@@ -1,12 +1,29 @@
 # PLANO-PAGAMENTOS-SPLIT.md — Módulo de Pagamentos Território Jalapão
 
-> Status: **PROPOSTA v1 para curadoria** (2026-12-08)
+> Status: **PROPOSTA v1 para curadoria** (2026-12-08); gate CNPJ atualizado em
+> 2026-12-18 (ver abaixo — split real segue **não** validado)
 > Escopo: cardápio, diária e ticket comercial para contratantes do território
 > (restaurantes, pousadas, atrativos privados), com split Mercado Pago
 > (`application_fee` via Payments API `/v1/payments` = 1% taxa de gestão
 > monetária) + registro de pagamentos externos. **Não-exclusivo por desenho.**
 > Revisão: agente curador (`ops/agent/curador.sh`, cron tmux) + gate humano
 > nos pontos marcados `#curador` / `#manual`.
+
+> **Atualização 2026-12-18 — gate `PAY-CNPJ` (parcial):** CNPJ ativo
+> `70.750.195/0001-72` — ANTRANPOTECH SOLUCOES E PROJETOS TRIO VIA LTDA,
+> fantasia TRIOVIA, ME, Palmas/TO, situação ATIVA desde 07/12/2026. Conta
+> Mercado Pago PJ (`adm@triovia.org`) criada, aplicação de produção
+> "Jalapao Monitor" (Checkout Pro) ativada, MCP oficial conectado e webhook
+> de produção configurado para
+> `https://jalapao-pay.ipexdesenvolvimento.cloud/webhooks/mp`
+> (tópicos `payment`/`order`). **Resíduo do gate (não concluído):** o trio de
+> credenciais (`PAYAPI_MP_CLIENT_ID` / `PAYAPI_MP_CLIENT_SECRET` /
+> `PAYAPI_MP_WEBHOOK_SECRET`) ainda **não** foi aplicado ao `pay-api` — a
+> troca é conjunta, com backup, re-OAuth do seller sob a aplicação PJ e
+> pagamento real + estorno/conciliação, tudo pendente. Split segue
+> `false`/não validado (`application_fee`/`marketplace_fee` real não
+> liberado; a aplicação Checkout Pro ativada, por si só, não valida o split
+> D1) e mock/sandbox ≠ Mercado Pago real.
 
 ---
 
@@ -144,9 +161,12 @@ Cobrança avulsa de valor livre — artesanato, passeio, fee de guia.
   `application_fee` na fonte.
 - Conta receptora: conta MP **dona do application** (integrador). Em
   produção o modo marketplace/split exige conta formalizada — **GATE
-  `PAY-CNPJ` (#manual)**: CNPJ TrioVia em abertura; até lá, sandbox
-  completo + produção em modo `external` (sem split real) ou link
-  direto para conta MP do próprio contratante.
+  `PAY-CNPJ` (#manual)**: sub-gate CNPJ/conta PJ/aplicação/webhook cumprido
+  em 2026-12-18 (CNPJ ativo `70.750.195/0001-72`, ver atualização no topo);
+  até aplicar o trio de credenciais ao `pay-api` (troca conjunta com backup
+  + re-OAuth do seller) e validar pagamento real + estorno, segue sandbox/
+  mock e produção em modo `external` (sem split real — split `false`/não
+  validado) ou link direto para conta MP do próprio contratante.
 - Ledger `payment_orders.fee_cents` somado por período = extrato da taxa;
   em modo external, fee = 0 (não cobramos sobre o que não processamos —
   decisão #curador: cobrar 1% faturado à parte sobre external? default:
@@ -183,9 +203,17 @@ Cobrança avulsa de valor livre — artesanato, passeio, fee de guia.
    (checkout_pro, self_developed), test users seller+buyer, webhook
    sandbox → pay-api staging. Fluxo E2E: OAuth seller → preference →
    pagamento teste → webhook → ticket emitido → verificação offline.
-2. **Produção** (`#manual`): CNPJ TrioVia → upgrade conta MP →
-   `PAY-CNPJ` libera marketplace_fee real; credenciais prod em
-   Secret Manager; webhook prod.
+2. **Produção** (`#manual`): CNPJ TrioVia ativo (`70.750.195/0001-72`,
+   ATIVA desde 07/12/2026) → conta MP PJ (`adm@triovia.org`) criada →
+   aplicação de produção "Jalapao Monitor" (Checkout Pro) ativada, MCP
+   conectado e webhook prod
+   `https://jalapao-pay.ipexdesenvolvimento.cloud/webhooks/mp`
+   (`payment`/`order`) configurado — feito em 2026-12-18. **Pendente p/
+   liberar split real:** aplicar o trio de credenciais prod ao `pay-api`
+   em troca conjunta (backup + re-OAuth do seller; credenciais em cofre/
+   Secret Manager, nunca no repo) e validar pagamento real + estorno/
+   conciliação. Até lá split segue `false`/não validado e
+   mock/sandbox ≠ Mercado Pago real.
 
 ## 9. Plano de execução (fila)
 
@@ -199,7 +227,7 @@ Cobrança avulsa de valor livre — artesanato, passeio, fee de guia.
 | PAY-6 | Diária: ação cobrar na reserva + conciliação daily_closes | PAY-3 |
 | PAY-7 | Hub: painel orders/tickets do place + status webhook | PAY-3 |
 | PAY-8 | Sandbox E2E via MCP + quality_evaluation + evidências | PAY-4..7 |
-| PAY-CNPJ | Gate manual: CNPJ → produção split real | humano |
+| PAY-CNPJ | Gate manual: CNPJ/conta PJ/app/webhook feitos (2026-12-18); falta trio de credenciais no `pay-api` + re-OAuth + pagamento real/estorno p/ split real | humano |
 | CUR-1 | Curador: script + cron + revisão das decisões deste plano | — |
 
 ## 10. Decisões curadas (`docs/decisions/CURADORIA-2026-12-08.md`)
@@ -209,4 +237,4 @@ Cobrança avulsa de valor livre — artesanato, passeio, fee de guia.
 - D3: fee 1% só no caminho MP (`paid`), external sem cobrança (v1) — simplicidade e não-exclusividade (`APROVADO`)
 - D4: ticket `JLPAY1:` Ed25519 por place, verificação offline no device (auto-provisionado sem exigir OAuth MP) — vs assinatura central online rejeitada (`APROVADO_COM_RESSALVA`)
 - D5: `payments_mode` por place com default `off` (opt-in) — nunca ligar cobrança por padrão (`APROVADO`)
-- D6: Gate produção split real condicionado a CNPJ TrioVia (`PAY-CNPJ`) — `BLOQUEAR` (ação humana)
+- D6: Gate produção split real condicionado a CNPJ TrioVia (`PAY-CNPJ`) — CNPJ ativo em 2026-12-18 (`70.750.195/0001-72`); resíduo `BLOQUEAR` (ação humana): trio de credenciais no `pay-api` + re-OAuth + pagamento real/estorno; split `false`/não validado
