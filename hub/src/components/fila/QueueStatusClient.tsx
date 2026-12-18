@@ -83,6 +83,16 @@ async function ensureSw(): Promise<ServiceWorkerRegistration | null> {
   }
 }
 
+/** Chave pública VAPID (base64url) → bytes exigidos pelo `pushManager`. */
+function urlBase64ToUint8Array(base64Url: string): Uint8Array<ArrayBuffer> {
+  const padding = '='.repeat((4 - (base64Url.length % 4)) % 4);
+  const base64 = (base64Url + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = atob(base64);
+  const bytes = new Uint8Array(new ArrayBuffer(raw.length));
+  for (let i = 0; i < raw.length; i += 1) bytes[i] = raw.charCodeAt(i);
+  return bytes;
+}
+
 /**
  * Virada de estado relevante para o turista, detectada entre duas
  * posições consecutivas do polling (`prev` → `next`). Uma única fonte de
@@ -144,6 +154,11 @@ export default function QueueStatusClient({ lookup }: Props) {
   /** Instante da primeira falha desde a última consulta que deu certo. */
   const [offlineSince, setOfflineSince] = useState<Date | null>(null);
   const [notifyOn, setNotifyOn] = useState(false);
+  /** Push real (#324): `null` = ainda não sabemos se o servidor oferece. */
+  const [pushConfig, setPushConfig] = useState<{ enabled: boolean; publicKey: string | null } | null>(null);
+  const [pushOn, setPushOn] = useState(false);
+  const [notifyError, setNotifyError] = useState(false);
+  const [notifyBusy, setNotifyBusy] = useState(false);
   const swRef = useRef<ServiceWorkerRegistration | null>(null);
   const prevRef = useRef<QueuePositionView | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -321,26 +336,100 @@ export default function QueueStatusClient({ lookup }: Props) {
     };
   }, []);
 
+  // Push real (#324): pergunta ao servidor se há VAPID configurado e se
+  // este aparelho já tem inscrição ativa. Sem push no servidor, a página
+  // degrada para o comportamento anterior (alerta local, página aberta).
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch('/api/fila/push', { cache: 'no-store' });
+        if (!res.ok) return;
+        const cfg = (await res.json()) as { enabled: boolean; publicKey: string | null };
+        if (cancelled) return;
+        setPushConfig(cfg);
+        if (cfg.enabled && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          const reg = swRef.current ?? (await ensureSw());
+          swRef.current = reg;
+          const existing = await reg?.pushManager?.getSubscription().catch(() => null);
+          if (!cancelled && existing) {
+            setPushOn(true);
+            setNotifyOn(true);
+          }
+        }
+      } catch {
+        // Sem resposta do servidor: segue só o alerta local.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   async function enableNotifications() {
-    const reg = swRef.current ?? (await ensureSw());
-    swRef.current = reg;
-    if (!reg || typeof Notification === 'undefined') return;
-    const perm = await Notification.requestPermission();
-    setNotifyOn(perm === 'granted');
-    // Web Push real depende de VAPID no servidor (segredo #manual); quando
-    // configurado via NEXT_PUBLIC_VAPID_PUBLIC_KEY a inscrição já fica pronta.
-    if (perm === 'granted') {
-      const vapid = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-      if (vapid && reg.pushManager) {
+    if (notifyBusy) return;
+    setNotifyBusy(true);
+    setNotifyError(false);
+    try {
+      const reg = swRef.current ?? (await ensureSw());
+      swRef.current = reg;
+      if (!reg || typeof Notification === 'undefined') return;
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') return;
+      setNotifyOn(true);
+
+      // Com VAPID no servidor, inscreve de verdade e registra no Hub para
+      // receber o aviso mesmo com a página fechada. Qualquer falha aqui
+      // mantém o alerta local e mostra o erro com texto honesto.
+      const queueToken = view?.token ?? (lookup.kind === 'token' ? lookup.token : null);
+      if (pushConfig?.enabled && pushConfig.publicKey && reg.pushManager && queueToken) {
         try {
-          await reg.pushManager.subscribe({
+          const sub = await reg.pushManager.subscribe({
             userVisibleOnly: true,
-            applicationServerKey: vapid,
+            applicationServerKey: urlBase64ToUint8Array(pushConfig.publicKey),
           });
+          const res = await fetch('/api/fila/push', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token: queueToken, subscription: sub.toJSON(), lang }),
+          });
+          const body = (await res.json().catch(() => null)) as { subscribed?: boolean } | null;
+          if (res.ok && body?.subscribed) {
+            setPushOn(true);
+          } else {
+            setNotifyError(true);
+          }
         } catch {
-          // Sem backend de push ainda — notificações locais seguem ativas.
+          setNotifyError(true);
         }
       }
+    } finally {
+      setNotifyBusy(false);
+    }
+  }
+
+  async function disableNotifications() {
+    if (notifyBusy) return;
+    setNotifyBusy(true);
+    try {
+      const reg = swRef.current ?? (await ensureSw());
+      swRef.current = reg;
+      const existing = await reg?.pushManager?.getSubscription().catch(() => null);
+      if (existing) {
+        // Remove no servidor e no navegador; falha de rede não impede o
+        // cancelamento local (resíduo é limpo no 404/410 do envio).
+        await fetch('/api/fila/push', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ endpoint: existing.endpoint }),
+        }).catch(() => {});
+        await existing.unsubscribe().catch(() => {});
+      }
+      setPushOn(false);
+      setNotifyOn(false);
+      setNotifyError(false);
+    } finally {
+      setNotifyBusy(false);
     }
   }
 
@@ -571,20 +660,45 @@ export default function QueueStatusClient({ lookup }: Props) {
         </>
       )}
 
-      {/* Opt-in de aviso */}
-      {inQueue && !notifyOn && typeof Notification !== 'undefined' && (
-        <button
-          type="button"
-          onClick={() => void enableNotifications()}
-          className="mt-6 min-h-[48px] rounded-xl border-2 border-jalapao-primaryDeep px-6 py-3 font-display text-lg font-semibold text-jalapao-primaryDeep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jalapao-primaryDeep"
-        >
-          {t.notifyMe}
-        </button>
-      )}
-      {notifyOn && inQueue && (
-        <p className="mt-6 text-sm text-jalapao-textMuted">
-          {t.notifyOn}
-        </p>
+      {/* Opt-in de aviso — texto honesto: com push real no servidor, o
+          aviso chega com a página fechada; sem ele, só nesta página. */}
+      {inQueue && typeof Notification !== 'undefined' && (
+        <div className="mt-6 flex max-w-sm flex-col items-center gap-3 text-center">
+          {!notifyOn ? (
+            <>
+              <button
+                type="button"
+                disabled={notifyBusy}
+                onClick={() => void enableNotifications()}
+                className="min-h-[48px] rounded-xl border-2 border-jalapao-primaryDeep px-6 py-3 font-display text-lg font-semibold text-jalapao-primaryDeep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jalapao-primaryDeep disabled:opacity-60"
+              >
+                {t.notifyMe}
+              </button>
+              <p className="text-sm text-jalapao-textMuted">
+                {pushConfig?.enabled ? t.notifyExplainPush : t.notifyExplainLocal}
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-sm text-jalapao-textMuted">
+                {pushOn ? t.notifyPushOn : t.notifyOn}
+              </p>
+              <button
+                type="button"
+                disabled={notifyBusy}
+                onClick={() => void disableNotifications()}
+                className="min-h-[48px] rounded-xl border-2 border-jalapao-textMuted px-6 py-3 font-display text-base font-semibold text-jalapao-textMuted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jalapao-textMuted disabled:opacity-60"
+              >
+                {t.notifyOff}
+              </button>
+            </>
+          )}
+          {notifyError && (
+            <p role="alert" className="text-sm font-medium text-jalapao-warn">
+              {t.notifyError}
+            </p>
+          )}
+        </div>
       )}
 
       {/* Região no fim da página somente enquanto o turista ainda espera
