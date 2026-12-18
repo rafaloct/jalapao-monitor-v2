@@ -50,6 +50,32 @@ PAYMENT_STATE_COMMANDS = frozenset(
     }
 )
 
+# Conflitos payment/print (payment-print-events.md §4-§6, epic #6):
+# estorno acima do saldo restante -> REFUND_EXCEEDS_AMOUNT; void de
+# pagamento `settled` -> PAYMENT_ALREADY_SETTLED (caminho e refund);
+# reporte sobre job terminal -> PRINT_JOB_TERMINAL; print.request de
+# documento anulado -> PRINT_DOCUMENT_VOIDED. Estado derivado do
+# historico de eventos da entidade, como no guarda de recibo (R4).
+# Codigos, mensagens e `details` espelham
+# docs/contracts/examples/payment-print-*.rejected-*.json.
+PRINT_JOB_STATE_COMMANDS = frozenset(
+    {
+        "print.request",
+        "print.requested",
+        "print.reprinted",
+        "print.complete",
+        "print.completed",
+        "print.fail",
+        "print.failed",
+    }
+)
+PRINT_REPORT_COMMANDS = frozenset({"print.complete", "print.fail"})
+PRINT_TERMINAL_STATES = frozenset({"completed", "failed"})
+# document_kind emitivel cuja serie vive na entidade `receipt`
+# (`queue_ticket` e document_kind do recibo, receipt.md §2; `voucher`
+# ainda nao e emitivel e rejeita com outro codigo, fora deste recorte).
+PRINT_DOCUMENT_KINDS = frozenset({"receipt", "queue_ticket"})
+
 
 class PayloadFingerprintMismatch(Exception):
     """Mesma idempotency_key reutilizada com payload diferente → HTTP 422.
@@ -167,16 +193,16 @@ async def _active_receipt_for_linked_ref(
     return None
 
 
-async def _payment_state(
-    db: AsyncSession, payment_ref: str, receipt_amount_cents: int | None
-) -> str | None:
-    """Estado corrente do pagamento derivado da serie `payment.*`.
+async def _payment_snapshot(
+    db: AsyncSession, payment_ref: str, known_amount_cents: int | None = None
+) -> tuple[str, int | None, int] | None:
+    """(state, amount_cents, refunded_amount_cents) da serie `payment.*`.
 
-    Sem nenhum evento `payment.*`, o `payment` presente na emissao ja
-    e, pelo contrato, pagamento confirmado: `settled`. Estorno sem
-    `amount_cents` e integral (payment-print-events.md §4); estorno
+    None sem nenhum evento `payment.*` persistido: sem historico nao ha
+    estado nem valor que o guarda possa impor. Estorno sem
+    `amount_cents` e integral (payment-print-events.md §5.3); estorno
     parcial — ou sem valor original conhecido que comprove quitacao —
-    mantem `settled` e segue bloqueando o `receipt.void`.
+    mantem `settled`.
     """
     stmt = (
         select(Event)
@@ -189,10 +215,10 @@ async def _payment_state(
     )
     events = (await db.execute(stmt)).scalars().all()
     if not events:
-        return "settled"
+        return None
 
     state: str | None = None
-    amount_cents = receipt_amount_cents
+    amount_cents = known_amount_cents
     refunded_cents = 0
     for event in events:
         verb = event.command.split(".", 1)[1]
@@ -218,7 +244,22 @@ async def _payment_state(
                     state = "settled"
         elif verb in ("void", "voided"):
             state = "voided"
-    return state
+    if state is None:
+        return None
+    return state, amount_cents, refunded_cents
+
+
+async def _payment_state(
+    db: AsyncSession, payment_ref: str, receipt_amount_cents: int | None
+) -> str | None:
+    """Estado corrente do pagamento derivado da serie `payment.*`.
+
+    Sem nenhum evento `payment.*`, o `payment` presente na emissao ja
+    e, pelo contrato, pagamento confirmado: `settled` (receipt.md
+    §2.1) — e segue bloqueando o `receipt.void` ate estornar/anular.
+    """
+    snapshot = await _payment_snapshot(db, payment_ref, receipt_amount_cents)
+    return snapshot[0] if snapshot is not None else "settled"
 
 
 async def _receipt_conflict(
@@ -285,6 +326,140 @@ async def _receipt_conflict(
     return None
 
 
+async def _print_job_state(db: AsyncSession, print_ref: str) -> str | None:
+    """Estado corrente do job derivado da serie `print.*`, ou None."""
+    stmt = (
+        select(Event)
+        .where(
+            Event.entity == "print_job",
+            Event.entity_id == print_ref,
+            Event.command.in_(PRINT_JOB_STATE_COMMANDS),
+        )
+        .order_by(Event.version, Event.server_timestamp)
+    )
+    events = (await db.execute(stmt)).scalars().all()
+    state: str | None = None
+    for event in events:
+        verb = event.command.split(".", 1)[1]
+        if verb in ("request", "requested", "reprinted"):
+            state = "requested"
+        elif verb in ("complete", "completed"):
+            state = "completed"
+        elif verb in ("fail", "failed"):
+            state = "failed"
+    return state
+
+
+async def _payment_print_conflict(
+    db: AsyncSession, req: CommandRequest, entity_id: str | None
+) -> CommandResponse | None:
+    """Guarda R5: conflitos payment/print, ou None se aplica."""
+    if req.command == "payment.refund" and entity_id is not None:
+        requested = _as_cents(req.payload.get("amount_cents"))
+        snapshot = await _payment_snapshot(db, entity_id)
+        if requested is None or snapshot is None:
+            # Omitido = saldo restante, nunca excede; sem historico ou
+            # sem valor original conhecido nao ha saldo que impor.
+            return None
+        state, amount_cents, refunded_cents = snapshot
+        if state not in ("settled", "refunded") or amount_cents is None:
+            return None
+        if requested <= amount_cents - refunded_cents:
+            return None
+        return _rejected(
+            "payment",
+            entity_id,
+            CommandError(
+                code="REFUND_EXCEEDS_AMOUNT",
+                message="Estorno excede o saldo restante do pagamento",
+                details={
+                    "payment_ref": entity_id,
+                    "amount_cents": amount_cents,
+                    "refunded_amount_cents": refunded_cents,
+                    "requested_cents": requested,
+                },
+            ),
+            version=await _current_version(db, "payment", entity_id),
+        )
+
+    if req.command == "payment.void" and entity_id is not None:
+        snapshot = await _payment_snapshot(db, entity_id)
+        if snapshot is None or snapshot[0] != "settled":
+            # Sem historico, ou ainda `authorized`: void e o caminho.
+            return None
+        return _rejected(
+            "payment",
+            entity_id,
+            CommandError(
+                code="PAYMENT_ALREADY_SETTLED",
+                message=(
+                    "Pagamento confirmado nao pode ser anulado por void; "
+                    "usar payment.refund"
+                ),
+                details={
+                    "payment_ref": entity_id,
+                    "payment_state": "settled",
+                },
+            ),
+            version=await _current_version(db, "payment", entity_id),
+        )
+
+    if req.command in PRINT_REPORT_COMMANDS and entity_id is not None:
+        job_state = await _print_job_state(db, entity_id)
+        if job_state not in PRINT_TERMINAL_STATES:
+            return None
+        return _rejected(
+            "print_job",
+            entity_id,
+            CommandError(
+                code="PRINT_JOB_TERMINAL",
+                message=(
+                    "Job ja esta em estado terminal e nao aceita novos "
+                    "reportes"
+                ),
+                details={"print_ref": entity_id, "job_state": job_state},
+            ),
+            version=await _current_version(db, "print_job", entity_id),
+        )
+
+    if req.command == "print.request":
+        document_kind = _as_ref(req.payload.get("document_kind")) or "receipt"
+        linked_ref = _as_ref(req.payload.get("linked_ref"))
+        if document_kind not in PRINT_DOCUMENT_KINDS or linked_ref is None:
+            return None
+        stmt = (
+            select(Event)
+            .where(
+                Event.entity == "receipt",
+                Event.entity_id == linked_ref,
+                Event.command.in_(RECEIPT_VOID_COMMANDS),
+            )
+            .limit(1)
+        )
+        if (await db.execute(stmt)).scalar_one_or_none() is None:
+            return None
+        # A resposta aponta para o documento anulado, nao para o job
+        # que nao nasceu (exemplo payment-print-print-request.
+        # rejected-document-voided.json: entity=receipt, version do
+        # documento).
+        return _rejected(
+            "receipt",
+            linked_ref,
+            CommandError(
+                code="PRINT_DOCUMENT_VOIDED",
+                message="Documento anulado nao e emitivel para impressao",
+                details={
+                    "document_kind": document_kind,
+                    "linked_ref": linked_ref,
+                    "document_state": "voided",
+                },
+            ),
+            version=await _current_version(db, "receipt", linked_ref),
+        )
+
+    return None
+
+
 async def find_by_dedup(
     db: AsyncSession, actor_id: str, device_id: str, idempotency_key: uuid.UUID
 ) -> Event | None:
@@ -345,10 +520,12 @@ async def apply_command(db: AsyncSession, req: CommandRequest) -> CommandRespons
             raise PayloadFingerprintMismatch(req.idempotency_key)
         return _duplicate(existing)
 
-    # Depois do dedup: retry da propria emissao/anulacao e `duplicate`,
-    # nunca conflito consigo mesmo. Tentativa rejeitada nao persiste
-    # evento, entao o retry dela continua `rejected`.
-    conflict = await _receipt_conflict(db, req, entity_id)
+    # Depois do dedup: retry do proprio comando e `duplicate`, nunca
+    # conflito consigo mesmo. Tentativa rejeitada nao persiste evento,
+    # entao o retry dela continua `rejected`.
+    conflict = await _receipt_conflict(
+        db, req, entity_id
+    ) or await _payment_print_conflict(db, req, entity_id)
     if conflict is not None:
         return conflict
 
