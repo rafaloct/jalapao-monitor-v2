@@ -15,8 +15,9 @@
  *
  * Escrita: somente `order.place`/`order.cancel` do próprio folio,
  * `source=tourist_qr`, `session_id=null` (ator de serviço `svc_hub_conta`
- * — a conta de serviço do Hub, `PB_SERVICE_*`, precisa de papel de
- * operação de campo para criar/atualizar `meal_order` nas regras SEC-3).
+ * — a conta de serviço do Hub, `PB_SERVICE_*`, escreve só esse
+ * recorte de `meal_order` pela regra por e-mail exato da migration
+ * `1798300000`, sem papel de operação de campo nas regras SEC-3).
  * O hóspede NUNCA informa preço nem rótulo do item: o preço nasce da
  * fonte server-side `menu_items` (PAY-5, por `place_id`), lida aqui —
  * item escolhido por `itemId` opaco ou, sem escolha, o item disponível
