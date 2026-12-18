@@ -38,6 +38,14 @@ class PlaceProvider extends ChangeNotifier {
   final Box<PlaceVisit> _placeVisitsBox;
   final Box<Reservation> _reservationsBox;
   final Box _configBox; // tabletId e outras configurações locais
+
+  /// #322: snapshot do último cancelamento, desfazível por 30 s.
+  ({PlaceVisit visit, DateTime expiresAt})? _lastCancel;
+  static const undoWindow = Duration(seconds: 30);
+  bool canUndoCancel(String visitId) =>
+      _lastCancel != null &&
+      _lastCancel!.visit.id == visitId &&
+      DateTime.now().isBefore(_lastCancel!.expiresAt);
   late final SyncService _syncService;
   late final FolioLocalStore _folioStore;
   late final FolioCommands _folioCommands;
@@ -1107,6 +1115,10 @@ class PlaceProvider extends ChangeNotifier {
       isSynced: false,
       notes: priorNotes.isEmpty ? stamp : '$priorNotes | $stamp',
     );
+    _lastCancel = (
+      visit: visit.copyWith(isSynced: false),
+      expiresAt: DateTime.now().add(undoWindow),
+    );
     await _placeVisitsBox.put(visitId, updated);
     await _syncService.recordMutation(
       SyncMutation.upsert(
@@ -1116,6 +1128,56 @@ class PlaceProvider extends ChangeNotifier {
       ),
     );
     notifyListeners();
+  }
+
+  /// Desfaz o cancelamento dentro de 30 s (#322): restaura status/notes
+  /// anteriores com marca de correção e evento compensatório auditável.
+  Future<bool> undoCancelVisit(
+    String visitId, {
+    required String actorId,
+    String actorRole = 'operador',
+  }) async {
+    final pending = _lastCancel;
+    if (pending == null || !canUndoCancel(visitId)) return false;
+    _lastCancel = null;
+    final prior = pending.visit;
+    final stamp =
+        '$correctionMark cancelamento desfeito ${brtStamp(DateTime.now())}';
+    final notes = (prior.notes ?? '').trim();
+    final restored = prior.copyWith(
+      isSynced: false,
+      notes: notes.isEmpty ? stamp : '$notes | $stamp',
+    );
+    final event = ManualAdjustmentEvent.create(
+      adjustmentType: ManualAdjustmentType.occupancyRecount,
+      placeId: prior.placeId,
+      placeName: getPlace(prior.placeId)?.name ?? 'Local',
+      targetVisitId: prior.id,
+      targetGroupCode: prior.id,
+      previousValue: 0,
+      newValue: prior.paxQty,
+      reasonCategory: ManualAdjustmentReasonCategory.other,
+      reason: 'Desfazer cancelamento dentro de 30 s (#322)',
+      actorId: actorId,
+      actorRole: actorRole,
+      deviceId: tabletId.isNotEmpty ? tabletId : 'tablet-sem-id',
+    );
+    await ManualAdjustmentStore.append(_configBox, event);
+    await _placeVisitsBox.put(visitId, restored);
+    await _syncService.recordMutations([
+      SyncMutation.create(
+        OutboxStore.entityManualAdjustment,
+        event.id,
+        event.toJson(),
+      ),
+      SyncMutation.upsert(
+        OutboxStore.entityPlaceVisit,
+        restored.id,
+        restored.toJson(),
+      ),
+    ]);
+    notifyListeners();
+    return true;
   }
 
   /// Corrige atributos de um registro sem tocar na cronologia — erro de
