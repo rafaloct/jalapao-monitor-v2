@@ -1,0 +1,45 @@
+name: "Comentário de autor(a) citado(a) / Cited author comment"
+description: "Autora/autor de estudo citado na revisão sistemática comenta nossa compreensão/abstração do estudo."
+title: "[autor-citado] "
+labels: ["research", "author-comment"]
+body:
+  - type: input
+    id: estudo
+    attributes:
+      label: "Estudo citado (título e DOI, se houver)"
+      placeholder: "Ex.: Título do artigo — DOI 10.xxxx/xxxxx"
+    validations:
+      required: true
+  - type: input
+    id: trecho
+    attributes:
+      label: "Onde citamos (documento e trecho/seção)"
+      placeholder: "Ex.: docs/research/LITERATURE_MAP.md, seção #4"
+    validations:
+      required: true
+  - type: dropdown
+    id: tipo
+    attributes:
+      label: "Tipo de comentário"
+      options:
+        - "Correção factual (citação, DOI, autoria)"
+        - "Ressalva de transferência para o contexto do Jalapão"
+        - "Discordância de interpretação/abstração"
+        - "Sugestão de desenho ou de leitura adicional"
+        - "Outro"
+    validations:
+      required: true
+  - type: textarea
+    id: comentario
+    attributes:
+      label: "Comentário"
+      description: "Como devemos corrigir, qualificar ou repensar nossa leitura do seu estudo?"
+    validations:
+      required: true
+  - type: checkboxes
+    id: atribuicao
+    attributes:
+      label: "Atribuição"
+      options:
+        - label: "Autorizo registrar este comentário, com meu nome, como ressalva no documento citado."
+          required: true

@@ -116,3 +116,48 @@
 - Pendência residual explícita: leituras completas dos PDFs e eventual ajuste de
   priorização permanecem dependentes da abertura das tarefas executáveis de cada
   epic, sem mudança funcional nesta entrega documental.
+
+## 6. Promoções 2026-12-18 — autores que responderam à revisão
+
+Leitura dos textos completos obtidos na revisão sistemática (11 PDF integral,
+1 preprint integral, 5 só resumo/não localizado). Promovidos com ressalvas;
+citação não é endosso. Convite a comentários: `AUTORES-CONVIDADOS.md`.
+
+| Estudo | Aplicação / ressalva |
+|---|---|
+| Treiblmaier (2025), DOI 10.1007/978-3-031-83705-0_2 — *A Systematic Approach for Investigating the Technology Chasm in Tourism and Travel* | Mais acionável: checklist de limiares de adoção por ator (prefeitura/pousada/guia/turista), ator-âncora e critério de parada na prospecção/piloto; benefício não vence fricção. |
+| Weismayer, Pezenka & Gan (2017), DOI 10.1007/978-3-319-72923-7_28 — *Aspect-Based Sentiment Detection* | Protocolo de validação humano × automático para sentimento em avaliações; ressalva forte de transferência. |
+| Paraschi (2024), DOI 10.1007/978-3-031-54338-8_25 — *STDs and SDGs: Smart Tourism and Sustainability* | Enquadramento ODS 8.9/12.b e acessibilidade como dado; não é evidência de impacto. |
+| Trihas, Zozonakis & Kourgiantakis (2024), DOI 10.1007/978-3-031-48288-5_6 — *Contactless Tourism in the Post-COVID-19 Era* | Folio/`/conta`: vender fila/velocidade, manter fallback humano/sem celular. |
+| Cavada & Not (2017), DOI 10.1007/978-3-319-72923-7_27 — turismo tangível/IoT | QR/botão com feedback e limpeza de ruído de eventos (#7/#11). |
+| Nikas et al. (2025), DOI 10.1007/978-3-031-78471-2_20 — framework de recomendação com LLM | Promoção condicional: framework, não eficácia comprovada. |
+| Gajdošík (2019), DOI 10.1007/978-3-030-03910-3_2 — big data em destinos inteligentes | Acordo de partilha de dados pousadas/prefeitura (#11/#9) antes de falar em big data. |
+| Arnold et al. (2025), DOI 10.1007/978-3-031-83705-0_9 — ontologia do sistema turismo | Ontologia em recorte mínimo para o modelo de dados (#11). |
+| Boonkrong et al. (2025), DOI 10.1007/978-3-031-88052-0_29 — clustering provincial Tailândia | Tiering auditável de atrativos/municípios; ressalva forte de transferência. |
+| Sanjuán et al. (2025), DOI 10.3727/108354225X17401276776381 — estimativa de turistas culturais | Conceito contrafactual, sem adotar o modelo. |
+| Aransyah et al. (2025), DOI 10.1080/23311886.2025.2548015 — transformação digital e fluxo turístico | Checklist anti-hype e mapa de lacunas; indicador circular + piloto em 1 atrativo. |
+| Nikas et al. (2022), DOI 10.1007/978-3-030-92491-1_58 — spots de alimentação de turistas | Heatmap atrativos × POIs OpenStreetMap; atribuição corrigida (não é de Chan). |
+
+Não promovidos, com descarte justificado: Ukpabi (2025, cripto, evidência
+fraca), Lukovic (2025, só resumo, saúde fora de escopo), Aspridis (2025,
+apresentação não localizada), Tsiklauri (2025, e-health, não turismo),
+Ghosh (2023, sem texto completo, método divergente).
+
+## 7. Promoções 2026-12-18 — Zotero storage, 9 prioritários
+
+Leitura integral direta do acervo local (8 de 9 localizados; Stamatiou 2025
+ausente no storage, só no .bib). Promovidos com ressalvas; citação não é
+endosso.
+
+| Estudo | Aplicação / ressalva |
+|---|---|
+| Tussyadiah, Li & Miller (2019), DOI 10.1007/978-3-030-05940-8_22 — *Privacy Protection in Tourism* | #10: checklist de nudges de privacidade para `/conta`, tablet de sessão compartilhada e envio de fotos; folio sem PII. |
+| Qiu, Xu & Li (2016) — *Agent-based Modeling of the Spatial Diffusion of Tourist Flow* (Sichuan) | Promoção condicional, ressalva forte: padrão de desenho de simulação/hipóteses (#9/#11); proibido citar como evidência de eficácia de alerta de lotação ou limiar numérico. |
+| Wallinger, Grundner, Majic & Lampoltshammer (2023), DOI 10.1007/978-3-031-25752-0_40 — *Agent-Based Modelling for Sustainable Tourism* | Promoção condicional: spillover rural, validação com stakeholders, privacy-by-design; fundido à entrada Majic, sem resultados próprios. |
+| Luo et al. (2023), DOI 10.1108/K-07-2021-0584 — imagem de destino via reviews | Promover desenho atributo×sentimento×tempo com codebook auditável; descartar LDA/PHFA como implementação. |
+| Shutler et al. (2015), DOI 10.1016/j.cageo.2015.01.010 — AlgaRisk | Promover padrão operacional observação+previsão+in situ, ausência de dado explícita; descartar sensor/algoritmo para fervedouro/cachoeira. |
+
+Não promovidos: Tee (2025, arquivo só resumo+2pp, capítulo incompleto),
+Vrasida & Vlaseros (2025, advocacy sem protocolo/métrica), Ning (2023, sem
+experimento; score explicável vence GA), Ahmed et al. (2024, revisão
+narrativa sem método). Lacuna de indicador de pressão #9/#11 segue aberta.

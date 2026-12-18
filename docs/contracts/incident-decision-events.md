@@ -389,6 +389,12 @@ Conformes à regra 2 de [`events/README.md`](./events/README.md) §1 e
 | `admin` | `ter` | `ter` | `ter` | `ter` | `ter` | `ter` + auditoria completa |
 | `agencia_guia`, `display_tv`, `turista` | — | — | — | — | — | **Nenhum acesso** ao stream de incidentes nem a `decision_log` bruto (**N3, N6, N7**); veem apenas projeção `publico` derivada em `public-place-content.md` |
 
+> **Governança resolvida (#170, 2026-12-18):** escrita territorial de
+> `coordenador`/`admin` neste contrato está incorporada a
+> `ACCESS_MATRIX.md` §3 (emenda #170, base `main @ 6aab905`; negativos
+> N11/N12, testes T11/T12). Autoriza o desenho da implementação; a
+> imposição em `POST /v1/commands` é tarefa própria verificável.
+
 Nota alinhada a `ACCESS_MATRIX.md` §3 (`places alterar status/approved_at`):
 `gerente` **não** pode emitir `decision_log(kind="temporary_closure")` nem
 `reopening` — alteração de status de atrativo é prerrogativa de `coordenador` e
