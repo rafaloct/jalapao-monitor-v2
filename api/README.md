@@ -21,6 +21,17 @@ intocados e operacionais.
   `docs/contracts/monitoring-session.md` §1–§3.
 - `GET /v1/commands/{idempotency_key}` — consulta de resultado F3: reproduz
   a confirmação original (`monitoring-session.md` §7).
+- `app/auth.py` — autenticacao/autorizacao dos comandos de governanca
+  (`maintenance.*`, `maintenance_plan.*`, `supplier.*`, `incident.*`,
+  `decision.*`, `workflow.*`) conforme a `ACCESS_MATRIX.md` emendada
+  (#170/#340): token Bearer cujo SHA-256 esta registrado em
+  `JALAPAO_API_COMMAND_TOKENS_JSON` (actor/papel/escopo vem do registro,
+  nunca do cliente), escrita territorial de `coordenador`/`admin`,
+  `operador`/`gerente` restritos ao proprio `place_id` e aos verbos da
+  matriz, `workflow.close`/`start_recovery`/`reopen` exigindo
+  `decision_ref`, administracao backend so para `admin`. Sem registro
+  configurado, comando de governanca e recusado (401, fail-closed).
+  Testes T11/T12 em `tests/test_commands_auth.py`.
 - `app/models.py` — modelo de eventos persistido: série imutável com
   dedup por `actor_id + device_id + idempotency_key` (constraint real, com
   tratamento de corrida via `IntegrityError`).
@@ -60,10 +71,13 @@ Testes: `.venv/bin/pytest` (não exige Postgres — usa SQLite em memória).
   evento e resolve `entity`/`entity_id` por mapeamento genérico
   (`app/targets.py`); correcções (`*.correct`) e comandos sem ref no payload
   recebem `entity_id` gerado — ver docstring do módulo.
-- **Autenticação/autorização:** `actor_id`/`device_id` ainda não são
-  conferidos contra credenciais de transporte nem contra a matriz #13 —
-  dependência declarada na issue (`DEPENDS_ON=#13`). O scaffold roda sem
-  auth apenas em desenvolvimento local.
+- **Autenticação/autorização (parcial, #170):** comandos de governanca
+  exigem token Bearer registrado e papel/escopo da matriz emendada
+  (T11/T12). Comandos fora dessas familias (ex.: `session.open`) ainda nao
+  impoem T1/T2/T5 quando nenhum `Authorization` e enviado, e o registro de
+  tokens por env nao e o provisionamento final da matriz §5 (pareamento de
+  dispositivo, contas pessoais, MFA/D6). `device_id` ainda nao e conferido
+  contra credencial de dispositivo.
 - **Realtime (SSE), projeções por audiência, projeção pública e exportação
   de pesquisa** — ADR §6/§8, tarefas próprias.
 - **Alembic completo, CI do serviço Python e deploy (Dokploy/staging)** —
