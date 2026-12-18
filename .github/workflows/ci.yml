@@ -134,6 +134,30 @@ jobs:
       - name: testes de navegador (páginas do turista)
         run: bash e2e/run.sh
 
+  # API v1 (FastAPI, api/): pytest completo, incluindo auth de governanca
+  # T11/T12 da emenda #170 (api/tests/test_commands_auth.py, PR #345).
+  # Sem Postgres, rede ou segredos: os testes usam SQLite em memoria
+  # (api/README.md). Job sempre presente, como ci/hub, para o check
+  # reportar em todo PR/push em vez de ficar pendente por filtro de paths.
+  api:
+    name: ci/api
+    runs-on: ${{ vars.CI_RUNS_ON || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: api/pyproject.toml
+      - name: instala API e dependencias de teste
+        run: pip install -e ".[dev]"
+      - name: pytest (api/tests)
+        run: python -m pytest -q
+
   # Baseline E2E via Firebase Test Lab (jalapao-monitor-v2).
   # Custo (2026-12-17): device fisico custa US$5/h acima de 30 min/dia
   # gratis; virtual custa US$1/h acima de 60 min/dia gratis. Rodar o fisico
