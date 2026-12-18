@@ -112,6 +112,8 @@ class _VisitProviderStub extends ChangeNotifier implements VisitProvider {
 
   @override
   String? get lastSyncError => null;
+  @override
+  DateTime? get lastSyncAt => null;
 
   final List<Visit> visits;
 
@@ -198,6 +200,8 @@ class _PlaceProviderStub extends ChangeNotifier implements PlaceProvider {
 
   @override
   String? get lastSyncError => null;
+  @override
+  DateTime? get lastSyncAt => null;
 
   @override
   String get tabletId => 'TAB-01';
