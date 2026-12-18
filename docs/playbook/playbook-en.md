@@ -207,8 +207,8 @@ We mapped 335 literature entries by epic, with transfer caveats for offline terr
 - Study → abstraction → system function → caveat → question to the author.
 - A cited author’s disagreement is recorded, not hidden.
 
-![Field visit, Dec 2026 (Drive: Fotos_Visita_dez26 — location to be confirmed by Rafael).](assets/campo-visita-equipe.jpg)
-*Field visit, Dec 2026 (Drive: Fotos_Visita_dez26 — location to be confirmed by Rafael).*
+![Territorial listening in another field visit: table conversation with a map and documents. Photos supplied by Rafael; place and people are not identified in this caption.](assets/campo-escuta-05.jpg)
+*Territorial listening in another field visit: table conversation with a map and documents. Photos supplied by Rafael; place and people are not identified in this caption.*
 
 > **Source: triovia.org/jalapao §07 (NERUDS, team and bulletins).**
 
@@ -222,10 +222,55 @@ To cited authors: comment on our reading — factual correction, transfer caveat
 - triovia.org/jalapao · jalapao.triovia.org · github.com/rafaloct/jalapao-monitor-v2
 - Visual identity: Swiss-Style Mineral Grid 2026 (triovia.org/identidade-visual).
 
-![Field visit, Dec 2026 (Drive: Fotos_Visita_dez26 — location to be confirmed by Rafael).](assets/campo-visita-rio.jpg)
-*Field visit, Dec 2026 (Drive: Fotos_Visita_dez26 — location to be confirmed by Rafael).*
+![Territorial listening in another field visit: conversation circle under a tree. Photos supplied by Rafael; place and people are not identified in this caption.](assets/campo-escuta-09.jpg)
+*Territorial listening in another field visit: conversation circle under a tree. Photos supplied by Rafael; place and people are not identified in this caption.*
 
 > **Explore more of the Jalapão. Know where there is space now.**
+
+
+## GALLERY · FIELDWORK AND TERRITORIAL LISTENING — Another field visit, the same listening before technology
+
+Ten records supplied by Rafael from another field visit replace the photos previously captioned “location to be confirmed”. They show the work that precedes any system: sitting down, listening, looking at the map and filling in paper with the people who live in the territory. Place and people are not identified in the captions; the images are not presented as a specific Jalapão attraction.
+
+
+![Table conversation during territorial listening in another field visit.](assets/campo-escuta-01.jpg)
+*Table conversation during territorial listening in another field visit.*
+
+
+![Map and forms on the table during territorial listening.](assets/campo-escuta-02.jpg)
+*Map and forms on the table during territorial listening.*
+
+
+![Reading documents and a map at a field-work table.](assets/campo-escuta-03.jpg)
+*Reading documents and a map at a field-work table.*
+
+
+![Another view of reading documents and a map in the field.](assets/campo-escuta-04.jpg)
+*Another view of reading documents and a map in the field.*
+
+
+![Group gathered around a table with a map, in another field visit.](assets/campo-escuta-05.jpg)
+*Group gathered around a table with a map, in another field visit.*
+
+
+![Another view of the group gathered around a table with a map.](assets/campo-escuta-06.jpg)
+*Another view of the group gathered around a table with a map.*
+
+
+![Indoor conversation circle during territorial listening.](assets/campo-escuta-07.jpg)
+*Indoor conversation circle during territorial listening.*
+
+
+![Another view of the indoor conversation circle.](assets/campo-escuta-08.jpg)
+*Another view of the indoor conversation circle.*
+
+
+![Conversation circle under a tree in another field visit.](assets/campo-escuta-09.jpg)
+*Conversation circle under a tree in another field visit.*
+
+
+![Another view of the conversation circle in a yard, under a tree.](assets/campo-escuta-10.jpg)
+*Another view of the conversation circle in a yard, under a tree.*
 
 
 ## Fontes / Sources
@@ -235,4 +280,4 @@ To cited authors: comment on our reading — factual correction, transfer caveat
 - triovia.org/identidade-visual — TrioVia Official Brand Manual & Design System 2026 (Swiss-Style Mineral Grid; #FBF9F5, #C85A17, #0B4F59, #1F7A5C, #D99B26; Space Grotesk / JetBrains Mono).
 - triovia.org — thesis, 5-step cycle, 6 systems, partner team.
 - NERUDS/UFT technical bulletins 01–05 (neruds.org) — historical attempts and the Beija-Flor field test.
-- Screenshots: real tablet/Hub/board screens (project assets and hub/public/captacao); demonstration data where indicated. Field photos: Drive Fotos_Visita_dez26 (Dec 2026), location to confirm — not presented as Jalapão.
+- Screenshots: real tablet/Hub/board screens (project assets and hub/public/captacao); demonstration data where indicated. Field/territorial-listening photos: 10 records from another field visit supplied by Rafael on 18 Dec 2026, included without identifying place or people; not presented as a specific Jalapão attraction.

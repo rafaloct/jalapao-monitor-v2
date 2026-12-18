@@ -207,8 +207,8 @@ Mapeamos 335 entradas da literatura por epic, com ressalvas de transferência pa
 - Estudo → abstração → função no sistema → ressalva → pergunta ao autor.
 - Divergência de autor citado fica registrada, não escondida.
 
-![Visita de campo, dez/2026 (Drive: Fotos_Visita_dez26 — local a confirmar por Rafael).](assets/campo-visita-equipe.jpg)
-*Visita de campo, dez/2026 (Drive: Fotos_Visita_dez26 — local a confirmar por Rafael).*
+![Escuta territorial em outro campo: conversa em mesa com mapa e documentos. Fotos enviadas por Rafael; local e pessoas não identificados nesta legenda.](assets/campo-escuta-05.jpg)
+*Escuta territorial em outro campo: conversa em mesa com mapa e documentos. Fotos enviadas por Rafael; local e pessoas não identificados nesta legenda.*
 
 > **Fonte: triovia.org/jalapao §07 (NERUDS, equipe e boletins).**
 
@@ -222,10 +222,55 @@ A autores citados: comentem nossa leitura — correção factual, ressalva de tr
 - triovia.org/jalapao · jalapao.triovia.org · github.com/rafaloct/jalapao-monitor-v2
 - Identidade visual: Swiss-Style Mineral Grid 2026 (triovia.org/identidade-visual).
 
-![Visita de campo, dez/2026 (Drive: Fotos_Visita_dez26 — local a confirmar por Rafael).](assets/campo-visita-rio.jpg)
-*Visita de campo, dez/2026 (Drive: Fotos_Visita_dez26 — local a confirmar por Rafael).*
+![Escuta territorial em outro campo: roda de conversa sob árvore. Fotos enviadas por Rafael; local e pessoas não identificados nesta legenda.](assets/campo-escuta-09.jpg)
+*Escuta territorial em outro campo: roda de conversa sob árvore. Fotos enviadas por Rafael; local e pessoas não identificados nesta legenda.*
 
 > **Explore mais o Jalapão. Saiba onde tem espaço agora.**
+
+
+## GALERIA · CAMPO E ESCUTA TERRITORIAL — Outro campo, a mesma escuta antes da tecnologia
+
+Dez registros enviados por Rafael, de outro campo, substituem as fotos antes legendadas como “local a confirmar”. Eles mostram o trabalho que antecede qualquer sistema: sentar, ouvir, olhar o mapa e preencher papel com quem vive o território. Local e pessoas não são identificados nas legendas; as imagens não são apresentadas como um atrativo específico do Jalapão.
+
+
+![Conversa em mesa durante escuta territorial em outro campo.](assets/campo-escuta-01.jpg)
+*Conversa em mesa durante escuta territorial em outro campo.*
+
+
+![Mapa e formulários sobre a mesa durante a escuta territorial.](assets/campo-escuta-02.jpg)
+*Mapa e formulários sobre a mesa durante a escuta territorial.*
+
+
+![Leitura de documentos e mapa em mesa de trabalho de campo.](assets/campo-escuta-03.jpg)
+*Leitura de documentos e mapa em mesa de trabalho de campo.*
+
+
+![Outra vista da leitura de documentos e mapa em campo.](assets/campo-escuta-04.jpg)
+*Outra vista da leitura de documentos e mapa em campo.*
+
+
+![Grupo reunido em mesa com mapa, em outro campo.](assets/campo-escuta-05.jpg)
+*Grupo reunido em mesa com mapa, em outro campo.*
+
+
+![Outra vista do grupo reunido em mesa com mapa.](assets/campo-escuta-06.jpg)
+*Outra vista do grupo reunido em mesa com mapa.*
+
+
+![Roda de conversa em ambiente interno durante a escuta territorial.](assets/campo-escuta-07.jpg)
+*Roda de conversa em ambiente interno durante a escuta territorial.*
+
+
+![Outra vista da roda de conversa em ambiente interno.](assets/campo-escuta-08.jpg)
+*Outra vista da roda de conversa em ambiente interno.*
+
+
+![Roda de conversa sob árvore em outro campo.](assets/campo-escuta-09.jpg)
+*Roda de conversa sob árvore em outro campo.*
+
+
+![Outra vista da roda de conversa em quintal, sob árvore.](assets/campo-escuta-10.jpg)
+*Outra vista da roda de conversa em quintal, sob árvore.*
 
 
 ## Fontes / Sources
@@ -235,4 +280,4 @@ A autores citados: comentem nossa leitura — correção factual, ressalva de tr
 - triovia.org/identidade-visual — Manual Oficial de Marca & Design System TrioVia 2026 (Swiss-Style Mineral Grid; #FBF9F5, #C85A17, #0B4F59, #1F7A5C, #D99B26; Space Grotesk / JetBrains Mono).
 - triovia.org — tese, ciclo em 5 etapas, 6 sistemas, equipe societária.
 - NERUDS/UFT, boletins técnicos 01–05 (neruds.org) — tentativas históricas e teste de campo Beija-Flor.
-- Screenshots: telas reais do tablet/Hub/telão (assets do projeto e hub/public/captacao); dados de demonstração onde indicado. Fotos de campo: Drive Fotos_Visita_dez26 (dez/2026), local a confirmar — não são apresentadas como Jalapão.
+- Screenshots: telas reais do tablet/Hub/telão (assets do projeto e hub/public/captacao); dados de demonstração onde indicado. Fotos de campo/escuta territorial: 10 registros de outro campo enviados por Rafael em 18/12/2026, incorporados sem identificar local nem pessoas; não são apresentados como um atrativo específico do Jalapão.
