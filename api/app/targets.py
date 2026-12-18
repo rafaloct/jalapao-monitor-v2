@@ -3,7 +3,7 @@
 Mapeia o prefixo de `<entidade>.<verbo>` para o nome canonico do recurso e os
 campos de payload que carregam a referencia natural da entidade, conforme os
 contratos em docs/contracts/ (monitoring-session, queue-visit,
-payment-print-events, receipt) e a taxonomia de eventos.
+payment-print-events, receipt, folio) e a taxonomia de eventos.
 
 LIMITACAO DE SCAFFOLD: comandos sem campo de referencia no payload recebem
 `entity_id` gerado no servidor, e correcoes (`*.correct`, cujo payload traz
@@ -25,6 +25,17 @@ COMMAND_TARGETS: dict[str, tuple[str, tuple[str, ...]]] = {
     "print": ("print_job", ("print_ref", "job_ref")),
     "receipt": ("receipt", ("receipt_id", "receipt_ref")),
     "voucher": ("voucher", ("voucher_ref",)),
+    # Folio (docs/contracts/folio.md §2-§5): entity_id = ref natural de
+    # cada entidade. charge/order carregam tambem folio_ref no payload —
+    # a ref propria vem primeiro para o evento cair na serie da entidade,
+    # nao na do folio. Nao ha entidade folio_settlement (§5): o acerto e
+    # o ciclo payment.* com linked_ref=fol_*, entao settlement.* (familia
+    # operacional conhecida pela auth) resolve para payment/payment_ref,
+    # sem inventar entidade nem comando novo.
+    "folio": ("guest_folio", ("folio_ref",)),
+    "charge": ("folio_charge", ("charge_ref",)),
+    "order": ("meal_order", ("order_ref",)),
+    "settlement": ("payment", ("payment_ref",)),
     "incident": ("incident", ("incident_ref",)),
     "maintenance": ("maintenance_task", ("task_ref",)),
     "maintenance_plan": ("maintenance_plan", ("plan_ref",)),
