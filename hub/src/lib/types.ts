@@ -180,6 +180,8 @@ export interface Place {
   operating_hours: string;
   /** Nome do arquivo de foto no PocketBase (IMG-1) — ausente quando nao cadastrada. */
   image?: string | null;
+  /** Galeria do cadastro (GAL-1/#323): até 5 nomes de arquivo; ausente antes da migration. */
+  gallery?: string[] | null;
   created_at_v2: string;
   approved_at: string;
   /** Metadados opcionais de governança comunitária (CLPI — AUD-5). */
