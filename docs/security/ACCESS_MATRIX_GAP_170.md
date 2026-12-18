@@ -30,13 +30,15 @@ nos recursos de governança operacional (`maintenance.*`, `incident.*`,
 na matriz §3/§4/§7 e notas de governança nos três contratos. Base:
 `main @ 6aab905`. Isto fechou a divergência **documental** matriz ×
 contratos. A imposição em código veio depois, no PR #345 (merge
-`e8a7076`): `api/app/auth.py` impõe papel/escopo de governança em
-`POST /v1/commands` com testes T11/T12
-(`api/tests/test_commands_auth.py`), executados no CI pelo job `ci/api`;
-o que é imposto e o que segue aberto está em `ACCESS_MATRIX.md` §3.1
-(registro de tokens por env é scaffold fail-closed, não o
-provisionamento §5; comandos fora de governança sem `Authorization` e
-`device_id` seguem sem imposição). Os gaps de papéis novos (`gestor`,
+`e8a7076`, governança T11/T12) e no PR #350 (merge `022eb47`,
+operacional T1/T2/T5 e leitura da confirmação): `api/app/auth.py` impõe
+papel/escopo em todo `POST /v1/commands`, com testes em
+`api/tests/test_commands_auth.py` e
+`api/tests/test_commands_auth_operational.py`, executados no CI pelo
+job `ci/api`; o que é imposto e o que segue aberto está em
+`ACCESS_MATRIX.md` §3.1 (registro de tokens por env é scaffold
+fail-closed, não o provisionamento §5; `device_id` segue sem conferência
+contra credencial de dispositivo). Os gaps de papéis novos (`gestor`,
 `lideranca_comunitaria`, `agente_arrecadador` na §1) e de escopo por
 `place_id` no PocketBase seguem como tarefas próprias abaixo.
 
