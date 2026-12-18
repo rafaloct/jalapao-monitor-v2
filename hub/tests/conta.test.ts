@@ -60,6 +60,10 @@ function source(partial: Partial<ContaDataSource> = {}): ContaDataSource & { ord
     findOrder: async (ref) => orders.find((o) => o.order_ref === ref) ?? null,
     fetchStay: async () => ({ pax_qty: 4, status: 'no_local' }),
     fetchMealCutoffLocal: async () => null,
+    fetchMenuItems: async () => [
+      { item_id: 'itm_jantar01', place_id: 'plc_synth01', category: 'jantar', name: 'Jantar — frango caipira', price_cents: 4500, is_available: true, sort_order: 1 },
+      { item_id: 'itm_almoco01', place_id: 'plc_synth01', category: 'almoco', name: 'Almoço — peixe', price_cents: 3800, is_available: true, sort_order: 2 },
+    ],
     createOrder: async (record) => {
       const order = { ...record } as unknown as OrderRecord;
       orders.push(order);
@@ -136,14 +140,56 @@ describe('FOL-01 inc.5 · projeção sanitizada', () => {
 });
 
 describe('FOL-01 inc.5 · order.place/cancel no canal público', () => {
-  it('place cria tourist_qr sem sessão e sem preço do cliente', async () => {
+  it('place nasce com preço e rótulo do cardápio server-side, nunca do cliente', async () => {
     const src = source();
     const order = await placeContaOrder(TOKEN, { service: 'dinner', covers: 3 }, src, NOW);
     assert.equal(order.state, 'placed');
     assert.equal(order.covers, 3);
     assert.equal(src.orders[0].source, 'tourist_qr');
     assert.equal((src.orders[0] as unknown as Record<string, unknown>).session_id, '');
-    assert.equal(src.orders[0].unit_amount_cents, undefined);
+    assert.equal(src.orders[0].unit_amount_cents, 4500);
+    assert.equal(src.orders[0].item_label, 'Jantar — frango caipira');
+    assert.equal(order.unitAmountCents, 4500);
+  });
+
+  it('itemId escolhe o item, mas preço continua do servidor', async () => {
+    const src = source();
+    const order = await placeContaOrder(
+      TOKEN, { service: 'lunch', covers: 2, itemId: 'itm_almoco01' }, src, NOW,
+    );
+    assert.equal(order.unitAmountCents, 3800);
+    assert.equal(order.itemLabel, 'Almoço — peixe');
+  });
+
+  it('sem item precificado rejeita ORDER_PRICE_UNAVAILABLE e não cria pedido', async () => {
+    for (const items of [
+      [],
+      [{ item_id: 'x', place_id: 'plc_synth01', category: 'jantar', name: 'Sem preço', price_cents: 0, is_available: true }],
+      [{ item_id: 'x', place_id: 'plc_synth01', category: 'jantar', name: 'Indisponível', price_cents: 4500, is_available: false }],
+      [{ item_id: 'x', place_id: 'plc_synth01', category: 'bebida', name: 'Suco', price_cents: 1200, is_available: true }],
+    ]) {
+      const src = source({ fetchMenuItems: async () => items });
+      await assert.rejects(
+        placeContaOrder(TOKEN, { service: 'dinner', covers: 2 }, src, NOW),
+        (e: unknown) => e instanceof ContaError && e.code === 'ORDER_PRICE_UNAVAILABLE',
+      );
+      assert.equal(src.orders.length, 0);
+    }
+    const src = source();
+    await assert.rejects(
+      placeContaOrder(TOKEN, { service: 'dinner', covers: 2, itemId: 'itm_inexistente' }, src, NOW),
+      (e: unknown) => e instanceof ContaError && e.code === 'ORDER_PRICE_UNAVAILABLE',
+    );
+  });
+
+  it('teto de crédito projeta covers × preço server-side', async () => {
+    // Saldo atual 22400; 2 covers × 4500 = 9000 → 31400 > teto 30000.
+    const src = source({ findFolioByVerifier: async () => folio({ credit_limit_cents: 30000 }) });
+    await assert.rejects(
+      placeContaOrder(TOKEN, { service: 'dinner', covers: 2 }, src, NOW),
+      (e: unknown) => e instanceof ContaError && e.code === 'CREDIT_LIMIT_EXCEEDED',
+    );
+    assert.equal(src.orders.length, 0);
   });
 
   it('covers acima do pax rejeita ORDER_COVERS_EXCEEDED', async () => {
