@@ -1,13 +1,21 @@
 # APK do app de campo (staging e production) publicado como GitHub Release.
 #
 # Disparo: tag `app-vX.Y.Z` — criada pela tela "Releases → Draft a new
-# release" do GitHub (do mesmo jeito que twa-vX.Y.Z) — ou manual (só gera os
-# artefatos, sem publicar). versionName = X.Y.Z; versionCode = X*10000 +
-# Y*100 + Z (tags crescentes → códigos crescentes; MDM/Obtainium atualizam).
+# release" do GitHub (do mesmo jeito que twa-vX.Y.Z) — ou manual interno
+# (`workflow_dispatch`, só gera os artefatos, sem publicar: o job `publicar`
+# continua restrito a tags). Na tag, versionName = X.Y.Z e versionCode =
+# X*10000 + Y*100 + Z (tags crescentes → códigos crescentes; MDM/Obtainium
+# atualizam). No dispatch interno, versionName/versionCode vêm dos inputs
+# (padrão `2.6.1-internal`/`20601`, para atualizar por cima do 2.6.0/20600
+# da frota sem consolidar release) e são validados no passo "versão".
+# Roteiro completo (patch, WIF, dispatch, OTA MDM):
+# docs/operations/APK_INTERNO_WORKFLOW.md.
 #
 # Sem nenhum secret no GitHub: entra no Google Cloud por Workload Identity
-# Federation (pool `github`, provider `github-actions`: só este repositório e
-# tags twa-v*/app-v*) como apk-release@ e lê do Secret Manager a MESMA chave
+# Federation (pool `github`, provider `github-actions`: só este repositório,
+# tags twa-v*/app-v* e — após o ajuste de condição descrito no roteiro —
+# dispatch manual deste workflow a partir da `main`) como apk-release@ e lê
+# do Secret Manager a MESMA chave
 # que assinou os APKs já instalados nos tablets (jalapao-app-keystore +
 # jalapao-app-keystore-senha). O job confere o certificado antes de publicar:
 # outra chave obrigaria desinstalar o app e perder a fila do tablet.
@@ -24,6 +32,17 @@ on:
   push:
     tags: ['app-v*']
   workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Build interno: versionName X.Y.Z-internal[.N] (sem tag, sem Release)'
+        required: true
+        default: '2.6.1-internal'
+        type: string
+      version_code:
+        description: 'Build interno: versionCode (> 20600 da frota 2.6.0; 2.6.1 = 20601)'
+        required: true
+        default: '20601'
+        type: string
 
 permissions:
   contents: write
@@ -68,13 +87,28 @@ jobs:
 
       - name: versão
         id: ver
+        env:
+          INPUT_VERSION_NAME: ${{ inputs.version_name }}
+          INPUT_VERSION_CODE: ${{ inputs.version_code }}
         run: |
           if [[ "$GITHUB_REF" == refs/tags/app-v* ]]; then
             v="${GITHUB_REF_NAME#app-v}"
             [[ "$v" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || { echo "::error::tag precisa ser app-vX.Y.Z"; exit 1; }
             code=$(( BASH_REMATCH[1]*10000 + BASH_REMATCH[2]*100 + BASH_REMATCH[3] ))
           else
-            v="$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' pubspec.yaml)-manual"; code=1
+            # Dispatch = build interno assinado, só artifact (sem Release).
+            # Exige sufixo -internal para não confundir com versão consolidada
+            # e versionCode acima do 20600 instalado na frota (2.6.0): código
+            # menor ou igual seria recusado como downgrade pelos tablets.
+            # Ao consolidar uma release acima de 2.6.1, atualizar o piso aqui.
+            v="$INPUT_VERSION_NAME"; code="$INPUT_VERSION_CODE"
+            [[ "$v" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)-internal(\.[0-9]+)?$ ]] || { echo "::error::dispatch interno: version_name precisa ser X.Y.Z-internal[.N] (recebido: $v)"; exit 1; }
+            base_code=$(( BASH_REMATCH[1]*10000 + BASH_REMATCH[2]*100 + BASH_REMATCH[3] ))
+            [[ "$code" =~ ^[0-9]+$ ]] || { echo "::error::dispatch interno: version_code precisa ser inteiro (recebido: $code)"; exit 1; }
+            if (( code <= 20600 || code < base_code )); then
+              echo "::error::dispatch interno: versionCode $code precisa ser > 20600 (frota 2.6.0) e >= $base_code (base de $v)"
+              exit 1
+            fi
           fi
           echo "name=$v" >> "$GITHUB_OUTPUT"; echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "versão $v (versionCode $code)"
@@ -126,7 +160,7 @@ jobs:
           mkdir -p dist
           for FLAVOR in production staging; do
             args=(--release --flavor "$FLAVOR" "--dart-define-from-file=env/$FLAVOR.example.json"
-                  --build-name "${VNAME%-manual}" --build-number "$VCODE"
+                  --build-name "$VNAME" --build-number "$VCODE"
                   "--dart-define=APP_VERSION=$VNAME" "--dart-define=GIT_SHA=${GITHUB_SHA::7}"
                   "--dart-define=BUILD_DATE=$(TZ=America/Sao_Paulo date +%Y-%m-%d)")
             [ -n "$PAY_API_URL" ] && args+=("--dart-define=PAY_API_URL=$PAY_API_URL")
