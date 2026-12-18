@@ -20,18 +20,27 @@ intocados e operacionais.
   (`applied | duplicate | rejected`), conforme
   `docs/contracts/monitoring-session.md` §1–§3.
 - `GET /v1/commands/{idempotency_key}` — consulta de resultado F3: reproduz
-  a confirmação original (`monitoring-session.md` §7).
-- `app/auth.py` — autenticacao/autorizacao dos comandos de governanca
-  (`maintenance.*`, `maintenance_plan.*`, `supplier.*`, `incident.*`,
-  `decision.*`, `workflow.*`) conforme a `ACCESS_MATRIX.md` emendada
-  (#170/#340): token Bearer cujo SHA-256 esta registrado em
+  a confirmação original (`monitoring-session.md` §7) só para o dono do
+  comando ou `coordenador`/`admin`, com token Bearer registrado; demais papéis
+  recebem `404`, sem confirmação de existência (#350).
+- `app/auth.py` — autenticacao/autorizacao de **todo**
+  `POST /v1/commands` conforme a `ACCESS_MATRIX.md` emendada (#170/#340):
+  token Bearer cujo SHA-256 esta registrado em
   `JALAPAO_API_COMMAND_TOKENS_JSON` (actor/papel/escopo vem do registro,
-  nunca do cliente), escrita territorial de `coordenador`/`admin`,
+  nunca do cliente); sem token/registro, qualquer comando e recusado
+  (401, fail-closed). Governanca (`maintenance.*`, `maintenance_plan.*`,
+  `supplier.*`, `incident.*`, `decision.*`, `workflow.*`, T11/T12 do
+  #345): escrita territorial de `coordenador`/`admin`,
   `operador`/`gerente` restritos ao proprio `place_id` e aos verbos da
   matriz, `workflow.close`/`start_recovery`/`reopen` exigindo
-  `decision_ref`, administracao backend so para `admin`. Sem registro
-  configurado, comando de governanca e recusado (401, fail-closed).
-  Testes T11/T12 em `tests/test_commands_auth.py`.
+  `decision_ref`, administracao backend so para `admin`. Operacional
+  (T1/T2/T5 do #350): `operador`/`gerente` so no proprio escopo
+  (`place_id` do payload ou do contexto; sem escopo resolvivel, 403),
+  `agencia_guia` so `reservation.*`/`agency_arrival.*` proprios (N5),
+  `coordenador` nao escreve operacional e familia desconhecida e
+  recusada para qualquer papel. Testes em
+  `tests/test_commands_auth.py` e
+  `tests/test_commands_auth_operational.py`.
 - `app/models.py` — modelo de eventos persistido: série imutável com
   dedup por `actor_id + device_id + idempotency_key` (constraint real, com
   tratamento de corrida via `IntegrityError`).
@@ -72,17 +81,17 @@ Testes: `.venv/bin/pytest` (não exige Postgres — usa SQLite em memória).
   evento e resolve `entity`/`entity_id` por mapeamento genérico
   (`app/targets.py`); correcções (`*.correct`) e comandos sem ref no payload
   recebem `entity_id` gerado — ver docstring do módulo.
-- **Autenticação/autorização (parcial, #170):** comandos de governanca
-  exigem token Bearer registrado e papel/escopo da matriz emendada
-  (T11/T12). Comandos fora dessas familias (ex.: `session.open`) ainda nao
-  impoem T1/T2/T5 quando nenhum `Authorization` e enviado, e o registro de
-  tokens por env nao e o provisionamento final da matriz §5 (pareamento de
-  dispositivo, contas pessoais, MFA/D6). `device_id` ainda nao e conferido
-  contra credencial de dispositivo.
+- **Autenticação/autorização (parcial, #170):** todo comando exige token
+  Bearer registrado e papel/escopo da matriz emendada — governanca T11/T12
+  (#345), operacional T1/T2/T5 e leitura da confirmacao fechada (#350).
+  O registro de tokens por env nao e o provisionamento final da matriz §5
+  (pareamento de dispositivo, contas pessoais, MFA/D6) e `device_id`
+  ainda nao e conferido contra credencial de dispositivo.
 - **Realtime (SSE), projeções por audiência, projeção pública e exportação
   de pesquisa** — ADR §6/§8, tarefas próprias.
-- **Alembic completo, CI do serviço Python e deploy (Dokploy/staging)** —
-  as migrations leves atuais cobrem apenas upgrades críticos autocontidos;
-  provisionamento é decisão D-E da ADR e `docker-compose.yml` aqui é só dev
-  local.
+- **Alembic completo e deploy (Dokploy/staging)** — as migrations leves
+  atuais cobrem apenas upgrades críticos autocontidos; provisionamento é
+  decisão D-E da ADR e `docker-compose.yml` aqui é só dev local. O CI do
+  serviço Python existe: job `ci/api` em `.github/workflows/ci.yml` roda
+  `pytest` (SQLite em memória, sem segredos) em todo PR/push para `main`.
 - Nenhum acesso a dados reais, hardware de campo ou ambiente operacional.
