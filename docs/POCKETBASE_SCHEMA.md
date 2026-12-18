@@ -58,6 +58,7 @@ Cadastro de atrativos. Escrito pelo app (GestorScreen) e lido por todos.
 | `operating_hours` | string | não | Ex: "08:00-18:00" |
 | `photo_ids` | json | não | IDs de fotos no PocketBase |
 | `image` | file | não | Foto principal (IMG-1, `1796700000`). Miniaturas liberadas (IMG-2, `1797200000`): `120x120`, `160x160`, `480x480`, `600x400`, `800x0`. Qualquer outro `?thumb=` devolve a original inteira. |
+| `gallery` | file (até 5) | não | Galeria do cadastro do local (GAL-1, `1798500000`, #323): até 5 arquivos de 5 MiB, `image/jpeg\|png\|webp`, mesmos thumbs do IMG-2. Sobe do tablet pela outbox P1 (multipart `gallery+`, nome `gal_<hash16>` p/ retry idempotente); Hub usa a 1ª foto quando não há `image`. Aplicação em produção é gate humano. |
 | `created_by_tablet_id` | string | não | Existe no schema; app não envia |
 | `created_at_v2` | datetime | sim | Timestamp de criação preenchido pelo app; distinto dos autodates de escrita do servidor |
 | `approved_by_user_id` | string | não | ID do gestor que aprovou |

@@ -28,6 +28,22 @@ export function placePhotoUrl(
   return `${PB_URL}/api/files/places/${place.id}/${encodeURIComponent(place.image)}${q}`;
 }
 
+/** URLs da galeria do cadastro (`places.gallery`, GAL-1/#323), na ordem gravada. */
+export function placeGalleryUrls(
+  place: { id: string; gallery?: string[] | null },
+  thumb?: string,
+): string[] {
+  if (!place.gallery?.length) return [];
+  const q = thumb ? `?thumb=${thumb}` : '';
+  return place.gallery
+    .filter((name) => typeof name === 'string' && name.length > 0)
+    .slice(0, 5)
+    .map(
+      (name) =>
+        `${PB_URL}/api/files/places/${place.id}/${encodeURIComponent(name)}${q}`,
+    );
+}
+
 export function placeIconUrl(placeId: string): string | null {
   return MEDIA[placeId]?.icone ? `/atrativos/${placeId}.svg` : null;
 }

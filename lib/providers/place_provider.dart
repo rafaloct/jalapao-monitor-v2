@@ -28,6 +28,7 @@ import '../services/reservations/stale_reservations.dart';
 import '../services/sync_service.dart';
 import '../utils/secure_id.dart';
 import '../services/device_session.dart';
+import '../services/places/place_gallery.dart';
 import '../services/folio/meal_order_commands.dart';
 import '../services/folio/folio_settlement.dart';
 
@@ -594,7 +595,14 @@ class PlaceProvider extends ChangeNotifier {
 
   // ── Place Management ──────────────────────────────────
 
-  Future<void> addPlace(Place place) async {
+  /// Cadastra o local offline e, havendo fotos (#323), enfileira o upload
+  /// da galeria como op P1 da outbox — o cadastro (P0) drena antes e a
+  /// galeria sobe ao reconectar, sem duplicar em retry. Erro de validação
+  /// das fotos sobe para a tela mostrar; o local já gravado não se perde.
+  Future<String> addPlace(
+    Place place, {
+    List<String> photoPaths = const [],
+  }) async {
     final placeWithId = place.copyWith(id: _generateId(), isSynced: false);
     await _placesBox.put(placeWithId.id, placeWithId);
     await _syncService.recordMutation(
@@ -604,7 +612,25 @@ class PlaceProvider extends ChangeNotifier {
         placeWithId.toJson(),
       ),
     );
+    if (photoPaths.isNotEmpty) {
+      final draft = await PlaceGalleryDraftStore.open();
+      final photos = await PlaceGallery.prepareQueue(
+        sourcePaths: photoPaths,
+        queueDir: draft.queueDirFor(placeWithId.id),
+      );
+      if (photos.isNotEmpty) {
+        await _syncService.recordMutation(
+          SyncMutation.upsert(
+            OutboxStore.entityPlaceGallery,
+            placeWithId.id,
+            PlaceGallery.outboxPayload(placeId: placeWithId.id, photos: photos),
+            priority: OutboxStore.priorityMedia,
+          ),
+        );
+      }
+    }
     notifyListeners();
+    return placeWithId.id;
   }
 
   /// Grava no tablet o `payments_mode` já confirmado pelo servidor (o

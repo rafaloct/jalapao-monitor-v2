@@ -25,7 +25,12 @@ import { passesPublicGovernanceFilter } from './nearby-places';
 import { resolveCanonicalRoadSlug, isValidJalapaoCoordinate } from './jalapao-roads';
 import { JALAPAO_PLACE_CLUSTER_ENTRIES, type VisitWindowHint } from './jalapao-clusters';
 import { isCuratedMapPlace } from './map-public-places';
-import { placeIconUrl, placePhotoCredit, placePhotoUrl } from './place-media';
+import {
+  placeGalleryUrls,
+  placeIconUrl,
+  placePhotoCredit,
+  placePhotoUrl,
+} from './place-media';
 import {
   PLACE_TYPE_CONFIG,
   type PlaceType,
@@ -115,12 +120,12 @@ export type AttractionVisual =
   | { kind: 'icon'; url: string }
   | { kind: 'gradient' };
 
-/** Foto quando há; senão o ícone do pacote; senão gradiente por tipo. */
+/** Foto principal; senão a 1ª da galeria do cadastro (#323); senão ícone; senão gradiente. */
 export function pickAttractionVisual(
-  place: { id: string; image?: string | null },
+  place: { id: string; image?: string | null; gallery?: string[] | null },
   thumb?: string,
 ): AttractionVisual {
-  const url = placePhotoUrl(place, thumb);
+  const url = placePhotoUrl(place, thumb) ?? placeGalleryUrls(place, thumb)[0];
   if (url) return { kind: 'photo', url, credit: placePhotoCredit(place.id) };
   const icon = placeIconUrl(place.id);
   if (icon) return { kind: 'icon', url: icon };
