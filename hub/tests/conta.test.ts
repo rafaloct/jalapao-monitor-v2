@@ -7,6 +7,7 @@ import {
   balanceCents,
   cancelContaOrder,
   cutoffAtFor,
+  folioRecordId,
   isValidAccountToken,
   placeContaOrder,
   resolveConta,
@@ -23,6 +24,7 @@ import {
  */
 
 const TOKEN = 'a'.repeat(64);
+const PB_ID = /^[a-z0-9]{15}$/;
 const NOW = new Date('2026-12-17T15:00:00Z'); // 12:00 BRT, antes do cutoff 16h
 
 function folio(partial: Partial<FolioRecord> = {}): FolioRecord {
@@ -65,6 +67,8 @@ function source(partial: Partial<ContaDataSource> = {}): ContaDataSource & { ord
       { item_id: 'itm_almoco01', place_id: 'plc_synth01', category: 'almoco', name: 'Almoço — peixe', price_cents: 3800, is_available: true, sort_order: 2 },
     ],
     createOrder: async (record) => {
+      // Como o PocketBase 0.40.6: id de record só `^[a-z0-9]{15}$`.
+      assert.match(String(record.id), PB_ID);
       const order = { ...record } as unknown as OrderRecord;
       orders.push(order);
       return order;
@@ -238,7 +242,7 @@ describe('FOL-01 inc.5 · order.place/cancel no canal público', () => {
     assert.equal((await cancelContaOrder(TOKEN, order.orderRef, src, NOW)).state, 'cancelled');
 
     src.orders.push({
-      id: 'ord_outro01', order_ref: 'ord_outro01', folio_ref: 'fol_outro',
+      id: '0ordoutro010000', order_ref: 'ord_outro01', folio_ref: 'fol_outro',
       place_id: 'plc_synth01', service: 'dinner', service_date: '2026-12-17',
       covers: 1, cutoff_at: '2026-12-17T19:00:00Z', state: 'placed', source: 'app_tablet',
     });
@@ -263,6 +267,21 @@ describe('FOL-01 inc.5 · order.place/cancel no canal público', () => {
       (e: unknown) => e instanceof ContaError && e.code === 'ORDER_CUTOFF_PASSED',
     );
     assert.equal(src.orders[0].state, 'placed');
+  });
+
+  it('id do record é válido no PocketBase e igual à derivação do tablet', async () => {
+    const src = source();
+    const order = await placeContaOrder(TOKEN, { service: 'dinner', covers: 2 }, src, NOW);
+    assert.match(order.orderRef, /^ord_[a-z0-9]{11}$/);
+    const stored = src.orders[0];
+    assert.match(stored.id, PB_ID);
+    assert.equal(stored.id, `0${order.orderRef.replace('_', '')}`);
+    assert.equal(stored.order_ref, order.orderRef);
+    // Mesmos vetores de folio_record_id.dart
+    assert.equal(folioRecordId('ord_abc123def45'), '0ordabc123def45');
+    assert.equal(folioRecordId('0ordabc123def45'), '0ordabc123def45');
+    assert.match(folioRecordId('ord_outro01'), PB_ID);
+    assert.notEqual(folioRecordId('ord_outro01'), folioRecordId('ORD-outro01'));
   });
 
   it('corrida de replay: create duplicado devolve o pedido existente', async () => {
