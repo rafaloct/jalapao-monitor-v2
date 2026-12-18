@@ -367,61 +367,54 @@ class _CounterScreenState extends State<CounterScreen> {
     );
   }
 
-  void _confirmCancelVisit(
+  /// Remoção auditada no contador (cachoeira/praia/barreira): mesmo
+  /// diálogo de motivos predefinidos da fila/Registros (#215) — 1 toque
+  /// nos motivos comuns, sem depender do teclado do tablet, e motivo
+  /// obrigatório com categoria e ator na trilha. Oferece desfazer de
+  /// 30 s (#322), como nas outras telas.
+  Future<void> _confirmCancelVisit(
     PlaceProvider pp,
     PlaceVisit visit,
     String groupCode,
-  ) {
-    final reasonController = TextEditingController();
-    showDialog<void>(
+  ) async {
+    final (actorId, actorRole) = _actor(context, pp);
+    final result = await showQueueRemovalReasonDialog(
       context: context,
-      barrierLabel: 'Fechar',
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: JalapaoTheme.background,
-        title: Text('Remover $groupCode?'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'O registro sai das contagens mas fica guardado como '
-              'cancelado — nada é apagado de verdade.',
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: reasonController,
-              decoration: const InputDecoration(
-                labelText: 'Motivo (opcional)',
-                hintText: 'Ex.: registro duplicado, grupo desistiu…',
+      groupCode: groupCode,
+      paxQty: visit.paxQty,
+      actorId: actorId,
+      title: 'Remover $groupCode (${visit.paxQty} pessoa(s))',
+    );
+    if (result == null || !mounted) return;
+    await pp.cancelVisit(
+      visit.id,
+      '${result.reason} [${result.reasonCategory}] ($actorId)',
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('$groupCode removido das contagens.'),
+        duration: const Duration(seconds: 30),
+        action: SnackBarAction(
+          label: 'DESFAZER',
+          onPressed: () async {
+            final ok = await pp.undoCancelVisit(
+              visit.id,
+              actorId: actorId,
+              actorRole: actorRole,
+            );
+            if (!mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  ok
+                      ? '$groupCode restaurado.'
+                      : 'Não foi possível desfazer (janela expirada).',
+                ),
               ),
-            ),
-          ],
+            );
+          },
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('VOLTAR'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: JalapaoTheme.danger,
-              foregroundColor: JalapaoTheme.onPrimary,
-            ),
-            onPressed: () async {
-              final messenger = ScaffoldMessenger.of(context);
-              final reason = reasonController.text.trim().isEmpty
-                  ? 'sem motivo informado'
-                  : reasonController.text.trim();
-              await pp.cancelVisit(visit.id, reason);
-              if (!dialogContext.mounted) return;
-              Navigator.pop(dialogContext);
-              messenger.showSnackBar(
-                SnackBar(content: Text('$groupCode removido das contagens.')),
-              );
-            },
-            child: const Text('REMOVER'),
-          ),
-        ],
       ),
     );
   }
