@@ -219,6 +219,9 @@ class PlaceProvider extends ChangeNotifier {
   /// Operações pendentes na outbox transacional SQLite (SYNC-01).
   int get pendingOutboxCount => _syncService.stats.pendingCount;
 
+  /// Último sync confirmado pelo servidor (#321); null se ainda não houve.
+  DateTime? get lastSyncAt => _syncService.stats.lastSyncAt;
+
   /// Falhas consecutivas de sincronização — contador visível (SYNC-01).
   int get syncFailureCount => _syncService.stats.consecutiveFailures;
 

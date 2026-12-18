@@ -20,6 +20,7 @@ class PlaceSyncBadge extends StatelessWidget {
       pending: pp.pendingOutboxCount,
       hasError: error != null,
       noPlaces: pp.approvedPlaces.isEmpty,
+      lastSyncAt: pp.lastSyncAt,
       onTap: () {
         HapticFeedback.selectionClick();
         pp.forceSync();

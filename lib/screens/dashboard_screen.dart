@@ -1226,6 +1226,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           pending: provider.pendingOutboxCount,
           hasError: hasSyncError,
           noPlaces: placeProvider.approvedPlaces.isEmpty,
+          lastSyncAt: provider.lastSyncAt,
           onTap: () {
             HapticFeedback.selectionClick();
             provider.forceSync();
@@ -1238,8 +1239,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     placeProvider.lastSyncError ??
                     'Erro de sync')
               : (provider.pendingOutboxCount > 0
-                    ? formatPendingOutboxLabel(provider.pendingOutboxCount)
-                    : 'Sincronizar'),
+                    ? '${formatPendingOutboxLabel(provider.pendingOutboxCount)}'
+                          ' · ${formatLastSyncLabel(provider.lastSyncAt)}'
+                    : '${formatLastSyncLabel(provider.lastSyncAt)}'
+                          ' · tocar para sincronizar'),
         ),
       ],
     );

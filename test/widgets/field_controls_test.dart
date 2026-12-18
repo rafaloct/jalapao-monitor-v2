@@ -55,6 +55,8 @@ class _PlaceProviderStub extends ChangeNotifier implements PlaceProvider {
 
   @override
   String? get lastSyncError => null;
+  @override
+  DateTime? get lastSyncAt => null;
 
   _PlaceProviderStub(this.place);
 
