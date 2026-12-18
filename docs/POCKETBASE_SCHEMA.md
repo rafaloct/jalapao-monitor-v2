@@ -30,7 +30,10 @@ espontâneos do dia — OFR-01) e
 cadastros duplicados pelo gestor — MGR-1) e
 `1798000000_fol1_folio_foundation.js` (fundação do folio — FOL-01
 Incremento 1: `guest_folio`, `folio_charge`, `meal_order`, spec
-`docs/contracts/folio.md`).
+`docs/contracts/folio.md`) e
+`1798300000_fol5_conta_servico_sec3.js` (escrita mínima da conta de
+serviço do Hub em `meal_order` para o `/conta/<token>` — FOL-01
+Incremento 5, sem promover o papel `pesquisador`).
 Última auditoria de drift: `docs/operations/POCKETBASE_MIGRATION_AUDIT.md`
 (2026-11-17) — este documento reflete o schema **observado** nas migrations.
 
@@ -640,13 +643,31 @@ Regras propostas:
 
 ---
 
-## Collections do folio (FOL-01 · Incremento 1 — `1798000000`)
+## Collections do folio (FOL-01 · Incrementos 1–5 — `1798000000`, `1798200000`, `1798300000`)
 
 Fundação de dados da conta unificada de estadia (`docs/contracts/folio.md`
-§2–§4). Sem UI/comandos ainda; nenhuma collection existente é alterada.
+§2–§4). Incremento 2 adiciona os comandos `folio.open/close/transfer/
+correct` e `charge.post/void/correct` no tablet
+(`lib/services/folio/folio_commands.dart`), offline-first pela outbox
+SYNC-01: o `id` do record é o ref do cliente (`fol_*`/`chg_*`, ≤15
+chars) e a elegibilidade/conflitos da §6 são validados localmente antes
+do dreno. Sem UI de lançamento ainda; nenhuma collection existente é
+alterada e nenhuma migration nova foi necessária.
 Saldo **não** é persistido: derivado de charges `posted` atualmente
 atribuídos ao folio menos payments settled (§1.3). Zero PII de hóspede:
 `room_label`/`subfolios` são rótulos gerados pelo sistema.
+Incremento 5 (`/conta/<token>`, §9) roda no Hub com a conta de serviço
+(`hub-servico@jalapao-monitor.invalid`, papel `pesquisador`, sem
+`users.place_id`): a leitura que ele faz (`guest_folio`, `folio_charge`,
+`payments`, `meal_order`, `reservations`, `menu_items`) já passa via
+`CONTA_COM_PAPEL` + escopo, e a única escrita — `order.place`/
+`order.cancel` em `meal_order` — é liberada à conta exata por e-mail na
+migration `1798300000`, restrita a criar `source=tourist_qr`/`placed`
+com preço positivo e a cancelar `placed|confirmed -> cancelled` sem
+tocar nos demais campos. O papel da conta **não** é promovido a
+operação de campo. `places` mantém a trava CLPI/AUD-5: place restrito
+não expõe `meal_cutoff_local` ao serviço e o Hub usa o default da spec
+(16:00 BRT).
 
 ### `guest_folio`
 
@@ -702,6 +723,21 @@ atribuídos ao folio menos payments settled (§1.3). Zero PII de hóspede:
 | `placed_at` / `confirmed_at` / `cancelled_at` / `fulfilled_at` | datetime | sim/não | UTC |
 | `created` / `updated` | autodate | não | Escrita no servidor |
 
+### `payments` (FOL-01 inc. 4 — `1798200000`)
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `payment_ref` | string | sim | Ref opaca do cliente (`pay_*`), índice único |
+| `place_id` / `session_id` | string | sim | Empreendimento e sessão que registrou |
+| `linked_ref` | string | sim | Transação de origem; no settlement do folio é `fol_*` (§5) |
+| `method_ref` | string | sim | `pm_*` do catálogo (`pm_conta_agencia` = `agency_invoice` deferred) |
+| `amount_cents` / `refunded_amount_cents` | number | sim/não | Parcela ≥1; estornos acumulados (parcial mantém `settled`) |
+| `currency` | string | não | Fixo `BRL` |
+| `channel` | select | sim | `walk_in \| agency \| online` (lote de agência: `agency`) |
+| `state` | select | sim | `authorized \| settled \| refunded \| voided` |
+| `authorized_at` / `settled_at` / `refunded_at` / `voided_at` | datetime | sim/não | UTC; exibição BRT |
+| `created` / `updated` | autodate | não | Escrita no servidor |
+
 ## Regras de autenticação (observadas e alvo SEC-3)
 
 Estado após `1797800000_sec3_fechar_acesso_anonimo.js` (aplicar em produção **somente após** integrar o `#283` e confirmar 100% dos tablets vinculados a contas `posto-NN` com papel `operador` na aba Tablets; até lá, as collections de campo ainda estão na transição anônima):
@@ -729,7 +765,8 @@ Estado após `1797800000_sec3_fechar_acesso_anonimo.js` (aplicar em produção *
 | `tickets` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` | `null` |
 | `ticket_uses` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` | `null` |
 | `menu_orders` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` | `null` |
-| `guest_folio`, `folio_charge`, `meal_order` (FOL-01, `1798000000`) | `OPERACAO_CAMPO` + escopo `users.place_id` quando vinculado | `CONTA_COM_PAPEL` + escopo `users.place_id` quando vinculado (coordenador/admin: território) | `OPERACAO_CAMPO` + escopo `users.place_id` quando vinculado | `null` (nada se apaga) |
+| `guest_folio`, `folio_charge`, `payments` (FOL-01, `1798000000`/`1798200000`) | `OPERACAO_CAMPO` + escopo `users.place_id` quando vinculado | `CONTA_COM_PAPEL` + escopo `users.place_id` quando vinculado (coordenador/admin: território) | `OPERACAO_CAMPO` + escopo `users.place_id` quando vinculado | `null` (nada se apaga) |
+| `meal_order` (FOL-01, `1798000000` + `1798300000`) | `OPERACAO_CAMPO` + escopo `users.place_id` quando vinculado; **ou** conta de serviço do Hub (e-mail exato `hub-servico@jalapao-monitor.invalid`) só com `source=tourist_qr`, `state=placed`, `session_id=""` e `unit_amount_cents > 0` (`order.place` do `/conta`) | `CONTA_COM_PAPEL` + escopo `users.place_id` quando vinculado (coordenador/admin: território) | `OPERACAO_CAMPO` + escopo `users.place_id` quando vinculado; **ou** conta de serviço do Hub só na transição `placed\|confirmed -> cancelled`, demais campos imutáveis (`order.cancel` do `/conta`) | `null` (nada se apaga) |
 | `place_events` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` | `null` |
 | `users` | role guard | `id = @request.auth.id` | self + role guard | `id = @request.auth.id` |
 | `ticket_products`, `menu_items` | gestor/coord/admin (SEC-1, `1797050000`) | `CONTA_COM_PAPEL` (SEC-3; leitura pública via rotas do Hub) | gestor/coord/admin | `null` (desativar com `active=false`) |
@@ -810,3 +847,35 @@ Regras:
 - Venda nunca condiciona entrada (Dec. 099/2026 art. 11 §2). Locais de gestão
   `pej_naturatins` (tabela normativa) não recebem oferta de venda mesmo com
   `payments_mode` ligado.
+
+## Collections do push da fila (PUSH-01 · #324 — `1798400000_push01_queue_push`)
+
+Inscrições de Web Push do turista e claims de envio idempotente. Escrita e
+leitura **somente** pela conta de serviço do Hub (`hub-servico@…`, papel
+`pesquisador`); o turista fala com as rotas `/api/fila/push` do Hub, nunca
+direto com o PocketBase. Operação das chaves VAPID:
+`docs/operations/PUSH_FILA_VAPID.md` (sem valores).
+
+### `queue_push_subscriptions`
+
+| Campo | Tipo | Obrigatório | Notas |
+|---|---|---|---|
+| `endpoint` | text (máx 2048) | sim | Endpoint do serviço de push do navegador |
+| `endpoint_hash` | text (64, hex) | sim | SHA-256 do endpoint; índice único (upsert/desativação) |
+| `p256dh` | text (máx 256) | sim | Chave pública do navegador (base64url) |
+| `auth` | text (máx 128) | sim | Segredo de autenticação da inscrição (base64url) |
+| `queue_token_hash` | text (64, hex) | sim | SHA-256 do `queue_token` — o token em claro nunca é gravado aqui |
+| `lang` | select | sim | `pt` \| `en` \| `es` (idioma do texto do push) |
+
+Sem nome, código do grupo ou atrativo. Inscrição expirada/revogada
+(404/410 no envio) e resíduo de dias anteriores são apagados pelo Hub.
+
+### `queue_push_deliveries`
+
+| Campo | Tipo | Obrigatório | Notas |
+|---|---|---|---|
+| `event_key` | text (64, hex) | sim | SHA-256 de inscrição + token hasheado + tipo + dia BRT; índice único = idempotência |
+| `subscription_id` | text (máx 64) | sim | Id da inscrição em `queue_push_subscriptions` |
+| `kind` | select | sim | `approaching` \| `next` \| `called` |
+
+Retenção curta: o Hub poda registros com mais de 2 dias a cada varredura.

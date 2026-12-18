@@ -463,7 +463,38 @@ class _RecordsScreenState extends State<RecordsScreen> {
     } else {
       await pp.cancelVisit(r.id, '${result.reason} (${actor.actorId})');
     }
-    if (context.mounted) _toast(context, '${r.code} removido das contagens.');
+    if (!context.mounted) return;
+    // #322: janela de 30 s para desfazer, com evento compensatório.
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('${r.code} removido das contagens.'),
+        duration: const Duration(seconds: 30),
+        action: SnackBarAction(
+          label: 'DESFAZER',
+          onPressed: () async {
+            final ok = _isFervedouro
+                ? await context.read<VisitProvider>().undoRemovalAudited(
+                    actorId: actor.actorId,
+                    actorRole: actor.actorRole,
+                    placeId: widget.place.id,
+                  )
+                : await pp.undoCancelVisit(
+                    r.id,
+                    actorId: actor.actorId,
+                    actorRole: actor.actorRole,
+                  );
+            if (context.mounted) {
+              _toast(
+                context,
+                ok
+                    ? '${r.code} restaurado.'
+                    : 'Janela de 30 s encerrada; exclusão mantida.',
+              );
+            }
+          },
+        ),
+      ),
+    );
   }
 
   void _toast(BuildContext context, String msg) =>

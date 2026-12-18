@@ -383,6 +383,7 @@ class SyncBadge extends StatelessWidget {
     required this.onTap,
     this.tooltip,
     this.noPlaces = false,
+    this.lastSyncAt,
   });
 
   final int pending;
@@ -390,6 +391,10 @@ class SyncBadge extends StatelessWidget {
   final VoidCallback onTap;
   final String? tooltip;
   final bool noPlaces;
+
+  /// Último sync confirmado pelo servidor (#321); null = ainda não
+  /// sincronizou neste aparelho/sessão — nunca inventar horário.
+  final DateTime? lastSyncAt;
 
   static const String noPlacesLabel = 'Sem locais';
   static const String noPlacesTooltip =
@@ -407,7 +412,9 @@ class SyncBadge extends StatelessWidget {
         ? 'Offline'
         : (pending > 0
               ? '$pending pend.'
-              : (showNoPlaces ? noPlacesLabel : 'Sync OK'));
+              : (showNoPlaces
+                    ? noPlacesLabel
+                    : formatLastSyncLabel(lastSyncAt)));
 
     return Tooltip(
       message: showNoPlaces
@@ -416,8 +423,10 @@ class SyncBadge extends StatelessWidget {
                 (hasError
                     ? 'Erro de sync'
                     : (pending > 0
-                          ? formatPendingOutboxLabel(pending)
-                          : 'Sincronizar')),
+                          ? '${formatPendingOutboxLabel(pending)} · '
+                                '${formatLastSyncLabel(lastSyncAt)}'
+                          : '${formatLastSyncLabel(lastSyncAt)} · '
+                                'tocar para sincronizar')),
       child: Material(
         color: JalapaoTheme.background,
         borderRadius: BorderRadius.circular(12),
@@ -465,6 +474,16 @@ class SyncBadge extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Rótulo do último sync confirmado (#321): hora local do aparelho ou
+/// estado explícito quando ainda não houve sync confirmado.
+String formatLastSyncLabel(DateTime? lastSyncAt) {
+  if (lastSyncAt == null) return 'Ainda não sincronizou';
+  final local = lastSyncAt.toLocal();
+  final hh = local.hour.toString().padLeft(2, '0');
+  final mm = local.minute.toString().padLeft(2, '0');
+  return 'Sincronizado às $hh:$mm';
 }
 
 /// Rótulo por extenso para pendências na outbox (A05).

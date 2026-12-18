@@ -49,6 +49,7 @@ void main() {
       int pending = 0,
       bool hasError = false,
       bool noPlaces = false,
+      DateTime? lastSyncAt,
     }) {
       return tester.pumpWidget(
         MaterialApp(
@@ -59,6 +60,7 @@ void main() {
                 pending: pending,
                 hasError: hasError,
                 noPlaces: noPlaces,
+                lastSyncAt: lastSyncAt,
                 onTap: () {},
                 tooltip: 'Sincronizar',
               ),
@@ -77,10 +79,27 @@ void main() {
       expect(tip.message, SyncBadge.noPlacesTooltip);
     });
 
-    testWidgets('com locais continua "Sync OK"', (tester) async {
+    testWidgets('sem sync confirmado mostra estado explícito (#321)', (
+      tester,
+    ) async {
       await pump(tester);
-      expect(find.text('Sync OK'), findsOneWidget);
+      expect(find.text('Ainda não sincronizou'), findsOneWidget);
       expect(find.text(SyncBadge.noPlacesLabel), findsNothing);
+    });
+
+    testWidgets('com sync confirmado mostra a hora local (#321)', (
+      tester,
+    ) async {
+      await pump(tester, lastSyncAt: DateTime(2026, 12, 17, 9, 5));
+      expect(find.text('Sincronizado às 09:05'), findsOneWidget);
+    });
+
+    test('formatLastSyncLabel nunca inventa horário', () {
+      expect(formatLastSyncLabel(null), 'Ainda não sincronizou');
+      expect(
+        formatLastSyncLabel(DateTime(2026, 12, 17, 23, 59)),
+        'Sincronizado às 23:59',
+      );
     });
 
     testWidgets('pendência e erro têm prioridade sobre "Sem locais"', (

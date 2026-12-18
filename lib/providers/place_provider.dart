@@ -14,9 +14,13 @@ import '../models/place.dart';
 import '../models/place_offer.dart';
 import '../models/place_visit.dart';
 import '../models/tourist_origin.dart';
+import '../models/folio.dart';
+import '../models/payment.dart';
 import '../models/reservation.dart';
 import '../models/visit.dart';
 import '../services/auth_service.dart';
+import '../services/folio/folio_commands.dart';
+import '../services/folio/folio_sync_down.dart';
 import '../services/sync/peer_merge.dart' show correctionMark;
 import '../services/sync/peer_pull.dart';
 import '../services/visits/stale_visits.dart';
@@ -24,6 +28,8 @@ import '../services/reservations/stale_reservations.dart';
 import '../services/sync_service.dart';
 import '../utils/secure_id.dart';
 import '../services/device_session.dart';
+import '../services/folio/meal_order_commands.dart';
+import '../services/folio/folio_settlement.dart';
 
 class PlaceProvider extends ChangeNotifier {
   static const String _normativeCacheKey = 'normativeCapacitiesCache';
@@ -32,7 +38,34 @@ class PlaceProvider extends ChangeNotifier {
   final Box<PlaceVisit> _placeVisitsBox;
   final Box<Reservation> _reservationsBox;
   final Box _configBox; // tabletId e outras configurações locais
+
+  /// #322: snapshot do último cancelamento, desfazível por 30 s.
+  ({PlaceVisit visit, DateTime expiresAt})? _lastCancel;
+  static const undoWindow = Duration(seconds: 30);
+  bool canUndoCancel(String visitId) =>
+      _lastCancel != null &&
+      _lastCancel!.visit.id == visitId &&
+      DateTime.now().isBefore(_lastCancel!.expiresAt);
   late final SyncService _syncService;
+  late final FolioLocalStore _folioStore;
+  late final FolioCommands _folioCommands;
+  late final FolioSyncDown _folioSyncDown;
+  bool _pullingFolios = false;
+
+  /// Comandos do folio (FOL-01 inc. 2) — lançamento offline via outbox.
+  FolioCommands get folioCommands => _folioCommands;
+
+  /// Meal orders/cozinha (FOL-01 inc. 3) — mesma projeção local e
+  /// outbox dos comandos do folio. Cutoff por place ainda no default
+  /// da spec (16:00 BRT): a config `places.meal_cutoff_local` entra
+  /// no resolver quando a tela de configuração/sync dela existir.
+  MealOrderCommands get mealOrderCommands => _mealOrderCommands;
+  late final MealOrderCommands _mealOrderCommands;
+
+  /// Settlement do folio (FOL-01 inc. 4): parcelas do `payment`
+  /// existente com `linked_ref=fol_*`, misto e lote de agência.
+  FolioSettlementCommands get folioSettlement => _folioSettlement;
+  late final FolioSettlementCommands _folioSettlement;
   late final PlaceOfferStore _offerStore;
   final PocketBase _pb = DeviceSession.client();
   Timer? _syncDownTimer;
@@ -76,6 +109,36 @@ class PlaceProvider extends ChangeNotifier {
       onError: _handleSyncError,
     );
     _syncService.startPeriodicSync();
+    _folioStore = KeyValueFolioStore(
+      read: (key) => _configBox.get(key),
+      write: (key, value) => _configBox.put(key, value),
+      keys: () => _configBox.keys.map((k) => k.toString()),
+    );
+    _folioCommands = FolioCommands(
+      store: _folioStore,
+      recordMutations: _syncService.recordMutations,
+    );
+    // Sync-down multi-tablet do folio (#320): mesma projeção local dos
+    // comandos; pendências/descartes/convergência passam pela outbox.
+    _folioSyncDown = FolioSyncDown(
+      fetch: _fetchRemote,
+      folios: _folioStore.folios,
+      charges: _folioStore.charges,
+      saveFolio: _folioStore.saveFolio,
+      saveCharge: _folioStore.saveCharge,
+      payments: _folioStore.payments,
+      savePayment: _folioStore.savePayment,
+      pendingEntityIds: () => _syncService.pendingEntityIds(const {
+        OutboxStore.entityGuestFolio,
+        OutboxStore.entityFolioCharge,
+        OutboxStore.entityPayment,
+      }),
+      discardPending: _syncService.discardPending,
+      recordMutations: (mutations) => _syncService.recordMutations([
+        for (final m in mutations)
+          SyncMutation.upsert(m.entityType, m.entityId, m.payload),
+      ]),
+    );
     _peers = PeerPuller(
       fetch: _fetchRemote,
       visitsBox: visitsBox,
@@ -85,6 +148,15 @@ class PlaceProvider extends ChangeNotifier {
     _clearStaleSession();
     // Sync-down: baixa places ativos e tabela normativa do PocketBase periodicamente
     _startSyncDownTimer();
+    // Meal orders (FOL-01 inc. 3): mesma projeção local e outbox do folio.
+    _mealOrderCommands = MealOrderCommands(
+      store: _folioStore,
+      recordMutations: _syncService.recordMutations,
+    );
+    _folioSettlement = FolioSettlementCommands(
+      store: _folioStore,
+      recordMutations: _syncService.recordMutations,
+    );
   }
 
   void _loadNormativeCapacitiesFromCache() {
@@ -155,6 +227,9 @@ class PlaceProvider extends ChangeNotifier {
   /// Operações pendentes na outbox transacional SQLite (SYNC-01).
   int get pendingOutboxCount => _syncService.stats.pendingCount;
 
+  /// Último sync confirmado pelo servidor (#321); null se ainda não houve.
+  DateTime? get lastSyncAt => _syncService.stats.lastSyncAt;
+
   /// Falhas consecutivas de sincronização — contador visível (SYNC-01).
   int get syncFailureCount => _syncService.stats.consecutiveFailures;
 
@@ -165,6 +240,7 @@ class PlaceProvider extends ChangeNotifier {
     notifyListeners();
     await _syncService.syncAll();
     if (_boxesUsable) await syncDownActivePlaces();
+    if (_boxesUsable) await pullPeers();
     notifyListeners();
   }
 
@@ -202,6 +278,9 @@ class PlaceProvider extends ChangeNotifier {
     // sempre no regime público normal (o monitor religa se aplicável).
     await _configBox.delete('guestExclusiveMode');
     notifyListeners();
+    // Tablet que acabou de assumir o local enxerga grupos e folios dos
+    // colegas sem esperar o próximo ciclo do timer.
+    unawaited(pullPeers());
   }
 
   Future<void> clearActiveSession() async {
@@ -314,8 +393,10 @@ class PlaceProvider extends ChangeNotifier {
   }
 
   /// MULTI-01: funde os grupos do local ativo vindos de outros tablets
-  /// (fervedouro por nome em `visits`, demais em `place_visits`). Falha de
-  /// rede é silenciosa — o tablet segue offline-first com o que tem.
+  /// (fervedouro por nome em `visits`, demais em `place_visits`) e, no
+  /// mesmo ciclo de 20 s, os folios/charges do local (#320). Falha de
+  /// rede é silenciosa e isolada por frente — o tablet segue
+  /// offline-first com o que tem, sem uma frente bloquear a outra.
   Future<void> pullPeers() async {
     if (!_boxesUsable) return;
     final placeId = activeSessionPlaceId;
@@ -324,18 +405,53 @@ class PlaceProvider extends ChangeNotifier {
     try {
       final place = _placesBox.get(placeId);
       var changed = false;
-      if (place?.type == 'fervedouro') {
-        final atrativo =
-            (_configBox.get('atrativo') as String?) ?? place?.name ?? '';
-        changed |= (await _peers.pullVisits(atrativo)).changed;
-      } else {
-        changed |= (await _peers.pullPlaceVisits(placeId)).changed;
+      try {
+        if (place?.type == 'fervedouro') {
+          final atrativo =
+              (_configBox.get('atrativo') as String?) ?? place?.name ?? '';
+          changed |= (await _peers.pullVisits(atrativo)).changed;
+        } else {
+          changed |= (await _peers.pullPlaceVisits(placeId)).changed;
+        }
+      } catch (e) {
+        debugPrint('[PlaceProvider] pullPeers: $e');
       }
-      if (changed) notifyListeners();
-    } catch (e) {
-      debugPrint('[PlaceProvider] pullPeers: $e');
+      changed |= (await syncDownFolios())?.changed ?? false;
+      if (changed && !_disposed) notifyListeners();
     } finally {
       _pullingPeers = false;
+    }
+  }
+
+  /// Sync-down de folios/charges do local ativo (#320): o segundo
+  /// tablet enxerga a conta aberta pelo primeiro e para de aceitar
+  /// lançamento em folio fechado/settled, sem reiniciar o app.
+  /// Devolve `null` sem local ativo, com pull já em voo ou em falha de
+  /// rede (registrada; o timer tenta de novo no próximo ciclo).
+  Future<FolioSyncDownResult?> syncDownFolios() async {
+    if (!_boxesUsable || _pullingFolios) return null;
+    final placeId = activeSessionPlaceId;
+    if (placeId == null || placeId.isEmpty) return null;
+    _pullingFolios = true;
+    try {
+      final result = await _folioSyncDown.pull(placeId);
+      if (result.skipped > 0 ||
+          result.conflicts > 0 ||
+          result.paymentsUnavailable) {
+        debugPrint(
+          '[PlaceProvider] syncDownFolios: skipped=${result.skipped} '
+          'conflicts=${result.conflicts} '
+          'converged=${result.convergedDuplicates} '
+          'paymentsUnavailable=${result.paymentsUnavailable}',
+        );
+      }
+      if (result.changed && !_disposed) notifyListeners();
+      return result;
+    } catch (e) {
+      debugPrint('[PlaceProvider] syncDownFolios: $e');
+      return null;
+    } finally {
+      _pullingFolios = false;
     }
   }
 
@@ -999,6 +1115,10 @@ class PlaceProvider extends ChangeNotifier {
       isSynced: false,
       notes: priorNotes.isEmpty ? stamp : '$priorNotes | $stamp',
     );
+    _lastCancel = (
+      visit: visit.copyWith(isSynced: false),
+      expiresAt: DateTime.now().add(undoWindow),
+    );
     await _placeVisitsBox.put(visitId, updated);
     await _syncService.recordMutation(
       SyncMutation.upsert(
@@ -1008,6 +1128,56 @@ class PlaceProvider extends ChangeNotifier {
       ),
     );
     notifyListeners();
+  }
+
+  /// Desfaz o cancelamento dentro de 30 s (#322): restaura status/notes
+  /// anteriores com marca de correção e evento compensatório auditável.
+  Future<bool> undoCancelVisit(
+    String visitId, {
+    required String actorId,
+    String actorRole = 'operador',
+  }) async {
+    final pending = _lastCancel;
+    if (pending == null || !canUndoCancel(visitId)) return false;
+    _lastCancel = null;
+    final prior = pending.visit;
+    final stamp =
+        '$correctionMark cancelamento desfeito ${brtStamp(DateTime.now())}';
+    final notes = (prior.notes ?? '').trim();
+    final restored = prior.copyWith(
+      isSynced: false,
+      notes: notes.isEmpty ? stamp : '$notes | $stamp',
+    );
+    final event = ManualAdjustmentEvent.create(
+      adjustmentType: ManualAdjustmentType.occupancyRecount,
+      placeId: prior.placeId,
+      placeName: getPlace(prior.placeId)?.name ?? 'Local',
+      targetVisitId: prior.id,
+      targetGroupCode: prior.id,
+      previousValue: 0,
+      newValue: prior.paxQty,
+      reasonCategory: ManualAdjustmentReasonCategory.other,
+      reason: 'Desfazer cancelamento dentro de 30 s (#322)',
+      actorId: actorId,
+      actorRole: actorRole,
+      deviceId: tabletId.isNotEmpty ? tabletId : 'tablet-sem-id',
+    );
+    await ManualAdjustmentStore.append(_configBox, event);
+    await _placeVisitsBox.put(visitId, restored);
+    await _syncService.recordMutations([
+      SyncMutation.create(
+        OutboxStore.entityManualAdjustment,
+        event.id,
+        event.toJson(),
+      ),
+      SyncMutation.upsert(
+        OutboxStore.entityPlaceVisit,
+        restored.id,
+        restored.toJson(),
+      ),
+    ]);
+    notifyListeners();
+    return true;
   }
 
   /// Corrige atributos de um registro sem tocar na cronologia — erro de
@@ -1201,7 +1371,36 @@ class PlaceProvider extends ChangeNotifier {
         updated.toJson(),
       ),
     );
+    await _openFolioOnCheckIn(updated);
     notifyListeners();
+  }
+
+  /// Cascata `folio.open` do check-in (folio.md §6.1 perfil a): a conta
+  /// da estadia nasce junto com a entrada, sem tela separada. Best-effort
+  /// em relação ao check-in — falha aqui não desfaz a entrada registrada;
+  /// a abertura explícita (recuperação) cobre o folio que não cascateou.
+  /// Sessão: o app ainda não tem entidade de sessão de monitoramento, então
+  /// `session_id` deriva do tablet (`ses_<tabletId>`) até essa frente.
+  Future<void> _openFolioOnCheckIn(Reservation reservation) async {
+    // Conta de estadia é de hospedagem/restaurante (tipos de reserva);
+    // check-in de atrativo (fervedouro/cachoeira) não abre folio.
+    final type = getPlace(reservation.placeId)?.type;
+    if (type == null || !Place.reservationTypes.contains(type)) return;
+    try {
+      final tablet = tabletId.isNotEmpty ? tabletId : 'tablet-sem-id';
+      await _folioCommands.openOnCheckIn(
+        stay: FolioStaySnapshot(
+          reservationRef: reservation.id,
+          placeId: reservation.placeId,
+          status: reservation.status,
+          tableLabel: reservation.tableLabel,
+        ),
+        sessionId: 'ses_$tablet',
+        actor: FolioActor(id: tablet, role: 'operador'),
+      );
+    } catch (e) {
+      debugPrint('[PlaceProvider] folio.open em cascata falhou: $e');
+    }
   }
 
   /// Faz check-out: no_local → concluida
@@ -1274,6 +1473,7 @@ class PlaceProvider extends ChangeNotifier {
         reservation.toJson(),
       ),
     );
+    await _openFolioOnCheckIn(reservation);
     notifyListeners();
   }
 
@@ -1404,6 +1604,40 @@ class PlaceProvider extends ChangeNotifier {
         .toList()
       ..sort((a, b) => b.scheduledTime.compareTo(a.scheduledTime));
   }
+
+  /// Projeção local do folio para a UI do operador (contas/extrato/
+  /// cozinha). Somente leitura: escrita é pelos comandos, que
+  /// registram na outbox. Sem nome/telefone de hóspede (spec §1.1).
+  List<GuestFolio> get allFolios => _folioStore.folios();
+  List<FolioCharge> get allFolioCharges => _folioStore.charges();
+  List<MealOrder> get allMealOrders => _folioStore.orders();
+
+  /// Parcelas do acerto (inc. 4): `payment` com `linked_ref=fol_*`.
+  /// O saldo derivado já as abate via `FolioCommands.balanceCents`.
+  List<Payment> get allFolioPayments => _folioStore.payments();
+
+  /// Sessão operacional derivada do tablet — mesmo `session_id` da
+  /// cascata de check-in, até existir entidade de sessão de
+  /// monitoramento (ver `_openFolioOnCheckIn`).
+  String get folioSessionId =>
+      'ses_${tabletId.isNotEmpty ? tabletId : 'tablet-sem-id'}';
+
+  /// Fotografias de estadia (sem PII) p/ elegibilidade do folio:
+  /// só referência, local, estado, mesa e tamanho do grupo.
+  Map<String, FolioStaySnapshot> folioStaysByRef(String placeId) => {
+    for (final r in _reservationsBox.values.where((r) => r.placeId == placeId))
+      r.id: FolioStaySnapshot(
+        reservationRef: r.id,
+        placeId: r.placeId,
+        status: r.status,
+        tableLabel: r.tableLabel,
+        paxQty: r.paxQty,
+      ),
+  };
+
+  /// A UI do folio executou um comando: republica p/ badge de sync e
+  /// demais telas enxergarem a pendência na outbox.
+  void notifyFolioChanged() => notifyListeners();
 
   @override
   void dispose() {

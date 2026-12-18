@@ -172,6 +172,20 @@
       ]
     },
     {
+      "id": "app.folio-contas",
+      "superficie": "app",
+      "nome": "Contas da estadia (folio), acerto, extrato e cozinha",
+      "onde": "Reservas (pousadas e restaurantes) → Contas (fechar conta com acerto total/parcial/misto, imprimir extrato)",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "lib/screens/place_reservation_screen.dart",
+          "contem": "FolioScreen("
+        }
+      ],
+      "desde": "FOL-01 UI"
+    },
+    {
       "id": "app.cobrancas-do-dia",
       "superficie": "app",
       "nome": "Cobranças do dia",
@@ -490,6 +504,23 @@
         {
           "arquivo": "hub/src/app/fila/[token]/page.tsx",
           "contem": "export default"
+        }
+      ]
+    },
+    {
+      "id": "hub.conta",
+      "superficie": "hub",
+      "nome": "Conta da estadia do hóspede (folio)",
+      "rota": "/conta/[token]",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/app/conta/[token]/page.tsx",
+          "contem": "export default"
+        },
+        {
+          "arquivo": "hub/src/app/api/conta/route.ts",
+          "contem": "resolveConta"
         }
       ]
     },
