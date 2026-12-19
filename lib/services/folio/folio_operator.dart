@@ -21,12 +21,20 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/ephemeral_group_code.dart';
 import '../../models/folio.dart';
+import '../../models/menu_item.dart';
 import '../../models/payment.dart';
 import '../../providers/enterprise_provider.dart';
 import '../../providers/place_provider.dart';
 import '../../utils/brt.dart';
+import '../../utils/folio_labels.dart';
 import '../auth_service.dart';
+import '../device_session.dart';
+import '../payments/menu_cache_store.dart';
+import '../payments/menu_service.dart';
+import '../payments/order_charge_service.dart';
+import '../payments/pay_api_client.dart';
 import 'folio_commands.dart';
 import 'folio_settlement.dart';
 import 'folio_statement.dart';
@@ -49,6 +57,7 @@ class FolioListEntry {
     required this.eligible,
     required this.openOrders,
     this.ineligibleReason,
+    this.stayCode,
   });
 
   final GuestFolio folio;
@@ -58,6 +67,10 @@ class FolioListEntry {
   final bool eligible;
   final String? ineligibleReason;
   final int openOrders;
+
+  /// Código `G-###` da estadia (reserva anônima), p/ a lista mostrar
+  /// qual conta é qual sem expor nome de hóspede.
+  final String? stayCode;
 }
 
 /// Estadia `no_local` ainda sem conta (recuperação do §6.1 perfil b:
@@ -95,6 +108,7 @@ class FolioOperator extends ChangeNotifier {
     FolioSettlementCommands? settlement,
     List<Payment> Function()? payments,
     FolioStatementIssuer? issueStatement,
+    Future<List<MenuItem>> Function(String placeId)? menuItemsLoader,
     required List<GuestFolio> Function() folios,
     required List<FolioCharge> Function() charges,
     required List<MealOrder> Function() orders,
@@ -113,6 +127,7 @@ class FolioOperator extends ChangeNotifier {
        _settlement = settlement,
        _payments = payments,
        _issueStatement = issueStatement,
+       _menuItemsLoader = menuItemsLoader,
        _folios = folios,
        _charges = charges,
        _orders = orders,
@@ -144,6 +159,27 @@ class FolioOperator extends ChangeNotifier {
       mealCommands: provider.mealOrderCommands,
       settlement: provider.folioSettlement,
       payments: () => provider.allFolioPayments,
+      menuItemsLoader: (placeId) async {
+        // Cardápio do local (online renova o cache; offline cai no
+        // cache da última sincronia) p/ pré-preencher o preço do
+        // lançamento — valor continua editável, nada é cobrado aqui.
+        MenuCacheStore? cache;
+        try {
+          cache = await MenuCacheStore.open();
+        } catch (_) {
+          cache = null;
+        }
+        try {
+          final result = await MenuService(
+            pb: DeviceSession.client(),
+            charge: OrderChargeService(api: PayApiClient()),
+            cache: cache,
+          ).loadItems(placeId);
+          return result.items;
+        } catch (_) {
+          return cache?.itemsFor(placeId) ?? const <MenuItem>[];
+        }
+      },
       issueStatement:
           ({required folio, required placeName, required statement}) async {
             final receipt = await enterprise.issueFolioStatement(
@@ -167,6 +203,7 @@ class FolioOperator extends ChangeNotifier {
               placeId: r.placeId,
               status: r.status,
               tableLabel: r.tableLabel,
+              stayCode: EphemeralGroupCode.normalize(r.guestName),
               paxQty: r.paxQty,
             ),
             paxQty: r.paxQty,
@@ -217,6 +254,8 @@ class FolioOperator extends ChangeNotifier {
   final FolioSettlementCommands? _settlement;
   final List<Payment> Function()? _payments;
   final FolioStatementIssuer? _issueStatement;
+  final Future<List<MenuItem>> Function(String placeId)? _menuItemsLoader;
+  final Map<String, List<MenuItem>> _menuCache = {};
   final List<GuestFolio> Function() _folios;
   final List<FolioCharge> Function() _charges;
   final List<MealOrder> Function() _orders;
@@ -286,6 +325,7 @@ class FolioOperator extends ChangeNotifier {
           ineligibleReason: folio.isOpen && !eligible
               ? 'Estadia não está no local — lançamento bloqueado'
               : null,
+          stayCode: stays[folio.reservationRef]?.stayCode,
         ),
       );
     }
@@ -395,6 +435,30 @@ class FolioOperator extends ChangeNotifier {
           );
         }(),
     ];
+  }
+
+  /// Código `G-###` da estadia da conta, quando houver.
+  String? stayCodeFor(GuestFolio folio) => _stayFor(folio)?.stayCode;
+
+  /// Item do cardápio do local correspondente ao rótulo (ex.:
+  /// `Jantar`), p/ pré-preencher o preço editável do lançamento.
+  /// Sem cardápio/correspondência devolve `null` — nunca inventa preço.
+  Future<MenuItem?> menuItemFor({
+    required String placeId,
+    required String label,
+  }) async {
+    final loader = _menuItemsLoader;
+    if (loader == null) return null;
+    var items = _menuCache[placeId];
+    if (items == null) {
+      try {
+        items = await loader(placeId);
+      } catch (_) {
+        items = const <MenuItem>[];
+      }
+      _menuCache[placeId] = items;
+    }
+    return menuItemForLabel(items, label);
   }
 
   FolioStaySnapshot? _stayFor(GuestFolio folio) {

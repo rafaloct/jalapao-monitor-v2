@@ -1531,6 +1531,7 @@ class PlaceProvider extends ChangeNotifier {
           placeId: reservation.placeId,
           status: reservation.status,
           tableLabel: reservation.tableLabel,
+          stayCode: EphemeralGroupCode.normalize(reservation.guestName),
         ),
         sessionId: 'ses_$tablet',
         actor: FolioActor(id: tablet, role: 'operador'),
@@ -1775,6 +1776,7 @@ class PlaceProvider extends ChangeNotifier {
         placeId: r.placeId,
         status: r.status,
         tableLabel: r.tableLabel,
+        stayCode: EphemeralGroupCode.normalize(r.guestName),
         paxQty: r.paxQty,
       ),
   };
