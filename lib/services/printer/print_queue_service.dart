@@ -192,51 +192,60 @@ class PrintQueueService {
   }
 
   /// Drena a fila física enquanto houver `pending` e o adapter estiver
-  /// `ready`. Um job falho vira `failed` (terminal) e interrompe o lote —
+  /// `ready`. Um job falho vira `failed` (terminal) e interrompe o dreno —
   /// jobs restantes ficam `pending` para reenvio auditado (não se queimam
   /// vias em impressora quebrada).
+  ///
+  /// Repete lotes até esvaziar: `pendingBatch` devolve no máximo 50 e jobs
+  /// enfileirados durante o dreno (cujo `drain()` retorna pelo guarda
+  /// `_draining`) entram no lote seguinte — sem isso, o excedente ficava
+  /// `pending` até um gatilho futuro incerto (#6).
   Future<void> drain() async {
     if (_draining) return;
     _draining = true;
     try {
-      final batch = await _jobs.pendingBatch();
-      if (batch.isEmpty) return;
       final adapter = _manager.adapter;
-      var status = await adapter.queryStatus();
-      if (status.state == PrinterAdapterState.disconnected ||
-          status.state == PrinterAdapterState.fault) {
-        // Reconexão automática permitida (spec §4) antes de desistir.
-        await adapter.connect();
-        status = await adapter.queryStatus();
-      }
-      if (status.state != PrinterAdapterState.ready) {
-        // Sem canal — jobs permanecem pending; a operação do atrativo segue
-        // e o documento fica reimprimível (spec §4, fallback gracioso).
-        return;
-      }
-      for (final job in batch) {
-        await _jobs.markPrinting(job.seq);
-        final result = await adapter.printDocument(
-          PrintDocument(
-            jobRef: job.jobRef,
-            payload: job.payload,
-            qrPayload: job.qrPayload,
-            cut: job.cut,
-          ),
-        );
-        if (result.ok) {
-          await _jobs.markDone(job.seq);
-          await _emitFromRow(job, event: 'completed');
-        } else {
-          final kind = _errorKindName(result.errorKind);
-          await _jobs.markFailed(job.seq, kind, result.detail);
-          await _emitFromRow(
-            job,
-            event: 'failed',
-            errorKind: kind,
-            detail: result.detail,
+      while (true) {
+        final batch = await _jobs.pendingBatch();
+        if (batch.isEmpty) return;
+        var status = await adapter.queryStatus();
+        if (status.state == PrinterAdapterState.disconnected ||
+            status.state == PrinterAdapterState.fault) {
+          // Reconexão automática permitida (spec §4) antes de desistir.
+          await adapter.connect();
+          status = await adapter.queryStatus();
+        }
+        if (status.state != PrinterAdapterState.ready) {
+          // Sem canal — jobs permanecem pending; a operação do atrativo segue
+          // e o documento fica reimprimível (spec §4, fallback gracioso).
+          return;
+        }
+        for (final job in batch) {
+          await _jobs.markPrinting(job.seq);
+          final result = await adapter.printDocument(
+            PrintDocument(
+              jobRef: job.jobRef,
+              payload: job.payload,
+              qrPayload: job.qrPayload,
+              cut: job.cut,
+            ),
           );
-          break;
+          if (result.ok) {
+            await _jobs.markDone(job.seq);
+            await _emitFromRow(job, event: 'completed');
+          } else {
+            final kind = _errorKindName(result.errorKind);
+            await _jobs.markFailed(job.seq, kind, result.detail);
+            await _emitFromRow(
+              job,
+              event: 'failed',
+              errorKind: kind,
+              detail: result.detail,
+            );
+            // Falha interrompe o dreno inteiro (não só o lote): os restantes
+            // ficam pending para reenvio auditado.
+            return;
+          }
         }
       }
     } finally {
