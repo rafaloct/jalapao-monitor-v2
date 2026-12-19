@@ -88,7 +88,7 @@ services:
       - APP_APK_URL=${APP_APK_URL:-https://github.com/rafaloct/jalapao-monitor-v2/releases/latest/download/jalapao-monitor.apk}
       - APP_APK_VERSION=${APP_APK_VERSION:-}
       # Contato em /privacidade e /termos.
-      - PRIVACY_CONTACT_EMAIL=${PRIVACY_CONTACT_EMAIL:-}
+      - PRIVACY_CONTACT_EMAIL=${PRIVACY_CONTACT_EMAIL:-adm@triovia.org}
       # Contribuições públicas (fotos sem login, CTB-1). Sem as chaves do
       # Turnstile o envio fica desligado; sem a da Vision as fotos entram na
       # fila sem análise e não podem ser aprovadas até reanalisar.
