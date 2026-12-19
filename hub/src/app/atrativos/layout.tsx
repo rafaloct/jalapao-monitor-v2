@@ -9,6 +9,13 @@ import { ContribOutbox } from '@/components/atrativos/ContribOutbox';
 import { publicContribSiteKey } from '@/lib/contrib/config';
 import { AtrativosServiceWorker } from '@/components/atrativos/AtrativosServiceWorker';
 import { TWA_MANIFEST_PATH } from '@/lib/tourist-twa';
+import {
+  PRIVACY_PATH,
+  RESEARCH_PARTNER,
+  TERMS_PATH,
+  TRIOVIA_CNPJ,
+  TRIOVIA_LEGAL_NAME,
+} from '@/lib/legal-identity';
 import type { AtrativosLang } from '@/lib/atrativos-i18n';
 
 export const metadata: Metadata = {
@@ -39,6 +46,20 @@ const PRIVACY_LABEL: Record<AtrativosLang, string> = {
   pt: 'Política de privacidade',
   en: 'Privacy policy',
   es: 'Política de privacidad',
+};
+
+// Identidade legal no rodapé (#268): TrioVia responsável pela plataforma;
+// UFT/NERUDS parceira de pesquisa (razão social/CNPJ em lib/legal-identity).
+const RESPONSIBLE_LABEL: Record<AtrativosLang, string> = {
+  pt: 'Responsável pela plataforma',
+  en: 'Platform operator',
+  es: 'Responsable de la plataforma',
+};
+
+const RESEARCH_PARTNER_LABEL: Record<AtrativosLang, string> = {
+  pt: 'parceira de pesquisa',
+  en: 'research partner',
+  es: 'socia de investigación',
 };
 
 export const viewport: Viewport = {
@@ -90,13 +111,17 @@ export default function AtrativosLayout({ children }: Readonly<{ children: React
         <footer className="border-t border-jalapao-border bg-jalapao-surface">
           <div className="mx-auto max-w-6xl space-y-2 px-4 py-6 text-sm text-jalapao-textMuted sm:px-6">
             <p>{t.footerProject}</p>
+            <p>
+              {RESPONSIBLE_LABEL[lang]}: {TRIOVIA_LEGAL_NAME} (TrioVia), CNPJ {TRIOVIA_CNPJ}.{' '}
+              {RESEARCH_PARTNER} — {RESEARCH_PARTNER_LABEL[lang]}.
+            </p>
             <p>{t.footerDisclaimer}</p>
             <p>
-              <a href="/privacidade" className="underline decoration-jalapao-primary/40 underline-offset-2">
+              <a href={PRIVACY_PATH} className="underline decoration-jalapao-primary/40 underline-offset-2">
                 {PRIVACY_LABEL[lang]}
               </a>
               {' · '}
-              <a href="/termos" className="underline decoration-jalapao-primary/40 underline-offset-2">
+              <a href={TERMS_PATH} className="underline decoration-jalapao-primary/40 underline-offset-2">
                 {TERMS_LABEL[lang]}
               </a>
             </p>

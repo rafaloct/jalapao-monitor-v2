@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ContaView } from '@/lib/conta';
 import { fmtTimeBRT } from '@/lib/tz';
+import { TERMS_PATH } from '@/lib/legal-identity';
 
 const SERVICE_LABEL: Record<string, string> = {
   breakfast: 'Café da manhã',
@@ -122,7 +123,7 @@ export default function ContaClient({ token }: { token: string }) {
       <p className="mt-1 text-sm text-jalapao-textMuted">
         Quem vende e presta é o local onde você está hospedado; esta página só mostra os lançamentos
         da sua estadia. O acerto é na recepção. Veja os{' '}
-        <a className="underline" href="/termos">
+        <a className="underline" href={TERMS_PATH}>
           Termos de uso
         </a>
         .

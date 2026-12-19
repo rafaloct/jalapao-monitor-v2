@@ -175,7 +175,13 @@ describe('sitemap.xml e robots.txt', () => {
       makePlace({ id: 'clpi', type: 'praia_fluvial', requires_community_approval: true, community_approval_status: 'pending' }),
     ];
     const urls = buildAtrativosSitemap(SITE, places).map((e) => e.url);
-    assert.deepEqual(urls, [`${SITE}/atrativos`, `${SITE}/atrativos/a_ok`, `${SITE}/atrativos/b_ok`]);
+    assert.deepEqual(urls, [
+      `${SITE}/atrativos`,
+      `${SITE}/atrativos/privacidade`,
+      `${SITE}/atrativos/termos`,
+      `${SITE}/atrativos/a_ok`,
+      `${SITE}/atrativos/b_ok`,
+    ]);
   });
   it('robots libera /atrativos e assets e bloqueia o resto', () => {
     const r = buildAtrativosRobots(SITE);
@@ -184,6 +190,9 @@ describe('sitemap.xml e robots.txt', () => {
     assert.ok((rule.allow as string[]).includes('/_next/static/'));
     // TWA do turista (#268): o Asset Links e a política não podem ficar bloqueados.
     assert.ok((rule.allow as string[]).includes('/.well-known/'));
+    assert.ok((rule.allow as string[]).includes('/atrativos/privacidade'));
+    assert.ok((rule.allow as string[]).includes('/atrativos/termos'));
+    // Legadas na raiz seguem liberadas para o robô seguir o redirect permanente.
     assert.ok((rule.allow as string[]).includes('/privacidade'));
     assert.ok((rule.allow as string[]).includes('/termos'));
     assert.equal(rule.disallow, '/');

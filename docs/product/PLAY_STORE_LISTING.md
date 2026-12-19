@@ -26,7 +26,7 @@ de campo, o painel operacional (`/`), a TV (`/tv`), `/login` ou `/pagamentos`.
 | Web App Manifest e ícones | Feito na #268 (14/12/2026): `/atrativos/manifest.webmanifest`, ligado só no layout de `/atrativos`; ícones já existiam em `hub/public/` | `hub/src/lib/tourist-twa.ts`, `hub/src/app/atrativos/manifest.webmanifest/route.ts` |
 | `/.well-known/assetlinks.json` | Feito na #268; lê `TWA_PACKAGE` e `TWA_SHA256_FINGERPRINTS` do ambiente e devolve `[]` sem elas. Valores padrão públicos (pacote e impressões digitais) versionados em `ops/dokploy/docker-compose.yml`; o env do Dokploy só é necessário para trocá-los — confirmar o deploy ao vivo | `hub/src/app/.well-known/assetlinks.json/route.ts` |
 | Projeto Android da TWA (Bubblewrap) | `twa-manifest.json` com placeholders na #268; projeto Gradle gerado fora do git; **sem keystore** | `apps/tourist-twa/` |
-| Página de política de privacidade | Feita na #268 em `/privacidade`; contato vem de `PRIVACY_CONTACT_EMAIL` | `hub/src/app/privacidade/page.tsx` |
+| Página de política de privacidade | Feita na #268 em `/atrativos/privacidade` (legada `/privacidade` redireciona); contato vem de `PRIVACY_CONTACT_EMAIL` | `hub/src/app/atrativos/privacidade/page.tsx` |
 | Posição na fila `/fila/<token>` | Existe, mas fica **fora** desta primeira versão (ver §9) | `docs/contracts/queue-notification.md` |
 
 ## 1. Título (máx. 30 caracteres)
@@ -187,12 +187,12 @@ Vision (análise de conteúdo e rostos) e Cloudflare Turnstile (anti-robô)
 são prestadores de serviço do projeto. A foto aprovada é **publicada** na
 página do atrativo com licença CC BY 4.0 (D2), e isso é dito no envio.
 Exclusão: pedido pelo contato da política (`PRIVACY_CONTACT_EMAIL`, hoje
-`adm@triovia.org` em `/privacidade` e `/termos`), informando a data e o
+`adm@triovia.org` em `/atrativos/privacidade` e `/atrativos/termos`), informando a data e o
 atrativo (não há conta).
 
 Enviado na Play Console em 15/12/2026: coleta = Sim; criptografia em trânsito
 = Sim; criação de conta = "não permite"; exclusão de dados sem conta = Sim
-(`https://guia.triovia.org/privacidade`); os quatro tipos acima, nenhum
+(`https://guia.triovia.org/atrativos/privacidade`; a legada `/privacidade` redireciona permanentemente); os quatro tipos acima, nenhum
 compartilhado, todos opcionais, localização efêmera.
 
 Respostas propostas (antes das contribuições):
@@ -200,7 +200,7 @@ Respostas propostas (antes das contribuições):
 1. **O app coleta ou compartilha algum dos tipos de dados exigidos?** Não. A localização usada por "Perto de mim" é processada só no aparelho e não sai dele, o que a Play não conta como coleta; mesmo assim a política de privacidade explica o uso, porque o Chrome mostra o pedido de permissão dentro do app.
 2. **Os dados são criptografados em trânsito?** Sim (HTTPS é obrigatório para a TWA verificar o domínio).
 3. **Há como pedir exclusão de dados?** Não se aplica: não há conta nem dados do usuário guardados pelo app.
-4. **Política de privacidade:** URL obrigatória: `https://guia.triovia.org/privacidade`. Responsável decidido: TrioVia (CNPJ 70.750.195/0001-72), contato `adm@triovia.org`, encarregado Rafael. Falta verificar logs/IP reais e retenção (sugerido 30 dias) antes de (re)enviar questionários — PLAY-3.
+4. **Política de privacidade:** URL obrigatória: `https://guia.triovia.org/atrativos/privacidade` (legada `/privacidade` → redirect permanente). Responsável decidido: TrioVia (CNPJ 70.750.195/0001-72), contato `adm@triovia.org`, encarregado Rafael. Falta verificar logs/IP reais e retenção (sugerido 30 dias) antes de (re)enviar questionários — PLAY-3.
 
 Pontos a confirmar antes de enviar (podem mudar a resposta 1):
 
