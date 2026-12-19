@@ -9,6 +9,9 @@
 #   PAYAPI_MP_WEBHOOK_SECRET — secret do webhook (Dev Dashboard > Webhooks)
 #   SQL_PASS — senha do postgres interno
 #   PAYAPI_DEVICE_KEY — chave compartilhada X-Device-Key (tablets + Hub proxy)
+#   PAYAPI_ALLOW_EMPTY_DEVICE_KEY / PAYAPI_ALLOW_EMPTY_WEBHOOK_SECRET —
+#     transicao explicita (default false): sem secret, device/webhook = 503
+#     fail-closed. So ligar (true) em ambiente ainda sem secret distribuido.
 #   PAYAPI_PLATFORM_FEE_BPS — taxa da plataforma em bps (default 100 = 1%)
 #   PAYAPI_MP_SPLIT_ENABLED — "true" so quando a conta integradora tiver modelo
 #     Marketplace (exige CNPJ verificado). Default false = modo degradado PF:
@@ -37,6 +40,8 @@ services:
       PAYAPI_MP_OAUTH_REDIRECT_URI: ${PAYAPI_MP_OAUTH_REDIRECT_URI:-https://jalapao-pay.ipexdesenvolvimento.cloud/oauth/callback}
       PAYAPI_MP_SPLIT_ENABLED: ${PAYAPI_MP_SPLIT_ENABLED:-false}
       PAYAPI_DEVICE_KEY: ${PAYAPI_DEVICE_KEY:-}
+      PAYAPI_ALLOW_EMPTY_DEVICE_KEY: ${PAYAPI_ALLOW_EMPTY_DEVICE_KEY:-false}
+      PAYAPI_ALLOW_EMPTY_WEBHOOK_SECRET: ${PAYAPI_ALLOW_EMPTY_WEBHOOK_SECRET:-false}
       PAYAPI_PLATFORM_FEE_BPS: ${PAYAPI_PLATFORM_FEE_BPS:-100}
     depends_on:
       postgres:

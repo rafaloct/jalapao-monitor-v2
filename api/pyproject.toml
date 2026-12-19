@@ -22,6 +22,10 @@ dev = [
     "pytest-asyncio>=0.23",
     "httpx>=0.27",
     "aiosqlite>=0.19",
+    # Ponte tests/test_pay_api_ci.py roda a suite de ops/pay-api em
+    # subprocesso; sao as deps dela que a api/ nao tem.
+    "cryptography>=42",
+    "pynacl>=1.5",
 ]
 
 [tool.setuptools.packages.find]

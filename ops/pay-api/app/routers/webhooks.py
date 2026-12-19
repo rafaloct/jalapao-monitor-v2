@@ -8,6 +8,7 @@ payment (pending -> approved -> refunded) continuem sendo aplicadas.
 """
 import hashlib
 import hmac as hmac_mod
+import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
@@ -18,6 +19,7 @@ from ..config import get_settings
 from ..db import get_session
 
 router = APIRouter(tags=["webhooks"])
+logger = logging.getLogger("jalapao_pay_api.webhooks")
 
 STATUS_MAP = {
     "approved": "paid",
@@ -34,8 +36,10 @@ STATUS_MAP = {
 def _valid_signature(request: Request, data_id: str) -> bool:
     """x-signature: ts=<ts>,v1=<hmac-sha256 do manifest> — doc MP webhooks."""
     s = get_settings()
-    if not s.mp_webhook_secret:
-        return True  # secret ausente (#manual) — valida so via fetch-by-id
+    if not s.mp_webhook_secret.strip():
+        # So chega aqui na transicao explicita (handler recusa 503 antes,
+        # salvo PAYAPI_ALLOW_EMPTY_WEBHOOK_SECRET=true): valida via fetch-by-id.
+        return True
     sig = request.headers.get("x-signature", "")
     parts = dict(p.split("=", 1) for p in sig.split(",") if "=" in p)
     ts, v1 = parts.get("ts"), parts.get("v1")
@@ -44,13 +48,28 @@ def _valid_signature(request: Request, data_id: str) -> bool:
     req_id = request.headers.get("x-request-id", "")
     manifest = f"id:{data_id.lower()};request-id:{req_id};ts:{ts};"
     digest = hmac_mod.new(
-        s.mp_webhook_secret.encode(), manifest.encode(), hashlib.sha256
+        s.mp_webhook_secret.strip().encode(), manifest.encode(), hashlib.sha256
     ).hexdigest()
     return hmac_mod.compare_digest(digest, v1)
 
 
 @router.post("/webhooks/mp")
 async def mp_webhook(request: Request, session: AsyncSession = Depends(get_session)):
+    # Fail-closed: sem secret nao da para validar x-signature; recusar 503
+    # (MP reentrega) em vez de aceitar webhook nao assinado. Transicao so
+    # com PAYAPI_ALLOW_EMPTY_WEBHOOK_SECRET=true explicito (default false).
+    settings = get_settings()
+    if not settings.mp_webhook_secret.strip():
+        if not settings.allow_empty_webhook_secret:
+            logger.error(
+                "PAYAPI_MP_WEBHOOK_SECRET vazia: webhook recusado (fail-closed 503)"
+            )
+            raise HTTPException(503, "PAYAPI_MP_WEBHOOK_SECRET não configurada")
+        logger.warning(
+            "PAYAPI_MP_WEBHOOK_SECRET vazia e "
+            "PAYAPI_ALLOW_EMPTY_WEBHOOK_SECRET=true: webhook sem assinatura "
+            "(transição explícita)"
+        )
     raw_body = await request.body()
     body_json: dict = {}
     if raw_body:
