@@ -32,7 +32,7 @@ function contrastRatio(foreground: number[], background: number[]) {
 }
 
 test.describe('páginas do turista (celular)', () => {
-  test('índice: situação honesta por atrativo e caminho para a fila', async ({ page }) => {
+  test('índice: situação honesta por atrativo, sem caminho para a fila na v1', async ({ page }) => {
     await page.goto('/atrativos');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
@@ -43,7 +43,8 @@ test.describe('páginas do turista (celular)', () => {
     const velha = page.getByRole('link', { name: /Cachoeira da Velha/ });
     await expect(velha).toContainText('Sem registro recente');
 
-    await expect(page.getByRole('link', { name: /Já está na fila/ })).toHaveAttribute('href', '/fila');
+    // v1 TWA (#268): escopo só /atrativos, sem link para /fila.
+    await expect(page.getByRole('link', { name: /Já está na fila/ })).toHaveCount(0);
     await semRolagemLateral(page);
   });
 
