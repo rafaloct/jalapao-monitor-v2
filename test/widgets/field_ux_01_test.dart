@@ -39,6 +39,9 @@ class _VisitStub extends ChangeNotifier implements VisitProvider {
   int get bathTimeMinutes => 20;
 
   @override
+  Future<void> initializeBathCycleForPlace(Place? place) async {}
+
+  @override
   int get photoBufferMinutes => 5;
 
   @override
