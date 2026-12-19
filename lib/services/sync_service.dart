@@ -147,11 +147,17 @@ class SyncService {
   StreamSubscription<bool>? _reconnectSub;
   bool _started = false;
   int _backoffStreak = 0;
-  int _pendingCount = 0;
+  /// Estado visível do sync é do APARELHO, não da instância (#374): os
+  /// dois providers criam instâncias próprias sobre a mesma outbox e o
+  /// tribunal viu home "Sincronizado" x Contas "Ainda não sincronizou".
+  /// Pendências, último sync confirmado e ciclo em voo são compartilhados
+  /// (mesmo motivo do mutex single-flight); contadores de falha/envio
+  /// seguem por instância para o painel/backoff.
+  static int _sharedPendingCount = 0;
   int _consecutiveFailures = 0;
   int _totalFailures = 0;
   int _totalSent = 0;
-  DateTime? _lastSyncAt;
+  static DateTime? _sharedLastSyncAt;
   DateTime? _lastFailureAt;
   String? _lastError;
 
@@ -161,7 +167,7 @@ class SyncService {
   static SyncErrorKind _reportErrorKind = SyncErrorKind.nenhum;
   static DateTime? _reportLastCleanAt;
   Duration? _lastFreshness;
-  bool _isSyncing = false;
+  static bool _sharedIsSyncing = false;
 
   /// Constructor com suporte opcional a Places e eventos de auditoria (AUD-3)
   /// + outbox transacional SQLite (SYNC-01).
@@ -218,14 +224,14 @@ class SyncService {
 
   /// Estado observável atual (contador de falhas visível — SYNC-01).
   SyncStats get stats => SyncStats(
-    pendingCount: _pendingCount,
+    pendingCount: _sharedPendingCount,
     consecutiveFailures: _consecutiveFailures,
     totalFailures: _totalFailures,
     totalSent: _totalSent,
-    lastSyncAt: _lastSyncAt,
+    lastSyncAt: _sharedLastSyncAt,
     lastFailureAt: _lastFailureAt,
     lastError: _lastError,
-    isRunning: _isSyncing,
+    isRunning: _sharedIsSyncing,
     lastFreshness: _lastFreshness,
   );
 
@@ -276,7 +282,7 @@ class SyncService {
     final outbox = _outbox;
     if (outbox == null) return;
     await outbox.recordMutations(mutations.map(_translateFolioMutation));
-    _pendingCount = await outbox.pendingCount();
+    _sharedPendingCount = await outbox.pendingCount();
     _emitStats();
     kick();
   }
@@ -366,7 +372,7 @@ class SyncService {
   // ── Ciclo de drenagem + agendamento adaptativo ─────────────────────────
 
   Future<void> _cycle() async {
-    _isSyncing = true;
+    _sharedIsSyncing = true;
     _emitStats();
     _Outcome outcome;
     try {
@@ -378,15 +384,15 @@ class SyncService {
       _registerFailure('Falha geral de sincronização', e);
       outcome = _Outcome.error;
     }
-    _isSyncing = false;
+    _sharedIsSyncing = false;
 
     switch (outcome) {
       case _Outcome.clean:
         _consecutiveFailures = 0;
         _backoffStreak = 0;
-        _lastSyncAt = DateTime.now();
+        _sharedLastSyncAt = DateTime.now();
         _reportErrorKind = SyncErrorKind.nenhum;
-        _reportLastCleanAt = _lastSyncAt;
+        _reportLastCleanAt = _sharedLastSyncAt;
         // Varredura idle no teto: sem tráfego ocioso de 30s — mutações
         // disparam `kick()` e reconexão tem jitter próprio.
         if (_started) _schedule(backoffCap);
@@ -411,6 +417,9 @@ class SyncService {
   static void resetStatusReportState() {
     _reportErrorKind = SyncErrorKind.nenhum;
     _reportLastCleanAt = null;
+    _sharedPendingCount = 0;
+    _sharedLastSyncAt = null;
+    _sharedIsSyncing = false;
   }
 
   /// Manda ao painel o estado deste tablet (#277). Nunca lança.
@@ -434,7 +443,7 @@ class SyncService {
       final recordId = await DeviceHeartbeat.recordIdFor(config, tabletId);
       final report = DeviceStatusReport.current(
         tabletId: tabletId,
-        pendingCount: _pendingCount,
+        pendingCount: _sharedPendingCount,
         oldestPendingAt: await outbox.oldestPendingCreatedAt(),
         lastSyncOkAt: _reportLastCleanAt,
         lastErrorKind: _reportErrorKind,
@@ -498,8 +507,8 @@ class SyncService {
       if (!batchClean) break;
     }
 
-    _pendingCount = await outbox.pendingCount();
-    return _pendingCount > 0 ? _Outcome.backlog : _Outcome.clean;
+    _sharedPendingCount = await outbox.pendingCount();
+    return _sharedPendingCount > 0 ? _Outcome.backlog : _Outcome.clean;
   }
 
   /// Momento real do evento de campo representado pelo payload. Cair para

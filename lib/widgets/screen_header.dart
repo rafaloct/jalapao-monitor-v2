@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../models/place.dart';
@@ -112,6 +114,13 @@ class ScreenHeader extends StatelessWidget implements PreferredSizeWidget {
 /// - [pinnedActions] (Gestor, Sync) ficam fora da rolagem, sempre visíveis;
 /// - quando as secundárias transbordam, um indicador (fade + chevron,
 ///   com rótulo semântico) mostra que há mais ações ao arrastar.
+///
+/// Tribunal das telas (#374, tablet B em retrato): em largura estreita os
+/// itens fixos espremiam a área rolável até ela sumir — Contas/Caixa/
+/// Hist./Menu/Bilhete inalcançáveis, sem chevron. Correção: abaixo de
+/// [HeaderActionsBar.narrowBreakpoint] tudo entra numa única rolagem
+/// horizontal (fixas primeiro, visíveis ao repouso) com chevron tocável
+/// que rola a barra; nada some sem indicação em retrato ou paisagem.
 class HeaderActionsBar extends StatefulWidget {
   const HeaderActionsBar({
     super.key,
@@ -124,6 +133,10 @@ class HeaderActionsBar extends StatefulWidget {
 
   static const Key scrollHintKey = Key('header_actions_scroll_hint');
   static const Key scrollHintLeftKey = Key('header_actions_scroll_hint_left');
+
+  /// Abaixo desta largura disponível, fixas + roláveis dividem uma única
+  /// rolagem: reservar as fixas fora espremeria as demais até sumirem.
+  static const double narrowBreakpoint = 480;
 
   @override
   State<HeaderActionsBar> createState() => _HeaderActionsBarState();
@@ -169,78 +182,122 @@ class _HeaderActionsBarState extends State<HeaderActionsBar> {
     }
   }
 
+  void _scrollByPage({required bool right}) {
+    if (!_controller.hasClients) return;
+    final position = _controller.position;
+    final page = position.viewportDimension * 0.8;
+    final target = (position.pixels + (right ? page : -page)).clamp(
+      0.0,
+      position.maxScrollExtent,
+    );
+    _controller.animateTo(
+      target,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOut,
+    );
+  }
+
+  /// Chevron tocável (não só decorativo): rola a barra e expõe a ação
+  /// para leitores de tela — em retrato é o caminho visível até as ações
+  /// que não cabem.
   Widget _hint({required bool right}) {
-    return IgnorePointer(
-      child: Semantics(
-        label: 'Mais ações: arraste o cabeçalho para o lado',
-        child: Container(
+    return Semantics(
+      button: true,
+      label: right
+          ? 'Mais ações: tocar para ver as próximas'
+          : 'Ações anteriores: tocar para voltar',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
           key: right
               ? HeaderActionsBar.scrollHintKey
               : HeaderActionsBar.scrollHintLeftKey,
-          width: 28,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: right ? Alignment.centerLeft : Alignment.centerRight,
-              end: right ? Alignment.centerRight : Alignment.centerLeft,
-              colors: [
-                JalapaoTheme.surface.withValues(alpha: 0),
-                JalapaoTheme.surface,
-              ],
+          onTap: () => _scrollByPage(right: right),
+          child: Container(
+            width: 36,
+            constraints: const BoxConstraints(
+              minHeight: JalapaoTheme.minTouch,
             ),
-          ),
-          child: Icon(
-            right ? Icons.chevron_right : Icons.chevron_left,
-            color: JalapaoTheme.primaryDeep,
-            size: 24,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: right ? Alignment.centerLeft : Alignment.centerRight,
+                end: right ? Alignment.centerRight : Alignment.centerLeft,
+                colors: [
+                  JalapaoTheme.surface.withValues(alpha: 0),
+                  JalapaoTheme.surface,
+                ],
+              ),
+            ),
+            child: Icon(
+              right ? Icons.chevron_right : Icons.chevron_left,
+              color: JalapaoTheme.primaryDeep,
+              size: 28,
+            ),
           ),
         ),
       ),
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (widget.scrollableActions.isNotEmpty)
-          Flexible(
-            child: Stack(
-              children: [
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: SingleChildScrollView(
-                    controller: _controller,
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: widget.scrollableActions,
-                    ),
-                  ),
-                ),
-                if (_canScrollLeft)
-                  Positioned(
-                    left: 0,
-                    top: 0,
-                    bottom: 0,
-                    child: _hint(right: false),
-                  ),
-                if (_canScrollRight)
-                  Positioned(
-                    right: 0,
-                    top: 0,
-                    bottom: 0,
-                    child: _hint(right: true),
-                  ),
-              ],
+  Widget _scrollArea(List<Widget> children) {
+    return NotificationListener<ScrollMetricsNotification>(
+      // Rotação/resize muda o transbordo sem rebuild do pai: sem isto o
+      // chevron podia ficar ausente justamente ao virar para retrato.
+      onNotification: (_) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _updateHints());
+        return false;
+      },
+      child: Stack(
+        children: [
+          Align(
+            alignment: Alignment.centerRight,
+            child: SingleChildScrollView(
+              controller: _controller,
+              scrollDirection: Axis.horizontal,
+              child: Row(mainAxisSize: MainAxisSize.min, children: children),
             ),
           ),
-        if (widget.pinnedActions.isNotEmpty) ...[
-          const SizedBox(width: 6),
-          ...widget.pinnedActions,
+          if (_canScrollLeft)
+            Positioned(left: 0, top: 0, bottom: 0, child: _hint(right: false)),
+          if (_canScrollRight)
+            Positioned(right: 0, top: 0, bottom: 0, child: _hint(right: true)),
         ],
-      ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final narrow =
+            constraints.maxWidth.isFinite &&
+            constraints.maxWidth < HeaderActionsBar.narrowBreakpoint;
+        if (narrow) {
+          // Retrato/estreito: uma rolagem só, fixas (Gestor/Sync) primeiro
+          // e visíveis ao repouso; o chevron leva às demais. Nenhuma ação
+          // fica fora da tela sem indicação nem fora do alcance do dedo.
+          return _scrollArea([
+            ...widget.pinnedActions,
+            if (widget.pinnedActions.isNotEmpty &&
+                widget.scrollableActions.isNotEmpty)
+              const SizedBox(width: 6),
+            ...widget.scrollableActions,
+          ]);
+        }
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (widget.scrollableActions.isNotEmpty)
+              Flexible(child: _scrollArea(widget.scrollableActions)),
+            if (widget.pinnedActions.isNotEmpty) ...[
+              const SizedBox(width: 6),
+              ...widget.pinnedActions,
+            ],
+          ],
+        );
+      },
     );
   }
 }
@@ -321,20 +378,17 @@ class OccupancyGaugePill extends StatelessWidget {
                   color: color,
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 148),
-                  child: Text(
-                    statusText,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontFamily: JalapaoTheme.fontFamily,
-                      color: JalapaoTheme.onPrimary,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.3,
-                      fontFeatures: JalapaoTheme.tabularFigures,
-                    ),
+                child: Text(
+                  statusText,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: const TextStyle(
+                    fontFamily: JalapaoTheme.fontFamily,
+                    color: JalapaoTheme.onPrimary,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.3,
+                    fontFeatures: JalapaoTheme.tabularFigures,
                   ),
                 ),
               ),
@@ -383,19 +437,18 @@ class OccupancyGaugePill extends StatelessWidget {
                         ),
                         if (compact) ...[
                           const SizedBox(width: 6),
-                          SizedBox(
-                            width: 70,
-                            child: Text(
-                              statusText,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontFamily: JalapaoTheme.fontFamily,
-                                color: color,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.2,
-                              ),
+                          // Sem largura fixa nem ellipsis (#374): o rótulo
+                          // de ocupação (LIVRE/ATENÇÃO/LOTADO) nunca trunca.
+                          Text(
+                            statusText,
+                            maxLines: 1,
+                            softWrap: false,
+                            style: TextStyle(
+                              fontFamily: JalapaoTheme.fontFamily,
+                              color: color,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.2,
                             ),
                           ),
                         ] else if (hint != null) ...[
@@ -426,8 +479,14 @@ class OccupancyGaugePill extends StatelessWidget {
       },
     );
 
-    if (onLongPress == null) return content;
-    return GestureDetector(onLongPress: onLongPress, child: content);
+    final labeled = Semantics(
+      label: capacity > 0
+          ? 'Ocupação $occupancy de $capacity, $statusLabel'
+          : 'Ocupação $occupancy, $statusLabel',
+      child: content,
+    );
+    if (onLongPress == null) return labeled;
+    return GestureDetector(onLongPress: onLongPress, child: labeled);
   }
 }
 
@@ -521,7 +580,14 @@ class PlaceSelectorButton extends StatelessWidget {
 /// `Sem locais`). `Sem locais`: o tablet não tem nenhum local ativo baixado
 /// (com SEC-3 a listagem anônima volta vazia) — "Sync OK" ali enganava o
 /// operador na tela de espera.
-class SyncBadge extends StatelessWidget {
+///
+/// Tribunal das telas (#374): tocar era mudo — a hora mudava sem dizer se
+/// havia pendências nem se algo subiu. Agora o toque mostra
+/// `Sincronizando…` durante o ciclo e um aviso com o resultado
+/// (pendências restantes, offline ou hora confirmada). Em tela estreita
+/// (retrato) o rótulo encurta (`Sync 20:30`) para não espremer a
+/// navegação; o rótulo semântico/tooltip mantém o texto completo.
+class SyncBadge extends StatefulWidget {
   const SyncBadge({
     super.key,
     required this.pending,
@@ -534,7 +600,10 @@ class SyncBadge extends StatelessWidget {
 
   final int pending;
   final bool hasError;
-  final VoidCallback onTap;
+
+  /// Ciclo de sync disparado pelo toque; o badge aguarda o futuro para
+  /// mostrar progresso e resultado (antes o retorno era descartado).
+  final FutureOr<void> Function() onTap;
   final String? tooltip;
   final bool noPlaces;
 
@@ -546,80 +615,162 @@ class SyncBadge extends StatelessWidget {
   static const String noPlacesTooltip =
       'Nenhum local baixado neste tablet. Vincule a conta do posto ou '
       'aguarde a aprovação do gestor.';
+  static const String syncingLabel = 'Sincronizando…';
+
+  @override
+  State<SyncBadge> createState() => _SyncBadgeState();
+}
+
+class _SyncBadgeState extends State<SyncBadge> {
+  bool _syncing = false;
+
+  Future<void> _handleTap() async {
+    if (_syncing) return;
+    setState(() => _syncing = true);
+    try {
+      await widget.onTap();
+    } catch (_) {
+      // O estado (erro/pendências) já vem das props do provider; o aviso
+      // abaixo lê o retrato atualizado em vez de vazar a exceção.
+    }
+    if (!mounted) return;
+    setState(() => _syncing = false);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) return;
+    final String message;
+    if (widget.hasError) {
+      message = widget.pending > 0
+          ? 'Sem conexão — ${formatPendingOutboxLabel(widget.pending)} '
+                'neste tablet'
+          : 'Sem conexão — nada foi enviado agora';
+    } else if (widget.pending > 0) {
+      message =
+          '${formatPendingOutboxLabel(widget.pending)} · '
+          '${formatLastSyncLabel(widget.lastSyncAt)}';
+    } else {
+      message = widget.lastSyncAt == null
+          ? 'Nada pendente para enviar'
+          : '${formatLastSyncLabel(widget.lastSyncAt)} · nada pendente';
+    }
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
 
   @override
   Widget build(BuildContext context) {
-    final bool showNoPlaces = !hasError && pending == 0 && noPlaces;
-    final bool alert = hasError || pending > 0 || showNoPlaces;
-    final Color color = hasError || showNoPlaces
+    final bool showNoPlaces =
+        !widget.hasError && widget.pending == 0 && widget.noPlaces;
+    final bool alert = widget.hasError || widget.pending > 0 || showNoPlaces;
+    final Color color = widget.hasError || showNoPlaces
         ? JalapaoTheme.warn
-        : (pending > 0 ? JalapaoTheme.primaryDeep : JalapaoTheme.secondaryDeep);
-    final String label = hasError
+        : (widget.pending > 0
+              ? JalapaoTheme.primaryDeep
+              : JalapaoTheme.secondaryDeep);
+    // Retrato/estreito: rótulo curto devolve largura à navegação (#374);
+    // paisagem mantém o texto completo já validado em campo.
+    final bool compact = MediaQuery.sizeOf(context).width < 720;
+    final String fullLabel = widget.hasError
         ? 'Offline'
-        : (pending > 0
-              ? '$pending pend.'
+        : (widget.pending > 0
+              ? '${widget.pending} pend.'
               : (showNoPlaces
-                    ? noPlacesLabel
-                    : formatLastSyncLabel(lastSyncAt)));
+                    ? SyncBadge.noPlacesLabel
+                    : formatLastSyncLabel(widget.lastSyncAt)));
+    final String label = _syncing
+        ? SyncBadge.syncingLabel
+        : (compact && !widget.hasError && widget.pending == 0 && !showNoPlaces
+              ? formatLastSyncCompactLabel(widget.lastSyncAt)
+              : fullLabel);
 
     return Tooltip(
       message: showNoPlaces
-          ? noPlacesTooltip
-          : tooltip ??
-                (hasError
+          ? SyncBadge.noPlacesTooltip
+          : widget.tooltip ??
+                (widget.hasError
                     ? 'Erro de sync'
-                    : (pending > 0
-                          ? '${formatPendingOutboxLabel(pending)} · '
-                                '${formatLastSyncLabel(lastSyncAt)}'
-                          : '${formatLastSyncLabel(lastSyncAt)} · '
+                    : (widget.pending > 0
+                          ? '${formatPendingOutboxLabel(widget.pending)} · '
+                                '${formatLastSyncLabel(widget.lastSyncAt)}'
+                          : '${formatLastSyncLabel(widget.lastSyncAt)} · '
                                 'tocar para sincronizar')),
-      child: Material(
-        color: JalapaoTheme.background,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          onTap: onTap,
+      child: Semantics(
+        button: true,
+        label: _syncing
+            ? SyncBadge.syncingLabel
+            : '$fullLabel. Tocar para sincronizar',
+        child: Material(
+          color: JalapaoTheme.background,
           borderRadius: BorderRadius.circular(12),
-          child: Container(
-            constraints: const BoxConstraints(
-              minWidth: JalapaoTheme.minTouch,
-              minHeight: JalapaoTheme.minTouch,
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: alert ? color : JalapaoTheme.outline,
-                width: alert ? 2 : 1.5,
+          child: InkWell(
+            onTap: _syncing ? null : _handleTap,
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              constraints: const BoxConstraints(
+                minWidth: JalapaoTheme.minTouch,
+                minHeight: JalapaoTheme.minTouch,
               ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  hasError
-                      ? Icons.cloud_off
-                      : (showNoPlaces ? Icons.location_off : Icons.cloud_sync),
-                  color: color,
-                  size: 20,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: alert ? color : JalapaoTheme.outline,
+                  width: alert ? 2 : 1.5,
                 ),
-                const SizedBox(width: 6),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontFamily: JalapaoTheme.fontFamily,
-                    color: color,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: JalapaoTheme.tabularFigures,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_syncing)
+                    SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: color,
+                      ),
+                    )
+                  else
+                    Icon(
+                      widget.hasError
+                          ? Icons.cloud_off
+                          : (showNoPlaces
+                                ? Icons.location_off
+                                : Icons.cloud_sync),
+                      color: color,
+                      size: 20,
+                    ),
+                  const SizedBox(width: 6),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: TextStyle(
+                      fontFamily: JalapaoTheme.fontFamily,
+                      color: color,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: JalapaoTheme.tabularFigures,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
   }
+}
+
+/// Rótulo curto do último sync para retrato/tela estreita (#374): mesma
+/// informação, menos largura. Nunca inventa horário.
+String formatLastSyncCompactLabel(DateTime? lastSyncAt) {
+  if (lastSyncAt == null) return 'Não sincronizou';
+  final local = lastSyncAt.toLocal();
+  final hh = local.hour.toString().padLeft(2, '0');
+  final mm = local.minute.toString().padLeft(2, '0');
+  return 'Sync $hh:$mm';
 }
 
 /// Rótulo do último sync confirmado (#321): hora local do aparelho ou

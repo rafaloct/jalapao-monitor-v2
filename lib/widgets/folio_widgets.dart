@@ -46,6 +46,8 @@ class FolioHeader extends StatelessWidget implements PreferredSizeWidget {
         SyncBadge(
           pending: operator.pendingOutboxCount,
           hasError: operator.syncError != null,
+          // Estado único entre telas (#374): mesma hora da home.
+          lastSyncAt: operator.lastSyncAt,
           onTap: () => operator.forceSync(),
           tooltip: operator.syncError ?? 'Sincronizar',
         ),

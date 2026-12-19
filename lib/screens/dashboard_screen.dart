@@ -1175,27 +1175,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
           tooltip: 'Rastreio de Visitantes',
         ),
         HeaderActionButton(
-          onPressed: () {
-            if (authService.isLoggedIn) {
-              Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const GestorScreen()));
-            } else {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const GestorLoginScreen()),
-              );
-            }
-          },
-          icon: Icons.admin_panel_settings,
-          label: 'Gestor',
-          color: authService.isLoggedIn
-              ? JalapaoTheme.ok
-              : JalapaoTheme.textMuted,
-          tooltip: authService.isLoggedIn
-              ? 'Painel do Gestor (${authService.gestorName})'
-              : 'Acesso do Gestor',
-        ),
-        HeaderActionButton(
           onPressed: () => Navigator.of(context)
               .push(MaterialPageRoute(builder: (_) => const HistoryScreen())),
           icon: Icons.history,
@@ -1225,17 +1204,43 @@ class _DashboardScreenState extends State<DashboardScreen> {
           color: JalapaoTheme.textMuted,
           tooltip: 'Trocar local de monitoramento',
         ),
+      ],
+      // Gestor/Sync fixos fora da rolagem, como nas demais telas do
+      // operador (#374): em retrato a barra estreita vira rolagem única
+      // com chevron, sem ação sumida sem indicação.
+      pinnedActions: [
+        HeaderActionButton(
+          onPressed: () {
+            if (authService.isLoggedIn) {
+              Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const GestorScreen()));
+            } else {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const GestorLoginScreen()),
+              );
+            }
+          },
+          icon: Icons.admin_panel_settings,
+          label: 'Gestor',
+          color: authService.isLoggedIn
+              ? JalapaoTheme.ok
+              : JalapaoTheme.textMuted,
+          tooltip: authService.isLoggedIn
+              ? 'Painel do Gestor (${authService.gestorName})'
+              : 'Acesso do Gestor',
+        ),
         const SizedBox(width: 4),
         SyncBadge(
           pending: provider.pendingOutboxCount,
           hasError: hasSyncError,
           noPlaces: placeProvider.approvedPlaces.isEmpty,
           lastSyncAt: provider.lastSyncAt,
-          onTap: () {
+          onTap: () async {
             HapticFeedback.selectionClick();
-            provider.forceSync();
+            await provider.forceSync();
             if (placeProvider.approvedPlaces.isEmpty) {
-              placeProvider.forceSync();
+              await placeProvider.forceSync();
             }
           },
           tooltip: hasSyncError

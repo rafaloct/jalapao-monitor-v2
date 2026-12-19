@@ -123,6 +123,22 @@ void main() {
     await hiveDir.delete(recursive: true);
   });
 
+  group('estado visível único entre instâncias (#374)', () {
+    test('sync confirmado numa instância aparece na outra', () async {
+      SyncService.resetStatusReportState();
+      final home = buildService();
+      final contas = buildService();
+      expect(contas.stats.lastSyncAt, isNull);
+
+      await home.syncAll();
+
+      expect(home.stats.lastSyncAt, isNotNull);
+      expect(contas.stats.lastSyncAt, home.stats.lastSyncAt);
+      expect(contas.stats.pendingCount, home.stats.pendingCount);
+      expect(contas.stats.isRunning, isFalse);
+    });
+  });
+
   group('dreno da outbox', () {
     test('oferta pendente usa place_offers e recebe ACK local', () async {
       final offer = PlaceOffer.structured(
