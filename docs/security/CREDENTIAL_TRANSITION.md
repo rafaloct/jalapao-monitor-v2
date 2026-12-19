@@ -59,8 +59,11 @@ git — **trate-o como comprometido**:
 - Alteração de usuários já existentes no backend.
 - Pareamento de dispositivos operadores (`devices`, tokens de vida curta) —
   depende do desenho D-E da ADR, ainda pendente de aprovação.
-- `network_security_config.xml` ainda lista cleartext para o VPS (risco R4,
-  documentado — mitigação via TLS/rede privada é tarefa separada).
+- ~~`network_security_config.xml` lista cleartext para o VPS (risco R4)~~
+  Removido do app de produção no PR #48 (#46); restam exceções só nos
+  flavors `staging` (emulador) e `e2e` (loopback), travadas por
+  `test/architecture/cleartext_guard_test.dart`. Hardening de painel
+  (Cloudflare Access/rate limit) segue na #46.
 
 ## 6. Credencial sintética do gestor e2e (staging × local)
 

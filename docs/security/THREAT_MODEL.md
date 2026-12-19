@@ -133,7 +133,7 @@ Cruzam com a lista R1–R7 da matriz aprovada. Estado na revisão GH-105:
 | R1 | Fallback de PIN local com privilégio de gestor | **Resolvido na #24** — auth exclusiva por conta PocketBase; ver `CREDENTIAL_TRANSITION.md` |
 | R2 | Regras de collection abertas; sync sem token | Aberto |
 | R3 | Aprovação de `places` com falso positivo local | **Resolvido na #24** — sucesso só com resposta do servidor |
-| R4 | Transporte HTTP cleartext configurável | Parcialmente mitigado — staging/produção servem HTTPS; a exceção cleartext e `PB_URL` http continuam no cliente |
+| R4 | Transporte HTTP cleartext configurável | Mitigado no cliente de produção (PR #48, #46) — manifesto principal sem exceção cleartext e `PB_URL` HTTPS nos examples; exceções só staging (emulador) e e2e (loopback), com guard em CI. Painel Zero Trust/rate limit segue gate humano na #46 |
 | R5 | Hub protegido por senha única compartilhada | Aberto |
 | R6 | Duplicata multi-tablet na janela de sync | Aberto — mitigável por dedup server-side (ADR F3) |
 | R7 | PII sem separação de classe | Aberto — separação exigida pela matriz §2 |
