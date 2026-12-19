@@ -7,7 +7,8 @@ KEY = "chave-de-teste-123"
 
 
 @pytest.fixture
-def with_key(monkeypatch):
+def with_key(client, monkeypatch):
+    client.headers.pop("X-Device-Key", None)
     monkeypatch.setenv("PAYAPI_DEVICE_KEY", KEY)
     get_settings.cache_clear()
     yield
@@ -44,6 +45,15 @@ async def test_rotas_publicas_continuam_abertas(client, with_key):
     assert (await client.get("/tickets/places/abc/pubkey")).status_code != 401
 
 
-async def test_sem_chave_configurada_modo_transicao(client):
-    r = await client.get("/orders", params={"place_id": "abc"})
-    assert r.status_code == 200
+async def test_sem_chave_configurada_modo_transicao_explicito(client, monkeypatch):
+    # Transicao antiga so com flag explicita; default e fail-closed 503
+    # (ver tests/test_fail_closed_secrets.py).
+    client.headers.pop("X-Device-Key", None)
+    monkeypatch.setenv("PAYAPI_DEVICE_KEY", "")
+    monkeypatch.setenv("PAYAPI_ALLOW_EMPTY_DEVICE_KEY", "true")
+    get_settings.cache_clear()
+    try:
+        r = await client.get("/orders", params={"place_id": "abc"})
+        assert r.status_code == 200
+    finally:
+        get_settings.cache_clear()

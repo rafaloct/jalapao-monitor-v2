@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     mp_client_id: str = ""
     mp_client_secret: str = ""
     mp_webhook_secret: str = ""  # x-signature HMAC secret do webhook
+    # Fail-closed: secret vazio/so-espacos => webhook 503, salvo transicao
+    # explicita PAYAPI_ALLOW_EMPTY_WEBHOOK_SECRET=true (default false).
+    allow_empty_webhook_secret: bool = False
     mp_api_base: str = "https://api.mercadopago.com"
     mp_oauth_redirect_uri: str = (
         "https://jalapao-pay.ipexdesenvolvimento.cloud/oauth/callback"
@@ -48,8 +51,10 @@ class Settings(BaseSettings):
     mp_split_enabled: bool = True
     ticket_valid_hours_default: int = 24
     # Chave compartilhada exigida em X-Device-Key nas rotas operacionais
-    # (ver app/auth.py). Vazia = checagem desligada (transição).
+    # (ver app/auth.py). Fail-closed: vazia/so-espacos => 503, salvo
+    # transicao explicita PAYAPI_ALLOW_EMPTY_DEVICE_KEY=true (default false).
     device_key: str = ""
+    allow_empty_device_key: bool = False
 
 
 @lru_cache
