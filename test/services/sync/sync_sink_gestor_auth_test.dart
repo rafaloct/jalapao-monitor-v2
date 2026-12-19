@@ -74,10 +74,12 @@ void main() {
     expect(authorizations.single, posto.authStore.token);
   });
 
-  test('sem gestor logado, place cai na sessão do posto (falha visível)',
-      () async {
-    final sink = PocketBaseSyncSink(posto, gestorClient: () => null);
-    await sink.apply(op(OutboxStore.entityPlace));
-    expect(authorizations.single, posto.authStore.token);
-  });
+  test(
+    'sem gestor logado, place cai na sessão do posto (falha visível)',
+    () async {
+      final sink = PocketBaseSyncSink(posto, gestorClient: () => null);
+      await sink.apply(op(OutboxStore.entityPlace));
+      expect(authorizations.single, posto.authStore.token);
+    },
+  );
 }
