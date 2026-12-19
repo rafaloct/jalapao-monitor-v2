@@ -12,21 +12,20 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   List<String> cleartextDomains(String path) {
     final xml = File(path).readAsStringSync();
-    return RegExp(
-      r'<domain[^>]*>([^<]+)</domain>',
-    ).allMatches(xml).map((m) => m.group(1)!.trim()).toList();
+    return RegExp(r'<domain[^>]*>([^<]+)</domain>')
+        .allMatches(xml)
+        .map((m) => m.group(1)!.trim())
+        .toList();
   }
 
   test('manifesto principal sem cleartext nem networkSecurityConfig', () {
-    final manifest = File(
-      'android/app/src/main/AndroidManifest.xml',
-    ).readAsStringSync();
+    final manifest = File('android/app/src/main/AndroidManifest.xml')
+        .readAsStringSync();
     expect(manifest, isNot(contains('usesCleartextTraffic')));
     expect(manifest, isNot(contains('networkSecurityConfig')));
     expect(
-      File(
-        'android/app/src/main/res/xml/network_security_config.xml',
-      ).existsSync(),
+      File('android/app/src/main/res/xml/network_security_config.xml')
+          .existsSync(),
       isFalse,
       reason: 'produção não tem exceção cleartext (#46, PR #48)',
     );
@@ -71,9 +70,9 @@ void main() {
           'https://pb-jalapao.ipexdesenvolvimento.cloud',
     };
     for (final entry in expected.entries) {
-      final json =
-          jsonDecode(File(entry.key).readAsStringSync())
-              as Map<String, dynamic>;
+      final json = jsonDecode(
+        File(entry.key).readAsStringSync(),
+      ) as Map<String, dynamic>;
       expect(json['PB_URL'], entry.value, reason: entry.key);
     }
   });
