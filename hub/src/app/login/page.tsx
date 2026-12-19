@@ -15,6 +15,9 @@ function LoginForm() {
   const params = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  // LGPD-8: desafio MFA devolvido pelo login (papel privilegiado).
+  const [mfa, setMfa] = useState<{ mfaId: string; otpId: string } | null>(null);
+  const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -23,20 +26,33 @@ function LoginForm() {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
+      const res = mfa
+        ? await fetch('/api/auth/login/mfa', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ otpId: mfa.otpId, code, mfaId: mfa.mfaId }),
+          })
+        : await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password }),
+          });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
+        if (mfa) setMfa(null);
         setError(
-          res.status === 401
-            ? 'E-mail ou senha não conferem. Confira e tente de novo.'
-            : typeof data.error === 'string'
-              ? data.error
+          typeof data.error === 'string'
+            ? data.error
+            : res.status === 401
+              ? 'E-mail ou senha não conferem. Confira e tente de novo.'
               : 'Não foi possível entrar. Confira o e-mail e a senha.',
         );
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      if (data.mfaRequired && typeof data.mfaId === 'string' && typeof data.otpId === 'string') {
+        setMfa({ mfaId: data.mfaId, otpId: data.otpId });
+        setCode('');
         return;
       }
       const next = params.get('next') ?? '/painel';
@@ -110,6 +126,21 @@ function LoginForm() {
               />
             </label>
 
+            {mfa && (
+              <label className="block text-sm font-medium">
+                Código de verificação (enviado ao seu e-mail)
+                <input
+                  type="text"
+                  required
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  className="mt-1 min-h-[48px] w-full rounded-xl border border-jalapao-borderStrong bg-jalapao-surface px-3 text-base focus:border-jalapao-primaryDeep focus:outline-none focus:ring-2 focus:ring-jalapao-primary/40"
+                />
+              </label>
+            )}
+
             {error && (
               <p role="alert" className="rounded-xl bg-jalapao-dangerBg p-3 text-sm font-medium text-jalapao-danger">
                 {error}
@@ -121,7 +152,7 @@ function LoginForm() {
               disabled={busy}
               className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-jalapao-primaryDeep px-6 font-semibold text-white transition hover:underline disabled:opacity-60"
             >
-              {busy ? 'Entrando…' : 'Entrar'}
+              {busy ? 'Entrando…' : mfa ? 'Confirmar código' : 'Entrar'}
             </button>
 
             <p className="text-xs text-jalapao-textMuted">

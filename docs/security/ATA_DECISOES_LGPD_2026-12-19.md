@@ -17,7 +17,7 @@
 | LGPD-6 / D4 direitos | Canal único `adm@triovia.org`, responsável encarregado, resposta em até 15 dias, negação só fundamentada, registro de pedidos/respostas. Pedido sobre dado do atrativo: atrativo responde com apoio da TrioVia; repasse interno sugerido em 2 dias úteis, a fixar em contrato. |
 | LGPD-7 incidente | Procedimento mínimo antes do piloto: quem detecta avisa o encarregado no mesmo dia; registro de conhecimento/dados/contenção; avaliação de risco/dano relevante com Rafael; comunicação ANPD/titulares no prazo legal quando cabível; atrativo avisado quando o dado for dele (prazo em horas `[PREENCHER]`); registro por 5 anos; simulação de mesa antes do go-live. |
 | LGPD-8 / D6 MFA/sessão | MFA obrigatório para `admin`, `coordenador` e contas com acesso a pagamento/superuser; sessão web curta com reautenticação para ação sensível; operador de tablet segue pareamento + token revogável, sem MFA. |
-| LGPD-9 / D7 token QR | Token de leitura `self`, vida curta: até fim do atendimento/dia ou encerramento da conta, o que vier primeiro, teto sugerido de 24h `[PREENCHER]`; sem PII no token/QR; auto-reserva continua fora até desenho próprio. |
+| LGPD-9 / D7 token QR | Token de leitura `self`, vida curta: até fim do atendimento/dia ou encerramento da conta, o que vier primeiro, teto de 24h; sem PII no token/QR; auto-reserva continua fora até desenho próprio. |
 
 ## Identificação da TrioVia
 
@@ -28,8 +28,12 @@ CNPJ 70.750.195/0001-72, Palmas/TO.
 
 - Decidir retenção não implementa purga: rotina de eliminação/anonimização,
   reaplicação após restore e prova em staging seguem trabalho da #13.
-- MFA, sessão curta e teto de token são decisão registrada; implementação e
-  prova seguem pendentes onde ainda não existirem.
+- MFA, sessão curta e teto de token: teto de 24h implementado na emissão
+  (tablet) e na validação (Hub, `/conta` e `/fila`); sessão Hub curta
+  para papel privilegiado + reautenticação de 30 min na moderação; fluxo
+  MFA do Hub e preset de config no PB prontos, mas **MFA não ativo** —
+  ativação é gate humano (SMTP, enrollment, tablet) em
+  `docs/security/MFA_RUNBOOK.md`.
 - Matriz de responsabilidades por finalidade deve anexar o contrato do
   atrativo antes de dado real.
 - Lacunas restantes: substituto do encarregado, horas de aviso ao atrativo em

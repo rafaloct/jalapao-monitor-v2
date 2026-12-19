@@ -18,7 +18,7 @@
 /// outro tablet parar de aceitar lançamento); charges de todos os folios
 /// baixados (saldo completo do folio aberto, mesmo antigo) + charges
 /// atualizados na janela (void/transferência recentes). A janela cobre
-/// com folga a estadia (≤5 noites, token de 7 dias) e a competência
+/// com folga a estadia (≤5 noites; token `/conta` vence em 24h, LGPD-9) e a competência
 /// mensal da conta de agência.
 ///
 /// Convergência de duplicata: dois tablets offline podem abrir folio

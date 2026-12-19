@@ -17,6 +17,36 @@ export const AUTH_COOKIE = 'jm_pb_auth';
 /** Sessão mais curta que o token PB (que dura dias): renovada a cada login. */
 export const SESSION_MAX_AGE_S = 60 * 60 * 12; // 12h de expediente de campo
 
+/**
+ * LGPD-8: papéis com MFA obrigatório (admin, coordenador e contas com
+ * acesso a pagamento — `gestor`/`agente_arrecadador` no RBAC de
+ * pagamentos). Espelha a regra `mfa.rule` da migration
+ * `1798800000_lgpd8_mfa_preset` e de `ops/pocketbase/ativar-mfa.py`.
+ * Operador de tablet fica fora (pareamento + token revogável).
+ */
+export const MFA_ROLES: ReadonlySet<string> = new Set([
+  'admin',
+  'coordenador',
+  'gestor',
+  'agente_arrecadador',
+]);
+
+/** Sessão web curta para papel privilegiado (LGPD-8). */
+export const PRIVILEGED_SESSION_MAX_AGE_S = 60 * 60 * 8; // 8h
+
+/**
+ * Janela de reautenticação para ação sensível (LGPD-8): a sessão precisa
+ * ter sido autenticada há no máximo isto; fora da janela, novo login
+ * (senha + MFA quando ativo) antes da ação.
+ */
+export const REAUTH_MAX_AGE_S = 60 * 30; // 30 min
+
+export function sessionMaxAgeForRole(role: string | undefined): number {
+  return role && MFA_ROLES.has(role)
+    ? PRIVILEGED_SESSION_MAX_AGE_S
+    : SESSION_MAX_AGE_S;
+}
+
 export interface SessionModel {
   id: string;
   email: string;
@@ -30,6 +60,12 @@ export interface SessionPayload {
   model: SessionModel;
   /** unix seconds — expiração da sessão do hub (não a do JWT PB). */
   exp: number;
+  /**
+   * unix seconds — instante da autenticação (login). Base da janela de
+   * reautenticação sensível. Ausente em cookies pré-LGPD-8: a sessão
+   * continua válida até `exp`, mas ação sensível exige novo login.
+   */
+  iat?: number;
 }
 
 // Codec base64url isomórfico — funciona em Node (API routes) e no edge
@@ -107,6 +143,7 @@ export function decodeSession(raw: string | null | undefined): SessionPayload | 
   return {
     token: p.token,
     exp: p.exp,
+    ...(typeof p.iat === 'number' && Number.isFinite(p.iat) ? { iat: p.iat } : {}),
     model: {
       id: model.id,
       email: model.email,
@@ -120,6 +157,53 @@ export function decodeSession(raw: string | null | undefined): SessionPayload | 
 /** true se a sessão já expirou no instante `nowS` (unix seconds). */
 export function isSessionExpired(session: Pick<SessionPayload, 'exp'>, nowS: number): boolean {
   return nowS >= session.exp;
+}
+
+/**
+ * Autenticação recente o bastante para ação sensível (LGPD-8). Sem `iat`
+ * (cookie legado) ou com `iat` no futuro além de folga de relógio, não é
+ * fresca — fail-closed, exige novo login.
+ */
+export function isReauthFresh(
+  session: Pick<SessionPayload, 'iat'>,
+  nowS: number,
+  maxAgeS: number = REAUTH_MAX_AGE_S,
+): boolean {
+  if (typeof session.iat !== 'number' || !Number.isFinite(session.iat)) return false;
+  const age = nowS - session.iat;
+  return age >= -60 && age <= maxAgeS;
+}
+
+/**
+ * Extrai o `mfaId` do desafio MFA do PocketBase: com MFA ativo para o
+ * papel, `authWithPassword` falha 401 com `{ mfaId }` no corpo (provado
+ * contra PB 0.40.6 efêmero) e o segundo fator é o OTP por e-mail
+ * (`requestOTP` + `authWithOTP` com `mfaId` no corpo). Qualquer outro
+ * erro devolve null — credencial inválida não vira oráculo.
+ */
+export function extractMfaId(err: unknown): string | null {
+  const response = (err as { response?: unknown } | null)?.response;
+  if (!response || typeof response !== 'object') return null;
+  const mfaId = (response as Record<string, unknown>).mfaId;
+  return typeof mfaId === 'string' && /^[a-z0-9]{10,32}$/.test(mfaId) ? mfaId : null;
+}
+
+/** Validação do segundo fator (OTP por e-mail). Erro ou null. */
+export function validateMfaInput(
+  otpId: unknown,
+  code: unknown,
+  mfaId: unknown,
+): string | null {
+  if (typeof otpId !== 'string' || !/^[a-z0-9]{10,32}$/.test(otpId)) {
+    return 'Código inválido. Faça login de novo.';
+  }
+  if (typeof mfaId !== 'string' || !/^[a-z0-9]{10,32}$/.test(mfaId)) {
+    return 'Código inválido. Faça login de novo.';
+  }
+  if (typeof code !== 'string' || !/^\d{6,10}$/.test(code.trim())) {
+    return 'Informe o código recebido por e-mail.';
+  }
+  return null;
 }
 
 /**
@@ -161,7 +245,10 @@ export function buildSession(
 ): SessionPayload {
   return {
     token,
-    exp: nowS + SESSION_MAX_AGE_S,
+    iat: nowS,
+    exp: nowS + sessionMaxAgeForRole(
+      typeof record.role === 'string' ? record.role : undefined,
+    ),
     model: {
       id: typeof record.id === 'string' ? record.id : '',
       email: typeof record.email === 'string' ? record.email : '',

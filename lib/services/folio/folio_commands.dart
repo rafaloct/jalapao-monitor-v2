@@ -249,8 +249,10 @@ class FolioCommands {
   final DateTime Function() _clock;
   final String Function(String prefix) _ref;
 
-  /// TTL default do token (§9): 7 dias.
-  static const accountTokenTtl = Duration(days: 7);
+  /// TTL do token (§9, LGPD-9): teto de 24h desde a emissão. Estadia mais
+  /// longa perde o `/conta` ao vencer — reemissão pelo operador ainda não
+  /// existe (gate registrado no runbook MFA/token); nunca estender aqui.
+  static const accountTokenTtl = Duration(hours: 24);
 
   /// Refs do cliente com ≤15 chars: o ref é também o `id` do record
   /// PocketBase endereçado pelo upsert da outbox.

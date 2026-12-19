@@ -244,7 +244,8 @@ describe('QUEUE-01 · movimento da fila (positionsAdvanced)', () => {
     const token = 'a'.repeat(24);
     const ontem = rec({ id: 'y1', group_id: 'Y', status: 'fila', queue_token: token, group_name: 'G-031' });
     const source = { ...fakeSource([]), async findByToken() { return ontem; } };
-    const view = await resolveQueuePosition({ token }, source);
+    // Dentro do teto de 24h (arrival 2026-11-26 14:00Z + 20h).
+    const view = await resolveQueuePosition({ token }, source, new Date('2026-11-27T10:00:00Z'));
     assert.equal(view.status, 'unknown');
     assert.equal(view.estimateMinMinutes, null);
   });
@@ -253,7 +254,25 @@ describe('QUEUE-01 · movimento da fila (positionsAdvanced)', () => {
     const token = 'b'.repeat(24);
     const ontem = rec({ id: 'y2', group_id: 'Y2', status: 'concluido', queue_token: token, group_name: 'G-032' });
     const source = { ...fakeSource([]), async findByToken() { return ontem; } };
-    assert.equal((await resolveQueuePosition({ token }, source)).status, 'exited');
+    assert.equal(
+      (await resolveQueuePosition({ token }, source, new Date('2026-11-27T10:00:00Z'))).status,
+      'exited',
+    );
+  });
+
+  it('LGPD-9: token com mais de 24h não resolve, nem concluído', async () => {
+    const token = 'c'.repeat(24);
+    const velho = rec({ id: 'y3', group_id: 'Y3', status: 'concluido', queue_token: token, group_name: 'G-033' });
+    const source = { ...fakeSource([]), async findByToken() { return velho; } };
+    // arrival 2026-11-26 14:00Z; +24h exatas já vence o teto.
+    assert.equal(
+      (await resolveQueuePosition({ token }, source, new Date('2026-11-27T14:00:00Z'))).status,
+      'not_found',
+    );
+    assert.equal(
+      (await resolveQueuePosition({ token }, source, new Date('2026-12-19T14:00:00Z'))).status,
+      'not_found',
+    );
   });
 
   it('(c) not_found → positionsAdvanced null na view', async () => {
@@ -356,7 +375,11 @@ describe('QUEUE-01 · lookup por código G-### (aceite)', () => {
       ...visits,
       rec({ id: 'g4', group_id: 'grpD', status: 'fila', group_name: 'G-004', queue_token: token, arrival_time: '2026-11-26 14:15:00.000Z' }),
     ];
-    const view = await resolveQueuePosition({ token }, fakeSource(withToken));
+    const view = await resolveQueuePosition(
+      { token },
+      fakeSource(withToken),
+      new Date('2026-11-26T15:00:00Z'), // dentro do teto de 24h (LGPD-9)
+    );
     assert.equal(view.status, 'queued');
     assert.equal(view.position, 4);
     assert.equal(view.token, token);

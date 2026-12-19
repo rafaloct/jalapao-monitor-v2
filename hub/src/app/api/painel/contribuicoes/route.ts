@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { AUTH_COOKIE } from '@/lib/auth';
+import { AUTH_COOKIE, isReauthFresh } from '@/lib/auth';
 import { contribConfig } from '@/lib/contrib/config';
 import {
   MOD_ACTIONS,
@@ -40,6 +40,12 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const a = access(req);
   if (a.kind !== 'ok') return NextResponse.json({ code: a.kind }, { status: a.kind === 'login' ? 401 : 403 });
+  // LGPD-8: moderação é ação sensível (publica/recusa foto de visitante).
+  // Sessão autenticada há mais de REAUTH_MAX_AGE_S precisa de novo login
+  // (senha + MFA quando ativo) antes de moderar; leitura segue na sessão.
+  if (!isReauthFresh(a.session, Math.floor(Date.now() / 1000))) {
+    return NextResponse.json({ code: 'reautenticacao' }, { status: 401 });
+  }
   const body = (await req.json().catch(() => null)) as { id?: unknown; action?: unknown; reason?: unknown } | null;
   const id = body?.id;
   const action = body?.action as ModAction;
