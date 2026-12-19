@@ -70,7 +70,7 @@ Cadastro de atrativos. Escrito pelo app (GestorScreen) e lido por todos.
 | `created_at_v2` | datetime | sim | Timestamp de criação preenchido pelo app; distinto dos autodates de escrita do servidor |
 | `approved_by_user_id` | string | não | ID do gestor que aprovou |
 | `approved_at` | datetime | não | Preenchido pelo gestor ao aprovar |
-| `requires_community_approval` | boolean | não | Flag CLPI (AUD-5): exige deliberação de associação comunitária |
+| `requires_community_approval` | boolean | não | Flag CLPI (AUD-5): exige deliberação de associação comunitária. Sem a flag (e sem associação vinculada, `type != praia_fluvial`, sem veto/pendência e sem visibilidade restrita), gestor/coordenador/admin/liderança aprovam `pending → active` direto (APR-1, `1798700000`); com a flag, `active` exige CLPI aprovado completo. Aplicação em produção é gate humano |
 | `community_approval_status` | select | não | `not_required \| pending \| approved \| rejected` (AUD-5) |
 | `community_association_id` | string | não | Slug da associação comunitária (`ascofagaita`, `povoado_do_prata`, etc.) |
 | `community_approval_record_id` | string | não | Referência lógica ao registro imutável em `community_approvals` |
