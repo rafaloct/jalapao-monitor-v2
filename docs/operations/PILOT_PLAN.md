@@ -1,9 +1,10 @@
-# Plano de piloto (draft) — recorte, gates e métricas
+# Plano de piloto — recorte, gates e métricas aprovados
 
-- **Status:** `DRAFT` — recorte proposto **sujeito à aprovação do
-  mantenedor** (aceite da #113). Nenhuma etapa avança sem go/no-go humano
-  explícito (§3) e nada neste documento autoriza coleta em campo,
-  produção ou uso de dados reais.
+- **Status:** decisões PILOTO-1 a PILOTO-5 **aprovadas por Rafael em
+  2026-12-19 15:33** (issue #15). Nenhuma etapa avança sem go/no-go humano
+  explícito (§3) e nada neste documento, sozinho, autoriza coleta em campo,
+  produção, cobrança ou uso de dados reais: isso exige atrativo real,
+  contrato/termo assinado e checklist PILOTO-5 cumprido.
 - **Tarefa:** [issue #113](https://github.com/rafaloct/jalapao-monitor-v2/issues/113)
   (tarefa 15.1 do epic [#15](https://github.com/rafaloct/jalapao-monitor-v2/issues/15),
   decomposição em [`docs/proposals/EPIC_DECOMPOSITION.md`](../proposals/EPIC_DECOMPOSITION.md)
@@ -52,20 +53,29 @@ Duas consequências obrigatórias para o desenho do piloto:
    deixou observações estruturadas; cada etapa abaixo exige instrumento de
    registro antes de começar (§5).
 
-## 2. Recorte proposto — sujeito à aprovação do mantenedor
+## 2. Recorte aprovado em 2026-12-19
 
-> **Este recorte é uma proposta.** A aprovação do recorte é decisão do
-> mantenedor (aceite da #113: "aprovação do recorte é humana"). Os valores
-> de janela e limiares marcados *(proposta)* são defaults a calibrar.
+> **Decisões aprovadas:** 1 atrativo fervedouro primeiro (segundo só após o
+> go do shadow do primeiro); piloto pago desde o dia 1, sem piloto
+> gratuito/eterno; mensalidade `R$ [PREENCHER]`/mês por atrativo (valor de
+> Rafael, não inventado aqui); implantação opcional de R$ 3.000; tablet e
+> impressora por conta do atrativo, com especificação mínima da TrioVia;
+> saída explícita ao fim do prazo ou com aviso de `[PREENCHER]` dias, dados
+> exportados/entregues e acessos revogados, sem renovação automática
+> silenciosa; shadow ≥14 dias operáveis e depois piloto como canal primário
+> por `[PREENCHER]` semanas (sugestão aprovada: 4) com fallback manual;
+> limiares M1–M17 deste plano como go/no-go escritos no contrato; dado real
+> só após checklist PILOTO-5. Associação comercial é etapa seguinte, não a
+> porta de entrada.
 
 | Dimensão | Proposta | Razão |
 |---|---|---|
-| Atrativos | **2**: um fervedouro (fluxo fila `fila→agua→concluido`) + um atrativo contador (`CounterScreen`: cachoeira/cultural/loja/fazenda/chácaras) | Cobre os dois fluxos do app atual com a mínima superfície real |
+| Atrativos | **1 fervedouro primeiro** (fluxo fila `fila→agua→concluido`); segundo atrativo contador só após o go do shadow do primeiro | Um dono real pagando e operando antes de dobrar suporte/LGPD/hardware |
 | Dispositivos | **1 tablet por atrativo** + acesso do coordenador ao Hub | Regra multi-tablet (AGENTS.md, BACKLOG): dois tablets no mesmo atrativo não são presumidos seguros enquanto não houver lock otimista |
 | Operadores | 1 monitor por atrativo + coordenador | Mesma forma do teste 2026-03-25 |
 | Backend | Staging nas etapas E0–E2; **produção somente a partir do shadow (E3)** | Dados reais de campo nunca entram em staging |
 | Janela do shadow | ≥14 dias operáveis *(proposta)* | Suficiente para `place_period` com denominadores mínimos (`min_n`) |
-| Janela do piloto | 2–4 semanas de operação regular *(proposta — fixar na aprovação do recorte)* | Permite `territory_period` e tendência |
+| Janela do piloto | `[PREENCHER]` semanas de operação regular (sugestão aprovada: 4) | Permite `territory_period` e tendência |
 | Escopo funcional | Fila e visita (`queue.*`/`visit.*` legados: `visits`, `place_visits`), sync offline-first, leitura no Hub | O que existe, é usado e tem baseline |
 | **Fora do recorte** | Pagamento/impressão (epic #6 — não implementado), voucher/QR (#7 — GAP), `media_snapshot` (#10 — `BLOCKED` por protocolo/D3), `agency_arrival` (GAP da #5), reservas de pousada/restaurante, IA/recomendação (#12), cartografia/DRP | Não existe, está bloqueado ou exige decisão humana própria |
 
@@ -230,3 +240,18 @@ perdem. Cada etapa arquiva em `docs/evidence/<etapa>-<data>/`:
 3. Consistência cruzada: `metric_key` citadas existem em
    `data-quality.md` §3; eventos citados existem na taxonomia §2; janelas
    civis seguem TIMEZONE_POLICY; nada altera código, schema ou ambiente.
+
+## PILOTO-5 — checklist de entrada do dado real (aprovado em 2026-12-19)
+
+Sem item, sem dado real:
+
+- [ ] Contrato/termo do piloto assinado: preço (mensalidade `[PREENCHER]`),
+      prazo, saída explícita, papéis LGPD por finalidade, canal de direitos
+      e procedimento de incidente.
+- [ ] Decisões LGPD-2/4/6/7 registradas e matriz de responsabilidades anexa.
+- [ ] Backup + restore testado no ambiente do piloto e rollback ensaiado.
+- [ ] Responsável operacional nomeado dos dois lados; canal de suporte e
+      horário `[PREENCHER]`.
+- [ ] Fallback manual impresso no balcão.
+- [ ] Seller real/split/NF decididos antes de qualquer cobrança; split segue
+      desligado até decisão expressa.
