@@ -66,7 +66,7 @@ Princípios de segurança (não negociáveis):
   conta de autenticação é ato humano (offboarding), não desta rotina.
 
 As collections de consentimento/pedido e ``users.link_ended_at``
-entram no schema pela migration ``1798900000_lgpd9_retention_schema``
+entram no schema pela migration ``1799000000_lgpd9_retention_schema``
 (#13); esta ferramenta já sabe purgá-las em export JSON/PocketBase,
 mas aplicar a migration ou a purga em staging/produção segue gate
 humano. Fora do alcance: operacional granular (ciclo do Plano de

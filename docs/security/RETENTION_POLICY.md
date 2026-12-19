@@ -7,7 +7,7 @@
   (R3/R4/R5, sinalização R6, rotação R10 local, consentimento de
   ofertas 180d/revogação 24h e pedido de titular 5 anos) e o schema
   dessas âncoras existe na migration
-  `1798900000_lgpd9_retention_schema` (`users.link_ended_at`,
+  `1799000000_lgpd9_retention_schema` (`users.link_ended_at`,
   `offer_subscribers`, `data_subject_requests`, regras fail-closed
   só `admin`/`coordenador`), sem agendamento, sem aplicação da
   migration em staging/produção e sem apply em dado real.
@@ -204,7 +204,7 @@ implementação/prova seguem pendentes.
   collection — a ferramenta dry-run de `tooling/retention_purge/`
   existe (#13), mas ligá-la a staging/produção é gate humano.
 - Implementação das decisões D6/D7 já aprovadas (ata 2026-12-19),
-  aplicação da migration `1798900000` em staging/produção, captura
+  aplicação da migration `1799000000` em staging/produção, captura
   de consentimento/offboarding e operacional granular.
 - Dados reais de campo: o draft descreve o schema, não examina registros.
 - Parecer jurídico: referências à LGPD organizam a decisão institucional.
