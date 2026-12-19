@@ -280,8 +280,11 @@ test.describe('mapa do turista', () => {
     await expect(page.getByLabel('Relevo')).toHaveCount(0);
   });
 
-  test('#268 índice em inglês pelo navegador: mapa traduzido e aviso de conteúdo em português', async ({ page }) => {
-    await page.setExtraHTTPHeaders({ 'Accept-Language': 'en-US,en;q=0.9' });
+  test.describe('#268 índice em inglês pelo navegador', () => {
+    // Idioma do navegador (Accept-Language), sem cookie do seletor.
+    test.use({ locale: 'en-US' });
+
+    test('mapa traduzido e aviso de conteúdo em português', async ({ page }) => {
     await page.goto('/atrativos');
     await expect(page.getByText(/Content in Portuguese/)).toBeVisible();
     await expect(page.locator('.leaflet-container')).toBeVisible({ timeout: 15_000 });
@@ -299,6 +302,7 @@ test.describe('mapa do turista', () => {
     await page.getByRole('button', { name: 'Layers' }).click();
     await expect(page.getByLabel('Light map')).toBeChecked();
     await expect(page.getByLabel('Dark map')).toBeVisible();
+    });
   });
 
   test('índice: toque no marcador mostra o atrativo com a situação da lista, sem navegar', async ({ page }) => {
