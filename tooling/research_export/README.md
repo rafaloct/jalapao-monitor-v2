@@ -18,6 +18,20 @@ Saída `0` = íntegro e consumível; `1` = achados bloqueantes com código
 estável (ex.: `HASH_MISMATCH`, `QUALITY_FAILING`, `K_MIN_MISSING`);
 avisos não bloqueiam.
 
+## Testes no CI
+
+A suite (`test_verify_export.py`, 34 casos) roda no CI pelo job
+`ci/api`, através da ponte `api/tests/test_research_export_ci.py`: ela
+carrega esta suite unittest via importlib e expõe cada caso como teste
+pytest parametrizado, sem duplicar os testes. É a rota sem tocar em
+`.github/workflows` — o job `ci/docs-integrity` descobre somente
+`tooling/ci/test_feature_guard.py` (padrão fixo), então um arquivo novo
+em `tooling/ci/` não seria coletado. Se esta suite sumir ou ficar
+vazia, a coleta da ponte falha em vez de passar em silêncio. Local,
+tanto faz rodar o `unittest discover` acima ou
+`python -m pytest -q tests/test_research_export_ci.py` dentro de
+`api/`.
+
 ## O que é conferido
 
 - **Manifesto presente** na raiz + `README.txt` + somente
