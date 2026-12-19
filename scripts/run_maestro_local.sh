@@ -10,6 +10,19 @@
 #   bash scripts/run_maestro_local.sh --device B
 #   bash scripts/run_maestro_local.sh --device A --flow .maestro/operator_navigation.yaml
 #   bash scripts/run_maestro_local.sh --device B --dry-run
+#
+# Descoberta dadb estabilizada (#383, provado em A/B reais 2026-12-19):
+# 1. JVM precisa -Djava.net.preferIPv4Stack=true: sem isso ela conecta
+#    ::ffff:127.0.0.1:5037, a conexão reseta nesta VM e a descoberta
+#    volta vazia ("device was requested, but it is not connected").
+# 2. Seriais offline (C/D) são isolados por proxy filtrado
+#    (scripts/maestro_adb_filter_proxy.py) que expõe só o tablet alvo;
+#    o Maestro é redirecionado 5037->proxy só no processo dele via
+#    LD_PRELOAD (scripts/maestro_adb_redirect.c). O dono único/watchdog
+#    não é tocado: nenhum kill-server/connect/disconnect é executado.
+# 3. Instalação do driver via dadb falha neste caminho; instale os APKs
+#    do driver uma vez com adb install (prompt USB no Xiaomi) e rode
+#    com --no-reinstall-driver (padrão quando o driver já está no tablet).
 set -euo pipefail
 
 DEVICE="B"
@@ -20,6 +33,10 @@ LOCK_WAIT="${FIELD_LOCK_WAIT:-180}"
 ADB_OWNER_DIR="${ADB_OWNER_DIR:-$HOME/workspace/adb-owner}"
 ADB_BIN="${ADB_BIN:-$HOME/workspace/tools/platform-tools/adb}"
 MAESTRO_BIN="${MAESTRO_BIN:-maestro}"
+command -v "$MAESTRO_BIN" >/dev/null 2>&1 || MAESTRO_BIN="$HOME/.maestro/bin/maestro"
+NO_REINSTALL_DRIVER="${MAESTRO_NO_REINSTALL_DRIVER:-1}"
+PROXY_PORT="${MAESTRO_ADB_PROXY_PORT:-15037}"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ARTIFACT_DIR="${FIELD_ARTIFACT_DIR:-artifacts/field/maestro}"
 
 while [ $# -gt 0 ]; do
@@ -28,6 +45,8 @@ while [ $# -gt 0 ]; do
     --flow) FLOW="$2"; shift 2 ;;
     --package) PACKAGE="$2"; shift 2 ;;
     --dry-run) DRY_RUN=1; shift ;;
+    --no-reinstall-driver) NO_REINSTALL_DRIVER=1; shift ;;
+    --reinstall-driver) NO_REINSTALL_DRIVER=0; shift ;;
     -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
     *) echo "argumento desconhecido: $1" >&2; exit 2 ;;
   esac
@@ -83,6 +102,10 @@ main() {
     echo "Instale a CLI oficial e Java 17+; ver docs/operations/MAESTRO_MCP_LOCAL.md" >&2
     exit 1
   fi
+  if [ -z "${JAVA_HOME:-}" ] && [ -d "$HOME/workspace/tools/jdk17" ]; then
+    export JAVA_HOME="$HOME/workspace/tools/jdk17"
+    export PATH="$JAVA_HOME/bin:$PATH"
+  fi
   if ! command -v java >/dev/null 2>&1; then
     echo "Java não encontrado; Maestro 2.x exige Java 17+ com JAVA_HOME." >&2
     exit 1
@@ -102,9 +125,43 @@ main() {
 
   capture_evidence antes
   mkdir -p "$OUT_DIR"
-  "$MAESTRO_BIN" --device "$SERIAL" test "$FLOW" \
-    --format junit --output "$OUT_DIR/junit.xml"
+
+  # Ambiente provado: IPv4 na JVM (descoberta dadb), UTF-8 (nome do fluxo
+  # tem acento; sem isso InvalidPathException) e user.home com a chave
+  # ADB já autorizada nos tablets (~/.android/adbkey).
+  export LANG="${LANG:-C.UTF-8}" LC_ALL="${LC_ALL:-C.UTF-8}"
+  export JAVA_TOOL_OPTIONS="-Duser.home=$HOME -Djava.net.preferIPv4Stack=true -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8"
+  export MAESTRO_CLI_NO_ANALYTICS=1
+  if [ -z "${ANDROID_HOME:-}" ] && [ -d "$HOME/workspace/jalapao-383-maestro/android-sdk" ]; then
+    export ANDROID_HOME="$HOME/workspace/jalapao-383-maestro/android-sdk"
+    export ANDROID_SDK_ROOT="$ANDROID_HOME"
+  fi
+
+  # Proxy filtrado: expõe só $SERIAL ao Maestro, isolando seriais offline.
+  python3 -u "$SCRIPT_DIR/maestro_adb_filter_proxy.py" "$SERIAL" "$PROXY_PORT" \
+    > "$OUT_DIR/proxy.log" 2>&1 &
+  PROXY_PID=$!
+  trap 'kill "$PROXY_PID" 2>/dev/null || true' EXIT
+  sleep 1
+  SHIM="$OUT_DIR/maestro_adb_redirect.so"
+  gcc -shared -fPIC -o "$SHIM" "$SCRIPT_DIR/maestro_adb_redirect.c" -ldl
+
+  REINSTALL_FLAG=""
+  [ "$NO_REINSTALL_DRIVER" = "1" ] && REINSTALL_FLAG="--no-reinstall-driver"
+  set +e
+  LD_PRELOAD="$SHIM" MAESTRO_ADB_PROXY_PORT="$PROXY_PORT" \
+    "$MAESTRO_BIN" -p android --device "$SERIAL" test $REINSTALL_FLAG "$FLOW" \
+    --format junit --output "$OUT_DIR/junit.xml" \
+    --debug-output "$OUT_DIR/maestro-debug" --flatten-debug-output
+  MAESTRO_RC=$?
+  set -e
+  kill "$PROXY_PID" 2>/dev/null || true
+  trap - EXIT
   capture_evidence depois
+  if [ "$MAESTRO_RC" -ne 0 ]; then
+    echo "Maestro tablet $DEVICE falhou rc=$MAESTRO_RC: $OUT_DIR" >&2
+    exit "$MAESTRO_RC"
+  fi
   echo "Maestro tablet $DEVICE concluído: $OUT_DIR"
 }
 
