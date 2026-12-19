@@ -589,6 +589,7 @@ GuestFolio? folioFromRemoteRow(
       'period',
       'room_label',
       'account_token_verifier',
+      'account_token_issued_at',
       'account_token_expires_at',
       'settled_at',
       'closed_at',
@@ -650,6 +651,7 @@ bool _folioEquals(GuestFolio a, GuestFolio b) =>
     jsonEncode(a.subfolios) == jsonEncode(b.subfolios) &&
     a.creditLimitCents == b.creditLimitCents &&
     a.accountTokenVerifier == b.accountTokenVerifier &&
+    _sameInstant(a.accountTokenIssuedAt, b.accountTokenIssuedAt) &&
     _sameInstant(a.accountTokenExpiresAt, b.accountTokenExpiresAt) &&
     a.sessionId == b.sessionId &&
     a.state == b.state &&

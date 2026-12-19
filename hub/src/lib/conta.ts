@@ -10,9 +10,13 @@
  * apresentado. Token só existe em folio `kind=stay`; agência não tem
  * projeção pública. Revogação = folio terminal (settled/closed_unpaid/
  * transferred) ou TTL vencido — qualquer um dos dois responde
- * `not_found` genérico. LGPD-9: teto de 24h desde a emissão
- * (`opened_at`), mesmo que `account_token_expires_at` legado (7 dias)
- * aponte mais longe; sem `opened_at` válido, fail-closed.
+ * `not_found` genérico. LGPD-9: teto de 24h desde a emissão do token
+ * vigente (`account_token_issued_at` — abertura ou reemissão do
+ * operador, que revoga o anterior trocando o verificador), mesmo que
+ * `account_token_expires_at` aponte mais longe. Legado sem
+ * `issued_at` (ausente/vazio) só vale até `opened_at + 24h`;
+ * `issued_at` presente mas inválido/futuro (além do skew de 5 min), ou legado sem
+ * `opened_at` válido, é fail-closed (`not_found`).
  * (anti-enumeração, sem distinguir "não existe" de "revogado").
  *
  * Escrita: somente `order.place`/`order.cancel` do próprio folio,
@@ -39,6 +43,9 @@ import { dateBRTStr } from './tz';
 
 /** Teto de vida do token self (LGPD-9): 24h desde a emissão. */
 export const SELF_TOKEN_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+/** Tolerância p/ relógio do tablet levemente adiantado vs Hub. */
+export const TOKEN_CLOCK_SKEW_MS = 5 * 60 * 1000;
 
 /** Token emitido no tablet: 2× traceId hex (32+32) — 256 bits. */
 export const ACCOUNT_TOKEN_RE = /^[0-9a-f]{64}$/;
@@ -87,8 +94,11 @@ export interface FolioRecord {
   subfolios?: string[] | null;
   credit_limit_cents?: number | null;
   account_token_verifier?: string | null;
+  /** Emissão do token vigente (abertura/reemissão) — âncora do teto
+   * de 24h (LGPD-9). Ausente/vazio = legado pré-reemissão. */
+  account_token_issued_at?: string | null;
   account_token_expires_at?: string | null;
-  /** Emissão do token (folio.open) — âncora do teto de 24h (LGPD-9). */
+  /** Abertura do folio — âncora só do token legado sem `issued_at`. */
   opened_at?: string | null;
   state: string;
 }
@@ -331,13 +341,33 @@ export async function resolveFolio(
     ? Date.parse(folio.account_token_expires_at.replace(' ', 'T'))
     : NaN;
   if (!Number.isFinite(expires) || expires <= now.getTime()) return null;
-  // Teto LGPD-9: 24h desde a emissão, ainda que o expires_at legado
-  // (pré-teto, 7 dias) esteja no futuro. opened_at ausente/inválido não
-  // prova idade do token → fail-closed (not_found genérico).
+  // Teto LGPD-9: 24h desde a emissão do token vigente, ainda que o
+  // expires_at (legado de 7 dias ou adulterado) esteja no futuro.
+  const issuedRaw = folio.account_token_issued_at?.trim();
+  if (issuedRaw) {
+    // Reemitido (ou abertura nova): a âncora é issued_at. Presente mas
+    // inválido ou no futuro não prova idade → fail-closed, sem cair
+    // para o opened_at (que ressuscitaria token já revogado/vencido).
+    const issued = Date.parse(issuedRaw.replace(' ', 'T'));
+    if (
+      !Number.isFinite(issued) ||
+      issued > now.getTime() + TOKEN_CLOCK_SKEW_MS ||
+      issued + SELF_TOKEN_MAX_AGE_MS <= now.getTime()
+    ) {
+      return null;
+    }
+    return folio;
+  }
+  // Legado sem issued_at: só até opened_at + 24h. opened_at
+  // ausente/inválido/futuro não prova idade → fail-closed.
   const opened = folio.opened_at
     ? Date.parse(folio.opened_at.replace(' ', 'T'))
     : NaN;
-  if (!Number.isFinite(opened) || opened + SELF_TOKEN_MAX_AGE_MS <= now.getTime()) {
+  if (
+    !Number.isFinite(opened) ||
+    opened > now.getTime() + TOKEN_CLOCK_SKEW_MS ||
+    opened + SELF_TOKEN_MAX_AGE_MS <= now.getTime()
+  ) {
     return null;
   }
   return folio;

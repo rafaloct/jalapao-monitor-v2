@@ -98,6 +98,7 @@ class GuestFolio {
     this.subfolios = const [],
     this.creditLimitCents,
     this.accountTokenVerifier,
+    this.accountTokenIssuedAt,
     this.accountTokenExpiresAt,
     required this.sessionId,
     this.state = FolioState.open,
@@ -129,6 +130,12 @@ class GuestFolio {
   /// Verificador (hash) do `account_token` — o token em claro nunca é
   /// persistido (§2/§9). Obrigatório em `stay`, nulo em `agency`.
   final String? accountTokenVerifier;
+
+  /// Emissão do token vigente (`account_token_issued_at`) — âncora do
+  /// TTL de 24h (§9). `null` só em folio legado (pré-reemissão), cujo
+  /// teto o Hub ancora em `opened_at`; abertura e reemissão sempre
+  /// gravam. Agência nunca tem token, logo nunca tem emissão.
+  final DateTime? accountTokenIssuedAt;
   final DateTime? accountTokenExpiresAt;
 
   final String sessionId;
@@ -178,7 +185,7 @@ class GuestFolio {
             message: 'agency exige agency_ref e period YYYY-MM',
           );
         }
-        if (accountTokenVerifier != null) {
+        if (accountTokenVerifier != null || accountTokenIssuedAt != null) {
           throw FolioConflict(
             'FOLIO_KIND_INVALID',
             422,
@@ -197,6 +204,8 @@ class GuestFolio {
     bool clearCreditLimit = false,
     String? roomLabel,
     String? period,
+    String? accountTokenVerifier,
+    DateTime? accountTokenIssuedAt,
     DateTime? accountTokenExpiresAt,
   }) {
     return GuestFolio(
@@ -211,7 +220,8 @@ class GuestFolio {
       creditLimitCents: clearCreditLimit
           ? null
           : (creditLimitCents ?? this.creditLimitCents),
-      accountTokenVerifier: accountTokenVerifier,
+      accountTokenVerifier: accountTokenVerifier ?? this.accountTokenVerifier,
+      accountTokenIssuedAt: accountTokenIssuedAt ?? this.accountTokenIssuedAt,
       accountTokenExpiresAt:
           accountTokenExpiresAt ?? this.accountTokenExpiresAt,
       sessionId: sessionId,
@@ -608,6 +618,10 @@ extension GuestFolioJson on GuestFolio {
     if (creditLimitCents != null) 'credit_limit_cents': creditLimitCents,
     if (accountTokenVerifier != null)
       'account_token_verifier': accountTokenVerifier,
+    if (accountTokenIssuedAt != null)
+      'account_token_issued_at': accountTokenIssuedAt!
+          .toUtc()
+          .toIso8601String(),
     if (accountTokenExpiresAt != null)
       'account_token_expires_at': accountTokenExpiresAt!
           .toUtc()
@@ -622,7 +636,11 @@ extension GuestFolioJson on GuestFolio {
   static GuestFolio fromJson(Map<String, dynamic> json) {
     DateTime? parseDate(String key) {
       final raw = json[key];
-      return raw is String && raw.isNotEmpty ? DateTime.parse(raw) : null;
+      // tryParse: data malformada (ex.: issued_at corrompido) vira null
+      // e o Hub decide fail-closed — não derruba a projeção local.
+      return raw is String && raw.isNotEmpty
+          ? DateTime.tryParse(raw)?.toUtc()
+          : null;
     }
 
     return GuestFolio(
@@ -638,6 +656,7 @@ extension GuestFolioJson on GuestFolio {
           .toList(),
       creditLimitCents: (json['credit_limit_cents'] as num?)?.toInt(),
       accountTokenVerifier: json['account_token_verifier'] as String?,
+      accountTokenIssuedAt: parseDate('account_token_issued_at'),
       accountTokenExpiresAt: parseDate('account_token_expires_at'),
       sessionId: json['session_id'] as String,
       state: switch (json['state'] as String) {
