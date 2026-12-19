@@ -460,6 +460,44 @@ async def _payment_print_conflict(
     return None
 
 
+async def _correct_target(
+    db: AsyncSession, req: CommandRequest, entity: str
+) -> str | None:
+    """R8 (epic #11): `*.correct` cai na serie do evento corrigido.
+
+    O payload de correcao traz `supersedes_event_id`, nao a ref natural
+    da entidade (ex.: docs/contracts/examples/session-correct.request.json),
+    entao `resolve_target` nao extrai `entity_id` e o scaffold gerava um
+    UUID novo — a correcao nascia fora da serie da entidade, com
+    `version` 1, invisivel para quem le o historico da entidade.
+
+    Herda o `entity_id` do evento corrigido quando ele existe e e da
+    mesma entidade do comando. Sem evento resolvivel (ausente, UUID
+    invalido ou entidade divergente) retorna None e o comportamento
+    atual permanece: o contrato define a pre-condicao
+    (`supersedes_event_id` existe e e corrigivel) mas nao define codigo
+    de rejeicao para correcao orfa — impor um codigo novo e decisao do
+    mantenedor, fora deste recorte.
+    """
+    if not req.command.endswith(".correct"):
+        return None
+    raw = _as_ref(req.payload.get("supersedes_event_id"))
+    if raw is None:
+        return None
+    try:
+        superseded_id = uuid.UUID(raw)
+    except ValueError:
+        return None
+    superseded = (
+        await db.execute(
+            select(Event).where(Event.event_id == superseded_id)
+        )
+    ).scalar_one_or_none()
+    if superseded is None or superseded.entity != entity:
+        return None
+    return superseded.entity_id
+
+
 async def find_by_dedup(
     db: AsyncSession, actor_id: str, device_id: str, idempotency_key: uuid.UUID
 ) -> Event | None:
@@ -528,6 +566,12 @@ async def apply_command(db: AsyncSession, req: CommandRequest) -> CommandRespons
     ) or await _payment_print_conflict(db, req, entity_id)
     if conflict is not None:
         return conflict
+
+    # R8 (#11): correcao herda a serie do evento corrigido; a ref do
+    # payload, se houver, nao vence o `supersedes_event_id`.
+    corrected_entity_id = await _correct_target(db, req, entity)
+    if corrected_entity_id is not None:
+        entity_id = corrected_entity_id
 
     if entity_id is None:
         entity_id = str(uuid.uuid4())
