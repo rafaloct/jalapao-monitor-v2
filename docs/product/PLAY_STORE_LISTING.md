@@ -1,6 +1,6 @@
 # Ficha da Play Store — app do turista (TWA de `/atrativos`)
 
-> **Status:** rascunho para revisão. O código da TWA foi mesclado (#269, com ajustes em #273/#275 e release automatizada em #281); publicação, faixas de teste e questionários no Play Console são gate do mantenedor e não foram verificados nesta auditoria (main `6bd1a2e`, 18/12/2026).
+> **Status:** ficha aprovada por Rafael em 2026-12-19 (PLAY-1 a PLAY-5); código da TWA mesclado. Publicação, faixas de teste e questionários no Play Console são atos do mantenedor e não foram submetidos por agente. Checklist: [`PLAY_TESTE_FECHADO_CHECKLIST.md`](./PLAY_TESTE_FECHADO_CHECKLIST.md).
 > Preparado em 12/12/2026 a partir do `main` em `a0409a2` (páginas públicas
 > criadas no commit `8cb808b`, de 12/12/2026).
 
@@ -79,7 +79,7 @@ PLANEJE E COMBINE O ROTEIRO
 • Veja outros atrativos perto dali, com o tempo estimado por estrada e a situação de cada um.
 
 DE ONDE VÊM OS DADOS
-A situação é registrada pelos monitores de campo do Jalapão Monitor, pesquisa de extensão da UFT, FAPT e SEPLAN sobre o fluxo turístico e o Plano de Manejo do território. É uma estimativa operacional, não uma reserva: o app não vende ingresso nem garante vaga.
+A situação é registrada pelos monitores de campo do Jalapão Monitor, plataforma da TrioVia (ANTRANPOTECH SOLUCOES E PROJETOS TRIO VIA LTDA) sobre o fluxo turístico e o Plano de Manejo do território. É uma estimativa operacional, não uma reserva: o app não vende ingresso nem garante vaga.
 
 SEM CADASTRO
 Não é preciso criar conta nem fazer login para usar o app. É preciso estar conectado à internet para ver a situação de agora.
@@ -114,7 +114,7 @@ textos acima e nas próprias páginas:
 - **Tags sugeridas no Console:** guia de viagem, natureza, turismo (escolher as disponíveis no Console no dia).
 - **Classificação indicativa:** responder o questionário IARC. O conteúdo não tem violência, linguagem imprópria, compras nem interação entre usuários; a expectativa é classificação Livre, a confirmar pelo próprio questionário.
 - **Anúncios:** não contém. **Compras no app:** não. **Público-alvo:** adultos e famílias; não é um app voltado a crianças.
-- **Contato do desenvolvedor:** `<EMAIL_INSTITUCIONAL>` e site `<SITE_DO_PROJETO>` — **a definir** pelo mantenedor; não usar e-mail pessoal.
+- **Contato do desenvolvedor:** `adm@triovia.org` (decidido em 2026-12-19); site `https://guia.triovia.org/atrativos`; não usar e-mail pessoal.
 
 ## 6. Roteiro das 6 capturas de tela
 
@@ -200,7 +200,7 @@ Respostas propostas (antes das contribuições):
 1. **O app coleta ou compartilha algum dos tipos de dados exigidos?** Não. A localização usada por "Perto de mim" é processada só no aparelho e não sai dele, o que a Play não conta como coleta; mesmo assim a política de privacidade explica o uso, porque o Chrome mostra o pedido de permissão dentro do app.
 2. **Os dados são criptografados em trânsito?** Sim (HTTPS é obrigatório para a TWA verificar o domínio).
 3. **Há como pedir exclusão de dados?** Não se aplica: não há conta nem dados do usuário guardados pelo app.
-4. **Política de privacidade:** URL obrigatória: `https://guia.triovia.org/privacidade` (criada na #268; falta confirmar retenção dos registros do servidor e o e-mail de contato). Precisa dizer que o app não pede cadastro, não usa análise, quais registros técnicos o servidor guarda e por quanto tempo, e quem é o responsável (UFT/FAPT/SEPLAN, a confirmar).
+4. **Política de privacidade:** URL obrigatória: `https://guia.triovia.org/privacidade`. Responsável decidido: TrioVia (CNPJ 70.750.195/0001-72), contato `adm@triovia.org`, encarregado Rafael. Falta verificar logs/IP reais e retenção (sugerido 30 dias) antes de (re)enviar questionários — PLAY-3.
 
 Pontos a confirmar antes de enviar (podem mudar a resposta 1):
 
@@ -217,7 +217,7 @@ Pontos a confirmar antes de enviar (podem mudar a resposta 1):
 - [x] **Origem pública:** `guia.triovia.org` (decidido em 14/12/2026; a raiz desse host redireciona para `/atrativos`, ver `hub/next.config.mjs`). A TWA verifica a origem inteira, não um caminho. Hoje a raiz `/` do hub é o painel operacional e `/tv`, `/login` e `/pagamentos` estão no mesmo domínio. Recomendação: servir as páginas públicas em uma origem própria do turista (subdomínio só com `/atrativos`, `/api/atrativos/situacao` e os arquivos públicos) ou redirecionar `/` para `/atrativos` nessa origem. Não colocar o domínio do painel nesta ficha.
 - [x] **Nome do pacote** `org.triovia.jalapao.atrativos` (decidido em 14/12/2026): diferente de `br.gov.to.jalapao.jalapao_monitor`; usar um domínio que o projeto controle; ele não pode ser trocado depois de publicado.
 - [x] **Conta de desenvolvedor** na Play: conta do mantenedor (decidido em 14/12/2026). Abrir conta e aceitar termos é passo dele.
-- [ ] **Escopo da 1ª versão:** só `/atrativos`. `/fila/<token>` fica para depois, porque o turista chega nela por QR no navegador, a notificação com a aba fechada depende de backend VAPID que ainda não existe (`queue-notification.md`), e ela mudaria o formulário de dados.
+- [x] **Escopo da 1ª versão (PLAY-2, 2026-12-19):** só `/atrativos` (+ contribuições de foto se já ligadas em produção e declaradas). `/fila` e `/conta` ficam para versão posterior, com formulário de dados revisado.
 
 ### Site (repositório `hub/`)
 
@@ -252,7 +252,7 @@ Pontos a confirmar antes de enviar (podem mudar a resposta 1):
 - [ ] Ferramenta oficial do Google: `https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://guia.triovia.org&relation=delegate_permission/common.handle_all_urls` deve listar o pacote.
 - [ ] Instalar o AAB de teste interno e confirmar que **não aparece barra de endereço**. Se aparecer, o Asset Links falhou.
 - [ ] Testar em aparelho com e sem Chrome atualizado; testar link externo do Google Maps abrindo fora da TWA.
-- [ ] Faixa de teste interno → teste fechado → produção. Nenhuma publicação sem o "sim" do mantenedor.
+- [ ] Faixa de teste fechado → produção conforme PLAY-1 e [`PLAY_TESTE_FECHADO_CHECKLIST.md`](./PLAY_TESTE_FECHADO_CHECKLIST.md): confirmar sujeição aos 12 testadores/14 dias, recrutar 15–18 testadores reais e só então pedir produção. Nenhuma publicação/submissão por agente.
 
 ## 10. Plano mensal de retroalimentação
 
