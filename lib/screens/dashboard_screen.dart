@@ -72,12 +72,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
       }
     });
     // Seed atrativo + poolCapacity do place ativo (quando selecionado via SessionSelector)
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       final pp = context.read<PlaceProvider>();
       final place = pp.getPlace(pp.activeSessionPlaceId ?? '');
       if (place != null) {
         final vp = context.read<VisitProvider>();
+        // Ciclo configurado do local inicializa o ritmo do turno uma vez
+        // por sessão (#372); ajuste rápido do operador segue local.
+        await vp.initializeBathCycleForPlace(place);
+        if (!mounted) return;
         final effectiveLimit = pp.effectiveInstantaneousCapacity(place);
         if (place.name != vp.atrativo || effectiveLimit != vp.poolCapacity) {
           vp.saveConfig(

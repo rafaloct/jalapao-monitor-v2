@@ -6,6 +6,12 @@ import type {
   Reservation,
 } from './types';
 import { isAttraction } from './territory-totals';
+import {
+  BATH_CYCLE_FALLBACK_MINUTES,
+  resolveFallbackBathCycle,
+  type BathCyclePlaceRef,
+  type BathCycleSource,
+} from './bath-cycle';
 import { PLACE_TYPE_CONFIG } from './types';
 import {
   getOperationalDirective,
@@ -25,7 +31,8 @@ import {
 export const TV_POLL_INTERVAL_MS = 20_000;
 export const TV_REALTIME_DEBOUNCE_MS = 1_500;
 export const LAST_HOUR_WINDOW_MS = 60 * 60 * 1000;
-export const FERVEDOURO_CYCLE_MIN = 20;
+/** Fallback global unificado (ADR 0004): configurado do local vence este valor. */
+export const FERVEDOURO_CYCLE_MIN = BATH_CYCLE_FALLBACK_MINUTES;
 export const FERVEDOURO_OVERSTAY_MIN = 30;
 export const QUEUE_WAIT_WARN_MIN = 20;
 /** Mesma regra da situação pública (public-attractions). */
@@ -39,17 +46,30 @@ const CYCLE_WINDOW = 10;
 export interface FervedouroCycleEstimate {
   cycleMinutes: number;
   overstayMinutes: number;
+  /** `true` quando o ciclo não é medição do dia (configurado ou fallback). */
   fromFallback: boolean;
+  /** Origem do ciclo: mediana real, configuração do local ou fallback 20. */
+  source: BathCycleSource;
   samples: number;
 }
 
+/** Tolerância de excedido sobre o ciclo efetivo (20 → 30, como antes). */
+function overstayMinutesFor(cycleMinutes: number): number {
+  return Math.max(cycleMinutes + 10, Math.round(cycleMinutes * 1.5));
+}
+
 /**
- * Ciclo efetivo do fervedouro a partir da mediana dos últimos 10 ciclos
- * concluídos no dia (`entry_time || arrival_time -> exit_time`). Abaixo de 3
- * amostras plausíveis (3–180 min) usa o padrão operacional (20 / 30 min).
+ * Ciclo efetivo do fervedouro (ADR 0004/#371), nesta precedência:
+ * mediana dos últimos 10 ciclos concluídos no dia
+ * (`entry_time || arrival_time -> exit_time`) com ≥3 amostras plausíveis
+ * (3–180 min) > `place.bath_cycle_minutes` configurado (10–120) >
+ * fallback global de 20 min. `place` ausente/`null`, campo ausente
+ * (pré-#370), fora da faixa ou não-fervedouro caem no fallback com
+ * segurança. Buffer de foto não entra no servidor (emenda 3).
  */
 export function resolveFervedouroCycle(
   completedVisits: ReadonlyArray<Pick<PlaceVisit, 'arrival_time' | 'entry_time' | 'exit_time'>>,
+  place?: BathCyclePlaceRef | null,
 ): FervedouroCycleEstimate {
   const samples = completedVisits
     .map((v) => {
@@ -69,10 +89,12 @@ export function resolveFervedouroCycle(
     .sort((a, b) => a - b);
 
   if (samples.length < CYCLE_MIN_SAMPLES) {
+    const fallback = resolveFallbackBathCycle(place);
     return {
-      cycleMinutes: FERVEDOURO_CYCLE_MIN,
-      overstayMinutes: FERVEDOURO_OVERSTAY_MIN,
+      cycleMinutes: fallback.cycleMinutes,
+      overstayMinutes: overstayMinutesFor(fallback.cycleMinutes),
       fromFallback: true,
+      source: fallback.source,
       samples: samples.length,
     };
   }
@@ -81,12 +103,12 @@ export function resolveFervedouroCycle(
   const rawMedian =
     samples.length % 2 === 1 ? samples[mid] : (samples[mid - 1] + samples[mid]) / 2;
   const cycleMinutes = Math.round(rawMedian);
-  const overstayMinutes = Math.max(cycleMinutes + 10, Math.round(cycleMinutes * 1.5));
 
   return {
     cycleMinutes,
-    overstayMinutes,
+    overstayMinutes: overstayMinutesFor(cycleMinutes),
     fromFallback: false,
+    source: 'measured',
     samples: samples.length,
   };
 }
@@ -434,11 +456,15 @@ export function buildTvTerritorySnapshot(
     const cycle: FervedouroCycleEstimate = isFervedouro
       ? resolveFervedouroCycle(
           todayVisits.filter((v) => v.place_id === place.id && !!v.exit_time),
+          place,
         )
       : {
+          // Não-fervedouro não tem ciclo de banho: placeholder numérico,
+          // nunca o `bath_cycle_minutes` que porventura venha preenchido.
           cycleMinutes: FERVEDOURO_CYCLE_MIN,
           overstayMinutes: FERVEDOURO_OVERSTAY_MIN,
           fromFallback: true,
+          source: 'fallback',
           samples: 0,
         };
 

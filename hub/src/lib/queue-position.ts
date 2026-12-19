@@ -16,9 +16,13 @@
  * - Posição = nº de grupos distintos (`group_id`) com registro `fila` à
  *   frente, ordenados por `arrival_time` do registro mais antigo da fila.
  * - Estimativa = `grupos_a_frente × mediana_movel(ciclo_local)` onde
- *   `ciclo_local` = mediana dos últimos N=10 `entry_time → exit_time` do
- *   atrativo; fallback `CYCLE_FALLBACK_MINUTES` (piloto ~21 min). Exibida
- *   como faixa (×0.8 / ×1.25 arredondada em 5 min) — nunca precisão falsa.
+ *   `ciclo_local` segue a precedência da ADR 0004 (#371): mediana dos
+ *   últimos N=10 `entry_time → exit_time` do atrativo (≥3 amostras
+ *   plausíveis) > `places.bath_cycle_minutes` configurado (10–120) >
+ *   fallback global unificado `CYCLE_FALLBACK_MINUTES` = 20 min (antes
+ *   21, divergente do telão). Exibida como faixa (×0.8 / ×1.25
+ *   arredondada em 5 min) — nunca precisão falsa. Buffer de foto não
+ *   entra no servidor (emenda 3 da ADR).
  */
 
 import pb from './pb';
@@ -29,6 +33,12 @@ import {
   type PublicDailyOffer,
 } from './daily-offers';
 import { isEphemeralGroupCode, toPublicGroupCode } from './ephemeral-code';
+import {
+  BATH_CYCLE_FALLBACK_MINUTES,
+  resolveFallbackBathCycle,
+  type BathCyclePlaceRef,
+  type BathCycleSource,
+} from './bath-cycle';
 import type { Place } from './types';
 
 // ── Constantes do contrato ──────────────────────────────────────────────────
@@ -39,8 +49,8 @@ export const QUEUE_TOKEN_RE = /^[a-z0-9]{20,40}$/;
 /** Janela móvel de ciclos `entry→exit` usados na mediana (spec §4, N=10). */
 export const CYCLE_SAMPLE_SIZE = 10;
 
-/** Fallback do ciclo local quando a amostra é insuficiente (piloto ≈21 min). */
-export const CYCLE_FALLBACK_MINUTES = 21;
+/** Fallback global do ciclo (ADR 0004): 20 min, unificado com o telão. */
+export const CYCLE_FALLBACK_MINUTES = BATH_CYCLE_FALLBACK_MINUTES;
 
 /**
  * Faixa plausível de um ciclo real na água (min). Fora dela é registro de
@@ -52,15 +62,31 @@ export const CYCLE_PLAUSIBLE_MIN = 3;
 export const CYCLE_PLAUSIBLE_MAX = 180;
 export const CYCLE_MIN_VALID_SAMPLES = 3;
 
-/** Ciclo a usar na estimativa a partir dos ciclos recentes concluídos. */
-export function cycleFromSamples(samples: number[]): { cycleMinutes: number; fromFallback: boolean } {
+/**
+ * Ciclo a usar na estimativa, na precedência da ADR 0004 (#371):
+ * mediana real com ≥3 amostras plausíveis > `bath_cycle_minutes`
+ * configurado do place (10–120, só fervedouro) > fallback de 20 min.
+ * `place` ausente/`null`, campo ausente (pré-#370), fora da faixa ou
+ * não-fervedouro caem no fallback com segurança. `fromFallback` só é
+ * `true` quando o ciclo NÃO é medição real (configurado/fallback),
+ * igual ao telão — mediana com 3–9 amostras já é medição do dia.
+ */
+export function cycleFromSamples(
+  samples: number[],
+  place?: BathCyclePlaceRef | null,
+): { cycleMinutes: number; fromFallback: boolean; source: BathCycleSource } {
   const valid = samples.filter(
     (n) => Number.isFinite(n) && n >= CYCLE_PLAUSIBLE_MIN && n <= CYCLE_PLAUSIBLE_MAX,
   );
   if (valid.length < CYCLE_MIN_VALID_SAMPLES) {
-    return { cycleMinutes: CYCLE_FALLBACK_MINUTES, fromFallback: true };
+    const fallback = resolveFallbackBathCycle(place);
+    return { cycleMinutes: fallback.cycleMinutes, fromFallback: true, source: fallback.source };
   }
-  return { cycleMinutes: movingMedian(valid, CYCLE_FALLBACK_MINUTES), fromFallback: valid.length < CYCLE_SAMPLE_SIZE };
+  return {
+    cycleMinutes: movingMedian(valid, CYCLE_FALLBACK_MINUTES),
+    fromFallback: false,
+    source: 'measured',
+  };
 }
 
 /** Faixa de incerteza da estimativa: −20% / +25% sobre a mediana móvel. */
@@ -111,7 +137,7 @@ export interface QueuePositionView {
   estimateMaxMinutes: number | null;
   /** Mediana móvel do ciclo local usada no cálculo (transparência). */
   cycleMinutes: number;
-  /** `true` quando o ciclo veio do fallback configurado (amostra < N). */
+  /** `true` quando o ciclo não é medição real (configurado do local ou fallback 20). */
   cycleFromFallback: boolean;
   /** Rótulo do atrativo vindo do próprio registro (sem join interno). */
   placeLabel: string | null;
@@ -421,6 +447,43 @@ export interface QueueDataSource {
    * collection `place_events` chaveia por place_id, resolvido via `places`). */
   fetchTodayEvents(atrativo: string, todayKey: string): Promise<QueueTodayEvent[]>;
   fetchTodayOffers?(atrativo: string, now?: Date): Promise<PublicDailyOffer[]>;
+  /**
+   * Place do atrativo para o ciclo configurado (`bath_cycle_minutes`,
+   * ADR 0004). Opcional: fonte sem o método (ou place não resolvido)
+   * degrada para o fallback de 20 min — a fila é a função crítica.
+   */
+  fetchPlaceCycle?(atrativo: string): Promise<BathCyclePlaceRef | null>;
+}
+
+/** Registro mínimo de `places` para resolver o ciclo configurado. */
+export interface PlaceCycleRecord extends BathCyclePlaceRef {
+  name: string;
+}
+
+function normalizePlaceName(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, ' ');
+}
+
+/**
+ * Escolhe o place do atrativo entre candidatos por nome (a `visits`
+ * chaveia por texto livre): match exato normalizado vence; sem exato,
+ * só aceita candidato único — ambiguidade devolve `null` (fallback
+ * 20) em vez de aplicar a configuração de outro atrativo.
+ */
+export function pickPlaceForCycle(
+  candidates: ReadonlyArray<PlaceCycleRecord>,
+  atrativo: string,
+): PlaceCycleRecord | null {
+  const target = normalizePlaceName(atrativo);
+  const exact = candidates.filter((c) => normalizePlaceName(c.name) === target);
+  if (exact.length === 1) return exact[0];
+  if (exact.length > 1) return null;
+  return candidates.length === 1 ? candidates[0] : null;
 }
 
 function escapeFilter(value: string): string {
@@ -505,6 +568,22 @@ export const pocketbaseQueueSource: QueueDataSource = {
     }
   },
 
+  async fetchPlaceCycle(atrativo) {
+    try {
+      // Sem `fields`: antes da migration da #370 o campo não existe no
+      // registro e volta ausente — tratado como `null` (fallback 20).
+      const candidates = await pb
+        .collection('places')
+        .getFullList<PlaceCycleRecord>({
+          filter: `name ~ "${escapeFilter(atrativo)}" && status = "active"`,
+        });
+      return pickPlaceForCycle(candidates, atrativo);
+    } catch {
+      // Place indisponível não derruba a fila: segue no fallback.
+      return null;
+    }
+  },
+
   async fetchTodayOffers(atrativo) {
     try {
       const place = await pb
@@ -570,12 +649,22 @@ export async function resolveQueuePosition(
     pos = { ...pos, status: 'exited' };
   }
 
-  // 3) Ciclo local: mediana móvel dos últimos N ciclos do atrativo.
-  const recent = await source.fetchRecentCycles(atrativo, CYCLE_SAMPLE_SIZE);
+  // 3) Ciclo local (ADR 0004): mediana real ≥3 > configurado do place
+  //    (`bath_cycle_minutes` 10–120) > fallback 20. A leitura do place
+  //    degrada para `null` em qualquer falha — nunca derruba a fila.
+  const [recent, placeCycle] = await Promise.all([
+    source.fetchRecentCycles(atrativo, CYCLE_SAMPLE_SIZE),
+    source.fetchPlaceCycle
+      ? source.fetchPlaceCycle(atrativo).catch(() => null)
+      : Promise.resolve(null),
+  ]);
   const samples = recent
     .map(cycleDurationMinutes)
     .filter((n): n is number => n !== null);
-  const { cycleMinutes, fromFallback: cycleFromFallback } = cycleFromSamples(samples);
+  const { cycleMinutes, fromFallback: cycleFromFallback } = cycleFromSamples(
+    samples,
+    placeCycle,
+  );
 
   // 4) Estimativa somente enquanto há fila à frente do grupo.
   const est =

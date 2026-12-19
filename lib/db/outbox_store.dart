@@ -39,6 +39,16 @@ class SyncMutation {
     Map<String, dynamic> payload, {
     int priority = OutboxStore.priorityMetadata,
   }) : this._(entityType, entityId, OutboxStore.opCreate, payload, priority);
+
+  /// PATCH parcial de registro existente: `update` puro, sem create em
+  /// 404 — é o único caminho do gerente para `bath_cycle_minutes` (#370);
+  /// criar um place só com o ciclo seria registro fantasma.
+  const SyncMutation.update(
+    String entityType,
+    String entityId,
+    Map<String, dynamic> payload, {
+    int priority = OutboxStore.priorityMetadata,
+  }) : this._(entityType, entityId, OutboxStore.opUpdate, payload, priority);
 }
 
 /// Operação pendente lida da tabela `outbox`, em ordem causal (`seq`).
@@ -151,9 +161,14 @@ class OutboxStore {
   // GAL-1 (#323): upload multipart da galeria do local (P1/mídia). O payload
   // referencia arquivos locais já copiados; o destino é o próprio `places`.
   static const String entityPlaceGallery = 'place_gallery';
+  // #372/#370: PATCH parcial só de `bath_cycle_minutes` em `places` +
+  // evento append-only de auditoria da alteração.
+  static const String entityPlaceBathCycle = 'place_bath_cycle';
+  static const String entityPlaceBathCycleEvent = 'place_bath_cycle_event';
 
   static const String opUpsert = 'upsert';
   static const String opCreate = 'create';
+  static const String opUpdate = 'update';
 
   static String collectionFor(String entityType) {
     switch (entityType) {
@@ -191,6 +206,10 @@ class OutboxStore {
         return 'payments';
       case entityPlaceGallery:
         return 'places';
+      case entityPlaceBathCycle:
+        return 'places';
+      case entityPlaceBathCycleEvent:
+        return 'place_bath_cycle_events';
     }
     throw ArgumentError.value(entityType, 'entityType', 'Tipo desconhecido');
   }
