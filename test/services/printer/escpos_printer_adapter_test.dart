@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -236,6 +237,44 @@ void main() {
       final r = await pending;
       expect(r.ok, isFalse);
       expect(r.errorKind, PrinterErrorKind.printerOffline);
+    });
+  });
+
+  group('replay e QR utf8 (auditoria #6)', () {
+    test('statusStream emite corrente na assinatura, sem transição', () async {
+      final ch = FakeChannel(endpoint);
+      final a = adapterOf(ch);
+      addTearDown(a.dispose);
+      // Assinante tardio após ready recebe ready de imediato (spec §8).
+      await a.connect();
+      final first = await a.statusStream.first.timeout(
+        const Duration(seconds: 2),
+      );
+      expect(first.state, PrinterAdapterState.ready);
+    });
+
+    test('QR não-ASCII vai em utf8, sem truncar codeUnits', () async {
+      final ch = FakeChannel(endpoint);
+      final a = adapterOf(ch);
+      addTearDown(a.dispose);
+      await a.connect();
+      const qr = 'JMV2-RCP1:çã€';
+      final r = await a.printDocument(doc('jqr', qr: qr));
+      expect(r.ok, isTrue);
+      final frame = ch.written.single;
+      final qrBytes = utf8.encode(qr);
+      // Store-data header carrega len = bytes utf8 + 3.
+      final header = [
+        0x1D,
+        0x28,
+        0x6B,
+        qrBytes.length + 3,
+        0x00,
+        0x31,
+        0x50,
+        0x30,
+      ];
+      expect(frame, containsAllInOrder([...header, ...qrBytes]));
     });
   });
 }
