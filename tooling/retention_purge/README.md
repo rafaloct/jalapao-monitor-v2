@@ -14,6 +14,8 @@ padrão** — nada muda sem `--apply` explícito.
 | R4 | `places` `archived` | arquivado + 12 meses | `owner_name` → `[minimizado]` (campo obrigatório), `contact_phone` → vazio |
 | R6 | `users` (equipe) | vínculo + 30 dias | **só sinaliza** `manual_review`; conta nunca é alterada pela ferramenta |
 | R10 | arquivos em `--backups-dir` | rotação de 30 dias | expira arquivo regular de backup (`.zip/.tar/.gz/.db/...`) além do prazo |
+| CONSENT | `offer_subscribers` | 180 dias sem interação; revogação (`opt_out_at`) + 24h | limpa `contact`/`interests`, `status=expired`/`revoked`, grava `anonymized_at` (tombstone) |
+| R11 | `data_subject_requests` | 5 anos (`retention_until` ou `received_at` + 5 anos) | limpa resumos/`handler_user_id`; tipo/datas/status (o fato) permanecem |
 
 Garantias: anonimização por sobrescrita (nunca DELETE de registro);
 sem âncora temporal legível o registro é `indeterminate` e fica
@@ -76,15 +78,16 @@ No CI, a suite roda pelo job `ci/api` existente via ponte
   em staging/produção, e qualquer apply sobre dado real, é gate de
   Rafael (produção/dados reais/LGPD). Apply em staging só sobre
   sintético identificado.
-- **R6 incompleta por schema:** `users` não tem campo de fim de
-  vínculo; a sinalização só dispara se o registro trouxer
-  `vinculo_encerrado_em`/`link_ended_at`/`disabled_at`. Criar o campo
-  (migration) e o fluxo de offboarding é decisão/recorte próprio.
-- **Sem collection, sem purga:** consentimento de ofertas (180 dias,
-  revogação 24h), registro de pedido de titular (5 anos) e
-  operacional granular (ciclo do Plano de Manejo + 12 meses →
-  agrega/anonimiza) não têm onde morar no schema atual; entram quando
-  as collections existirem.
+- **Schema criado, não aplicado:** a migration
+  `1798900000_lgpd9_retention_schema` cria `users.link_ended_at`
+  (âncora canônica da R6, não auto-atribuível pela API),
+  `offer_subscribers` e `data_subject_requests` com regras
+  fail-closed (só `admin`/`coordenador`; delete pela API: ninguém).
+  Aplicar em staging/produção e o fluxo de offboarding/captura de
+  consentimento seguem gate humano — esta ferramenta só purga onde
+  o schema já existir.
+- **Operacional granular** (ciclo do Plano de Manejo + 12 meses →
+  agrega/anonimiza) segue sem recorte próprio; exige agregação.
 - **Backups fora de diretório local** (Dokploy/GCP/objeto) não são
   alcançados: a rotação R10 aqui cobre só o diretório explicitamente
   passado; a rotação dos backups gerenciados segue no runbook da infra.

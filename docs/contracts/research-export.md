@@ -312,9 +312,12 @@ código + motivo — a tentativa fica na auditoria `admin` da origem.
 
 ## 14. Fora de escopo
 
-- Implementação do gerador, endpoint `/v1/exports`, storage de pacotes,
-  agendamento ou UI — depende do scaffold da API v1 (decomposição §8:
-  "Implementação na API v1 — bloqueado").
+- Endpoint `/v1/exports`, storage de pacotes, agendamento ou UI —
+  depende do scaffold da API v1 (decomposição §8: "Implementação na
+  API v1 — bloqueado"). O gerador local determinístico existe em
+  `tooling/research_export/generate_export.py` (CSV/JSON agregado ->
+  pacote conferido pelo verificador); ele não é o endpoint nem
+  agrega dado bruto.
 - Exportação CSV **operacional** (`D:operacional+pii`, matriz `E(emp)`/
   `E(ter)` para gerente/coordenador/admin) — produto separado, sem
   manifesto de pesquisa; definida em contrato próprio quando for o caso.

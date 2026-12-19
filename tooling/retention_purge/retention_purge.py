@@ -25,6 +25,15 @@ R6           ``users`` (equipe)                    vínculo + 30 dias →
                                                    manual (ver abaixo)
 R10          arquivos de backup em diretório       rotação de 30 dias →
              explícito                             expira arquivo regular
+CONSENT      ``offer_subscribers``                 180 dias sem interação
+             (consentimento de ofertas)            expira; revogação
+                                                   (``opt_out_at``) vira
+                                                   tombstone em 24h →
+                                                   limpa ``contact``/
+                                                   ``interests``
+R11          ``data_subject_requests``             5 anos → limpa resumos/
+             (pedido de titular)                   responsável; o fato do
+                                                   pedido permanece
 ===========  ====================================  ==========================
 
 Princípios de segurança (não negociáveis):
@@ -56,10 +65,12 @@ Princípios de segurança (não negociáveis):
   ``link_ended_at`` / ``disabled_at`` vencido há 30+ dias. Desativar
   conta de autenticação é ato humano (offboarding), não desta rotina.
 
-Fora do alcance desta ferramenta (sem collection no schema atual —
-gate registrado no README): consentimento de ofertas (180 dias),
-registro de pedido de titular (5 anos) e operacional granular
-(ciclo do Plano de Manejo + 12 meses, que exige agregação própria).
+As collections de consentimento/pedido e ``users.link_ended_at``
+entram no schema pela migration ``1798900000_lgpd9_retention_schema``
+(#13); esta ferramenta já sabe purgá-las em export JSON/PocketBase,
+mas aplicar a migration ou a purga em staging/produção segue gate
+humano. Fora do alcance: operacional granular (ciclo do Plano de
+Manejo + 12 meses, que exige agregação própria).
 
 Uso típico (dry-run sobre export JSON)::
 
@@ -101,6 +112,9 @@ RESERVATION_PII_DAYS = 90
 ARCHIVED_PLACE_DAYS = 365  # 12 meses
 TEAM_LINK_DAYS = 30
 BACKUP_ROTATION_DAYS = 30
+CONSENT_EXPIRY_DAYS = 180
+CONSENT_REVOCATION_HOURS = 24
+SUBJECT_REQUEST_YEARS = 5
 
 RESERVATION_TERMINAL = {"concluida", "concluída", "cancelada",
                         "completed", "cancelled", "canceled"}
@@ -112,7 +126,12 @@ USER_LINK_END_FIELDS = ("vinculo_encerrado_em", "link_ended_at", "disabled_at")
 BACKUP_SUFFIXES = (".zip", ".tar", ".tar.gz", ".tgz", ".gz", ".db", ".sqlite",
                    ".sqlite3", ".bak")
 
-COLLECTIONS = ("reservations", "visits", "place_visits", "places", "users")
+CONSENT_PII_FIELDS = ("contact", "interests")
+SUBJECT_REQUEST_PII_FIELDS = ("request_summary", "response_summary",
+                              "handler_user_id")
+
+COLLECTIONS = ("reservations", "visits", "place_visits", "places", "users",
+               "offer_subscribers", "data_subject_requests")
 
 
 @dataclass
@@ -123,11 +142,17 @@ class Action:
     fields: list[str]
     anchor: str | None = None
     due_since: str | None = None
+    # Valores não-PII gravados junto da limpeza (ex.: status=expired,
+    # anonymized_at). Nunca contém conteúdo de campo PII.
+    updates: dict = field(default_factory=dict)
 
     def as_dict(self) -> dict:
-        return {"collection": self.collection, "id": self.record_id,
-                "rule": self.rule, "fields": self.fields,
-                "anchor": self.anchor, "due_since": self.due_since}
+        out = {"collection": self.collection, "id": self.record_id,
+               "rule": self.rule, "fields": self.fields,
+               "anchor": self.anchor, "due_since": self.due_since}
+        if self.updates:
+            out["updates"] = dict(self.updates)
+        return out
 
 
 @dataclass
@@ -163,6 +188,8 @@ def _dirty_fields(record: dict, fields: tuple[str, ...]) -> list[str]:
         if value is None:
             continue
         if isinstance(value, str) and value.strip() in ("", MINIMIZED):
+            continue
+        if isinstance(value, (list, tuple)) and not value:
             continue
         dirty.append(name)
     return dirty
@@ -260,6 +287,97 @@ def _plan_users(records: list[dict], now: datetime, plan: Plan) -> None:
                            "offboarding"})
 
 
+def _add_years(moment: datetime, years: int) -> datetime:
+    try:
+        return moment.replace(year=moment.year + years)
+    except ValueError:  # 29/02 -> 28/02 no ano de destino
+        return moment.replace(year=moment.year + years, day=28)
+
+
+def _plan_offer_subscribers(records: list[dict], now: datetime,
+                            plan: Plan) -> None:
+    """Consentimento de ofertas: 180d sem interação; revogação em 24h.
+
+    Revogado tem precedência: com ``opt_out_at`` legível, o contato só
+    pode permanecer até ``opt_out_at + 24h`` (teto de efetivação);
+    depois vira tombstone (``contact``/``interests`` limpos,
+    ``status=revoked``). Ativo expira em ``consent_expires_at`` quando
+    gravado, senão ``last_interaction_at``/``opt_in_at`` + 180 dias.
+    """
+    for rec in records:
+        dirty = _dirty_fields(rec, CONSENT_PII_FIELDS)
+        if not dirty:
+            plan.already_clean += 1
+            continue
+        opt_out = parse_dt(rec.get("opt_out_at"))
+        status = str(rec.get("status") or "").strip().lower()
+        if opt_out is not None or status == "revoked":
+            if opt_out is None:
+                plan.indeterminate.append(
+                    {"collection": "offer_subscribers",
+                     "id": rec.get("id"), "rule": "CONSENT_REVOCATION_24H",
+                     "reason": "status revoked sem opt_out_at legível"})
+                continue
+            due = opt_out + timedelta(hours=CONSENT_REVOCATION_HOURS)
+            if now >= due:
+                fields = dirty + [f for f in ("status", "anonymized_at")
+                                  if f not in dirty]
+                plan.actions.append(Action(
+                    "offer_subscribers", str(rec.get("id")),
+                    "CONSENT_REVOCATION_24H", fields,
+                    opt_out.isoformat(), due.isoformat(),
+                    updates={"status": "revoked",
+                             "anonymized_at": now.isoformat()}))
+            continue
+        anchor = (parse_dt(rec.get("last_interaction_at"))
+                  or parse_dt(rec.get("opt_in_at")))
+        due = parse_dt(rec.get("consent_expires_at"))
+        if due is None and anchor is not None:
+            due = anchor + timedelta(days=CONSENT_EXPIRY_DAYS)
+        if due is None:
+            plan.indeterminate.append(
+                {"collection": "offer_subscribers", "id": rec.get("id"),
+                 "rule": "CONSENT_180D",
+                 "reason": "sem consent_expires_at/last_interaction_at/"
+                           "opt_in_at legível"})
+            continue
+        if now >= due:
+            fields = dirty + [f for f in ("status", "anonymized_at")
+                              if f not in dirty]
+            plan.actions.append(Action(
+                "offer_subscribers", str(rec.get("id")), "CONSENT_180D",
+                fields, (anchor or due).isoformat(), due.isoformat(),
+                updates={"status": "expired",
+                         "anonymized_at": now.isoformat()}))
+
+
+def _plan_subject_requests(records: list[dict], now: datetime,
+                           plan: Plan) -> None:
+    """R11: pedido de titular por 5 anos; depois só o fato permanece."""
+    for rec in records:
+        dirty = _dirty_fields(rec, SUBJECT_REQUEST_PII_FIELDS)
+        if not dirty:
+            plan.already_clean += 1
+            continue
+        received = parse_dt(rec.get("received_at"))
+        due = parse_dt(rec.get("retention_until"))
+        if due is None and received is not None:
+            due = _add_years(received, SUBJECT_REQUEST_YEARS)
+        if due is None:
+            plan.indeterminate.append(
+                {"collection": "data_subject_requests",
+                 "id": rec.get("id"), "rule": "R11",
+                 "reason": "sem retention_until/received_at legível"})
+            continue
+        if now >= due:
+            fields = dirty + (["anonymized_at"]
+                              if "anonymized_at" not in dirty else [])
+            plan.actions.append(Action(
+                "data_subject_requests", str(rec.get("id")), "R11", fields,
+                (received or due).isoformat(), due.isoformat(),
+                updates={"anonymized_at": now.isoformat()}))
+
+
 def build_plan(data: dict[str, list[dict]], now: datetime) -> Plan:
     plan = Plan()
     for collection in COLLECTIONS:
@@ -270,7 +388,19 @@ def build_plan(data: dict[str, list[dict]], now: datetime) -> Plan:
     _plan_groups("place_visits", data.get("place_visits") or [], now, plan)
     _plan_places(data.get("places") or [], now, plan)
     _plan_users(data.get("users") or [], now, plan)
+    _plan_offer_subscribers(data.get("offer_subscribers") or [], now, plan)
+    _plan_subject_requests(data.get("data_subject_requests") or [], now, plan)
     return plan
+
+
+def _target_value(action: Action, name: str):
+    if name in action.updates:
+        return action.updates[name]
+    if name == "owner_name":
+        return MINIMIZED
+    if name == "interests":
+        return []
+    return ""
 
 
 def apply_actions_to_data(data: dict[str, list[dict]],
@@ -284,7 +414,7 @@ def apply_actions_to_data(data: dict[str, list[dict]],
         if record is None:
             continue
         for name in action.fields:
-            record[name] = MINIMIZED if name == "owner_name" else ""
+            record[name] = _target_value(action, name)
             changed += 1
     return changed
 
@@ -319,9 +449,18 @@ def tombstone_actions(entries: list[dict],
                        if str(r.get("id")) == record_id), None)
         if record is None:
             continue
-        dirty = _dirty_fields(record, tuple(fields))
+        updates = entry.get("updates") if isinstance(
+            entry.get("updates"), dict) else {}
+        probe = Action(collection, record_id, "TOMBSTONE", fields,
+                       updates=dict(updates))
+        dirty = [f for f in fields
+                 if record.get(f) != _target_value(probe, f)
+                 and not (f not in updates
+                          and f not in _dirty_fields(record, (f,)))]
         if dirty:
-            actions.append(Action(collection, record_id, "TOMBSTONE", dirty))
+            actions.append(Action(collection, record_id, "TOMBSTONE", dirty,
+                                  updates={k: v for k, v in updates.items()
+                                           if k in dirty}))
     return actions
 
 
@@ -338,10 +477,12 @@ def append_tombstones(path: Path, actions: list[Action], now: datetime) -> int:
                    ",".join(sorted(action.fields)))
             if key in existing:
                 continue
-            fh.write(json.dumps(
-                {"ts": now.isoformat(), "collection": action.collection,
-                 "record_id": action.record_id, "rule": action.rule,
-                 "fields": action.fields}, ensure_ascii=False) + "\n")
+            entry = {"ts": now.isoformat(), "collection": action.collection,
+                     "record_id": action.record_id, "rule": action.rule,
+                     "fields": action.fields}
+            if action.updates:
+                entry["updates"] = dict(action.updates)
+            fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
             existing.add(key)
             appended += 1
     return appended
@@ -401,7 +542,7 @@ def pb_fetch_all(base_url: str, token: str) -> dict[str, list[dict]]:
 def pb_apply(base_url: str, token: str, actions: list[Action]) -> int:
     applied = 0
     for action in actions:
-        patch = {name: (MINIMIZED if name == "owner_name" else "")
+        patch = {name: _target_value(action, name)
                  for name in action.fields}
         url = (f"{base_url.rstrip('/')}/api/collections/"
                f"{action.collection}/records/"
