@@ -1,8 +1,10 @@
 import { describe, it } from 'node:test';
+import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import assert from 'node:assert/strict';
 
 import {
   buildPushPayload,
+  createWebPushSender,
   deliveryEventKey,
   dispatchQueuePushes,
   dispatchSecretMatches,
@@ -319,5 +321,50 @@ describe('PUSH-01 · varredura de envio', () => {
     assert.equal(result.sent, 0);
     assert.equal(result.failed, 0);
     assert.deepEqual(store.deleted, ['residuo']);
+  });
+});
+
+describe('sender real web-push 4 (regressão #324)', () => {
+  it('import nomeado existe em runtime: envio falha por rede, não por undefined', async () => {
+    // Chaves P-256 reais geradas no teste (descartáveis, sem uso fora daqui).
+    const pair = () => {
+      const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+      const jwk = privateKey.export({ format: 'jwk' }) as { x: string; y: string; d: string };
+      const publicKey = Buffer.concat([
+        Buffer.from([4]),
+        Buffer.from(jwk.x, 'base64url'),
+        Buffer.from(jwk.y, 'base64url'),
+      ]).toString('base64url');
+      return { publicKey, privateKey: jwk.d };
+    };
+    const vapid = pair();
+    const browser = pair();
+    const sender = createWebPushSender({
+      publicKey: vapid.publicKey,
+      privateKey: vapid.privateKey,
+      subject: 'mailto:operacao@example.invalid',
+    });
+    // Porta fechada local: o envio tem de chegar à camada de rede da lib.
+    // Com o default import da linha 3.x, isto morria antes com
+    // "Cannot read properties of undefined (reading 'sendNotification')".
+    await assert.rejects(
+      sender.send(
+        {
+          id: 'sub-teste',
+          endpoint: 'https://127.0.0.1:1/push-teste',
+          p256dh: browser.publicKey,
+          auth: randomBytes(16).toString('base64url'),
+          queueTokenHash: 'a'.repeat(64),
+          lang: 'pt',
+          created: '2026-12-19T00:00:00.000Z',
+        },
+        '{"title":"teste"}',
+      ),
+      (err: unknown) => {
+        const message = err instanceof Error ? err.message : String(err);
+        assert.doesNotMatch(message, /Cannot read properties of undefined|is not a function/);
+        return true;
+      },
+    );
   });
 });
