@@ -39,23 +39,28 @@ class FolioDetailScreen extends StatelessWidget {
         return Scaffold(
           backgroundColor: JalapaoTheme.background,
           appBar: FolioHeader(
-            title: folio == null ? 'Conta' : 'Conta ${folioDisplayName(folio)}',
+            title: folio == null
+                ? 'Conta'
+                : 'Conta ${folioDisplayName(folio, stayCode: operator.stayCodeFor(folio))}',
             subtitle: placeName,
             operator: operator,
           ),
-          body: folio == null
-              ? const Center(
-                  child: Text(
-                    'Conta não encontrada neste tablet. Sincronize e '
-                    'volte à lista.',
+          body: SafeArea(
+            top: false,
+            child: folio == null
+                ? const Center(
+                    child: Text(
+                      'Conta não encontrada neste tablet. Sincronize e '
+                      'volte à lista.',
+                    ),
+                  )
+                : Column(
+                    children: [
+                      FolioSyncStrip(operator: operator),
+                      Expanded(child: _body(context, folio)),
+                    ],
                   ),
-                )
-              : Column(
-                  children: [
-                    FolioSyncStrip(operator: operator),
-                    Expanded(child: _body(context, folio)),
-                  ],
-                ),
+          ),
         );
       },
     );
@@ -200,7 +205,10 @@ class FolioDetailScreen extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    folioDisplayName(folio),
+                    folioDisplayName(
+                      folio,
+                      stayCode: operator.stayCodeFor(folio),
+                    ),
                     style: const TextStyle(
                       fontFamily: JalapaoTheme.fontFamily,
                       color: JalapaoTheme.textPrimary,
@@ -555,7 +563,11 @@ class FolioDetailScreen extends StatelessWidget {
     final draft = await showDialog<_ChargeDraft>(
       context: context,
       barrierLabel: 'Cancelar',
-      builder: (_) => _PostChargeDialog(folio: folio, balanceCents: balance),
+      builder: (_) => _PostChargeDialog(
+        operator: operator,
+        folio: folio,
+        balanceCents: balance,
+      ),
     );
     if (draft == null || !context.mounted) return;
     await runFolioCommand(
@@ -570,7 +582,7 @@ class FolioDetailScreen extends StatelessWidget {
       ),
       successMessage:
           'Lançado ${formatBrlCents(draft.qty * draft.unitAmountCents)} '
-          'em ${folioDisplayName(folio)}.',
+          'em ${folioDisplayName(folio, stayCode: operator.stayCodeFor(folio))}.',
     );
   }
 
@@ -578,7 +590,7 @@ class FolioDetailScreen extends StatelessWidget {
     final draft = await showDialog<_OrderDraft>(
       context: context,
       barrierLabel: 'Cancelar',
-      builder: (_) => const _PlaceOrderDialog(),
+      builder: (_) => _PlaceOrderDialog(operator: operator, folio: folio),
     );
     if (draft == null || !context.mounted) return;
     await runFolioCommand(
@@ -634,8 +646,13 @@ class _ChargeDraft {
 /// Lançamento em ≤3 toques quando o catálogo do dia existir (§6.4);
 /// aqui tipo + descrição + valor, com saldo projetado visível.
 class _PostChargeDialog extends StatefulWidget {
-  const _PostChargeDialog({required this.folio, required this.balanceCents});
+  const _PostChargeDialog({
+    required this.operator,
+    required this.folio,
+    required this.balanceCents,
+  });
 
+  final FolioOperator operator;
   final GuestFolio folio;
   final int balanceCents;
 
@@ -649,6 +666,31 @@ class _PostChargeDialogState extends State<_PostChargeDialog> {
   String? _subfolioRef;
   final _label = TextEditingController();
   final _amount = TextEditingController();
+
+  /// Valor veio do cardápio (editável) e ainda não foi mexido à mão.
+  bool _amountFromMenu = false;
+  String? _menuItemName;
+
+  /// Pré-preenche o preço do cardápio p/ o tipo escolhido (ex.:
+  /// Jantar R\$ 50) sem sobrescrever valor digitado pelo operador.
+  Future<void> _prefillFromMenu() async {
+    if (_amount.text.trim().isNotEmpty && !_amountFromMenu) return;
+    final item = await widget.operator.menuItemFor(
+      placeId: widget.folio.placeId,
+      label: chargeKindLabel(_kind),
+    );
+    if (!mounted || item == null) return;
+    if (_amount.text.trim().isNotEmpty && !_amountFromMenu) return;
+    setState(() {
+      _amount.text = brlInputText(item.priceCents);
+      _amountFromMenu = true;
+      _menuItemName = item.name;
+      if (_label.text.trim().isEmpty ||
+          _label.text.trim() == chargeKindLabel(_kind)) {
+        _label.text = item.name;
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -669,7 +711,9 @@ class _PostChargeDialogState extends State<_PostChargeDialog> {
     final total = _qty * unit;
     return AlertDialog(
       backgroundColor: JalapaoTheme.background,
-      title: Text('Lançar em ${folioDisplayName(widget.folio)}'),
+      title: Text(
+        'Lançar em ${folioDisplayName(widget.folio, stayCode: widget.operator.stayCodeFor(widget.folio))}',
+      ),
       content: SizedBox(
         width: 520,
         child: SingleChildScrollView(
@@ -686,12 +730,15 @@ class _PostChargeDialogState extends State<_PostChargeDialog> {
                       key: Key('folio_kind_${kind.name}'),
                       label: Text(chargeKindLabel(kind)),
                       selected: _kind == kind,
-                      onSelected: (_) => setState(() {
-                        _kind = kind;
-                        if (_label.text.trim().isEmpty) {
-                          _label.text = chargeKindLabel(kind);
-                        }
-                      }),
+                      onSelected: (_) {
+                        setState(() {
+                          _kind = kind;
+                          if (_label.text.trim().isEmpty) {
+                            _label.text = chargeKindLabel(kind);
+                          }
+                        });
+                        _prefillFromMenu();
+                      },
                     ),
                 ],
               ),
@@ -717,12 +764,20 @@ class _PostChargeDialogState extends State<_PostChargeDialog> {
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'Valor unitário (R\$)',
                         hintText: '0,00 = incluso no pacote',
-                        border: OutlineInputBorder(),
+                        helperText: _amountFromMenu
+                            ? 'Preço do cardápio'
+                                  '${_menuItemName == null ? '' : ' ($_menuItemName)'}'
+                                  ' — pode editar.'
+                            : null,
+                        border: const OutlineInputBorder(),
                       ),
-                      onChanged: (_) => setState(() {}),
+                      onChanged: (_) => setState(() {
+                        _amountFromMenu = false;
+                        _menuItemName = null;
+                      }),
                     ),
                   ),
                   const SizedBox(width: 16),
@@ -823,7 +878,10 @@ class _OrderDraft {
 }
 
 class _PlaceOrderDialog extends StatefulWidget {
-  const _PlaceOrderDialog();
+  const _PlaceOrderDialog({required this.operator, required this.folio});
+
+  final FolioOperator operator;
+  final GuestFolio folio;
 
   @override
   State<_PlaceOrderDialog> createState() => _PlaceOrderDialogState();
@@ -831,6 +889,33 @@ class _PlaceOrderDialog extends StatefulWidget {
 
 class _PlaceOrderDialogState extends State<_PlaceOrderDialog> {
   MealService _service = MealService.dinner;
+  bool _amountFromMenu = false;
+  String? _menuItemName;
+
+  @override
+  void initState() {
+    super.initState();
+    _prefillFromMenu();
+  }
+
+  /// Pré-preenche o preço do cardápio p/ o serviço (ex.: Jantar
+  /// R\$ 50), editável e sem sobrescrever valor digitado.
+  Future<void> _prefillFromMenu() async {
+    if (_amount.text.trim().isNotEmpty && !_amountFromMenu) return;
+    final item = await widget.operator.menuItemFor(
+      placeId: widget.folio.placeId,
+      label: mealServiceLabel(_service),
+    );
+    if (!mounted || item == null) return;
+    if (_amount.text.trim().isNotEmpty && !_amountFromMenu) return;
+    setState(() {
+      _amount.text = brlInputText(item.priceCents);
+      _amountFromMenu = true;
+      _menuItemName = item.name;
+      if (_item.text.trim().isEmpty) _item.text = item.name;
+    });
+  }
+
   bool _tomorrow = false;
   int _covers = 2;
   final _item = TextEditingController();
@@ -875,7 +960,10 @@ class _PlaceOrderDialogState extends State<_PlaceOrderDialog> {
                       key: Key('folio_service_${service.name}'),
                       label: Text(mealServiceLabel(service)),
                       selected: _service == service,
-                      onSelected: (_) => setState(() => _service = service),
+                      onSelected: (_) {
+                        setState(() => _service = service);
+                        _prefillFromMenu();
+                      },
                     ),
                   ChoiceChip(
                     key: const Key('folio_order_today'),
@@ -924,12 +1012,20 @@ class _PlaceOrderDialogState extends State<_PlaceOrderDialog> {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Valor por prato (R\$, opcional)',
                   hintText: 'Vazio/0 = incluso no pacote',
-                  border: OutlineInputBorder(),
+                  helperText: _amountFromMenu
+                      ? 'Preço do cardápio'
+                            '${_menuItemName == null ? '' : ' ($_menuItemName)'}'
+                            ' — pode editar.'
+                      : null,
+                  border: const OutlineInputBorder(),
                 ),
-                onChanged: (_) => setState(() {}),
+                onChanged: (_) => setState(() {
+                  _amountFromMenu = false;
+                  _menuItemName = null;
+                }),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -1110,7 +1206,9 @@ class _CloseFolioDialogState extends State<_CloseFolioDialog> {
     final pending = widget.operator.pendingPaymentsCents(folio.folioRef);
     return AlertDialog(
       backgroundColor: JalapaoTheme.background,
-      title: Text('Fechar conta ${folioDisplayName(folio)}'),
+      title: Text(
+        'Fechar conta ${folioDisplayName(folio, stayCode: widget.operator.stayCodeFor(folio))}',
+      ),
       content: SizedBox(
         width: 560,
         child: SingleChildScrollView(

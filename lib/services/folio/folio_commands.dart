@@ -205,6 +205,7 @@ class FolioStaySnapshot {
     required this.placeId,
     required this.status,
     this.tableLabel,
+    this.stayCode,
     this.paxQty,
   });
 
@@ -214,6 +215,12 @@ class FolioStaySnapshot {
   /// Ciclo RES-01: `reserva` | `no_local` | `concluida` | `cancelada`.
   final String status;
   final String? tableLabel;
+
+  /// Código efêmero da estadia (`G-###`) quando a reserva é anônima —
+  /// é ele que distingue as estadias na lista de contas (tribunal
+  /// 2026-12-18). Nunca nome de hóspede: quem monta o snapshot só
+  /// passa o código já normalizado, ou `null`.
+  final String? stayCode;
 
   /// Tamanho do grupo da estadia — teto de covers do canal público
   /// (`source=tourist_qr`, §4/§6.7). `null` = desconhecido.
@@ -378,7 +385,11 @@ class FolioCommands {
       placeId: stay.placeId,
       kind: FolioKind.stay,
       reservationRef: stay.reservationRef,
-      roomLabel: roomLabel ?? stay.tableLabel ?? _generatedRoomLabel(),
+      roomLabel:
+          roomLabel ??
+          stay.stayCode ??
+          stay.tableLabel ??
+          _generatedRoomLabel(),
       subfolios: subfolios,
       creditLimitCents: creditLimitCents,
       accountTokenVerifier: tokenVerifier(token),

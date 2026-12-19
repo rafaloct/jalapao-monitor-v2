@@ -4,6 +4,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jalapao_monitor/db/outbox_store.dart';
 import 'package:jalapao_monitor/models/folio.dart';
+import 'package:jalapao_monitor/models/menu_item.dart';
 import 'package:jalapao_monitor/models/payment.dart';
 import 'package:jalapao_monitor/utils/folio_labels.dart';
 import 'package:jalapao_monitor/screens/folio_screen.dart';
@@ -21,14 +22,20 @@ const _placeId = 'plc_synth_pou01';
 const _gerente = FolioActor(id: 'ger_synth', role: 'gerente');
 const _operador = FolioActor(id: 'op_synth', role: 'operador');
 
-FolioStaySnapshot _stay(String ref, String label, String status) =>
-    FolioStaySnapshot(
-      reservationRef: ref,
-      placeId: _placeId,
-      status: status,
-      tableLabel: label,
-      paxQty: 4,
-    );
+FolioStaySnapshot _stay(
+  String ref,
+  String label,
+  String status, {
+  String? stayCode,
+  int paxQty = 4,
+}) => FolioStaySnapshot(
+  reservationRef: ref,
+  placeId: _placeId,
+  status: status,
+  tableLabel: label,
+  stayCode: stayCode,
+  paxQty: paxQty,
+);
 
 class _Harness {
   _Harness({FolioActor actor = _gerente}) : _actor = actor {
@@ -55,6 +62,19 @@ class _Harness {
       mealCommands: mealCommands,
       settlement: settlement,
       payments: store.payments,
+      menuItemsLoader: (_) async => const [
+        MenuItem(
+          itemId: 'menu_synth_jantar',
+          placeId: _placeId,
+          category: 'refeicoes',
+          name: 'Jantar',
+          description: '',
+          priceCents: 5000,
+          photoIds: [],
+          isAvailable: true,
+          sortOrder: 1,
+        ),
+      ],
       issueStatement:
           ({required folio, required placeName, required statement}) async {
             issuedStatements.add(statement);
@@ -81,7 +101,13 @@ class _Harness {
   final recorded = <SyncMutation>[];
   final stays = <String, FolioStaySnapshot>{
     'res_synth01': _stay('res_synth01', 'Q-03', 'no_local'),
-    'res_synth02': _stay('res_synth02', 'Q-04', 'no_local'),
+    'res_synth02': _stay(
+      'res_synth02',
+      'Q-04',
+      'no_local',
+      stayCode: 'G-2001',
+      paxQty: 1,
+    ),
     'res_synth03': _stay('res_synth03', 'Q-05', 'concluida'),
   };
   late final FolioCommands commands;
@@ -195,6 +221,37 @@ void main() {
       expect(parseBrlCents('abc'), isNull);
     });
 
+    test('código da estadia e preço do cardápio (issue #375)', () {
+      const items = [
+        MenuItem(
+          itemId: 'a',
+          placeId: _placeId,
+          category: 'refeicoes',
+          name: 'Jantar',
+          description: '',
+          priceCents: 5000,
+          photoIds: [],
+          isAvailable: true,
+          sortOrder: 1,
+        ),
+        MenuItem(
+          itemId: 'b',
+          placeId: _placeId,
+          category: 'bebidas',
+          name: 'Suco',
+          description: '',
+          priceCents: 1000,
+          photoIds: [],
+          isAvailable: false,
+          sortOrder: 2,
+        ),
+      ];
+      expect(menuItemForLabel(items, 'Jantar')?.priceCents, 5000);
+      expect(menuItemForLabel(items, 'Suco'), isNull);
+      expect(menuItemForLabel(items, 'Produto'), isNull);
+      expect(brlInputText(5000), '50,00');
+    });
+
     test('conflito nomeado vira frase de campo com o código', () {
       final message = folioConflictMessage(
         FolioConflict('ORDER_CUTOFF_PASSED', 409),
@@ -223,7 +280,9 @@ void main() {
     expect(find.text('Q-05'), findsOneWidget);
     expect(find.textContaining('Estadia não está no local'), findsOneWidget);
     expect(find.text('Estadias no local sem conta'), findsOneWidget);
-    expect(find.text('Q-04'), findsOneWidget);
+    // Código da estadia inteiro e plural correto (tribunal 2026-12-18).
+    expect(find.text('G-2001'), findsOneWidget);
+    expect(find.textContaining('Q-04 · 1 pessoa'), findsOneWidget);
     // Offline-first visível: pendências da outbox na faixa.
     expect(find.textContaining('aguardando envio'), findsOneWidget);
     expect(gone.isOpen, isTrue);
@@ -273,6 +332,25 @@ void main() {
     // Comando registrou na outbox (offline-first).
     expect(harness.recorded.length, before + 1);
     expect(harness.recorded.last.entityType, OutboxStore.entityFolioCharge);
+    await _drain(tester);
+  });
+
+  testWidgets('lançamento Jantar pré-preenche preço do cardápio editável', (
+    tester,
+  ) async {
+    final harness = _Harness();
+    final folio = await harness.openStay('res_synth01');
+
+    await _pump(tester, harness);
+    await _tap(tester, find.byKey(Key('folio_entry_${folio.folioRef}')));
+    await _tap(tester, find.byKey(const Key('folio_post_charge')));
+    await _tap(tester, find.byKey(const Key('folio_kind_dinner')));
+
+    final amount = tester.widget<TextField>(
+      find.byKey(const Key('folio_charge_amount')),
+    );
+    expect(amount.controller?.text, '50,00');
+    expect(find.textContaining('Preço do cardápio'), findsOneWidget);
     await _drain(tester);
   });
 
