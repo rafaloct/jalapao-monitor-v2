@@ -88,8 +88,9 @@ test('nenhum manifesto liga cleartext global nem config fora do mapa', () {
       if (configOwners.contains(path)) {
         expect(
           xml,
-          contains('android:networkSecurityConfig="@xml/'
-              'network_security_config"'),
+          contains(
+            'android:networkSecurityConfig="@xml/network_security_config"',
+          ),
           reason: '$path deve apontar só para a config do flavor (#46)',
         );
       } else {
