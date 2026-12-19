@@ -33,7 +33,13 @@ Incremento 1: `guest_folio`, `folio_charge`, `meal_order`, spec
 `docs/contracts/folio.md`) e
 `1798300000_fol5_conta_servico_sec3.js` (escrita mínima da conta de
 serviço do Hub em `meal_order` para o `/conta/<token>` — FOL-01
-Incremento 5, sem promover o papel `pesquisador`).
+Incremento 5, sem promover o papel `pesquisador`),
+`1798500000_gal1_places_gallery.js` (galeria de fotos `places.gallery` —
+GAL-1, #323) e
+`1798600000_bath1_places_bath_cycle.js` (ciclo de banho configurável
+`places.bath_cycle_minutes` 10–120 + log append-only
+`place_bath_cycle_events` + escrita escopada do `gerente` — BATH-1, #370,
+ADR 0004).
 Última auditoria de drift: `docs/operations/POCKETBASE_MIGRATION_AUDIT.md`
 (2026-11-17) — este documento reflete o schema **observado** nas migrations.
 
@@ -59,6 +65,7 @@ Cadastro de atrativos. Escrito pelo app (GestorScreen) e lido por todos.
 | `photo_ids` | json | não | IDs de fotos no PocketBase |
 | `image` | file | não | Foto principal (IMG-1, `1796700000`). Miniaturas liberadas (IMG-2, `1797200000`): `120x120`, `160x160`, `480x480`, `600x400`, `800x0`. Qualquer outro `?thumb=` devolve a original inteira. |
 | `gallery` | file (até 5) | não | Galeria do cadastro do local (GAL-1, `1798500000`, #323): até 5 arquivos de 5 MiB, `image/jpeg\|png\|webp`, mesmos thumbs do IMG-2. Sobe do tablet pela outbox P1 (multipart `gallery+`, nome `gal_<hash16>` p/ retry idempotente); Hub usa a 1ª foto quando não há `image`. Aplicação em produção é gate humano. |
+| `bath_cycle_minutes` | number (inteiro) | não | Ciclo de banho configurado do fervedouro em minutos (BATH-1, `1798600000`, #370, ADR 0004): `onlyInt`, faixa **10–120** validada no servidor; vazio = sem referência configurada. Atenção à semântica do PocketBase: campo number vazio volta como **`0`** (não `null`) — Hub/app tratam `0`/ausente como não configurado e resolvem pela precedência mediana real (≥3 amostras) > este campo > fallback 20. Só faz sentido para `type = fervedouro`; nos demais tipos permanece vazio. Buffer de foto não entra no servidor (emenda 3 da ADR). Escrita: coordenador/admin (território), gestor/liderança (escrita geral existente) ou `gerente` **somente** no próprio place (`users.place_id = id`), somente fervedouro e somente este campo no body (PATCH parcial); toda alteração deve gerar evento em `place_bath_cycle_events`. |
 | `created_by_tablet_id` | string | não | Existe no schema; app não envia |
 | `created_at_v2` | datetime | sim | Timestamp de criação preenchido pelo app; distinto dos autodates de escrita do servidor |
 | `approved_by_user_id` | string | não | ID do gestor que aprovou |
@@ -442,6 +449,37 @@ operação preserva os registros de visita, altera apenas as referências de
 
 ---
 
+## Collection: `place_bath_cycle_events` (BATH-1 — append-only)
+
+Log de alteração de `places.bath_cycle_minutes` (ADR 0004, emenda 2;
+migration `1798600000_bath1_places_bath_cycle.js`, #370). Quem altera o
+campo (Hub #371 / app #372) grava o evento com valor anterior/novo na mesma
+operação do cliente, no padrão de `place_merge_events`/`manual_adjustment_events`:
+não há `pb_hooks` versionado no repo (diretório é volume nos composes), então
+o servidor não gera o evento sozinho — escrita direta via API sem evento
+continua possível para quem já tem escrita no campo.
+
+> **Imutabilidade:** `updateRule` e `deleteRule` são nulos.
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `place_id` | string | sim | ID do local em `places` |
+| `previous_value` | number (inteiro) | não | Ciclo anterior em minutos; `0`/vazio = não configurado |
+| `new_value` | number (inteiro) | não | Ciclo novo em minutos; `0`/vazio = limpo (volta ao fallback) |
+| `actor_id` | string | sim | E-mail da conta autenticada — amarrado na regra (`= @request.auth.email`) |
+| `actor_role` | select | sim | `gerente \| gestor \| coordenador \| admin \| lideranca_comunitaria` — amarrado na regra (`= @request.auth.role`) |
+| `source` | select | sim | `app_tablet \| hub \| api` |
+| `reason` | string | não | Motivo operacional curto (máx. 500) |
+| `occurred_at` | datetime | sim | Instante da alteração — **UTC** |
+| `created` / `updated` | autodate | não | Escrita no servidor |
+
+Regras: create para quem pode alterar o campo (gestor/coordenador/admin/
+liderança, ou `gerente` com `users.place_id = place_id`), sempre com ator
+amarrado à conta; list/view idem (gerente só vê o log do próprio place);
+update/delete `null`. Índice `(place_id, occurred_at)`.
+
+---
+
 ## Collection: `print_jobs` (PRN-01 — append-only)
 
 Trilha imutável do ciclo de vida dos jobs de impressão térmica do tablet
@@ -745,7 +783,8 @@ Estado após `1797800000_sec3_fechar_acesso_anonimo.js` (aplicar em produção *
 
 | Collection | create | list/view | update | delete |
 |---|---|---|---|---|
-| `places` | `gestor \| gerente \| coordenador \| admin \| lideranca_comunitaria` + CLPI/AUD-5 (`pending` ou `active` com aprovação comunitária) | `CONTA_COM_PAPEL` (`users` com `role != ""`) + oculta `blocked_private_residence` e `restricted_community` fora de `lideranca_comunitaria \| coordenador \| admin` | `gestor \| gerente \| coordenador \| admin \| lideranca_comunitaria` + CLPI/AUD-5 (`pending -> active` exige registro CLPI sem veto/residência privada) | coordenador/admin (SEC-2, `1797500000`; arquivar por status é o caminho normal) |
+| `places` | `gestor \| coordenador \| admin \| lideranca_comunitaria` + CLPI/AUD-5 (`pending` ou `active` com aprovação comunitária) — `gerente` fora desde BATH-1 (`1798600000`, #370) | `CONTA_COM_PAPEL` (`users` com `role != ""`) + oculta `blocked_private_residence` e `restricted_community` fora de `lideranca_comunitaria \| coordenador \| admin` | escrita geral `gestor \| coordenador \| admin \| lideranca_comunitaria` + CLPI/AUD-5 (`pending -> active` exige registro CLPI sem veto/residência privada); `gerente` somente PATCH parcial de `bath_cycle_minutes` no próprio place fervedouro (`users.place_id = id`, demais campos `:isset = false`, BATH-1) | coordenador/admin (SEC-2, `1797500000`; arquivar por status é o caminho normal) |
+| `place_bath_cycle_events` (BATH-1, `1798600000`) | quem altera `bath_cycle_minutes` (gestor/coordenador/admin/liderança; gerente só do próprio `place_id`), ator amarrado (`actor_id`/`actor_role` = conta) (append-only) | idem create (gerente só o próprio place) | `null` (imutável) | `null` (imutável) |
 | `normative_capacities` | gestor/coord/admin | `CONTA_COM_PAPEL` (`users` com `role != ""`) | gestor/coord/admin | `null` (só superuser) |
 | `manual_adjustment_events` | `OPERACAO_CAMPO` (`operador \| gestor \| gerente \| coordenador \| admin`) (append-only) | `CONTA_COM_PAPEL` | `null` (imutável) | `null` (imutável) |
 | `place_offers` | `OPERACAO_CAMPO` (tablet, outbox) | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` (revogar/ajustar) | `null` (não apagar) |
@@ -777,7 +816,7 @@ rotas de pedidos, emissão/verificação de ingresso, chaves e estado OAuth
 (`ops/pay-api/app/auth.py`); tablets recebem a chave por `--dart-define=PAY_DEVICE_KEY`
 e o Hub por `PAY_API_DEVICE_KEY` (server-side). Vazia = transição, sem checagem.
 
-O fechamento do acesso anônimo foi implementado em camadas: exclusões bloqueadas em SEC-2 (`1797500000_sec2_bloquear_exclusao_anonima.js`), catálogos em SEC-1 (`1797050000_sec1_catalogo_so_gestor.js`), contas `posto-NN` nos tablets (`DeviceSession`), conta de serviço no servidor do Hub e SEC-3 (`1797800000_sec3_fechar_acesso_anonimo.js`) para as 18 collections operacionais. Restrição de escopo por `users.place_id` para `operador`/`gerente` fica para etapa posterior.
+O fechamento do acesso anônimo foi implementado em camadas: exclusões bloqueadas em SEC-2 (`1797500000_sec2_bloquear_exclusao_anonima.js`), catálogos em SEC-1 (`1797050000_sec1_catalogo_so_gestor.js`), contas `posto-NN` nos tablets (`DeviceSession`), conta de serviço no servidor do Hub e SEC-3 (`1797800000_sec3_fechar_acesso_anonimo.js`) para as 18 collections operacionais. Restrição de escopo por `users.place_id` para `operador` fica para etapa posterior; para `gerente` em `places` ela entrou na BATH-1 (`1798600000`, #370): gerente saiu da escrita geral e só atualiza `bath_cycle_minutes` do próprio fervedouro, com log em `place_bath_cycle_events`.
 
 ## Collections legadas/órfãs no snapshot
 
