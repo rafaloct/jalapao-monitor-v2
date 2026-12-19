@@ -395,7 +395,7 @@ class _EntranceChargeSheetState extends State<EntranceChargeSheet> {
             padding: EdgeInsets.only(top: 2),
             child: Text(
               'Limite do grupo atingido.',
-              style: TextStyle(fontSize: 11, color: JalapaoTheme.textFaint),
+              style: TextStyle(fontSize: 14, color: JalapaoTheme.textFaint),
             ),
           ),
         const SizedBox(height: 10),
@@ -461,7 +461,7 @@ class _EntranceChargeSheetState extends State<EntranceChargeSheet> {
                         ? '$subtitle · sem valor'
                         : '$subtitle · ${p.priceLabel}/pessoa',
                     style: const TextStyle(
-                      fontSize: 12,
+                      fontSize: 14,
                       color: JalapaoTheme.textMuted,
                     ),
                   ),
@@ -525,7 +525,7 @@ class _EntranceChargeSheetState extends State<EntranceChargeSheet> {
         const Text(
           'PIX pelo app tem taxa da plataforma de 1% além da taxa do '
           'Mercado Pago. Dinheiro/maquininha própria não tem taxa.',
-          style: TextStyle(fontSize: 11, color: JalapaoTheme.textFaint),
+          style: TextStyle(fontSize: 14, color: JalapaoTheme.textFaint),
         ),
         const SizedBox(height: 12),
         ElevatedButton.icon(
@@ -574,7 +574,7 @@ class _EntranceChargeSheetState extends State<EntranceChargeSheet> {
         const Text(
           'Nenhum pedido foi criado. A entrada já está registrada.',
           textAlign: TextAlign.center,
-          style: TextStyle(color: JalapaoTheme.textMuted, fontSize: 12),
+          style: TextStyle(color: JalapaoTheme.textMuted, fontSize: 14),
         ),
         const SizedBox(height: 12),
         ElevatedButton(
@@ -611,7 +611,7 @@ class _EntranceChargeSheetState extends State<EntranceChargeSheet> {
               ? Image.memory(base64Decode(png), width: 240, height: 240)
               : SelectableText(
                   order?.pixQrCode ?? '',
-                  style: const TextStyle(fontSize: 11),
+                  style: const TextStyle(fontSize: 14),
                 ),
         ),
         const SizedBox(height: 10),
@@ -626,7 +626,7 @@ class _EntranceChargeSheetState extends State<EntranceChargeSheet> {
           'Pode fechar sem medo: mesmo fechado, quando o PIX cair o\n'
           'servidor emite o ticket sozinho.',
           textAlign: TextAlign.center,
-          style: TextStyle(color: JalapaoTheme.textMuted, fontSize: 12),
+          style: TextStyle(color: JalapaoTheme.textMuted, fontSize: 14),
         ),
         const SizedBox(height: 8),
         TextButton(
@@ -656,7 +656,7 @@ class _EntranceChargeSheetState extends State<EntranceChargeSheet> {
           'O turista pode estar com o banco lento ou sem sinal. '
           'Total: ${_brl(_order?.amountCents ?? 0)}.',
           textAlign: TextAlign.center,
-          style: const TextStyle(color: JalapaoTheme.textMuted, fontSize: 13),
+          style: const TextStyle(color: JalapaoTheme.textMuted, fontSize: 14),
         ),
         const SizedBox(height: 16),
         ElevatedButton.icon(
@@ -733,7 +733,7 @@ class _EntranceChargeSheetState extends State<EntranceChargeSheet> {
           'A entrada já está registrada. Cobre manualmente se necessário — '
           'o fechamento do dia concilia dinheiro/PIX externo.',
           textAlign: TextAlign.center,
-          style: TextStyle(color: JalapaoTheme.textMuted, fontSize: 12),
+          style: TextStyle(color: JalapaoTheme.textMuted, fontSize: 14),
         ),
         const SizedBox(height: 12),
         OutlinedButton(
