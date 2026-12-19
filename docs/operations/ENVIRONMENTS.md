@@ -46,10 +46,9 @@ TLS terminado pelo Traefik/Dokploy (Let's Encrypt). Fonte:
   PocketBase **do mesmo ambiente** (§4) — build-time, exige rebuild ao trocar.
 - Branch por ambiente no Dokploy (conforme comentário do compose): staging
   ← `develop`, production ← `main` — confirmar no painel antes de deploy.
-- `*.neruds.org` aparece em `CLOUDFLARE_BACKEND.md`, `DEVELOPMENT.md`
-  (§Firebase) e `ops/firebase/app_test_cases.yaml`: é a implantação anterior
-  via Cloudflare Tunnel no VPS srv1011336 e backends **sintéticos** de teste
-  — não faz parte do mapa canônico app-facing acima.
+- `*.neruds.org` resta só como histórico em `CLOUDFLARE_BACKEND.md` (e
+  boletins NERUDS): é a implantação anterior via Cloudflare Tunnel no VPS
+  srv1011336 — não faz parte do mapa canônico app-facing acima (#46).
 
 ## 2. Arquivos de ambiente do app
 
@@ -130,7 +129,9 @@ token.
 - [ ] `PB_URL`/`NEXT_PUBLIC_PB_URL` de produção usam os domínios HTTPS do mapa §1.1 — TLS via Traefik/Dokploy com DNS proxied no Cloudflare ([ops/dokploy/README.md](../../ops/dokploy/README.md)); caminho alternativo tunnel: [CLOUDFLARE_BACKEND.md](CLOUDFLARE_BACKEND.md)
 - [ ] Contas PocketBase de produção criadas como **individuais** (matriz §5.5)
       — staging usa contas sintéticas separadas, nunca as mesmas
-- [ ] Cleartext Android removido após cutover confirmado (CLOUDFLARE_BACKEND §5)
+- [x] Cleartext Android removido do manifesto principal (PR #48, #46;
+      exceções só staging/emulador e e2e/loopback, travadas por
+      `test/architecture/cleartext_guard_test.dart`)
 - [ ] Sem valor de segredo em `git grep` no diff de promoção
 
 ## 6. Rotação de credenciais — o que NÃO exige rebuild
