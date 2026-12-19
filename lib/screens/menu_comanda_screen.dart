@@ -382,7 +382,7 @@ class _MenuComandaScreenState extends State<MenuComandaScreen> {
                       'OFFLINE — cardapio da ultima sincronia · vendas em dinheiro/PIX manual registradas no tablet',
                       style: TextStyle(
                         color: JalapaoTheme.onPrimary,
-                        fontSize: 12,
+                        fontSize: 14,
                       ),
                     ),
                   ),
@@ -570,7 +570,7 @@ class _MenuComandaScreenState extends State<MenuComandaScreen> {
           else
             SelectableText(
               _pixOrder?.pixQrCode ?? '',
-              style: const TextStyle(fontSize: 12),
+              style: const TextStyle(fontSize: 14),
             ),
           const SizedBox(height: 12),
           Text(

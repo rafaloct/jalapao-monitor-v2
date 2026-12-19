@@ -160,7 +160,7 @@ class _StateChip extends StatelessWidget {
       ),
       child: Text(
         closeStateLabel(state),
-        style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 12),
+        style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 14),
       ),
     );
   }

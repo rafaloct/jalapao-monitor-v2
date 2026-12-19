@@ -643,7 +643,7 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
           Text(
             title,
             style: const TextStyle(
-              fontSize: 12,
+              fontSize: 14,
               fontWeight: FontWeight.w700,
               letterSpacing: 1.1,
               color: JalapaoTheme.primaryDeep,
