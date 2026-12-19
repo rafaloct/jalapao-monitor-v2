@@ -2,8 +2,10 @@
 
 - **Status:** decisões **D1–D4, D6 e D7 aprovadas por Rafael em 2026-12-19**
   (ata em [`ATA_DECISOES_LGPD_2026-12-19.md`](./ATA_DECISOES_LGPD_2026-12-19.md),
-  issue #13). A política está decidida; rotinas de eliminação/anonimização e
-  demais implementações continuam pendentes e não são afirmadas aqui.
+  issue #13). A política está decidida; a ferramenta de
+  eliminação/anonimização dry-run existe em `tooling/retention_purge/`
+  (R3/R4/R5, sinalização R6, rotação R10 local), sem agendamento nem
+  apply em dado real — demais implementações seguem pendentes.
 - **Escopo:** política de **retenção, minimização, pseudonimização e
   eliminação** dos dados do monitoramento turístico — cobre o schema
   PocketBase observado e as classes/eventos da arquitetura alvo (ADR 0001).
@@ -114,9 +116,14 @@ coleta mínima → uso operacional → janela de conciliação →
 têm delete aberto. A técnica recomendada é **anonimização por atualização**
 (sobrescrever `guest_name`/`contact_phone`/`notes`/`group_name` com valor
 neutro ou vazio), não `DELETE`: preserva `pax_qty`, tempos e `origin_city`
-para `operacional`/`pesquisa` sem manter o identificador. A implementação
-(rotina no backend) fica para a fase de API — este documento não altera
-regras de collection.
+para `operacional`/`pesquisa` sem manter o identificador. A ferramenta
+`tooling/retention_purge/retention_purge.py` (#13) implementa essa
+técnica para R3/R4/R5 (+ sinalização R6 e rotação R10 em diretório
+local), **dry-run por padrão** e apply somente explícito, com ledger
+de tombstones reaplicável pós-restore (§5.3) e testes sintéticos no
+CI via `api/tests/test_retention_purge_ci.py`. Ela não está agendada
+nem aplicada a dado real: cron e apply em staging/produção seguem
+gate humano. Este documento não altera regras de collection.
 
 ### 5.2 Tensão registrada — série imutável × direito de eliminação
 
@@ -188,9 +195,12 @@ implementação/prova seguem pendentes.
 
 ## 9. Fora de escopo
 
-- Implementação de rotinas de retenção/eliminação, regras de collection,
-  jobs ou qualquer código — nenhuma API existe (scaffold é gap próprio).
-- Implementação das decisões D1–D4/D6/D7 já aprovadas (ata 2026-12-19).
+- Agendamento (cron) da purga, apply sobre dado real e regras de
+  collection — a ferramenta dry-run de `tooling/retention_purge/`
+  existe (#13), mas ligá-la a staging/produção é gate humano.
+- Implementação das decisões D6/D7 já aprovadas (ata 2026-12-19) e
+  dos prazos sem collection no schema (consentimento de ofertas,
+  pedido de titular, operacional granular).
 - Dados reais de campo: o draft descreve o schema, não examina registros.
 - Parecer jurídico: referências à LGPD organizam a decisão institucional.
 - Cartografia/DRP — domínio separado.
