@@ -62,7 +62,7 @@ void main() {
     });
   });
 
-test('nenhum manifesto liga cleartext global nem config fora do mapa', () {
+  test('nenhum manifesto liga cleartext global nem config fora do mapa', () {
     // Buraco que os testes acima não viam: `usesCleartextTraffic="true"`
     // em qualquer manifesto (debug/profile/staging/e2e) libera HTTP para
     // todos os domínios e anula a lista fechada de domínios; e um
