@@ -1,9 +1,10 @@
-# ADR 0001 — Backend autoritativo sem banco local no cliente
+# ADR 0001 — Backend autoritativo com outbox local durável (offline-first)
 
-- **Status:** `PROPOSED` — aguarda aprovação explícita de Rafael na
-  [Issue #2](https://github.com/rafaloct/jalapao-monitor-v2/issues/2),
-  indicando commit/versão desta ADR. Nenhuma implementação estrutural está autorizada.
-- **Data:** 2026-10-06
+- **Status:** `ACCEPTED` com emenda de 2026-12-19 decidida por Rafael na
+  [Issue #2](https://github.com/rafaloct/jalapao-monitor-v2/issues/2):
+  offline-first com backend autoritativo no confirmado e outbox local durável.
+  A interpretação estrita “sem banco local” (D-C) está superada; ver §0.
+- **Data:** 2026-10-06; **emenda:** 2026-12-19
 - **Tarefa de elaboração:** [Issue #18](https://github.com/rafaloct/jalapao-monitor-v2/issues/18)
 - **Base de evidência:** `main @ a6d9bfe1507f9d75e6d4a872c17501c435204634`;
   execução do baseline registrada em [`docs/evidence/BASELINE_EXECUTION.md`](../evidence/BASELINE_EXECUTION.md)
@@ -11,6 +12,35 @@
 - **Decisões transversais pendentes:** matriz de acesso/ameaças (#19, aprovação na
   #13), contrato canônico de sessão (#23), remoção do fallback de credencial (#24),
   plano de CI (#20/#21).
+
+## 0. Emenda de 2026-12-19 — decisão vigente
+
+Rafael decidiu em 2026-12-19 emendar esta ADR para reconciliar o documento
+com o produto provado em campo. Esta seção prevalece sobre qualquer trecho
+conflitante das seções históricas abaixo, que permanecem como registro da
+análise e da ata de 2026-10-06.
+
+- **Backend autoritativo no confirmado:** preço, pagamento, estado final e
+  demais registros confirmados têm o servidor como autoridade. Operação não
+  confirmada nunca aparece como definitivamente salva; pendência é explícita.
+- **Outbox local durável:** o cliente mantém persistência local durável como
+  outbox/cache. Operação pendente, rascunho e `idempotency_key` sobrevivem a
+  restart do app/tablet e drenam/reconciliam por idempotência quando a rede
+  volta. A interpretação estrita D-C (“sem banco local”, perda no restart)
+  fica **superada pela evidência de campo**.
+- **Evidência:** galeria #323 provada no tablet B (build 20604), com operação
+  pendente drenando para PocketBase/Hub staging após correção; sync-down de
+  reservas entre tablets A/B (build 20602) sem restart. Ambiente staging com
+  dados sintéticos; piloto real com atrativo ainda não rodou, portanto esta
+  emenda não homologa operação comercial em campo.
+- **Backend atual:** PocketBase é o backend vigente, sem prazo de troca.
+  FastAPI + PostgreSQL (D-A) deixa de ser direção vigente e passa a decisão
+  futura condicionada a D-D (orçamento/provedor) e D-E
+  (provisionamento/migração), que seguem pendentes e sem autorização. Nenhuma
+  migração é autorizada por esta emenda.
+- **Mantido:** modelo de interrupção D-B/F1–F7 no que não conflitar com o
+  outbox durável — pendência explícita, confirmação server-side, conflito
+  visível e reconexão idempotente.
 
 ## 1. Contexto
 
