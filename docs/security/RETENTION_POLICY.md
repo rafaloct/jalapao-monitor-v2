@@ -1,11 +1,9 @@
-# Política de retenção e minimização de PII — DRAFT
+# Política de retenção e minimização de PII — decisões aprovadas, implementação pendente
 
-- **Status:** `DRAFT` — recorte do epic
-  [#13](https://github.com/rafaloct/jalapao-monitor-v2/issues/13) (tarefa 13.3 da
-  [decomposição](../proposals/EPIC_DECOMPOSITION.md)). Aguarda revisão na
-  [#107](https://github.com/rafaloct/jalapao-monitor-v2/issues/107) e decisões
-  institucionais **D1–D4** (§7): este documento **organiza finalidades e
-  prepara a minuta** — não decide nenhuma lacuna.
+- **Status:** decisões **D1–D4, D6 e D7 aprovadas por Rafael em 2026-12-19**
+  (ata em [`ATA_DECISOES_LGPD_2026-12-19.md`](./ATA_DECISOES_LGPD_2026-12-19.md),
+  issue #13). A política está decidida; rotinas de eliminação/anonimização e
+  demais implementações continuam pendentes e não são afirmadas aqui.
 - **Escopo:** política de **retenção, minimização, pseudonimização e
   eliminação** dos dados do monitoramento turístico — cobre o schema
   PocketBase observado e as classes/eventos da arquitetura alvo (ADR 0001).
@@ -17,27 +15,27 @@
   (#97), schema observado em [`../POCKETBASE_SCHEMA.md`](../POCKETBASE_SCHEMA.md)
   e inventário/auditoria de dispositivos em
   [`../contracts/device-lifecycle.md`](../contracts/device-lifecycle.md) §12.
-- **Marco legal de referência:** Lei nº **13.709/2018** (LGPD); o projeto atua
-  no âmbito **UFT/NERUDS** (Edital 02/2024 FAPT/SEPLAN, REDE DESER — contexto
-  registrado na matriz §8). Referências a artigos são de apoio à decisão
-  institucional, não parecer jurídico.
+- **Marco legal de referência:** Lei nº **13.709/2018** (LGPD). A operação
+  comercial é da TrioVia (ANTRANPOTECH SOLUCOES E PROJETOS TRIO VIA LTDA,
+  CNPJ 70.750.195/0001-72); UFT/NERUDS não é controlador do produto comercial.
+  Referências a artigos não são parecer jurídico.
 
-## 1. Papéis LGPD — quem responde pelo quê (a nomear em D1)
+## 1. Papéis LGPD — decisão D1 aprovada em 2026-12-19
 
 A LGPD separa três posições que precisam de titular nomeado antes da política
 valer (art. 5º, VI–VIII):
 
-| Papel LGPD | Função | Candidato organizado neste draft | Lacuna |
-|---|---|---|---|
-| **Controlador** | Decide finalidade e forma do tratamento | Instância institucional do projeto (UFT/NERUDS ou consórcio FAPT/SEPLAN) — **a nomear** | **D1** |
-| **Operador** | Trata em nome do controlador | Fornecedores técnicos quando houver (hospedagem VPS, serviços futuros) — **a mapear** | **D1** |
-| **Encarregado (DPO)** | Canal titular↔controlador e ANPD | Nome/função institucional — **a nomear** | **D1** + **D4** |
+| Papel LGPD | Decisão aprovada |
+|---|---|
+| **Controlador — relação com o turista** | O atrativo (fila, reserva, venda, preço, limite e atendimento). |
+| **Operador dessa parte** | TrioVia, em nome do atrativo. |
+| **Controlador — plataforma e pesquisa anonimizada** | TrioVia (contas de equipe, segurança, push, conta do turista, conciliação). |
+| **Encarregado (DPO) da TrioVia** | Rafael, provisório; canal público `adm@triovia.org`; substituto `[PREENCHER]`. |
+| **UFT/NERUDS** | Não é controlador do produto comercial; só recebe dado anonimizado/agregado se houver termo próprio. |
 
-Enquanto D1 não fixar os titulares destes papéis, **toda linha da tabela §3
-permanece `DRAFT`** — finalidade e base legal são a decisão do controlador,
-não do executor técnico (matriz §8: "a atribuição formal de responsabilidade
-por proteção de dados, a base legal e os prazos de retenção exigem validação
-da instância competente").
+A matriz de responsabilidades por finalidade deve anexar o contrato do
+atrativo antes de dado real. Bases legais aprovadas sem invocar art. 7º, III
+nem IV para a operação comercial da TrioVia (ver ata).
 
 ## 2. Inventário — quem são os titulares e onde está a PII
 
@@ -147,7 +145,7 @@ e prazo:
 
 | Etapa | Conteúdo proposto | Decisão |
 |---|---|---|
-| Canal | Contato institucional do projeto (a nomear com o encarregado D1) | **D4** |
+| Canal | `adm@triovia.org` (encarregado Rafael) | **D4 decidida** |
 | Verificação | Identidade do solicitante verificada proporcional ao risco; **não reter** cópia de documento além da verificação | **D4** |
 | Prazo de resposta | `prop:` **15 dias** para confirmação/acesso (art. 19 §1º LGPD); demais direitos no mesmo prazo, com justificativa se negado | **D4** |
 | Registro | Pedido e resposta registrados (R11); fato do pedido permanece após o conteúdo expirar | **D4** |
@@ -156,10 +154,12 @@ e prazo:
 Não há PII de crianças declarada no modelo; se reserva de menor exigir
 responsável, `guest_name` já identifica um adulto — sem coleta adicional.
 
-## 7. Lacunas D1–D4 — minuta para a instância competente
+## 7. D1–D4 — decisões aprovadas e implementação pendente
 
-As quatro decisões pendentes da matriz §8, organizadas para deliberação
-(UFT/NERUDS e, se aplicável, assessoria jurídica):
+D1–D4 foram decididas por Rafael em 2026-12-19; ver
+[`ATA_DECISOES_LGPD_2026-12-19.md`](./ATA_DECISOES_LGPD_2026-12-19.md).
+A tabela abaixo preserva o histórico do que o draft preparou; implementação
+de purga/MFA/token e lacunas `[PREENCHER]` da ata seguem pendentes.
 
 | # | Decisão pendente (matriz §8) | O que este draft preparou | O que falta o humano fixar | Onde registra |
 |---|---|---|---|---|
@@ -168,9 +168,9 @@ As quatro decisões pendentes da matriz §8, organizadas para deliberação
 | **D3** | Consentimento para mídia/snapshot e avisos ao turista | R8 `BLOCKED`; nenhuma coleta de mídia admitida sem protocolo | Política de consentimento, sinalização, enquadramento — submetida em `MEDIA_PRIVACY_PROTOCOL.md` (issue #95, tarefa 10.1) | #10 |
 | **D4** | Direitos do titular e prazo de resposta | Minuta §6 (canal, verificação, prazo candidato 15 dias, registro) | Canal oficial, responsável pelo atendimento, prazo e fluxo de negação justificada | #13 |
 
-**Dependência correlata:** D6 (MFA/política de sessão) e D7 (validade de
-tokens públicos) seguem na matriz §8 — não são objeto desta política, mas D7
-condiciona a retenção de `voucher_event` (§3 nota final).
+**Dependência correlata:** D6 (MFA obrigatório admin/coordenador) e D7
+(token `self` de vida curta) também foram decididas na mesma ata;
+implementação/prova seguem pendentes.
 
 ## 8. Relação com outros documentos
 
@@ -190,7 +190,7 @@ condiciona a retenção de `voucher_event` (§3 nota final).
 
 - Implementação de rotinas de retenção/eliminação, regras de collection,
   jobs ou qualquer código — nenhuma API existe (scaffold é gap próprio).
-- Decisões D1–D4 (§7), D6/D7 da matriz, nomeação de controlador/encarregado.
+- Implementação das decisões D1–D4/D6/D7 já aprovadas (ata 2026-12-19).
 - Dados reais de campo: o draft descreve o schema, não examina registros.
 - Parecer jurídico: referências à LGPD organizam a decisão institucional.
 - Cartografia/DRP — domínio separado.

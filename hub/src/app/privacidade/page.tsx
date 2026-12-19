@@ -27,7 +27,7 @@ export const viewport: Viewport = {
 };
 
 /** Data da última revisão do texto (mudar junto com o texto). */
-const REVISED_AT = '17 de dezembro de 2026';
+const REVISED_AT = '19 de dezembro de 2026';
 
 export default function PrivacidadePage() {
   const email = privacyContactEmail();
@@ -55,8 +55,10 @@ export default function PrivacidadePage() {
             <p className="mt-2">
               Ao app Android <strong>Atrativos do Jalapão</strong> e às páginas públicas de atrativos deste
               site (endereços que começam com <code>/atrativos</code>). O app abre essas mesmas páginas, sem
-              barra de endereço. O responsável é o projeto Jalapão Monitor, pesquisa de extensão da UFT, FAPT
-              e SEPLAN sobre o fluxo turístico e o Plano de Manejo do Território do Jalapão.
+              barra de endereço. A plataforma é mantida pela ANTRANPOTECH SOLUCOES E PROJETOS TRIO VIA
+              LTDA (TRIOVIA), CNPJ 70.750.195/0001-72. Na relação com o turista, o atrativo é o controlador
+              dos dados da visita e a TrioVia trata esses dados em nome dele; a TrioVia é controladora dos
+              dados da plataforma. Encarregado de proteção de dados: Rafael, pelo e-mail de contato abaixo.
             </p>
           </section>
 
