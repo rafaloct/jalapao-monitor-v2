@@ -144,6 +144,7 @@ class PlaceProvider extends ChangeNotifier {
       fetch: _fetchRemote,
       visitsBox: visitsBox,
       placeVisitsBox: _placeVisitsBox,
+      reservationsBox: _reservationsBox,
     );
     // Reset de sessão se for um novo dia (fiscal deve reconfirmar local toda manhã)
     _clearStaleSession();
@@ -416,6 +417,14 @@ class PlaceProvider extends ChangeNotifier {
         }
       } catch (e) {
         debugPrint('[PlaceProvider] pullPeers: $e');
+      }
+      // Reservas do local de qualquer tablet (criação/check-in/out/
+      // cancelamento): frente isolada, como o folio — falha aqui não
+      // bloqueia grupos nem contas, e vice-versa.
+      try {
+        changed |= (await _peers.pullReservations(placeId)).changed;
+      } catch (e) {
+        debugPrint('[PlaceProvider] pullReservations: $e');
       }
       changed |= (await syncDownFolios())?.changed ?? false;
       if (changed && !_disposed) notifyListeners();
@@ -1550,12 +1559,19 @@ class PlaceProvider extends ChangeNotifier {
     final r = _reservationsBox.get(reservationId);
     if (r == null || r.status != 'concluida') return;
     // copyWith preserva mesa/comanda, origem, canal e diária; só a saída
-    // é apagada.
+    // é apagada. A marca de correção autoriza o merge dos colegas a
+    // regredir concluida → no_local (sem ela, status nunca regride).
+    final mark =
+        '$correctionMark check-out desfeito '
+        '${brtStamp(DateTime.now())}';
     final restored = r.copyWith(
       status: 'no_local',
       clearExitTime: true,
       isSynced: false,
       isEstimated: false,
+      notes: (r.notes == null || r.notes!.isEmpty)
+          ? mark
+          : '${r.notes} | $mark',
     );
     await _reservationsBox.put(reservationId, restored);
     await _syncService.recordMutation(

@@ -9,6 +9,7 @@ library;
 import 'package:hive/hive.dart';
 
 import '../../models/place_visit.dart';
+import '../../models/reservation.dart';
 import '../../models/visit.dart';
 import '../../utils/brt.dart';
 import 'peer_merge.dart';
@@ -34,8 +35,14 @@ class PeerPuller {
   final RemoteFetch fetch;
   final Box<Visit>? visitsBox;
   final Box<PlaceVisit>? placeVisitsBox;
+  final Box<Reservation>? reservationsBox;
 
-  PeerPuller({required this.fetch, this.visitsBox, this.placeVisitsBox});
+  PeerPuller({
+    required this.fetch,
+    this.visitsBox,
+    this.placeVisitsBox,
+    this.reservationsBox,
+  });
 
   /// Início da janela de mudanças recentes, no formato de data do PB.
   static String sinceParam(DateTime now) {
@@ -98,6 +105,44 @@ class PeerPuller {
       final remote = placeVisitFromRemote(row);
       final local = box.get(remote.id);
       switch (decidePlaceVisit(local, remote)) {
+        case PeerAction.insert:
+          await box.put(remote.id, remote);
+          ins++;
+        case PeerAction.replace:
+          await box.put(remote.id, remote);
+          rep++;
+        case PeerAction.delete:
+        case PeerAction.keep:
+          break;
+      }
+    }
+    return PeerPullResult(ins, rep, 0);
+  }
+
+  /// Reservas do local ativo, de todos os tablets. Janela: `no_local`
+  /// de qualquer dia (hospedagem longa) + o que está agendado/chegou/
+  /// saiu desde [sinceParam] — cobre reserva futura, check-in/out e
+  /// cancelamento recentes do colega, sem baixar no-show antigo para
+  /// sempre. Sem isto o segundo tablet só via as próprias reservas:
+  /// o sync de `reservations` era só push.
+  Future<PeerPullResult> pullReservations(
+    String placeId, {
+    DateTime? now,
+  }) async {
+    final box = reservationsBox;
+    if (box == null || placeId.isEmpty) return const PeerPullResult(0, 0, 0);
+    final rows = await fetch(
+      'reservations',
+      'place_id = {:p} && (status = "no_local" || '
+          'scheduled_time >= {:since} || arrival_time >= {:since} || '
+          'exit_time >= {:since})',
+      {'p': placeId, 'since': sinceParam(now ?? DateTime.now())},
+    );
+    var ins = 0, rep = 0;
+    for (final row in rows) {
+      final remote = reservationFromRemote(row);
+      final local = box.get(remote.id);
+      switch (decideReservation(local, remote)) {
         case PeerAction.insert:
           await box.put(remote.id, remote);
           ins++;
