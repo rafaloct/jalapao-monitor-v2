@@ -73,6 +73,17 @@ services:
       # env do Dokploy; vazias = leituras anônimas como antes.
       - PB_SERVICE_EMAIL=${PB_SERVICE_EMAIL:-}
       - PB_SERVICE_PASSWORD=${PB_SERVICE_PASSWORD:-}
+      # Web Push da fila (#324). Sem as três VAPID o push fica desligado e
+      # a fila degrada para o alerta local; segredos só no env do Dokploy,
+      # nunca no git. Gerar/rotacionar: docs/operations/PUSH_FILA_VAPID.md.
+      - VAPID_PUBLIC_KEY=${VAPID_PUBLIC_KEY:-}
+      - VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY:-}
+      - VAPID_SUBJECT=${VAPID_SUBJECT:-}
+      # Opcionais: QUEUE_PUSH_WATCHER=off desliga só o watcher realtime;
+      # PUSH_DISPATCH_SECRET protege a rota de dispatch p/ cron externo
+      # (sem ele a rota responde 404).
+      - QUEUE_PUSH_WATCHER=${QUEUE_PUSH_WATCHER:-}
+      - PUSH_DISPATCH_SECRET=${PUSH_DISPATCH_SECRET:-}
       # /baixar (#267): link https do APK de campo e versão exibida.
       - APP_APK_URL=${APP_APK_URL:-https://github.com/rafaloct/jalapao-monitor-v2/releases/latest/download/jalapao-monitor.apk}
       - APP_APK_VERSION=${APP_APK_VERSION:-}
