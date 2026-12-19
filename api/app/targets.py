@@ -6,8 +6,9 @@ contratos em docs/contracts/ (monitoring-session, queue-visit,
 payment-print-events, receipt, folio) e a taxonomia de eventos.
 
 LIMITACAO DE SCAFFOLD: comandos sem campo de referencia no payload recebem
-`entity_id` gerado no servidor, e correcoes (`*.correct`, cujo payload traz
-`supersedes_event_id`) ainda nao resolvem a entidade do evento corrigido. A
+`entity_id` gerado no servidor. Correcoes (`*.correct`, cujo payload traz
+`supersedes_event_id` em vez da ref natural) sao resolvidas no servico de
+comandos (R8, epic #11), que herda o `entity_id` do evento corrigido. A
 semantica por comando — pre-condicoes, transicoes de estado, chaves naturais
 com unicidade, codigos de conflito — e escopo das tarefas de implementacao
 posteriores, nao deste scaffold.
