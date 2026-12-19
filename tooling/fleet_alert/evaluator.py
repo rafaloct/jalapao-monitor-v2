@@ -1,6 +1,7 @@
 """Avaliador puro de alcançabilidade e ``fleet_alert`` (epic #14).
 
-Implementa, sem persistência, rede ou notificação, a fatia executável de
+Implementa, sem rede ou notificação (persistência local do estado
+fica em persistence.py/runner.py), a fatia executável de
 ``docs/contracts/device-heartbeat.md``:
 
 - §2  — expectativa de sinal só para ``state=active`` + ``pairing=paired``;
@@ -223,7 +224,7 @@ class _PeripheralState:
 
 
 class FleetAlertEvaluator:
-    """Avaliador stateful em memória (sem persistência — ver README).
+    """Avaliador stateful; estado exportável/restaurável (ver README).
 
     Uso: ``record_heartbeat`` a cada batida válida recebida e
     ``evaluate(now, devices)`` a cada janela de avaliação. Reavaliar o
@@ -283,6 +284,87 @@ class FleetAlertEvaluator:
     @property
     def open_alerts(self) -> list[FleetAlert]:
         return [a for a in self._alerts if a.status == "open"]
+
+    # -- snapshot/restauração do estado (persistência local, #14) ------------
+    # O avaliador continua puro: exporta/importa um dict JSON-serializável
+    # (só ids opacos, estados e instantes — sem segredo/PII) e quem chama
+    # decide onde gravar. Restaurar preserva dedup (§7), streaks de
+    # periférico (§3.1.1) e a sequência de alert_ref entre reinícios.
+
+    def export_state(self) -> dict:
+        return {
+            "reachability": dict(sorted(self._reachability.items())),
+            "alert_seq": self._alert_seq,
+            "last_seen": {k: _iso(v) for k, v in sorted(self._last_seen.items())},
+            "last_heartbeat_at": {
+                k: _iso(v) for k, v in sorted(self._last_heartbeat_at.items())
+            },
+            "peripherals": {
+                k: {
+                    "last_status": s.last_status,
+                    "unreachable_streak": s.unreachable_streak,
+                    "last_report_at": _iso(s.last_report_at),
+                }
+                for k, s in sorted(self._peripherals.items())
+            },
+            "degraded_recovered": sorted(self._degraded_recovered),
+            "alerts": [_alert_to_dict(a) for a in self._alerts],
+        }
+
+    @classmethod
+    def from_state(cls, state: dict) -> "FleetAlertEvaluator":
+        """Restaura de ``export_state()``; estado inválido levanta
+        ``ValueError`` (fail-closed: nunca avaliar com dedup perdido)."""
+        if not isinstance(state, dict):
+            raise ValueError("estado do avaliador deve ser um objeto JSON")
+        ev = cls()
+        ev._reachability = {
+            str(k): _enum(v, _REACHABILITY_STATES, "reachability")
+            for k, v in _dict(state, "reachability").items()
+        }
+        seq = state.get("alert_seq")
+        if not isinstance(seq, int) or isinstance(seq, bool) or seq < 0:
+            raise ValueError("alert_seq inválido no estado persistido")
+        ev._alert_seq = seq
+        ev._last_seen = {
+            str(k): _parse_dt(v, "last_seen")
+            for k, v in _dict(state, "last_seen").items()
+        }
+        ev._last_heartbeat_at = {
+            str(k): _parse_dt(v, "last_heartbeat_at")
+            for k, v in _dict(state, "last_heartbeat_at").items()
+        }
+        for ref, raw in _dict(state, "peripherals").items():
+            if not isinstance(raw, dict):
+                raise ValueError(f"peripherals[{ref!r}] inválido")
+            streak = raw.get("unreachable_streak")
+            if not isinstance(streak, int) or isinstance(streak, bool) or streak < 0:
+                raise ValueError(f"unreachable_streak inválido para {ref!r}")
+            status = raw.get("last_status")
+            if status is not None:
+                status = _enum(status, _PERIPHERAL_STATUSES, "last_status")
+            ev._peripherals[str(ref)] = _PeripheralState(
+                last_status=status,
+                unreachable_streak=streak,
+                last_report_at=(
+                    _parse_dt(raw["last_report_at"], "last_report_at")
+                    if raw.get("last_report_at") is not None else None
+                ),
+            )
+        recovered = state.get("degraded_recovered", [])
+        if not isinstance(recovered, list) or not all(
+            isinstance(x, str) for x in recovered
+        ):
+            raise ValueError("degraded_recovered inválido no estado persistido")
+        ev._degraded_recovered = set(recovered)
+        raw_alerts = state.get("alerts", [])
+        if not isinstance(raw_alerts, list):
+            raise ValueError("alerts inválido no estado persistido")
+        ev._alerts = [_alert_from_dict(a) for a in raw_alerts]
+        refs = [a.alert_ref for a in ev._alerts]
+        if len(set(refs)) != len(refs):
+            raise ValueError("alert_ref duplicado no estado persistido")
+        return ev
 
     # -- avaliação (§4–§8.3) -------------------------------------------------
 
@@ -644,3 +726,112 @@ class FleetAlertEvaluator:
 def _require_aware(moment: datetime) -> None:
     if moment.tzinfo is None:
         raise ValueError("instantes devem ter timezone (§1.2: tempo do servidor)")
+
+
+# -- (de)serialização do estado exportado ------------------------------------
+
+_REACHABILITY_STATES = frozenset(
+    {"not_expected", "unknown", "online", "degraded", "offline"})
+_PERIPHERAL_STATUSES = frozenset({"ok", "degraded", "unreachable", "unknown"})
+_ALERT_KINDS = frozenset(
+    {"device_offline", "peripheral_offline", "site_unreachable"})
+_ALERT_STATUSES = frozenset({"open", "resolved", "suppressed"})
+_RESOLUTIONS = frozenset({"recovered", "state_change", "context_change"})
+
+
+def _iso(moment: datetime | None) -> str | None:
+    return moment.isoformat() if moment is not None else None
+
+
+def _parse_dt(value, field_name: str) -> datetime:
+    if not isinstance(value, str):
+        raise ValueError(f"{field_name} deve ser instante ISO 8601 com timezone")
+    try:
+        moment = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError(f"{field_name} inválido: {value!r}") from exc
+    _require_aware(moment)
+    return moment
+
+
+def _dict(state: dict, key: str) -> dict:
+    value = state.get(key, {})
+    if not isinstance(value, dict):
+        raise ValueError(f"{key} inválido no estado persistido")
+    return value
+
+
+def _enum(value, allowed: frozenset, field_name: str) -> str:
+    if value not in allowed:
+        raise ValueError(f"{field_name} inválido: {value!r}")
+    return value
+
+
+def _opt_str(value, field_name: str) -> str | None:
+    if value is not None and not isinstance(value, str):
+        raise ValueError(f"{field_name} deve ser string ou null")
+    return value
+
+
+def _alert_to_dict(alert: FleetAlert) -> dict:
+    return {
+        "alert_ref": alert.alert_ref,
+        "device_id": alert.device_id,
+        "kind": alert.kind,
+        "opened_at": _iso(alert.opened_at),
+        "last_seen_at": _iso(alert.last_seen_at),
+        "context": dict(alert.context),
+        "place_id": alert.place_id,
+        "via_device_id": alert.via_device_id,
+        "affected_devices": list(alert.affected_devices),
+        "severity": alert.severity,
+        "status": alert.status,
+        "acknowledged_by": alert.acknowledged_by,
+        "acknowledged_at": _iso(alert.acknowledged_at),
+        "resolved_at": _iso(alert.resolved_at),
+        "resolution": alert.resolution,
+    }
+
+
+def _alert_from_dict(raw) -> FleetAlert:
+    if not isinstance(raw, dict):
+        raise ValueError("alerta persistido deve ser um objeto JSON")
+    for required in ("alert_ref", "kind", "opened_at", "place_id"):
+        if not isinstance(raw.get(required), str) or not raw[required]:
+            raise ValueError(f"alerta persistido sem {required} válido")
+    context = raw.get("context", {})
+    if not isinstance(context, dict):
+        raise ValueError("context de alerta persistido inválido")
+    affected = raw.get("affected_devices", [])
+    if not isinstance(affected, list) or not all(
+        isinstance(x, str) for x in affected
+    ):
+        raise ValueError("affected_devices de alerta persistido inválido")
+    resolution = raw.get("resolution")
+    if resolution is not None:
+        resolution = _enum(resolution, _RESOLUTIONS, "resolution")
+    return FleetAlert(
+        alert_ref=raw["alert_ref"],
+        device_id=_opt_str(raw.get("device_id"), "device_id"),
+        kind=_enum(raw["kind"], _ALERT_KINDS, "kind"),
+        opened_at=_parse_dt(raw["opened_at"], "opened_at"),
+        last_seen_at=(
+            _parse_dt(raw["last_seen_at"], "last_seen_at")
+            if raw.get("last_seen_at") is not None else None),
+        context=dict(context),
+        place_id=raw["place_id"],
+        via_device_id=_opt_str(raw.get("via_device_id"), "via_device_id"),
+        affected_devices=tuple(affected),
+        severity=_enum(raw.get("severity", "warn"), frozenset({"warn"}),
+                       "severity"),
+        status=_enum(raw.get("status", "open"), _ALERT_STATUSES, "status"),
+        acknowledged_by=_opt_str(raw.get("acknowledged_by"),
+                                 "acknowledged_by"),
+        acknowledged_at=(
+            _parse_dt(raw["acknowledged_at"], "acknowledged_at")
+            if raw.get("acknowledged_at") is not None else None),
+        resolved_at=(
+            _parse_dt(raw["resolved_at"], "resolved_at")
+            if raw.get("resolved_at") is not None else None),
+        resolution=resolution,
+    )

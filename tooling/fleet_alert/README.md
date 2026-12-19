@@ -33,9 +33,38 @@ relógio.
 python3 -m unittest discover -s tooling/fleet_alert -v
 ```
 
-A suíte também roda no CI existente pelo job `ci/api`, via wrapper
-`api/tests/test_fleet_alert_tooling.py` (sem alteração em
-`.github/workflows`).
+A suíte também roda no CI existente pelo job `ci/api`, via wrappers
+`api/tests/test_fleet_alert_tooling.py` (avaliador) e
+`api/tests/test_fleet_alert_runner_ci.py` (persistência/runner), sem
+alteração em `.github/workflows`.
+
+## Persistência local + runner one-shot
+
+`persistence.py` grava o estado do avaliador (alcançabilidade anterior,
+alertas abertos/suprimidos/resolvidos, streaks de periférico, sequência
+de `alert_ref`) num JSON versionado em caminho configurável, com escrita
+atômica (tmp + `os.replace` + fsync), permissão `0600` e só ids
+opacos/estados/instantes — sem segredo nem PII. Estado corrompido ou de
+versão desconhecida falha fechado (exit 2, sem sobrescrever): avaliar
+com dedup perdido reabriria alertas duplicados.
+
+`runner.py` é uma avaliação por execução, para um scheduler externo
+(cron/systemd timer) chamar — ele mesmo não agenda nada:
+
+```bash
+python3 tooling/fleet_alert/runner.py \
+    --input fotografia.json --state estado.json --alerts alertas.jsonl
+```
+
+A fotografia é um JSON de arquivo (`now`, `devices[]`, `heartbeats[]`
+opcional, `net_diag_api_failures[]` opcional; formato completo no
+docstring de `runner.py`). Eventos, alertas abertos/resolvidos e
+findings novos são anexados ao JSONL; o resumo da avaliação sai em
+stdout. Reexecutar com a mesma fotografia/instante é idempotente
+(nenhuma linha nova); um lock exclusivo no estado serializa execuções
+concorrentes. Reiniciar entre execuções preserva dedup §7 e streaks
+§3.1.1 — é a fatia local/segura de persistência+scheduler da #14, sem
+produção e sem dado real.
 
 ## O que é avaliado
 
@@ -88,17 +117,18 @@ A suíte também roda no CI existente pelo job `ci/api`, via wrapper
 
 ## Limites
 
-- **Sem persistência:** estado (alcançabilidade anterior, alertas abertos,
-  streaks de periférico) vive só na instância do avaliador; reiniciar o
-  processo perde dedup e histórico. Persistir `fleet_alert`/eventos é
-  trabalho do backend futuro (§16 da spec), não desta fatia.
+- **Persistência só local:** o estado sobrevive a reinício do runner num
+  JSON local (acima), mas não há persistência no backend, consulta
+  §9 nem painel — isso segue trabalho do backend futuro (§16 da spec).
+  O JSONL é log/fila local, não trilha de auditoria §12.
 - **Sem notificação:** nenhum push/e-mail/webhook/painel — canal de entrega
-  é decisão de observabilidade (§16, tarefa 14.4). O avaliador só devolve
-  objetos; quem chama decide o que fazer.
+  é decisão de observabilidade (§16, tarefa 14.4). O runner só anexa
+  JSONL local; quem consome decide o que fazer.
 - **Sem produção:** não lê PocketBase, `device_status`, inventário real nem
-  relógio; não agenda avaliação (scheduler é §16), não expõe endpoint
-  (§3/§9) e não altera `device.state`/`pairing` (§1.5/§6). Entradas são
-  fotografias sintéticas montadas pelo chamador.
+  relógio; não instala scheduler (cron/systemd em ambiente real é
+  implantação, gate próprio), não expõe endpoint (§3/§9) e não altera
+  `device.state`/`pairing` (§1.5/§6). Entradas são fotografias
+  sintéticas/de arquivo montadas pelo chamador.
 - **Sem diagnóstico ativo:** `net_diag` (§8.2) entra apenas como o sinal já
   classificado de falha de `api_base` por site; probes e relatório não são
   implementados aqui.
