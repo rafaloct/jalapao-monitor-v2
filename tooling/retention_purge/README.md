@@ -79,7 +79,7 @@ No CI, a suite roda pelo job `ci/api` existente via ponte
   Rafael (produção/dados reais/LGPD). Apply em staging só sobre
   sintético identificado.
 - **Schema criado, não aplicado:** a migration
-  `1798900000_lgpd9_retention_schema` cria `users.link_ended_at`
+  `1799000000_lgpd9_retention_schema` cria `users.link_ended_at`
   (âncora canônica da R6, não auto-atribuível pela API),
   `offer_subscribers` e `data_subject_requests` com regras
   fail-closed (só `admin`/`coordenador`; delete pela API: ninguém).

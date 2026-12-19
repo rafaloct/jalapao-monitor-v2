@@ -392,11 +392,11 @@ class TestPedidoTitularR11(unittest.TestCase):
 
 
 class TestMigrationRetencaoSchema(unittest.TestCase):
-    """Schema 1798900000: fail-closed, sem anônimo, âncoras dos prazos."""
+    """Schema 1799000000: fail-closed, sem anônimo, âncoras dos prazos."""
 
     def test_migration_declarada(self):
         path = (Path(__file__).resolve().parents[2] / "ops" / "pocketbase"
-                / "pb_migrations" / "1798900000_lgpd9_retention_schema.js")
+                / "pb_migrations" / "1799000000_lgpd9_retention_schema.js")
         text = path.read_text(encoding="utf-8")
         for needle in ('"link_ended_at"', '"offer_subscribers"',
                        '"data_subject_requests"', '"opt_out_at"',
@@ -408,6 +408,21 @@ class TestMigrationRetencaoSchema(unittest.TestCase):
         # Nenhuma regra aberta ("") nas collections novas.
         self.assertNotIn('listRule: ""', text)
         self.assertNotIn('createRule: ""', text)
+
+    def test_prefixos_de_migration_sao_unicos(self):
+        # Colisão real 2026-12-19: token /conta e retenção nasceram
+        # ambos 1798900000 em frentes paralelas. Prefixo é a ordem de
+        # aplicação; duplicado torna a sequência ambígua entre ambientes.
+        migrations = (Path(__file__).resolve().parents[2] / "ops"
+                      / "pocketbase" / "pb_migrations")
+        prefixes = [p.name.split("_", 1)[0]
+                    for p in migrations.glob("*.js")]
+        # Legado já aplicado em ambientes: renomear reexecutaria.
+        # queue01 + res1 dividem 1795600000; nenhum outro pode repetir.
+        legacy = {"1795600000"}
+        dupes = {p for p in prefixes if prefixes.count(p) > 1}
+        self.assertEqual(dupes, legacy,
+                         f"prefixos duplicados: {sorted(dupes)}")
 
     def test_link_ended_at_canonico_sinaliza_r6(self):
         rec = {"id": "u3", "email": "equipe@sintetico.invalid",
