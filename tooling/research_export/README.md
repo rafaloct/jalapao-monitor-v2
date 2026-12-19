@@ -1,4 +1,4 @@
-# Verificador de pacote de export de pesquisa (#11)
+# Export de pesquisa: gerador + verificador de pacote (#11)
 
 Verificação pelo receptor do pacote definido em
 [`docs/contracts/research-export.md`](../../docs/contracts/research-export.md),
@@ -9,9 +9,30 @@ Python puro (somente stdlib), sem rede e sem dados reais.
 ## Uso
 
 ```bash
+python3 tooling/research_export/generate_export.py --spec spec.json --output <pacote>
 python3 tooling/research_export/verify_export.py <pacote> [--json]
 python3 -m unittest discover -s tooling/research_export -v
 ```
+
+## Gerador determinístico (`generate_export.py`)
+
+Produz o pacote §5 (`manifest.json` + `README.txt` +
+`data/<visão>.csv`) a partir de visões **já agregadas/minimizadas**
+em CSV/JSON descritas por uma spec JSON (`export_id`, `generated_at`,
+`request`, `scope`, `transform`, `lineage`, `inputs[]` com
+`view`/`view_version`/`path` — formato completo no docstring).
+Mesmos insumos -> mesmos bytes: linhas ordenadas, colunas de JSON
+ordenadas, manifesto com chaves ordenadas, hashes/`dataset_hash` do
+§7; o gerador não lê relógio nem sorteia id. Recusa sem pacote
+parcial (montagem temporária conferida pelo verificador antes de
+virar saída): coluna `suprimir`/`pii`/`admin` ou pseudônimo em
+`aggregate`, padrão de PII em célula, `k_min` ausente/inválido,
+célula abaixo do `k_min` declarado, qualidade
+`failing`/`insufficient`/sem relatório, visão vazia e saída
+existente não-vazia. Não agrega dado bruto nem decide o `k_min`
+definitivo (D1): quem chama entrega a visão minimizada e declara o
+limiar aplicado. Testes em `test_generate_export.py`, ponte de CI
+`api/tests/test_research_export_generator_ci.py`.
 
 `<pacote>` é o diretório do export (ou o `.zip`, ou o `manifest.json`).
 Saída `0` = íntegro e consumível; `1` = achados bloqueantes com código
@@ -20,7 +41,7 @@ avisos não bloqueiam.
 
 ## Testes no CI
 
-A suite (`test_verify_export.py`, 34 casos) roda no CI pelo job
+As suites (`test_verify_export.py` + `test_generate_export.py`) rodam no CI pelo job
 `ci/api`, através da ponte `api/tests/test_research_export_ci.py`: ela
 carrega esta suite unittest via importlib e expõe cada caso como teste
 pytest parametrizado, sem duplicar os testes. É a rota sem tocar em

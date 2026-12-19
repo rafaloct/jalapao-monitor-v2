@@ -302,5 +302,120 @@ class TestPocketBaseFake(unittest.TestCase):
                           "notes": ""})
 
 
+class TestConsentimentoOfertas(unittest.TestCase):
+    def _sub(self, **over):
+        base = {"id": "sub-sintetico-1", "contact": "+55 63 90000-0002",
+                "consent_basis": "sha256-sintetico v1", "channel": "whatsapp",
+                "opt_in_at": iso(NOW - timedelta(days=200)),
+                "last_interaction_at": iso(NOW - timedelta(days=181)),
+                "status": "active", "interests": ["activity"],
+                "region_scope": "territory"}
+        base.update(over)
+        return base
+
+    def test_180d_sem_interacao_expira_e_anonimiza(self):
+        data = {"offer_subscribers": [self._sub()]}
+        plan = rp.build_plan(data, NOW)
+        self.assertEqual([a.rule for a in plan.actions], ["CONSENT_180D"])
+        self.assertEqual(plan.actions[0].updates["status"], "expired")
+        rp.apply_actions_to_data(data, plan.actions)
+        rec = data["offer_subscribers"][0]
+        self.assertEqual((rec["contact"], rec["interests"], rec["status"]),
+                         ("", [], "expired"))
+        self.assertTrue(rec["anonymized_at"])
+        # Idempotente: tombstone não gera ação nova.
+        self.assertEqual(rp.build_plan(data, NOW).actions, [])
+
+    def test_interacao_recente_preserva(self):
+        rec = self._sub(last_interaction_at=iso(NOW - timedelta(days=10)))
+        self.assertEqual(
+            rp.build_plan({"offer_subscribers": [rec]}, NOW).actions, [])
+
+    def test_revogacao_vira_tombstone_apos_24h(self):
+        rec = self._sub(status="revoked",
+                        opt_out_at=iso(NOW - timedelta(hours=25)),
+                        last_interaction_at=iso(NOW - timedelta(days=1)))
+        data = {"offer_subscribers": [rec]}
+        plan = rp.build_plan(data, NOW)
+        self.assertEqual([a.rule for a in plan.actions],
+                         ["CONSENT_REVOCATION_24H"])
+        rp.apply_actions_to_data(data, plan.actions)
+        self.assertEqual((rec["contact"], rec["status"]), ("", "revoked"))
+
+    def test_revogacao_dentro_de_24h_ainda_nao_purga(self):
+        rec = self._sub(status="revoked",
+                        opt_out_at=iso(NOW - timedelta(hours=2)))
+        self.assertEqual(
+            rp.build_plan({"offer_subscribers": [rec]}, NOW).actions, [])
+
+    def test_sem_ancora_indeterminado(self):
+        rec = self._sub(opt_in_at="", last_interaction_at="")
+        plan = rp.build_plan({"offer_subscribers": [rec]}, NOW)
+        self.assertEqual(plan.actions, [])
+        self.assertEqual(plan.indeterminate[0]["rule"], "CONSENT_180D")
+
+
+class TestPedidoTitularR11(unittest.TestCase):
+    def _req(self, **over):
+        base = {"id": "dsr-sintetico-1", "request_type": "acesso",
+                "status": "respondida", "channel": "email",
+                "controller_scope": "triovia_plataforma",
+                "received_at": iso(NOW - timedelta(days=365 * 5 + 2)),
+                "request_summary": "resumo sintético do pedido",
+                "response_summary": "resumo sintético da resposta",
+                "handler_user_id": "usr-sintetico"}
+        base.update(over)
+        return base
+
+    def test_cinco_anos_limpa_resumos_preserva_fato(self):
+        data = {"data_subject_requests": [self._req()]}
+        plan = rp.build_plan(data, NOW)
+        self.assertEqual([a.rule for a in plan.actions], ["R11"])
+        rp.apply_actions_to_data(data, plan.actions)
+        rec = data["data_subject_requests"][0]
+        self.assertEqual((rec["request_summary"], rec["response_summary"],
+                          rec["handler_user_id"]), ("", "", ""))
+        self.assertEqual((rec["request_type"], rec["status"]),
+                         ("acesso", "respondida"))  # fato permanece
+        self.assertEqual(rp.build_plan(data, NOW).actions, [])
+
+    def test_dentro_dos_cinco_anos_preserva(self):
+        rec = self._req(received_at=iso(NOW - timedelta(days=365)))
+        self.assertEqual(
+            rp.build_plan({"data_subject_requests": [rec]}, NOW).actions, [])
+
+    def test_retention_until_gravado_manda(self):
+        rec = self._req(received_at=iso(NOW - timedelta(days=10)),
+                        retention_until=iso(NOW - timedelta(days=1)))
+        plan = rp.build_plan({"data_subject_requests": [rec]}, NOW)
+        self.assertEqual([a.rule for a in plan.actions], ["R11"])
+
+
+class TestMigrationRetencaoSchema(unittest.TestCase):
+    """Schema 1798900000: fail-closed, sem anônimo, âncoras dos prazos."""
+
+    def test_migration_declarada(self):
+        path = (Path(__file__).resolve().parents[2] / "ops" / "pocketbase"
+                / "pb_migrations" / "1798900000_lgpd9_retention_schema.js")
+        text = path.read_text(encoding="utf-8")
+        for needle in ('"link_ended_at"', '"offer_subscribers"',
+                       '"data_subject_requests"', '"opt_out_at"',
+                       '"consent_expires_at"', '"revocation_due_at"',
+                       '"retention_until"', "deleteRule: null",
+                       '@request.auth.role = "admin"',
+                       '@request.auth.role = "coordenador"'):
+            self.assertIn(needle, text)
+        # Nenhuma regra aberta ("") nas collections novas.
+        self.assertNotIn('listRule: ""', text)
+        self.assertNotIn('createRule: ""', text)
+
+    def test_link_ended_at_canonico_sinaliza_r6(self):
+        rec = {"id": "u3", "email": "equipe@sintetico.invalid",
+               "link_ended_at": iso(NOW - timedelta(days=31))}
+        plan = rp.build_plan({"users": [rec]}, NOW)
+        self.assertEqual([m["rule"] for m in plan.manual_review], ["R6"])
+        self.assertEqual(plan.actions, [])
+
+
 if __name__ == "__main__":
     unittest.main()

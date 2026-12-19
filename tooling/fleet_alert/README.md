@@ -66,6 +66,35 @@ concorrentes. Reiniciar entre execuções preserva dedup §7 e streaks
 §3.1.1 — é a fatia local/segura de persistência+scheduler da #14, sem
 produção e sem dado real.
 
+## Adapter `device_status` -> fotografia (read-only)
+
+`adapter.py` lê a collection `device_status` (export JSON de arquivo
+ou API do PocketBase somente com `GET`, token só via variável de
+ambiente `PB_FLEET_TOKEN`, URL HTTPS) e emite a fotografia do runner:
+um dispositivo por `tablet_id` (registro mais recente por `updated`
+do servidor), `paired` só com conta de posto/gestão e token válido,
+`place_id` ausente vira sítio único `unassigned:<tablet_id>` para não
+agregar falso `site_unreachable`. Só `id/tablet_id/account_kind/
+token_valid/place_id/updated` são lidos; campo extra/PII é descartado
+sem eco e o token nunca aparece em saída/log.
+
+```bash
+python3 tooling/fleet_alert/adapter.py --input device_status.json \
+    --output fotografia.json --coverage-class continuous
+# ou, com token de leitura no ambiente (nunca em argv):
+PB_FLEET_TOKEN=<redacted> \
+    --pb-url https://<pocketbase> --output fotografia.json
+python3 tooling/fleet_alert/runner.py --input fotografia.json \
+    --state estado.json --alerts alertas.jsonl
+```
+
+Sem `--coverage-class` vale o default conservador do avaliador
+(`intermittent`, janela integral). O adapter não escreve no
+PocketBase, não agenda e não notifica; apontá-lo para
+staging/produção é ato do operador/scheduler, não default. Testes
+sintéticos com fake de GET em `test_adapter.py`, ponte de CI
+`api/tests/test_fleet_alert_adapter_ci.py`.
+
 ## O que é avaliado
 
 - **Expectativa (§2):** só `state=active` + `pairing=paired` espera sinal;
