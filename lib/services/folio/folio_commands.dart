@@ -197,6 +197,16 @@ class FolioOpenResult {
   final String? accountToken;
 }
 
+/// Resultado da reemissão do token `/conta` (§9): folio atualizado e o
+/// token novo em claro **uma única vez** — só o verificador persiste.
+/// Replay idempotente devolve `accountToken: null` (o claro não é
+/// recuperável; perdeu, reemite de novo com outra chave).
+class FolioTokenReissueResult {
+  const FolioTokenReissueResult({required this.folio, this.accountToken});
+  final GuestFolio folio;
+  final String? accountToken;
+}
+
 /// Fotografia mínima da estadia para elegibilidade (sem PII): o folio
 /// nunca lê nome/telefone da reserva (§1.1).
 class FolioStaySnapshot {
@@ -249,9 +259,10 @@ class FolioCommands {
   final DateTime Function() _clock;
   final String Function(String prefix) _ref;
 
-  /// TTL do token (§9, LGPD-9): teto de 24h desde a emissão. Estadia mais
-  /// longa perde o `/conta` ao vencer — reemissão pelo operador ainda não
-  /// existe (gate registrado no runbook MFA/token); nunca estender aqui.
+  /// TTL do token (§9, LGPD-9): teto de 24h desde a emissão
+  /// (`account_token_issued_at`). Estadia mais longa renova o `/conta`
+  /// só por reemissão do operador ([reissueAccountToken]), que revoga o
+  /// token anterior — nunca estender o vigente aqui.
   static const accountTokenTtl = Duration(hours: 24);
 
   /// Refs do cliente com ≤15 chars: o ref é também o `id` do record
@@ -395,6 +406,7 @@ class FolioCommands {
       subfolios: subfolios,
       creditLimitCents: creditLimitCents,
       accountTokenVerifier: tokenVerifier(token),
+      accountTokenIssuedAt: now,
       accountTokenExpiresAt: now.add(accountTokenTtl),
       sessionId: sessionId,
       openedAt: now,
@@ -431,6 +443,51 @@ class FolioCommands {
     FolioNaturalKeys.ensureFolioCanOpen(folio, _store.folios());
     await _persistFolio(folio, idempotencyKey);
     return FolioOpenResult(folio: folio);
+  }
+
+  // ── reemissão do token /conta (§9) ──────────────────────────────────
+
+  /// Operador reemite o token `/conta` de estadia aberta (>24h ou link
+  /// perdido/vazado): token novo revoga o anterior na hora (só o
+  /// verificador novo persiste — o Hub resolve por verificador, então o
+  /// antigo vira `not_found`), TTL de 24h desde **esta** emissão
+  /// (`account_token_issued_at`), claro só neste retorno, uma vez.
+  /// Agência não tem token público e folio terminal não reabre acesso:
+  /// ambos recusam. A mutação entra na outbox como upsert do folio
+  /// (verificador + issued/expires, nunca o claro) — offline, a
+  /// revogação vale no servidor quando a outbox drenar.
+  Future<FolioTokenReissueResult> reissueAccountToken({
+    required String folioRef,
+    required FolioActor actor,
+    String? idempotencyKey,
+  }) async {
+    final duplicate = _duplicateFolio(idempotencyKey);
+    if (duplicate != null) {
+      // Replay: o token já foi entregue uma vez e não é recuperável.
+      return FolioTokenReissueResult(folio: duplicate);
+    }
+    final folio = _requireOpenFolio(folioRef);
+    actor.ensurePlace(folio.placeId);
+    if (folio.kind != FolioKind.stay) {
+      throw FolioConflict(
+        'FOLIO_KIND_INVALID',
+        422,
+        entityId: folioRef,
+        message: 'agency não tem account_token (§2/§9)',
+      );
+    }
+    final now = _clock();
+    var token = SecureIds.traceId() + SecureIds.traceId();
+    while (tokenVerifier(token) == folio.accountTokenVerifier) {
+      token = SecureIds.traceId() + SecureIds.traceId();
+    }
+    final reissued = folio.copyWith(
+      accountTokenVerifier: tokenVerifier(token),
+      accountTokenIssuedAt: now,
+      accountTokenExpiresAt: now.add(accountTokenTtl),
+    );
+    await _persistFolio(reissued, idempotencyKey);
+    return FolioTokenReissueResult(folio: reissued, accountToken: token);
   }
 
   String _generatedRoomLabel() =>

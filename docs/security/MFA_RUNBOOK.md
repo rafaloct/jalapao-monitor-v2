@@ -8,7 +8,7 @@ falta. **MFA não está ativo só porque o código/migration entraram.**
 
 | Peça | Estado |
 |---|---|
-| Token `/conta` | Emissão no tablet com TTL de 24h (`FolioCommands.accountTokenTtl`); Hub corta em `opened_at + 24h` mesmo para token legado de 7 dias; sem `opened_at` válido, `not_found` |
+| Token `/conta` | Emissão/reemissão no tablet com TTL de 24h desde `account_token_issued_at` (`FolioCommands.accountTokenTtl`/`reissueAccountToken` — reemitir revoga o anterior, claro só no retorno); Hub ancora o teto no `issued_at`, legado sem ele só até `opened_at + 24h` (mesmo token de 7 dias), `issued_at` inválido/futuro ou legado sem `opened_at` válido = `not_found` fail-closed. Migration `1798900000_lgpd9_conta_token_reissue` (coluna `guest_folio.account_token_issued_at`) **não aplicada** por este código — staging/produção é gate; até lá o Hub trata todo folio como legado (provado em PB 0.40.6 efêmero: payload com a coluna ainda inexistente é aceito e o campo é descartado — sync não quebra, só a âncora nova se perde) |
 | Token `/fila` | Hub recusa token com `arrival_time` do âncora há mais de 24h (nem "concluído"); lookup por código `G-###` segue no dia BRT |
 | Sessão Hub | Cookie httpOnly 12h; papel privilegiado (admin/coordenador/gestor/agente_arrecadador) 8h; `iat` registrado |
 | Reautenticação sensível | Moderação de contribuições (POST) exige login há ≤30 min; fora da janela, 401 `reautenticacao` e novo login |
@@ -54,9 +54,12 @@ revertida (`migrate down`) no efêmero sem ligar o MFA.
   para qualquer conta com e-mail entregável (comportamento do PB). Se
   isso for inaceitável, o desenho muda (ex.: regra/`authRule`) — decidir
   no gate 4, em staging, antes de produção.
-- Token `/conta` de estadia >24h vence sem reemissão pelo operador
-  (consequência do teto LGPD-9). Reemissão é trabalho futuro; até lá o
-  hóspede perde o link e o atendimento volta ao operador.
+- Token `/conta` de estadia >24h vence pelo teto LGPD-9 e só volta por
+  reemissão do operador no tablet (comando implementado; tela do
+  operador e migration aplicada no ambiente são os gates restantes —
+  sem a migration, o token reemitido ainda ancora em `opened_at` no
+  Hub e não estende a estadia longa). Offline, a revogação do token
+  anterior vale no servidor quando a outbox drenar.
 - Sessão do Hub continua sendo cookie com token PB dentro; o token PB de
   `users` dura 7 dias no servidor (authToken da collection) — encurtar
   afeta a renovação do tablet e é decisão separada, fora deste runbook.

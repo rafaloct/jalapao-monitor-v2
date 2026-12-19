@@ -86,6 +86,11 @@ void main() {
         result.folio.accountTokenExpiresAt,
         result.folio.openedAt.add(const Duration(hours: 24)),
       );
+      expect(result.folio.accountTokenIssuedAt, result.folio.openedAt);
+      expect(
+        recorded.single.payload['account_token_issued_at'],
+        result.folio.openedAt.toIso8601String(),
+      );
     });
 
     test('cascata repetida devolve o folio vigente (idempotente)', () async {
@@ -540,6 +545,128 @@ void main() {
           qty: 1,
           unitAmountCents: 4500,
           stay: stay,
+        ),
+        throwsA(
+          isA<FolioConflict>().having((e) => e.code, 'code', 'FORBIDDEN_PLACE'),
+        ),
+      );
+    });
+  });
+
+  group('reemissão do token /conta (§9, estadia >24h)', () {
+    test('reemite revogando o anterior, TTL 24h da nova emissão', () async {
+      var now = DateTime.utc(2026, 12, 8, 20);
+      final cmds = FolioCommands(
+        store: store,
+        recordMutations: (m) async => recorded.addAll(m),
+        clock: () => now,
+        refGenerator: (prefix) => '${prefix}re01',
+      );
+      final opened = await cmds.openOnCheckIn(
+        stay: stay,
+        sessionId: 'ses_synth02',
+        actor: operador,
+      );
+      // Estadia longa: 30h depois o token original já venceu.
+      now = now.add(const Duration(hours: 30));
+      final reissued = await cmds.reissueAccountToken(
+        folioRef: opened.folio.folioRef,
+        actor: operador,
+        idempotencyKey: 'reissue-1',
+      );
+      expect(reissued.accountToken, isNotNull);
+      expect(reissued.accountToken, isNot(opened.accountToken));
+      expect(
+        reissued.folio.accountTokenVerifier,
+        FolioCommands.tokenVerifier(reissued.accountToken!),
+      );
+      expect(
+        reissued.folio.accountTokenVerifier,
+        isNot(opened.folio.accountTokenVerifier),
+      );
+      expect(reissued.folio.accountTokenIssuedAt, now);
+      expect(
+        reissued.folio.accountTokenExpiresAt,
+        now.add(const Duration(hours: 24)),
+      );
+      // opened_at não muda: a âncora nova é issued_at.
+      expect(reissued.folio.openedAt, opened.folio.openedAt);
+      // Outbox preserva a reemissão sem o token em claro.
+      final mutation = recorded.last;
+      expect(mutation.entityType, OutboxStore.entityGuestFolio);
+      expect(mutation.payload.values, isNot(contains(reissued.accountToken)));
+      expect(
+        mutation.payload['account_token_verifier'],
+        reissued.folio.accountTokenVerifier,
+      );
+      expect(
+        mutation.payload['account_token_issued_at'],
+        now.toIso8601String(),
+      );
+      expect(store.folios().single.accountTokenIssuedAt, now);
+      // Replay idempotente não reentrega o claro nem gira o verificador.
+      final replay = await cmds.reissueAccountToken(
+        folioRef: opened.folio.folioRef,
+        actor: operador,
+        idempotencyKey: 'reissue-1',
+      );
+      expect(replay.accountToken, isNull);
+      expect(
+        replay.folio.accountTokenVerifier,
+        reissued.folio.accountTokenVerifier,
+      );
+    });
+
+    test('agency e folio terminal recusam reemissão', () async {
+      final agency = await commands.openAgency(
+        placeId: 'plc_synth_pou01',
+        agencyRef: 'ag_synth01',
+        period: '2026-12',
+        sessionId: 'ses_synth02',
+        actor: gerente,
+      );
+      await expectLater(
+        commands.reissueAccountToken(
+          folioRef: agency.folio.folioRef,
+          actor: operador,
+        ),
+        throwsA(
+          isA<FolioConflict>().having(
+            (e) => e.code,
+            'code',
+            'FOLIO_KIND_INVALID',
+          ),
+        ),
+      );
+      final folio = (await openStay()).folio;
+      await commands.close(folioRef: folio.folioRef, actor: operador);
+      await expectLater(
+        commands.reissueAccountToken(folioRef: folio.folioRef, actor: operador),
+        throwsA(
+          isA<FolioConflict>().having((e) => e.code, 'code', 'FOLIO_NOT_OPEN'),
+        ),
+      );
+      await expectLater(
+        commands.reissueAccountToken(
+          folioRef: 'fol_inexistente',
+          actor: operador,
+        ),
+        throwsA(
+          isA<FolioConflict>().having((e) => e.code, 'code', 'FOLIO_NOT_FOUND'),
+        ),
+      );
+    });
+
+    test('operador de outro place não reemite (FORBIDDEN_PLACE)', () async {
+      final folio = (await openStay()).folio;
+      await expectLater(
+        commands.reissueAccountToken(
+          folioRef: folio.folioRef,
+          actor: const FolioActor(
+            id: 'op_outro',
+            role: 'operador',
+            placeId: 'plc_outro',
+          ),
         ),
         throwsA(
           isA<FolioConflict>().having((e) => e.code, 'code', 'FORBIDDEN_PLACE'),
