@@ -39,7 +39,51 @@ import {
 import { type SituationLevel } from '@/lib/public-attractions';
 import { placeIconUrl, placeSubtitle } from '@/lib/place-media';
 
+export interface TerritoryMapLabels {
+  territoryMap: string;
+  legendButton: string;
+  layersButton: string;
+  legendRoads: string;
+  legendDirt: string;
+  legendSand: string;
+  legendAsphalt: string;
+  legendParkBoundary: string;
+  legendSituation: string;
+  legendEstimate: string;
+  layersBase: string;
+  layersOverlays: string;
+  layerRoads: string;
+  layerBoundary: string;
+  layerAttractions: string;
+  layerHospitality: string;
+  you: string;
+  situation: Record<SituationLevel, string>;
+}
+
+const PT_LABELS: TerritoryMapLabels = {
+  territoryMap: 'Mapa do território',
+  legendButton: 'Legenda',
+  layersButton: 'Camadas',
+  legendRoads: 'Estradas',
+  legendDirt: 'Terra',
+  legendSand: 'Areia (4×4)',
+  legendAsphalt: 'Asfalto',
+  legendParkBoundary: 'Divisa do Parque Estadual',
+  legendSituation: 'Situação (a mesma da lista)',
+  legendEstimate: 'Estimativa operacional, não uma reserva.',
+  layersBase: 'Base',
+  layersOverlays: 'Sobreposições',
+  layerRoads: 'Estradas por superfície',
+  layerBoundary: 'Divisa do parque',
+  layerAttractions: 'Atrativos',
+  layerHospitality: 'Hospedagem e gastronomia',
+  you: 'Você',
+  situation: SITUATION_LABEL,
+};
+
 export interface TerritoryMapProps {
+  /** Rótulos i18n da legenda/camadas; padrão PT (telão/painel). */
+  labels?: TerritoryMapLabels;
   markers: MapMarkerProjection[];
   /**
    * Camada "Hospedagem e gastronomia": pousadas e restaurantes com
@@ -319,15 +363,15 @@ function ClusterMarkers({
 
 const LEGEND_LEVELS: SituationLevel[] = ['livre', 'movimentado', 'lotado', 'sem_registro', 'fechado'];
 
-function MapLegendPanel() {
+function MapLegendPanel({ labels }: { labels: TerritoryMapLabels }) {
   return (
     <div className="w-64 border-2 border-[#161D22] bg-[#FFFDF8] p-3 text-sm text-[#161D22] shadow-[5px_5px_0_#161D22]">
-      <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#C85A17]">Estradas</p>
+      <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#C85A17]">{labels.legendRoads}</p>
       <ul className="mt-1 space-y-1">
         {[
-          ['Terra', TRIOVIA.copper, '6 4'],
-          ['Areia (4×4)', TRIOVIA.quartz, '1 6'],
-          ['Asfalto', TRIOVIA.mineral, ''],
+           [labels.legendDirt, TRIOVIA.copper, '6 4'],
+          [labels.legendSand, TRIOVIA.quartz, '1 6'],
+          [labels.legendAsphalt, TRIOVIA.mineral, ''],
         ].map(([label, color, dash]) => (
           <li key={label} className="flex items-center gap-2">
             <svg width="28" height="10" aria-hidden="true">
@@ -350,11 +394,11 @@ function MapLegendPanel() {
             className="inline-block h-3 w-7 border-2 border-dashed border-[#1F7A5C] bg-[#1F7A5C]/15"
             aria-hidden="true"
           />
-          Divisa do Parque Estadual
+          {labels.legendParkBoundary}
         </li>
       </ul>
       <p className="mt-3 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#C85A17]">
-        Situação (a mesma da lista)
+        {labels.legendSituation}
       </p>
       <ul className="mt-1 space-y-1">
         {LEGEND_LEVELS.map((lvl) => (
@@ -366,12 +410,12 @@ function MapLegendPanel() {
                 __html: situationMarkerSvg(lvl, 20, null),
               }}
             />
-            {SITUATION_LABEL[lvl]}
+            {labels.situation[lvl]}
           </li>
         ))}
       </ul>
       <p className="mt-3 border-t-2 border-[#161D22] pt-2 text-xs text-[#667069]">
-        Estimativa operacional, não uma reserva.
+        {labels.legendEstimate}
       </p>
     </div>
   );
@@ -452,6 +496,7 @@ export default function TerritoryMapInner({
   legend = false,
   devicePosition = null,
   hospitality = [],
+  labels = PT_LABELS,
 }: TerritoryMapProps) {
   const baseLayers = useMemo(() => availableBaseLayers(publicMapLayerEnv()), []);
   const [baseId, setBaseId] = useState<BaseLayerId>(tiles === 'dark' ? 'escuro' : 'claro');
@@ -527,7 +572,7 @@ export default function TerritoryMapInner({
       {(layerControl || legend) && (
         <div className="flex items-stretch justify-between border-b-2 border-[#161D22] bg-[#F1ECE2]">
           <p className="flex items-center px-3 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#C85A17]">
-            Mapa do território
+            {labels.territoryMap}
           </p>
           <div className="flex">
             {legend && (
@@ -537,7 +582,7 @@ export default function TerritoryMapInner({
                 aria-expanded={panel === 'legenda'}
                 className="inline-flex min-h-[48px] items-center border-l-2 border-[#161D22] bg-[#FFFDF8] px-3 font-mono text-xs font-extrabold uppercase tracking-wider text-[#161D22] hover:bg-[#FBF9F5] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[-5px] focus-visible:outline-[#D99B26] aria-expanded:bg-[#161D22] aria-expanded:text-[#FBF9F5]"
               >
-                Legenda
+                {labels.legendButton}
               </button>
             )}
             {layerControl && (
@@ -556,7 +601,7 @@ export default function TerritoryMapInner({
                     strokeLinejoin="round"
                   />
                 </svg>
-                Camadas
+                {labels.layersButton}
               </button>
             )}
           </div>
@@ -658,7 +703,7 @@ export default function TerritoryMapInner({
                 }}
               >
                 <Tooltip permanent direction="top" offset={[0, -10]}>
-                  Você
+                  {labels.you}
                 </Tooltip>
               </CircleMarker>
             </>
@@ -793,11 +838,11 @@ export default function TerritoryMapInner({
       */}
         {(layerControl || legend) && panel && (
           <div className="absolute right-2 top-2 z-[1001] flex flex-col items-end gap-2">
-            {panel === 'legenda' && <MapLegendPanel />}
+            {panel === 'legenda' && <MapLegendPanel labels={labels} />}
             {panel === 'camadas' && (
               <fieldset className="w-64 border-2 border-[#161D22] bg-[#FFFDF8] p-3 text-sm text-[#161D22] shadow-[5px_5px_0_#161D22]">
-                <legend className="sr-only">Camadas do mapa</legend>
-                <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#C85A17]">Base</p>
+                <legend className="sr-only">{labels.layersButton}</legend>
+                <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#C85A17]">{labels.layersBase}</p>
                 {baseLayers.map((b) => (
                   <label key={b.id} className="flex min-h-[40px] items-center gap-2">
                     <input
@@ -813,15 +858,15 @@ export default function TerritoryMapInner({
                   </label>
                 ))}
                 <p className="mt-3 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#C85A17]">
-                  Sobreposições
+                  {labels.layersOverlays}
                 </p>
                 {(
                   [
-                    ['estradas', 'Estradas por superfície'],
-                    ['divisa', 'Divisa do parque'],
-                    ['atrativos', 'Atrativos'],
+                    ['estradas', labels.layerRoads],
+                    ['divisa', labels.layerBoundary],
+                    ['atrativos', labels.layerAttractions],
                     ...(hospitality.length > 0
-                      ? ([['hospedagem', 'Hospedagem e gastronomia']] as const)
+                      ? ([['hospedagem', labels.layerHospitality]] as const)
                       : []),
                   ] as const
                 ).map(([k, label]) => (

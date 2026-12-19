@@ -128,6 +128,32 @@ export function AtrativosMapa({ markers, total, hospitality = [] }: Props) {
           layerControl
           clusterBelowZoom={10.5}
           onMarkerClick={setSelected}
+          labels={{
+            territoryMap: t.map.territoryMap,
+            legendButton: t.map.legendButton,
+            layersButton: t.map.layersButton,
+            legendRoads: t.map.legendRoads,
+            legendDirt: t.map.legendDirt,
+            legendSand: t.map.legendSand,
+            legendAsphalt: t.map.legendAsphalt,
+            legendParkBoundary: t.map.legendParkBoundary,
+            legendSituation: t.map.legendSituation,
+            legendEstimate: t.map.legendEstimate,
+            layersBase: t.map.layersBase,
+            layersOverlays: t.map.layersOverlays,
+            layerRoads: t.map.layerRoads,
+            layerBoundary: t.map.layerBoundary,
+            layerAttractions: t.map.layerAttractions,
+            layerHospitality: t.map.layerHospitality,
+            you: t.map.you,
+            situation: {
+              livre: t.situation.livre,
+              movimentado: t.situation.movimentado,
+              lotado: t.situation.lotado,
+              sem_registro: t.situation.sem_registro,
+              fechado: t.situation.fechado,
+            },
+          }}
         />
       </div>
 

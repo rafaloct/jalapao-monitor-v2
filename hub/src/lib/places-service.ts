@@ -1,4 +1,5 @@
 import pb from './pb';
+import { dedupePlacesByName } from './place-dedup';
 import { rethrowIfUnavailable, type FetchOpts } from './fetch-opts';
 export { rethrowIfUnavailable, type FetchOpts } from './fetch-opts';
 import type {
@@ -381,7 +382,9 @@ export async function fetchActivePlaces(opts: FetchOpts = {}): Promise<Place[]> 
     });
     // Defesa em profundidade (AUD-5 / CLPI): exclui residencias privadas,
     // pontos comunitarios restritos e registros sob veto comunitario.
-    return filterPublicSafePlaces(records);
+    // Cadastro duplicado (ex.: Beija-Flor ×2) aparece uma vez; consolidar
+    // no PocketBase segue gate humano — aqui não se apaga nada.
+    return dedupePlacesByName(filterPublicSafePlaces(records));
   } catch (err) {
     rethrowIfUnavailable(err, opts);
     return [];
