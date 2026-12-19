@@ -11,6 +11,7 @@
   },
   "include": [
     "src/lib/types.ts",
+    "src/lib/bath-cycle.ts",
     "src/lib/tz.ts",
     "src/lib/tourist-twa.ts",
     "src/lib/pb.ts",

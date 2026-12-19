@@ -299,6 +299,7 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
         const queuePax = inQueue.reduce((s, v) => s + v.pax, 0);
         const cycle = resolveFervedouroCycle(
           visits.filter((v) => v.status === 'concluido' && !!v.exit_time),
+          place,
         );
         return {
           place,
