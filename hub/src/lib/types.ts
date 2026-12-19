@@ -182,6 +182,14 @@ export interface Place {
   image?: string | null;
   /** Galeria do cadastro (GAL-1/#323): até 5 nomes de arquivo; ausente antes da migration. */
   gallery?: string[] | null;
+  /**
+   * Ciclo de banho configurado do fervedouro, em minutos (ADR 0004/#370:
+   * inteiro 10–120 ou `null`). Ausente antes da migration e `null` em
+   * registros legados/não-fervedouros — o Hub resolve com segurança via
+   * `bath-cycle.ts` (mediana real ≥3 > este valor > fallback 20).
+   * Buffer de foto não entra no servidor (emenda 3 da ADR).
+   */
+  bath_cycle_minutes?: number | null;
   created_at_v2: string;
   approved_at: string;
   /** Metadados opcionais de governança comunitária (CLPI — AUD-5). */

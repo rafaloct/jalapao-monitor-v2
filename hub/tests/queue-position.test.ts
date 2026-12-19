@@ -368,7 +368,8 @@ describe('QUEUE-01 · lookup por código G-### (aceite)', () => {
       rec({
         id: `c${i}`,
         entry_time: `2026-11-26 10:0${i}:00.000Z`,
-        exit_time: `2026-11-26 10:${20 + i}:00.000Z`, // 11–20 min
+        // Ciclos de 25 min: mediana ≠ fallback unificado de 20 (#371).
+        exit_time: `2026-11-26 10:${25 + i}:00.000Z`,
       }),
     );
     const view = await resolveQueuePosition(

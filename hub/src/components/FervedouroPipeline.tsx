@@ -49,7 +49,7 @@ export function FervedouroPipeline({ items }: FervedouroPipelineProps) {
             Fluxo dos fervedouros: fila para água
           </h2>
           <p className="text-sm text-jalapao-textMuted mt-0.5 [text-wrap:pretty]">
-            Ciclo medido pela mediana do dia quando há ≥3 grupos concluídos (padrão inicial de 20&nbsp;min; atenção após o ciclo e excedido após a tolerância).
+            Ciclo medido pela mediana do dia quando há ≥3 grupos concluídos; antes disso, o ciclo configurado do local ou o padrão de 20&nbsp;min (atenção após o ciclo e excedido após a tolerância).
           </p>
         </div>
         <div className="flex items-center gap-3 text-xs font-medium text-jalapao-textMuted">

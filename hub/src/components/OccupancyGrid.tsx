@@ -9,6 +9,7 @@ import {
   getOperationalDirective,
 } from '@/lib/places-service';
 import { PlaceIcon } from './PlaceIcon';
+import { configuredBathCycleMinutes } from '@/lib/bath-cycle';
 import { pessoasLabel } from '@/lib/glossario';
 
 export type ExceptionKey = 'movimento' | 'alerta' | 'sem_cota';
@@ -218,7 +219,9 @@ export function OccupancyGrid({
                       <PlaceIcon type={place.type} className="w-3.5 h-3.5 text-jalapao-secondaryDeep" />
                       <span>{meta.singular}</span>
                       {meta.cycleMinutes && (
-                        <span>· ciclo {meta.cycleMinutes} min</span>
+                        <span>
+                          · ciclo {configuredBathCycleMinutes(place) ?? meta.cycleMinutes} min
+                        </span>
                       )}
                       {clpiBadge && (
                         <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-jalapao-terra text-jalapao-text font-semibold text-[11px]">

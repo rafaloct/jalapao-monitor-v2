@@ -35,7 +35,7 @@ Restrições (LGPD/minimização): zero nomes, zero PII de outros grupos (posiç
 
 ## 4. Estimativa de espera
 
-`wait_est = grupos_a_frente × mediana_movel(ciclo_local)` onde `ciclo_local` = mediana dos últimos N=10 `water_at → exited_at` do `place_id` (fallback: `bath_time_limit` configurado; piloto mediu ~21 min). Atualizada a cada evento; exibida como faixa ("~40–60 min") — nunca precisão falsa.
+`wait_est = grupos_a_frente × ciclo_local`, onde `ciclo_local` segue a ADR 0004: mediana real com ≥3 amostras > `places.bath_cycle_minutes` configurado (10–120) > fallback 20 min. Atualizada a cada evento; exibida como faixa ("~40–60 min") — nunca precisão falsa.
 
 ## 5. Canais de notificação
 
@@ -75,10 +75,10 @@ Implementação de referência no repo (decisões tomadas neste ciclo):
   carrega só `code` (G-###/P-…), posição agregada, faixa de espera e label
   do atrativo; nunca `tablet_id`, ids internos, `origin_city` nem rótulos
   de outros grupos.
-- **Ciclo local:** mediana dos últimos N=10 `entry_time→exit_time` do
-  atrativo na `visits`; fallback fixo `CYCLE_FALLBACK_MINUTES = 21` (piloto)
-  — `bathTimeMinutes` do `configBox` é config local do tablet e não é
-  sincronizada ao PocketBase, então não pode alimentar o Hub.
+- **Ciclo local (ADR 0004, #371):** mediana real com ≥3 amostras >
+  `places.bath_cycle_minutes` configurado (10–120) > fallback
+  `CYCLE_FALLBACK_MINUTES = 20`. Ausência/`null`/fora da faixa degrada
+  para 20 sem derrubar a fila.
 - **QR do ticket:** `EscPosRenderer` ganhou `queueUrl` (payload do QR =
   `HUB_PUBLIC_URL/fila/<token>`; precede `JMV2-RCP1:`); `dashboard_screen`
   enfileira `queue_ticket` via `PrintQueueService` após `addToQueue` —
