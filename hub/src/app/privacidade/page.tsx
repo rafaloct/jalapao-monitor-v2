@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 
+import { privacyContactEmail } from '@/lib/privacy-contact';
+
 /**
  * Política de privacidade do app do turista "Atrativos do Jalapão" (#268).
  *
@@ -7,8 +9,8 @@ import type { Metadata, Viewport } from 'next';
  * /atrativos fazem hoje no código (§8 de docs/product/PLAY_STORE_LISTING.md):
  * sem cadastro, sem login, sem análise de uso, sem publicidade.
  *
- * O contato vem de `PRIVACY_CONTACT_EMAIL` (variável do serviço), para não
- * fixar no código um e-mail que o mantenedor ainda vai definir.
+ * Contato: padrão público adm@triovia.org, sobrescrevível por
+ * `PRIVACY_CONTACT_EMAIL` no serviço (ver lib/privacy-contact).
  */
 export const dynamic = 'force-dynamic';
 
@@ -27,13 +29,8 @@ export const viewport: Viewport = {
 /** Data da última revisão do texto (mudar junto com o texto). */
 const REVISED_AT = '17 de dezembro de 2026';
 
-function contactEmail(): string | null {
-  const raw = (process.env.PRIVACY_CONTACT_EMAIL ?? '').trim();
-  return /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(raw) ? raw : null;
-}
-
 export default function PrivacidadePage() {
-  const email = contactEmail();
+  const email = privacyContactEmail();
   return (
     <div className="flex min-h-screen flex-col bg-jalapao-ground text-jalapao-text">
       <header className="border-b border-jalapao-border bg-jalapao-surface">
@@ -182,18 +179,12 @@ export default function PrivacidadePage() {
               abaixo. Você pode apagar o cookie de
               idioma e a página de aviso limpando os dados deste site no navegador. Para dúvidas
               ou pedidos com base na Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018),
-              {email ? (
-                <>
-                  {' '}
-                  escreva para{' '}
-                  <a className="font-semibold text-jalapao-primaryDeep underline" href={`mailto:${email}`}>
-                    {email}
-                  </a>
-                  .
-                </>
-              ) : (
-                <> fale com a coordenação do projeto Jalapão Monitor.</>
-              )}
+              {' '}
+              escreva para{' '}
+              <a className="font-semibold text-jalapao-primaryDeep underline" href={`mailto:${email}`}>
+                {email}
+              </a>
+              .
             </p>
           </section>
 

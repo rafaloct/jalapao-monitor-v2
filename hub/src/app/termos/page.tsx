@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 
+import { privacyContactEmail } from '@/lib/privacy-contact';
+
 /**
  * Termos de uso do app do turista "Atrativos do Jalapão" (#268).
  *
@@ -27,13 +29,8 @@ export const viewport: Viewport = {
 /** Data da última revisão do texto (mudar junto com o texto). */
 const REVISED_AT = '17 de dezembro de 2026';
 
-function contactEmail(): string | null {
-  const raw = (process.env.PRIVACY_CONTACT_EMAIL ?? '').trim();
-  return /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(raw) ? raw : null;
-}
-
 export default function TermosPage() {
-  const email = contactEmail();
+  const email = privacyContactEmail();
   return (
     <div className="flex min-h-screen flex-col bg-jalapao-ground text-jalapao-text">
       <header className="border-b border-jalapao-border bg-jalapao-surface">
