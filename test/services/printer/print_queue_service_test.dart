@@ -254,6 +254,29 @@ void main() {
     );
   });
 
+  test('drain imprime além do lote de 50 sem novo gatilho (#6)', () async {
+    final manager = managerFor(PrinterTransport.lan);
+    final fake = manager.adapter as FakePrinterAdapter;
+    // 51 jobs pending acumulados offline (ex.: dia sem impressora): o
+    // pendingBatch devolve 50 por vez, mas um único recoverAndDrain no
+    // boot tem de esvaziar a fila — o 51º não pode esperar outro enqueue.
+    for (var i = 0; i < 51; i++) {
+      await jobs.enqueue(
+        PendingPrintJob(
+          jobRef: 'prj_lote_$i',
+          documentKind: 'queue_ticket',
+          linkedRef: 'rcp_lote_$i',
+          payload: Uint8List.fromList('X'.codeUnits),
+        ),
+      );
+    }
+    final queue = PrintQueueService(jobs, manager, outbox);
+    addTearDown(queue.dispose);
+    await queue.recoverAndDrain();
+    expect(fake.printed, hasLength(51));
+    expect(await queue.pendingCount, 0);
+  });
+
   test('payload do evento print_jobs não vaza endereço físico', () async {
     final manager = managerFor(PrinterTransport.lan);
     final queue = PrintQueueService(jobs, manager, outbox);
