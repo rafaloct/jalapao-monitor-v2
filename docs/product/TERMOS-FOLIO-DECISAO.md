@@ -2,7 +2,7 @@
 
 - **Data:** 2026-12-17 · **Decisão do mantenedor:** "tomar decisão natural
   considerando aderência às leis brasileiras" sobre o conflito entre os
-  Termos ("não reserva nem vende", `hub/src/app/termos/page.tsx`) e a
+  Termos ("não reserva nem vende", `hub/src/app/atrativos/termos/page.tsx`) e a
   cobrança da conta unificada de estadia (`docs/contracts/folio.md`).
 - **Natureza:** registro de decisão de produto com fundamentação resumida.
   **Não é parecer jurídico**; revisão por advogado(a) continua recomendada

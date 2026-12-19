@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { InstitutionalFooter } from '@/components/InstitutionalFooter';
+import { PRIVACY_PATH, TERMS_PATH } from '@/lib/legal-identity';
 
 export const metadata: Metadata = {
   title: 'Participe do piloto 2027 — Jalapão Monitor',
@@ -477,11 +478,11 @@ export default function ParticiparPage() {
             </ul>
             <p className="mt-4 text-xs text-jalapao-textMuted">
               Leia também a{' '}
-              <Link href="/privacidade" className="font-semibold text-jalapao-primaryDeep underline">
+              <Link href={PRIVACY_PATH} className="font-semibold text-jalapao-primaryDeep underline">
                 Política de privacidade
               </Link>{' '}
               e os{' '}
-              <Link href="/termos" className="font-semibold text-jalapao-primaryDeep underline">
+              <Link href={TERMS_PATH} className="font-semibold text-jalapao-primaryDeep underline">
                 Termos de uso
               </Link>
               .
