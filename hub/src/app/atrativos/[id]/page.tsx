@@ -212,6 +212,11 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
             <h2 id="sobre" className="font-display text-2xl font-bold text-jalapao-text sm:text-3xl">
               {copy?.chamada ?? t.detail.aboutFallback}
             </h2>
+            {lang !== 'pt' && (copy || description) && (
+              <p className="text-sm font-medium text-jalapao-textMuted">
+                {t.detail.contentInPortuguese}
+              </p>
+            )}
             {copy ? (
               <>
                 <p className="text-lg leading-relaxed text-jalapao-text">{copy.proposta_valor}</p>
@@ -389,8 +394,6 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
                   const np = snap.places.find((p) => p.id === n.placeId);
                   const link = np ? mapLinkFor(np) : null;
                   const ratio = n.straightKm ? n.roadDistanceKm / n.straightKm : 0;
-                  const matrizEmRevisao =
-                    !n.roadReliable && n.routeSource === 'curated_matrix' && n.straightKm !== null;
                   return (
                     <li key={n.placeId} className="border-2 border-[#161D22] bg-[#FFFDF8] p-4 shadow-[4px_4px_0_#161D22]">
                       <div className="flex items-start justify-between gap-3">
@@ -419,7 +422,7 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
                           </svg>
                           {n.roadReliable
                             ? interpolate(t.detail.roadKm, { km: fmtKm(n.roadDistanceKm), minutes: n.travelTimeMin })
-                            : t.detail.roadUnavailable}
+                            : t.detail.sandRoadWarn}
                         </li>
                         {n.roadReliable && (
                           <li className="flex items-center gap-2 text-jalapao-textMuted">
@@ -432,11 +435,6 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
                       </ul>
                       {n.roadReliable && ratio >= 1.6 && (
                         <p className="mt-2 text-sm text-jalapao-warn">{t.detail.ratioWarn}</p>
-                      )}
-                      {matrizEmRevisao && (
-                        <p className="mt-2 text-sm text-jalapao-warn">
-                          {t.detail.matrixWarn}
-                        </p>
                       )}
                       {link && (
                         <GpsSheet

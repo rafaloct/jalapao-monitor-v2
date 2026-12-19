@@ -20,6 +20,7 @@ import {
   nearbyStateLabel,
   nearbySurfaceLabel,
   nearbyWindowLabel,
+  territoryMapLabels,
   useFilaLang,
   type FilaDictionary,
   type FilaLang,
@@ -109,7 +110,9 @@ function NearbyRow({
           <span className="font-normal text-jalapao-textMuted">{nearbySurfaceLabel(t, place.surface)}</span>
         </p>
       ) : (
-        <p className="text-base text-jalapao-textMuted">{t.roadUnavailable}</p>
+        // Sem tempo de estrada confiável: só a linha reta (acima) e o aviso
+        // de estrada de areia — nunca o jargão interno da matriz (#268).
+        <p className="text-base text-jalapao-textMuted">{t.sandRoadWarn}</p>
       )}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
         {/* Só o que a situação não diz: entrada encerrada/pausada até a chegada. */}
@@ -214,9 +217,11 @@ export default function NearbyRegionBlock({ anchorPlace, ticketStatus }: Props) 
             height={300}
             onMarkerClick={(slug) => setSelectedSlug(slug)}
             tapToExplore
+            labels={territoryMapLabels(lang)}
           />
           <p className="mt-1 text-center text-xs text-jalapao-textMuted">
             {t.mapHint}
+            {lang !== 'pt' && <> {t.contentInPortuguese}</>}
           </p>
         </div>
       )}

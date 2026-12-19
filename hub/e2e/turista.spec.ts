@@ -280,6 +280,27 @@ test.describe('mapa do turista', () => {
     await expect(page.getByLabel('Relevo')).toHaveCount(0);
   });
 
+  test('#268 índice em inglês pelo navegador: mapa traduzido e aviso de conteúdo em português', async ({ page }) => {
+    await page.setExtraHTTPHeaders({ 'Accept-Language': 'en-US,en;q=0.9' });
+    await page.goto('/atrativos');
+    await expect(page.getByText(/Content in Portuguese/)).toBeVisible();
+    await expect(page.locator('.leaflet-container')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Territory map')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Legend' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Layers' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Legenda' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Camadas' })).toHaveCount(0);
+
+    const guard = page.getByRole('button', { name: 'Tap to explore the map' });
+    if (await guard.isVisible()) await guard.click();
+    await page.getByRole('button', { name: 'Legend' }).click();
+    await expect(page.getByText('Status (same as the list)')).toBeVisible();
+    await expect(page.getByText('Sand (4×4)')).toBeVisible();
+    await page.getByRole('button', { name: 'Layers' }).click();
+    await expect(page.getByLabel('Light map')).toBeChecked();
+    await expect(page.getByLabel('Dark map')).toBeVisible();
+  });
+
   test('índice: toque no marcador mostra o atrativo com a situação da lista, sem navegar', async ({ page }) => {
     await page.goto('/atrativos');
     await expect(page.locator('.leaflet-container')).toBeVisible({ timeout: 15_000 });
