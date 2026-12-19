@@ -440,9 +440,12 @@ Mesmo padrão de `/fila/<token>` (`queue-notification.md` §2–§3):
   §2), impresso no recibo de
   check-in (QR `https://jalapao.ipexdesenvolvimento.cloud/conta/<token>`
   via PRN-01) ou informado pelo operador. **Revoga no desfecho do folio**
-  (`settled`/`closed_unpaid`/`transferred`) e expira por TTL (default 7
-  dias — estadias de roteiro são ≤5 noites); renovação só por novo
-  `folio.open`. Servidor persiste verificador (hash), não o token —
+  (`settled`/`closed_unpaid`/`transferred`) e expira no teto de 24h
+  desde a emissão (LGPD-9, ata 2026-12-19 — vale também para token
+  legado com `account_token_expires_at` de 7 dias: o Hub corta em
+  `opened_at + 24h`). Estadia mais longa perde o `/conta` ao vencer;
+  reemissão pelo operador ainda não existe (gate no runbook
+  `docs/security/MFA_RUNBOOK.md`). Servidor persiste verificador (hash), não o token —
   anti-enumerarção `N9` da matriz.
 - **Lê (sanitizado):** `room_label`, itens do próprio folio
   (`label`/`qty`/`amount_cents`/`service_date`/subconta por rótulo

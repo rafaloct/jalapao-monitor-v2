@@ -44,6 +44,7 @@ const ERRORS: Record<string, string> = {
   vision_indisponivel: 'Análise automática fora do ar. Tente de novo.',
   sem_permissao: 'Sua conta não pode moderar este local.',
   capa_sem_permissao: 'Aprovada, mas sua conta não pode trocar a capa do local.',
+  reautenticacao: 'Sessão antiga para moderar: saia e entre de novo para confirmar sua identidade.',
 };
 
 function Badge({ tone, children }: { tone: 'ok' | 'warn' | 'info' | 'danger' | 'neutral'; children: React.ReactNode }) {

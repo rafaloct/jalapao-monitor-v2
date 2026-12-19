@@ -12,6 +12,10 @@
  * Regras:
  * - `queue_token` opaco (regex `^[a-z0-9]{20,40}$`, ~124 bits emitido por
  *   `SecureIds.short(24)` no check-in) identifica o grupo sem expor PII.
+ *   LGPD-9: vida máxima de 24h desde o `arrival_time` do registro âncora
+ *   (emissão no check-in); vencido responde `not_found` genérico, mesmo
+ *   com o grupo concluído. O lookup por código `G-###` não é token e
+ *   segue restrito ao dia BRT.
  * - Lookup alternativo por código efêmero `G-###` + atrativo (mesmo dia BRT).
  * - Posição = nº de grupos distintos (`group_id`) com registro `fila` à
  *   frente, ordenados por `arrival_time` do registro mais antigo da fila.
@@ -42,6 +46,9 @@ import {
 import type { Place } from './types';
 
 // ── Constantes do contrato ──────────────────────────────────────────────────
+
+/** Teto de vida do token self de fila (LGPD-9): 24h desde a emissão. */
+export const QUEUE_TOKEN_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 /** Formato do `queue_token` (ver migration `1795600000_queue01_*`). */
 export const QUEUE_TOKEN_RE = /^[a-z0-9]{20,40}$/;
@@ -609,9 +616,10 @@ export const pocketbaseQueueSource: QueueDataSource = {
 export async function resolveQueuePosition(
   params: QueueLookupParams,
   source: QueueDataSource = pocketbaseQueueSource,
+  nowDate: Date = new Date(),
 ): Promise<QueuePositionView> {
   const range = todayBRTRange();
-  const now = new Date().toISOString();
+  const now = nowDate.toISOString();
 
   // 1) Resolve o grupo-alvo e o atrativo.
   let anchor: QueueVisitRecord | null = null;
@@ -622,6 +630,12 @@ export async function resolveQueuePosition(
   if (isValidQueueToken(token)) {
     anchor = await source.findByToken(token!);
     if (!anchor) return { ...NOT_FOUND, updatedAtIso: now };
+    // Teto LGPD-9: token emitido há mais de 24h (arrival do âncora) ou
+    // sem timestamp válido não resolve — nem para dizer "concluído".
+    const issuedMs = parsePbTs(anchor.arrival_time);
+    if (issuedMs === null || issuedMs + QUEUE_TOKEN_MAX_AGE_MS <= nowDate.getTime()) {
+      return { ...NOT_FOUND, updatedAtIso: now };
+    }
     atrativo = anchor.atrativo;
     targetGroupId = groupKey(anchor);
   } else {

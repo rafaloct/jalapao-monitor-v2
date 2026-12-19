@@ -80,6 +80,12 @@ void main() {
         isNot(contains(result.accountToken)),
       );
       expect(recorded.single.payload['id'], result.folio.folioRef);
+      // LGPD-9: teto de 24h desde a emissão (opened_at).
+      expect(FolioCommands.accountTokenTtl, const Duration(hours: 24));
+      expect(
+        result.folio.accountTokenExpiresAt,
+        result.folio.openedAt.add(const Duration(hours: 24)),
+      );
     });
 
     test('cascata repetida devolve o folio vigente (idempotente)', () async {

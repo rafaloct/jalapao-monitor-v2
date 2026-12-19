@@ -39,6 +39,7 @@ function folio(partial: Partial<FolioRecord> = {}): FolioRecord {
     credit_limit_cents: null,
     account_token_verifier: accountTokenVerifier(TOKEN),
     account_token_expires_at: '2026-12-24T15:00:00Z',
+    opened_at: '2026-12-17T14:00:00Z', // emitido 1h antes de NOW
     state: 'open',
     ...partial,
   };
@@ -140,6 +141,30 @@ describe('FOL-01 inc.5 · projeção sanitizada', () => {
       findFolioByVerifier: async () => folio({ account_token_expires_at: '2026-12-17T14:59:00Z' }),
     });
     assert.equal((await resolveConta(TOKEN, expired, NOW)).status, 'not_found');
+  });
+
+  it('LGPD-9: teto de 24h desde a emissão vence expires_at legado de 7 dias', async () => {
+    // Emitido há 25h, expires_at ainda a 6 dias: not_found genérico.
+    const velho = source({
+      findFolioByVerifier: async () => folio({ opened_at: '2026-12-16T14:00:00Z' }),
+    });
+    assert.equal((await resolveConta(TOKEN, velho, NOW)).status, 'not_found');
+    // Exatamente no teto (24h) já venceu; 23h59 ainda resolve.
+    const noTeto = source({
+      findFolioByVerifier: async () => folio({ opened_at: '2026-12-16T15:00:00Z' }),
+    });
+    assert.equal((await resolveConta(TOKEN, noTeto, NOW)).status, 'not_found');
+    const dentro = source({
+      findFolioByVerifier: async () => folio({ opened_at: '2026-12-16T15:01:00Z' }),
+    });
+    assert.equal((await resolveConta(TOKEN, dentro, NOW)).status, 'open');
+    // Sem opened_at válido não prova idade do token: fail-closed.
+    for (const opened_at of [null, '', 'lixo']) {
+      const semAncora = source({
+        findFolioByVerifier: async () => folio({ opened_at }),
+      });
+      assert.equal((await resolveConta(TOKEN, semAncora, NOW)).status, 'not_found');
+    }
   });
 });
 

@@ -9,8 +9,10 @@
  * `FolioCommands.tokenVerifier`), e aqui comparamos o hash do token
  * apresentado. Token só existe em folio `kind=stay`; agência não tem
  * projeção pública. Revogação = folio terminal (settled/closed_unpaid/
- * transferred) ou TTL vencido (`account_token_expires_at`, default 7
- * dias) — qualquer um dos dois responde `not_found` genérico
+ * transferred) ou TTL vencido — qualquer um dos dois responde
+ * `not_found` genérico. LGPD-9: teto de 24h desde a emissão
+ * (`opened_at`), mesmo que `account_token_expires_at` legado (7 dias)
+ * aponte mais longe; sem `opened_at` válido, fail-closed.
  * (anti-enumeração, sem distinguir "não existe" de "revogado").
  *
  * Escrita: somente `order.place`/`order.cancel` do próprio folio,
@@ -34,6 +36,9 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import pb from './pb';
 import { rethrowIfUnavailable } from './fetch-opts';
 import { dateBRTStr } from './tz';
+
+/** Teto de vida do token self (LGPD-9): 24h desde a emissão. */
+export const SELF_TOKEN_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 /** Token emitido no tablet: 2× traceId hex (32+32) — 256 bits. */
 export const ACCOUNT_TOKEN_RE = /^[0-9a-f]{64}$/;
@@ -83,6 +88,8 @@ export interface FolioRecord {
   credit_limit_cents?: number | null;
   account_token_verifier?: string | null;
   account_token_expires_at?: string | null;
+  /** Emissão do token (folio.open) — âncora do teto de 24h (LGPD-9). */
+  opened_at?: string | null;
   state: string;
 }
 
@@ -324,6 +331,15 @@ export async function resolveFolio(
     ? Date.parse(folio.account_token_expires_at.replace(' ', 'T'))
     : NaN;
   if (!Number.isFinite(expires) || expires <= now.getTime()) return null;
+  // Teto LGPD-9: 24h desde a emissão, ainda que o expires_at legado
+  // (pré-teto, 7 dias) esteja no futuro. opened_at ausente/inválido não
+  // prova idade do token → fail-closed (not_found genérico).
+  const opened = folio.opened_at
+    ? Date.parse(folio.opened_at.replace(' ', 'T'))
+    : NaN;
+  if (!Number.isFinite(opened) || opened + SELF_TOKEN_MAX_AGE_MS <= now.getTime()) {
+    return null;
+  }
   return folio;
 }
 
