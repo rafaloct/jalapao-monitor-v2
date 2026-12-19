@@ -52,3 +52,16 @@ Build, análise Flutter, testes de runtime, backend, integração e dispositivos
 4. [#21](https://github.com/rafaloct/jalapao-monitor-v2/issues/21): implementar e comprovar CI antes de configurar checks obrigatórios reais.
 
 Nenhum agente Devin/Cursor foi iniciado automaticamente e nenhum merge ou deploy foi executado nesta preparação.
+
+## Adendo — 2026-12-19 (auditoria impressora/governança, #6)
+
+Registro datado que **preserva** o histórico acima (06/10/2026) sem
+reescrevê-lo. Base observada nesta auditoria: `main@7c1227f`, com
+**12 issues abertas** no saldo informado para a frente. Rulesets e estado
+de CI **não foram relidos** nesta auditoria — nada aqui afirma que a
+proteção descrita em outubro segue idêntica, nem que checks estejam
+verdes; o estado vigente deve ser relido no GitHub antes de qualquer
+decisão que dependa dele. Este adendo também não declara validação em
+impressora real: as correções da frente (saneamento ESC/POS, replay de
+`statusStream`, QR em UTF-8, retry idempotente de emissão) são provadas
+por testes unitários com adapter fake, sem hardware térmico.

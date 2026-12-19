@@ -16,6 +16,8 @@ library;
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:drift/drift.dart' show Variable;
+
 import '../../db/outbox_store.dart';
 import '../../db/print_job_store.dart';
 import '../../utils/secure_id.dart';
@@ -110,6 +112,23 @@ class PrintQueueService {
     final recovered = await _jobs.recoverInFlight();
     await drain();
     return recovered;
+  }
+
+  /// Já existe job físico (qualquer estado) para o documento/via dados?
+  /// Permite ao retry idempotente de emissão enfileirar só se faltou —
+  /// sem duplicar via já registrada.
+  Future<bool> hasJobFor({
+    required String linkedRef,
+    required int reprintCount,
+  }) async {
+    final rows = await _jobs.database
+        .customSelect(
+          'SELECT 1 AS x FROM print_queue '
+          'WHERE linked_ref = ? AND reprint_count = ? LIMIT 1',
+          variables: [Variable(linkedRef), Variable(reprintCount)],
+        )
+        .get();
+    return rows.isNotEmpty;
   }
 
   /// Jobs físicos pendentes — inspeção do painel.

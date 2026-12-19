@@ -17,6 +17,16 @@
   [`../security/THREAT_MODEL.md`](../security/THREAT_MODEL.md) §3.4 (#105),
   vivacidade mediada em [`device-heartbeat.md`](./device-heartbeat.md)
   §3.1.1/§6 (#109) e documento emitível de [`receipt.md`](./receipt.md) (#85).
+> **Nota de estado (2026-12-19):** esta spec segue `PROPOSED` — o texto
+> abaixo é o contrato proposto, não uma declaração de aprovação. Separado
+> disso, existe implementação no app (`EscPosPrinterAdapter`,
+> `FakePrinterAdapter`/`NoPrinterAdapter`, `PrinterManager`,
+> `PrintQueueService`, `EscPosRenderer`) que segue esta interface,
+> incluindo replay do status corrente na assinatura (§8) e a fila local
+> bounded de 8 jobs (§9-D5, inalterada). Implementação provada por testes
+> unitários/fake **não** é validação em impressora real — nenhum hardware
+> térmico foi exercido nesta frente.
+>
 - **Stub:** [`lib/services/printer/printer_adapter.dart`](../../lib/services/printer/printer_adapter.dart)
   — contrato de tipos Dart puro; validado por `flutter analyze` (§10).
 

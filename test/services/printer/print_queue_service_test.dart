@@ -294,4 +294,50 @@ void main() {
       expect(json, isNot(contains('/dev/')));
     }
   });
+
+  test('Fake nextResult ok registra printed e volta a ready', () async {
+    final fake = FakePrinterAdapter();
+    addTearDown(fake.dispose);
+    await fake.connect();
+    fake.nextResult = const PrintResult.ok();
+    final r = await fake.printDocument(
+      PrintDocument(jobRef: 'prj_fake_ok', payload: Uint8List.fromList([65])),
+    );
+    expect(r.ok, isTrue);
+    expect(fake.printed, hasLength(1));
+    expect((await fake.queryStatus()).state, PrinterAdapterState.ready);
+    // Replay do fake: assinante tardio recebe ready.
+    expect((await fake.statusStream.first).state, PrinterAdapterState.ready);
+  });
+
+  test(
+    'PrintQueue criada com adapter já ready drena pendente (replay)',
+    () async {
+      final manager = managerFor(PrinterTransport.lan);
+      final fake = manager.adapter as FakePrinterAdapter;
+      await fake.connect();
+      // Manager já observou ready; job pendente entra direto na store.
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(
+        (await manager.statusStream.first).state,
+        PrinterAdapterState.ready,
+      );
+      await jobs.enqueue(
+        PendingPrintJob(
+          jobRef: 'prj_replay_ready',
+          documentKind: 'queue_ticket',
+          linkedRef: 'rcp_replay',
+          payload: Uint8List.fromList('X'.codeUnits),
+        ),
+      );
+      final queue = PrintQueueService(jobs, manager, outbox);
+      addTearDown(queue.dispose);
+      // Sem enqueue/connect novo: só o replay ready dispara o dreno.
+      for (var i = 0; i < 50 && fake.printed.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(fake.printed, hasLength(1));
+      expect(await queue.pendingCount, 0);
+    },
+  );
 }
