@@ -24,6 +24,15 @@ void main() {
     'lib/screens/printer_settings_screen.dart',
     'lib/screens/catalog_manage_screen.dart',
     'lib/widgets/entrance_charge_sheet.dart',
+    // Recorte 2 (2026-12-19): demais telas do operador.
+    'lib/screens/records_screen.dart',
+    'lib/screens/place_visits_screen.dart',
+    'lib/screens/ticket_verify_screen.dart',
+    'lib/screens/menu_comanda_screen.dart',
+    'lib/screens/daily_close_history_screen.dart',
+    'lib/screens/onboarding_screen.dart',
+    'lib/screens/gestor_login_screen.dart',
+    'lib/screens/place_form_screen.dart',
   ];
 
   test('allowlist do A04 existe e nenhum fontSize explícito é < 14 sp', () {

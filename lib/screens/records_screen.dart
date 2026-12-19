@@ -299,7 +299,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: JalapaoTheme.textFaint,
-                          fontSize: 13,
+                          fontSize: 14,
                         ),
                       ),
                   ],
