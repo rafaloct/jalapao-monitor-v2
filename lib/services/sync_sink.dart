@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:pocketbase/pocketbase.dart';
 
 import '../db/outbox_store.dart';
+import 'auth_service.dart';
 import 'places/place_gallery.dart';
 
 /// Transporte indisponível (rede caiu, DNS, timeout, 5xx). O dreno da outbox
@@ -48,17 +49,31 @@ abstract class SyncSink {
 class PocketBaseSyncSink implements SyncSink {
   final PocketBase _pb;
 
+  /// Cliente da sessão do gestor (#323), quando logado. Cadastro de local
+  /// e galeria só são escritos pelo gestor nas regras do PocketBase; a
+  /// sessão do posto (operador) recebe 400/404 nessas ops. Sem gestor
+  /// logado, cai na sessão do posto e a op falha visível/retenta — nunca
+  /// some em silêncio.
+  final PocketBase? Function() _gestorClient;
+
   // Nota: `pb.autoCancellation(false)` é regra do Hub (JS SDK) — não existe
   // no SDK Dart 0.23.x, que não suporta cancelamento automático de requests.
-  PocketBaseSyncSink(this._pb);
+  PocketBaseSyncSink(this._pb, {PocketBase? Function()? gestorClient})
+    : _gestorClient = gestorClient ?? (() => AuthService.activeGestorClient);
+
+  PocketBase _clientFor(OutboxOp op) =>
+      (op.entityType == OutboxStore.entityPlace ||
+          op.entityType == OutboxStore.entityPlaceGallery)
+      ? (_gestorClient() ?? _pb)
+      : _pb;
 
   @override
   Future<DateTime?> apply(OutboxOp op) async {
     if (op.entityType == OutboxStore.entityPlaceGallery) {
-      return _applyPlaceGallery(op);
+      return _applyPlaceGallery(op, _clientFor(op));
     }
     try {
-      final collection = _pb.collection(op.collection);
+      final collection = _clientFor(op).collection(op.collection);
       final body = op.payload;
       final headers = _envelopeHeaders(op);
       if (op.operation == OutboxStore.opCreate) {
@@ -115,7 +130,7 @@ class PocketBaseSyncSink implements SyncSink {
   /// local sumido é falha visível da op (markFailed + last_error), nunca
   /// sucesso silencioso. Place ainda não sincronizado (404) também falha
   /// e retenta no próximo ciclo, depois que a op P0 do cadastro drenar.
-  Future<DateTime?> _applyPlaceGallery(OutboxOp op) async {
+  Future<DateTime?> _applyPlaceGallery(OutboxOp op, PocketBase pb) async {
     try {
       final placeId = op.payload['place_id'] as String? ?? op.entityId;
       final queued = ((op.payload['files'] as List?) ?? const [])
@@ -128,7 +143,7 @@ class PocketBaseSyncSink implements SyncSink {
           .toList();
       if (queued.isEmpty) return null;
 
-      final current = await _pb
+      final current = await pb
           .collection('places')
           .getOne(placeId, fields: 'id,gallery,updated');
       final remote = ((current.data['gallery'] as List?) ?? const [])
@@ -178,7 +193,7 @@ class PocketBaseSyncSink implements SyncSink {
       body.addAll(utf8.encode('--$boundary--\r\n'));
 
       final uri = Uri.parse(
-        '${_pb.baseUrl}/api/collections/places/records/$placeId',
+        '${pb.baseUrl}/api/collections/places/records/$placeId',
       );
       final client = HttpClient();
       try {
@@ -187,10 +202,10 @@ class PocketBaseSyncSink implements SyncSink {
           HttpHeaders.contentTypeHeader,
           'multipart/form-data; boundary=$boundary',
         );
-        if (_pb.authStore.isValid) {
+        if (pb.authStore.isValid) {
           request.headers.set(
             HttpHeaders.authorizationHeader,
-            _pb.authStore.token,
+            pb.authStore.token,
           );
         }
         _envelopeHeaders(op).forEach(request.headers.set);
