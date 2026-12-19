@@ -104,6 +104,7 @@ class FolioOperator extends ChangeNotifier {
     required String Function() sessionId,
     required int Function() pendingOutboxCount,
     required String? Function() syncError,
+    DateTime? Function()? lastSyncAt,
     required Future<void> Function() forceSync,
     void Function()? onChanged,
     Listenable? upstream,
@@ -121,6 +122,7 @@ class FolioOperator extends ChangeNotifier {
        _sessionId = sessionId,
        _pendingOutboxCount = pendingOutboxCount,
        _syncError = syncError,
+       _lastSyncAt = lastSyncAt ?? (() => null),
        _forceSync = forceSync,
        _onChanged = onChanged,
        _upstream = upstream {
@@ -201,6 +203,9 @@ class FolioOperator extends ChangeNotifier {
       sessionId: () => provider.folioSessionId,
       pendingOutboxCount: () => provider.pendingOutboxCount,
       syncError: () => provider.lastSyncError,
+      // Mesma fonte da home (#374): sem isto Contas mostrava "Ainda não
+      // sincronizou" com a home já sincronizada.
+      lastSyncAt: () => provider.lastSyncAt,
       forceSync: provider.forceSync,
       onChanged: provider.notifyFolioChanged,
       upstream: provider,
@@ -221,6 +226,7 @@ class FolioOperator extends ChangeNotifier {
   final String Function() _sessionId;
   final int Function() _pendingOutboxCount;
   final String? Function() _syncError;
+  final DateTime? Function() _lastSyncAt;
   final Future<void> Function() _forceSync;
   final void Function()? _onChanged;
   final Listenable? _upstream;
@@ -240,6 +246,9 @@ class FolioOperator extends ChangeNotifier {
   bool get isCoordinator => actor.isCoordinator;
   int get pendingOutboxCount => _pendingOutboxCount();
   String? get syncError => _syncError();
+
+  /// Último sync confirmado do aparelho (#374) — mesma fonte da home.
+  DateTime? get lastSyncAt => _lastSyncAt();
   Future<void> forceSync() => _forceSync();
 
   void _changed() {

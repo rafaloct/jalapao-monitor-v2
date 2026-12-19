@@ -23,7 +23,8 @@ class PlaceSyncBadge extends StatelessWidget {
       lastSyncAt: pp.lastSyncAt,
       onTap: () {
         HapticFeedback.selectionClick();
-        pp.forceSync();
+        // Devolve o futuro: o badge mostra progresso e resultado (#374).
+        return pp.forceSync();
       },
       tooltip: error ?? 'Sincronizar',
     );

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:jalapao_monitor/theme/jalapao_theme.dart';
@@ -229,6 +231,174 @@ void main() {
       await pump(tester, noPlaces: true, hasError: true);
       expect(find.text('Offline'), findsOneWidget);
       expect(find.text(SyncBadge.noPlacesLabel), findsNothing);
+    });
+  });
+
+  group('#374 tribunal das telas — retrato/paisagem', () {
+    Widget barAt(Size size) {
+      HeaderActionButton action(String label) => HeaderActionButton(
+        icon: Icons.circle,
+        label: label,
+        tooltip: label,
+        onPressed: () {},
+      );
+      return MaterialApp(
+        theme: JalapaoTheme.fieldHighContrast,
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.topCenter,
+            child: SizedBox(
+              width: size.width,
+              height: ScreenHeader.height,
+              child: HeaderActionsBar(
+                scrollableActions: [
+                  action('Bilhete'),
+                  action('Menu'),
+                  action('Contas'),
+                  action('Caixa'),
+                  action('Hist.'),
+                ],
+                pinnedActions: [
+                  action('Gestor'),
+                  const SizedBox(width: 4),
+                  SyncBadge(
+                    pending: 0,
+                    hasError: false,
+                    lastSyncAt: DateTime(2026, 12, 18, 20, 30),
+                    onTap: () {},
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    void setView(WidgetTester tester, Size size) {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+    }
+
+    bool onScreen(WidgetTester tester, String label, double width) {
+      final rect = tester.getRect(find.text(label));
+      return rect.left >= 0 && rect.right <= width;
+    }
+
+    testWidgets('retrato estreito: Gestor/Sync visíveis, chevron leva a '
+        'Contas/Caixa/Hist./Menu/Bilhete', (tester) async {
+      // Largura típica da barra em retrato depois de Local/seletor/data.
+      setView(tester, const Size(360, 960));
+      await tester.pumpWidget(barAt(const Size(360, 960)));
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(onScreen(tester, 'Gestor', 360), isTrue);
+      // Rótulo compacto em retrato, mesma informação.
+      expect(find.text('Sync 20:30'), findsOneWidget);
+      expect(onScreen(tester, 'Sync 20:30', 360), isTrue);
+      // Nada some sem indicação: chevron tocável presente.
+      expect(find.byKey(HeaderActionsBar.scrollHintKey), findsOneWidget);
+
+      for (final label in ['Bilhete', 'Menu', 'Contas', 'Caixa', 'Hist.']) {
+        var guard = 0;
+        while (!onScreen(tester, label, 360) && guard++ < 8) {
+          await tester.tap(find.byKey(HeaderActionsBar.scrollHintKey));
+          await tester.pumpAndSettle();
+        }
+        expect(
+          onScreen(tester, label, 360),
+          isTrue,
+          reason: '$label inalcançável em retrato',
+        );
+      }
+    });
+
+    testWidgets('paisagem larga: todas as ações visíveis sem rolar', (
+      tester,
+    ) async {
+      setView(tester, const Size(1280, 800));
+      await tester.pumpWidget(barAt(const Size(1280, 800)));
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      for (final label in [
+        'Bilhete',
+        'Menu',
+        'Contas',
+        'Caixa',
+        'Hist.',
+        'Gestor',
+        'Sincronizado às 20:30',
+      ]) {
+        expect(onScreen(tester, label, 1280), isTrue, reason: label);
+      }
+      expect(find.byKey(HeaderActionsBar.scrollHintKey), findsNothing);
+    });
+
+    testWidgets('tocar no sync mostra progresso e resultado com '
+        'pendências', (tester) async {
+      setView(tester, const Size(1280, 800));
+      final gate = Completer<void>();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: JalapaoTheme.fieldHighContrast,
+          home: Scaffold(
+            body: Center(
+              child: SyncBadge(
+                pending: 2,
+                hasError: false,
+                lastSyncAt: DateTime(2026, 12, 18, 20, 30),
+                onTap: () => gate.future,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byType(SyncBadge));
+      await tester.pump();
+      expect(find.text(SyncBadge.syncingLabel), findsOneWidget);
+
+      gate.complete();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(
+        find.text('2 registros aguardando envio · Sincronizado às 20:30'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('chip de ocupação não trunca LIVRE/ATENÇÃO', (tester) async {
+      for (final (size, occupancy, label) in [
+        (const Size(1280, 800), 10, 'LIVRE · 10%'),
+        (const Size(1280, 800), 90, 'ATENÇÃO · 90%'),
+        (const Size(600, 960), 90, 'ATENÇÃO'),
+        (const Size(600, 960), 10, 'LIVRE'),
+      ]) {
+        setView(tester, size);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: JalapaoTheme.fieldHighContrast,
+            home: Scaffold(
+              body: Center(
+                child: OccupancyGaugePill(occupancy: occupancy, capacity: 100),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull, reason: label);
+        final text = tester.widget<Text>(find.text(label));
+        expect(text.overflow, isNot(TextOverflow.ellipsis), reason: label);
+        expect(
+          tester.getSize(find.text(label)).width,
+          greaterThan(40),
+          reason: '$label truncado em $size',
+        );
+      }
     });
   });
 }
