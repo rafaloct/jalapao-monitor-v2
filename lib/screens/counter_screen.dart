@@ -683,6 +683,17 @@ class _CounterScreenState extends State<CounterScreen> {
           color: JalapaoTheme.primaryDeep,
           tooltip: 'Registros (corrigir / cancelar)',
         ),
+        HeaderActionButton(
+          onPressed: () => _confirmChangeSession(context),
+          icon: Icons.swap_horiz,
+          label: 'Local',
+          color: JalapaoTheme.textMuted,
+          tooltip: 'Trocar local',
+        ),
+      ],
+      // Gestor/Sync fixos fora da rolagem (campo 2026-12-18): nunca
+      // parecem sumidos atrás das demais ações.
+      pinnedActions: [
         Consumer<AuthService>(
           builder: (context, authService, _) => HeaderActionButton(
             onPressed: () => Navigator.of(context).push(
@@ -695,13 +706,6 @@ class _CounterScreenState extends State<CounterScreen> {
                 : JalapaoTheme.textMuted,
             tooltip: 'Gestor',
           ),
-        ),
-        HeaderActionButton(
-          onPressed: () => _confirmChangeSession(context),
-          icon: Icons.swap_horiz,
-          label: 'Local',
-          color: JalapaoTheme.textMuted,
-          tooltip: 'Trocar local',
         ),
         const SizedBox(width: 4),
         const PlaceSyncBadge(),

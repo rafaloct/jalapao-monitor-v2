@@ -15,6 +15,7 @@ class ScreenHeader extends StatelessWidget implements PreferredSizeWidget {
     this.subtitle,
     this.leading,
     this.actions = const [],
+    this.pinnedActions = const [],
     this.center,
   });
 
@@ -24,7 +25,14 @@ class ScreenHeader extends StatelessWidget implements PreferredSizeWidget {
   final Widget? subtitle;
   final Widget? leading;
   final Widget? center;
+
+  /// Ações secundárias: podem rolar horizontalmente em telas estreitas,
+  /// sempre com indicador visual quando há conteúdo oculto.
   final List<Widget> actions;
+
+  /// Ações críticas do operador (Gestor, Sync): fora da área rolável,
+  /// sempre visíveis — nunca parecem "sumidas" atrás da rolagem.
+  final List<Widget> pinnedActions;
 
   @override
   Size get preferredSize => const Size.fromHeight(height);
@@ -80,21 +88,159 @@ class ScreenHeader extends StatelessWidget implements PreferredSizeWidget {
             ),
           ),
           if (center != null) ...[const SizedBox(width: 12), center!],
-          if (actions.isNotEmpty) ...[
+          if (actions.isNotEmpty || pinnedActions.isNotEmpty) ...[
             const SizedBox(width: 8),
             Flexible(
               flex: 5,
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(mainAxisSize: MainAxisSize.min, children: actions),
-                ),
+              child: HeaderActionsBar(
+                scrollableActions: actions,
+                pinnedActions: pinnedActions,
               ),
             ),
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Barra de ações do cabeçalho: secundárias roláveis + críticas fixas.
+///
+/// Correção de campo (2026-12-18): com o botão Contas (folio) a fila
+/// rolável empurrou Gestor/Sync para fora da tela sem nenhum sinal de
+/// rolagem, e o operador concluiu que os botões tinham sumido. Agora:
+/// - [pinnedActions] (Gestor, Sync) ficam fora da rolagem, sempre visíveis;
+/// - quando as secundárias transbordam, um indicador (fade + chevron,
+///   com rótulo semântico) mostra que há mais ações ao arrastar.
+class HeaderActionsBar extends StatefulWidget {
+  const HeaderActionsBar({
+    super.key,
+    this.scrollableActions = const [],
+    this.pinnedActions = const [],
+  });
+
+  final List<Widget> scrollableActions;
+  final List<Widget> pinnedActions;
+
+  static const Key scrollHintKey = Key('header_actions_scroll_hint');
+  static const Key scrollHintLeftKey = Key('header_actions_scroll_hint_left');
+
+  @override
+  State<HeaderActionsBar> createState() => _HeaderActionsBarState();
+}
+
+class _HeaderActionsBarState extends State<HeaderActionsBar> {
+  final ScrollController _controller = ScrollController();
+  bool _canScrollRight = false;
+  bool _canScrollLeft = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_updateHints);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _updateHints());
+  }
+
+  @override
+  void didUpdateWidget(HeaderActionsBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _updateHints());
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_updateHints);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _updateHints() {
+    if (!mounted || !_controller.hasClients) return;
+    final position = _controller.position;
+    final right =
+        position.maxScrollExtent > 1 &&
+        position.pixels < position.maxScrollExtent - 1;
+    final left = position.pixels > 1;
+    if (right != _canScrollRight || left != _canScrollLeft) {
+      setState(() {
+        _canScrollRight = right;
+        _canScrollLeft = left;
+      });
+    }
+  }
+
+  Widget _hint({required bool right}) {
+    return IgnorePointer(
+      child: Semantics(
+        label: 'Mais ações: arraste o cabeçalho para o lado',
+        child: Container(
+          key: right
+              ? HeaderActionsBar.scrollHintKey
+              : HeaderActionsBar.scrollHintLeftKey,
+          width: 28,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: right ? Alignment.centerLeft : Alignment.centerRight,
+              end: right ? Alignment.centerRight : Alignment.centerLeft,
+              colors: [
+                JalapaoTheme.surface.withValues(alpha: 0),
+                JalapaoTheme.surface,
+              ],
+            ),
+          ),
+          child: Icon(
+            right ? Icons.chevron_right : Icons.chevron_left,
+            color: JalapaoTheme.primaryDeep,
+            size: 24,
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (widget.scrollableActions.isNotEmpty)
+          Flexible(
+            child: Stack(
+              children: [
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: SingleChildScrollView(
+                    controller: _controller,
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: widget.scrollableActions,
+                    ),
+                  ),
+                ),
+                if (_canScrollLeft)
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    child: _hint(right: false),
+                  ),
+                if (_canScrollRight)
+                  Positioned(
+                    right: 0,
+                    top: 0,
+                    bottom: 0,
+                    child: _hint(right: true),
+                  ),
+              ],
+            ),
+          ),
+        if (widget.pinnedActions.isNotEmpty) ...[
+          const SizedBox(width: 6),
+          ...widget.pinnedActions,
+        ],
+      ],
     );
   }
 }
