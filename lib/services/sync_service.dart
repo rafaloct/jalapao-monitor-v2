@@ -729,6 +729,10 @@ class SyncService {
         return 'Visita não sincronizada — sem conexão com servidor';
       case OutboxStore.entityPlace:
         return 'Local não sincronizado — verifique conexão';
+      case OutboxStore.entityPlaceBathCycle:
+        return 'Ciclo de banho não sincronizado — verifique conexão';
+      case OutboxStore.entityPlaceBathCycleEvent:
+        return 'Auditoria do ciclo de banho não sincronizada — verifique conexão';
       case OutboxStore.entityPlaceVisit:
         return 'Registro de visita não sincronizado — verifique conexão';
       case OutboxStore.entityReservation:

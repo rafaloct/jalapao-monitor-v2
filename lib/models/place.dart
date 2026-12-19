@@ -54,6 +54,34 @@ class Place extends HiveObject {
 
   PlaceFlow get flow => flowOf(type);
 
+  /// Ciclo de banho configurado do fervedouro (ADR 0004, #372): faixa
+  /// válida do valor persistido em `places.bath_cycle_minutes` e fallback
+  /// quando o gestor ainda não configurou (`null`).
+  static const int bathCycleMinMinutes = 10;
+  static const int bathCycleMaxMinutes = 120;
+  static const int bathCycleFallbackMinutes = 20;
+
+  /// Resolve o ciclo configurado: `null`/`0` (number vazio do PocketBase
+  /// volta como 0, #370) → fallback 20; fora da faixa 10–120 → clamp.
+  /// Não substitui amostras reais observadas (#206).
+  static int resolveBathCycleMinutes(int? configured) =>
+      configured == null || configured <= 0
+      ? bathCycleFallbackMinutes
+      : configured.clamp(bathCycleMinMinutes, bathCycleMaxMinutes);
+
+  /// Valor vindo do PocketBase: ausente/`null`/vazio/`0` (number não
+  /// preenchido) é "não configurado" (`null`), nunca 10 via clamp; valor
+  /// presente é validado na faixa 10–120.
+  static int? parseBathCycleMinutes(Object? raw) {
+    final value = raw is num
+        ? raw.toInt()
+        : raw is String
+        ? int.tryParse(raw.trim())
+        : null;
+    if (value == null || value <= 0) return null;
+    return value.clamp(bathCycleMinMinutes, bathCycleMaxMinutes);
+  }
+
   @HiveField(0)
   String id; // 15 chars, gerado locally
 
@@ -108,6 +136,9 @@ class Place extends HiveObject {
   @HiveField(17)
   String? ticketPubkey; // chave publica Ed25519 do place p/ verificacao offline (PAY-4)
 
+  @HiveField(18)
+  int? bathCycleMinutes; // ciclo de banho configurado 10–120 (ADR 0004, #372). Nullable p/ evolucao Hive: registros antigos sem o campo leem null = fallback 20; buffer de fotos continua local no tablet, fora do Place
+
   Place({
     required this.id,
     required this.name,
@@ -127,7 +158,11 @@ class Place extends HiveObject {
     this.operatingHours,
     this.paymentsMode,
     this.ticketPubkey,
+    this.bathCycleMinutes,
   }) : createdAt = createdAt ?? DateTime.now();
+
+  /// Ciclo configurado resolvido (`bathCycleMinutes ?? 20`, clamp 10–120).
+  int get resolvedBathCycleMinutes => resolveBathCycleMinutes(bathCycleMinutes);
 
   /// Converte para JSON para enviar ao PocketBase
   Map<String, dynamic> toJson() {
@@ -150,6 +185,25 @@ class Place extends HiveObject {
       // Só envia o modo quando o tablet o conhece: mandar 'off' por padrão
       // desligava no servidor a cobrança ligada pelo gestor.
       if (paymentsMode != null) 'payments_mode': paymentsMode,
+      // `bath_cycle_minutes` NUNCA viaja no payload completo (#370): o
+      // gerente só pode PATCH parcial somente com esse campo no próprio
+      // fervedouro — payload completo com o ciclo retorna 404. O ciclo
+      // sobe isolado via [bathCyclePatchJson] + evento de auditoria, e
+      // tablet sem o valor não apaga o configurado no servidor/Hub.
+    };
+  }
+
+  /// PATCH parcial do ciclo configurado: somente `bath_cycle_minutes`,
+  /// clampado em 10–120. Vazio quando não configurado (`null`/`0`) —
+  /// 0 nunca é enviado como valor configurado (#370).
+  Map<String, dynamic> bathCyclePatchJson() {
+    final configured = bathCycleMinutes;
+    if (configured == null || configured <= 0) return const {};
+    return {
+      'bath_cycle_minutes': configured.clamp(
+        bathCycleMinMinutes,
+        bathCycleMaxMinutes,
+      ),
     };
   }
 
@@ -188,6 +242,7 @@ class Place extends HiveObject {
           ? json['payments_mode'] as String
           : null,
       ticketPubkey: json['ticket_pubkey'] as String?,
+      bathCycleMinutes: parseBathCycleMinutes(json['bath_cycle_minutes']),
     );
   }
 
@@ -211,6 +266,7 @@ class Place extends HiveObject {
     String? operatingHours,
     String? paymentsMode,
     String? ticketPubkey,
+    int? bathCycleMinutes,
   }) {
     return Place(
       id: id ?? this.id,
@@ -231,6 +287,7 @@ class Place extends HiveObject {
       operatingHours: operatingHours ?? this.operatingHours,
       paymentsMode: paymentsMode ?? this.paymentsMode,
       ticketPubkey: ticketPubkey ?? this.ticketPubkey,
+      bathCycleMinutes: bathCycleMinutes ?? this.bathCycleMinutes,
     );
   }
 }

@@ -11,6 +11,7 @@ import '../models/ephemeral_group_code.dart';
 import '../models/manual_adjustment_event.dart';
 import '../models/normative_capacity.dart';
 import '../models/place.dart';
+import '../models/place_bath_cycle_event.dart';
 import '../models/place_offer.dart';
 import '../models/place_visit.dart';
 import '../models/tourist_origin.dart';
@@ -478,11 +479,22 @@ class PlaceProvider extends ChangeNotifier {
           .getFullList(filter: 'status = "active"', sort: 'name');
 
       if (!_boxesUsable) return;
+      // PATCH de ciclo ainda pendente na outbox (#372): o sync-down não
+      // pode regredir o valor local novo para o antigo do servidor antes
+      // de o PATCH drenar.
+      final pendingBathCycleIds = await _syncService.pendingEntityIds(const {
+        OutboxStore.entityPlaceBathCycle,
+      });
       bool changed = false;
       for (final record in records) {
         final existing = _placesBox.get(record.id);
         final incomingData = <String, dynamic>{'id': record.id, ...record.data};
-        final incoming = Place.fromJson(incomingData).copyWith(isSynced: true);
+        var incoming = Place.fromJson(incomingData).copyWith(isSynced: true);
+        if (existing != null && pendingBathCycleIds.contains(record.id)) {
+          incoming = incoming.copyWith(
+            bathCycleMinutes: existing.bathCycleMinutes,
+          );
+        }
 
         if (existing == null) {
           // Novo place ativo — adicionar ao Hive
@@ -556,9 +568,10 @@ class PlaceProvider extends ChangeNotifier {
 
   /// Campos que o servidor pode mudar num place já salvo no tablet.
   ///
-  /// `paymentsMode` e `ticketPubkey` entram aqui: sem eles, ligar a cobrança
-  /// (payments_mode) ou provisionar a chave de ticket no servidor nunca
-  /// chegava a tablets que já tinham o place no Hive.
+  /// `paymentsMode`, `ticketPubkey` e `bathCycleMinutes` entram aqui: sem
+  /// eles, ligar a cobrança (payments_mode), provisionar a chave de ticket
+  /// ou configurar o ciclo de banho (bath_cycle_minutes, #372) no servidor
+  /// nunca chegava a tablets que já tinham o place no Hive.
   static bool remoteFieldsChanged(Place existing, Place incoming) =>
       existing.capacityTotal != incoming.capacityTotal ||
       existing.name != incoming.name ||
@@ -566,7 +579,8 @@ class PlaceProvider extends ChangeNotifier {
       existing.operatingHours != incoming.operatingHours ||
       existing.description != incoming.description ||
       existing.paymentsMode != incoming.paymentsMode ||
-      existing.ticketPubkey != incoming.ticketPubkey;
+      existing.ticketPubkey != incoming.ticketPubkey ||
+      existing.bathCycleMinutes != incoming.bathCycleMinutes;
 
   /// Baixa registros vigentes de `normative_capacities` do PocketBase e persiste
   /// em cache local (`_configBox`) para operação offline-first.
@@ -612,6 +626,14 @@ class PlaceProvider extends ChangeNotifier {
     Place place, {
     List<String> photoPaths = const [],
   }) async {
+    // Ciclo configurado não nasce no cadastro (#370): payload completo
+    // não o carrega e a alteração exige PATCH parcial + auditoria.
+    if (place.bathCycleMinutes != null && place.bathCycleMinutes! > 0) {
+      throw ArgumentError(
+        'Configure o ciclo de banho após o cadastro, via '
+        'updateBathCycleMinutes (PATCH parcial auditado).',
+      );
+    }
     final placeWithId = place.copyWith(id: _generateId(), isSynced: false);
     await _placesBox.put(placeWithId.id, placeWithId);
     await _syncService.recordMutation(
@@ -653,11 +675,91 @@ class PlaceProvider extends ChangeNotifier {
   }
 
   Future<void> updatePlace(Place place) async {
+    // O payload completo não carrega o ciclo (#370): mudar
+    // `bathCycleMinutes` por aqui seria alteração silenciosa, sem PATCH
+    // parcial nem evento de auditoria. Use [updateBathCycleMinutes].
+    final existing = _placesBox.get(place.id);
+    if (existing?.bathCycleMinutes != place.bathCycleMinutes) {
+      throw ArgumentError(
+        'Ciclo de banho só muda via updateBathCycleMinutes '
+        '(PATCH parcial auditado).',
+      );
+    }
     await _placesBox.put(place.id, place);
     await _syncService.recordMutation(
       SyncMutation.upsert(OutboxStore.entityPlace, place.id, place.toJson()),
     );
     notifyListeners();
+  }
+
+  /// Altera o ciclo de banho configurado do fervedouro (#372/#370).
+  ///
+  /// Offline-first e auditado na mesma operação do cliente: grava o novo
+  /// valor no Hive e enfileira, numa única transação da outbox, o PATCH
+  /// parcial somente com `bath_cycle_minutes` (único caminho do gerente
+  /// no próprio place; payload completo retorna 404) e o create
+  /// append-only em `place_bath_cycle_events`. A permissão de escopo
+  /// (gerente só no próprio place) é imposta pelo servidor — o app não
+  /// conhece `users.place_id`. Valor clampado em 10–120; limpar para
+  /// "não configurado" não é suportado (0 nunca é enviado, #370).
+  /// Retorna `false` sem enfileirar nada quando o valor não muda.
+  Future<bool> updateBathCycleMinutes({
+    required String placeId,
+    required int minutes,
+    required String actorId,
+    required String actorRole,
+    String? reason,
+  }) async {
+    final place = _placesBox.get(placeId);
+    if (place == null) {
+      throw ArgumentError.value(placeId, 'placeId', 'Local não encontrado');
+    }
+    if (place.type != 'fervedouro') {
+      throw ArgumentError(
+        'Ciclo de banho configurado só existe para fervedouro '
+        '(local é ${place.type}).',
+      );
+    }
+    if (actorId.trim().isEmpty || actorRole.trim().isEmpty) {
+      throw ArgumentError('Alteração do ciclo exige ator identificado.');
+    }
+    final newValue = minutes.clamp(
+      Place.bathCycleMinMinutes,
+      Place.bathCycleMaxMinutes,
+    );
+    final previousValue =
+        (place.bathCycleMinutes != null && place.bathCycleMinutes! > 0)
+        ? place.bathCycleMinutes!.clamp(
+            Place.bathCycleMinMinutes,
+            Place.bathCycleMaxMinutes,
+          )
+        : null;
+    if (previousValue == newValue) return false;
+
+    final updated = place.copyWith(bathCycleMinutes: newValue);
+    final event = PlaceBathCycleEvent(
+      placeId: placeId,
+      previousValue: previousValue,
+      newValue: newValue,
+      actorId: actorId.trim(),
+      actorRole: actorRole.trim(),
+      reason: reason,
+    );
+    await _placesBox.put(placeId, updated);
+    await _syncService.recordMutations([
+      SyncMutation.update(
+        OutboxStore.entityPlaceBathCycle,
+        placeId,
+        updated.bathCyclePatchJson(),
+      ),
+      SyncMutation.create(
+        OutboxStore.entityPlaceBathCycleEvent,
+        event.id,
+        event.toJson(),
+      ),
+    ]);
+    if (!_disposed) notifyListeners();
+    return true;
   }
 
   List<Place> get allPlaces {

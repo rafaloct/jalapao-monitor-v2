@@ -69,6 +69,16 @@ class PocketBaseSyncSink implements SyncSink {
           if (_isDuplicate(e)) return null; // replay de op já confirmada
           rethrow;
         }
+      } else if (op.operation == OutboxStore.opUpdate) {
+        // PATCH parcial (#370): update puro. 404 aqui é falha da op
+        // (place inexistente/sem permissão do gerente), nunca create —
+        // criar registro só com o campo parcial seria fantasma.
+        final rec = await collection.update(
+          op.entityId,
+          body: body,
+          headers: headers,
+        );
+        return _serverReceivedAt(rec);
       } else {
         try {
           final rec = await collection.update(
