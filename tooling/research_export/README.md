@@ -1,0 +1,57 @@
+# Verificador de pacote de export de pesquisa (#11)
+
+Verificação pelo receptor do pacote definido em
+[`docs/contracts/research-export.md`](../../docs/contracts/research-export.md),
+com as classificações de
+[`docs/contracts/data-dictionary.md`](../../docs/contracts/data-dictionary.md).
+Python puro (somente stdlib), sem rede e sem dados reais.
+
+## Uso
+
+```bash
+python3 tooling/research_export/verify_export.py <pacote> [--json]
+python3 -m unittest discover -s tooling/research_export -v
+```
+
+`<pacote>` é o diretório do export (ou o `.zip`, ou o `manifest.json`).
+Saída `0` = íntegro e consumível; `1` = achados bloqueantes com código
+estável (ex.: `HASH_MISMATCH`, `QUALITY_FAILING`, `K_MIN_MISSING`);
+avisos não bloqueiam.
+
+## O que é conferido
+
+- **Manifesto presente** na raiz + `README.txt` + somente
+  `data/<visão>.csv` listados em `files[]` (layout §5); arquivo solto,
+  não listado, symlink ou entrada insegura de zip bloqueia.
+- **Hashes** (§7): `files[].sha256`/`bytes`/`rows` contra os bytes reais
+  e `dataset_hash` recomputado no formato `sha256sum`.
+- **Versões** SemVer e coerentes: `spec_version`, `dict_version`
+  (`transform` × `lineage`), `view_version` por arquivo ×
+  `lineage.view_versions`, `schema_versions` e a `spec_version` do
+  relatório de qualidade.
+- **Minimização** (dicionário §7.1, caso N4): nenhuma coluna
+  `suprimir`/`pii`/`admin` nos CSVs nem chave equivalente no manifesto;
+  nenhum pseudônimo em `grain=aggregate`; sal/mapa de pseudonimização
+  nunca no pacote (§9); padrões determinísticos de PII em célula
+  (e-mail/CPF/telefone formatado) bloqueiam sem ecoar o valor.
+- **Qualidade** (§10): `overall` ou `summary.overall` em `failing` ou
+  `insufficient` — em qualquer `report_ref` ou `summary` ecoado —
+  bloqueia o consumo; `attention` passa com aviso e exige
+  `gate_result=pass_with_warnings`; sem relatório, bloqueia.
+- **`k_min` declarado obrigatório, limiar nunca inventado**:
+  `transform.k_min_applied` + `k_min_source` são exigidos, mas o
+  candidato `k_min >= 5` é lacuna D1 — nenhum mínimo é assumido como
+  aprovado. `candidate_pending_D1` gera aviso; uma coluna declarada
+  `cell_count` é conferida contra o `k_min` do próprio manifesto.
+- Escopo/papel/restrições: papel com `E` de pesquisa (§4), período
+  civil BRT convertido a UTC (§1 regra 5), `restrictions` completas,
+  janela vazia bloqueia (§11).
+
+## Limites
+
+O verificador confere o pacote entregue; não reproduz a geração (sal e
+série ficam na origem, §7 regra 5), não decide o `k_min` definitivo
+(D1) e não certifica o dado — declara a evidência do manifesto para o
+consumidor (ex.: gate 12.1) decidir. A ordem das chaves do
+`manifest.json` não é exigida: o §5 pede chaves ordenadas, mas o
+exemplo do §15 não as ordena, então o verificador não bloqueia por isso.
