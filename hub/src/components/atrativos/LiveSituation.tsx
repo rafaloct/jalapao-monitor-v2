@@ -10,8 +10,12 @@
  */
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import type { AttractionSituation, SituationLevel } from '@/lib/public-attractions';
-import { fmtTimeBRT } from '@/lib/tz';
+import {
+  hasMeasurementToday,
+  type AttractionSituation,
+  type SituationLevel,
+} from '@/lib/public-attractions';
+import { fmtTimeBRT, offlineDataLabel } from '@/lib/tz';
 import { situationMarkerSvg } from '@/lib/situation-colors';
 import { atrativosUnitLabel, interpolate } from '@/lib/atrativos-i18n';
 import { useAtrativosLang } from './AtrativosLang';
@@ -67,11 +71,30 @@ export function LiveSituationProvider({
       }
     };
     document.addEventListener('visibilitychange', onVisibility);
+    // Sem conexão o selo aparece na hora, sem esperar o próximo ciclo; ao
+    // voltar o sinal, tenta atualizar já em vez de esperar o minuto.
+    const onOffline = () => {
+      if (!cancelled) setState((prev) => (prev.failed ? prev : { ...prev, failed: true }));
+    };
+    const onOnline = () => void load();
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
+    // Página vinda do cache do service worker (#268): o dado já nasceu velho.
+    // Confere a rede já na abertura — sem isso ela diria "atualizado às
+    // <hora velha>" por até um minuto, e sem conexão o selo nunca chegaria
+    // antes do primeiro ciclo. Página fresca do servidor não paga a busca.
+    const initialMs = Date.parse(initialUpdatedAt);
+    if (!navigator.onLine) onOffline();
+    else if (!Number.isFinite(initialMs) || Date.now() - initialMs > REFRESH_MS) void load();
     return () => {
       cancelled = true;
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
       if (id !== null) clearInterval(id);
     };
+    // initialUpdatedAt é o carimbo da entrega do servidor; só vale na abertura.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return <LiveContext.Provider value={state}>{children}</LiveContext.Provider>;
@@ -144,21 +167,38 @@ function timeBRT(iso: string | null | undefined): string | null {
 }
 
 /**
+ * Selo "dados de hh:mm (sem conexão)" (#268): só quando a atualização
+ * falhou ou o aparelho está sem rede. A hora é a do último dado que chegou
+ * (tz.ts, BRT), para a cópia em cache nunca parecer situação ao vivo.
+ */
+export function OfflineDataSeal({ onDark = false }: { onDark?: boolean }) {
+  const ctx = useContext(LiveContext);
+  const label = ctx?.failed ? offlineDataLabel(ctx.updatedAt) : null;
+  if (!label) return null;
+  return (
+    <span
+      role="status"
+      className={
+        onDark
+          ? 'inline-flex items-center rounded-full border border-white/60 bg-black/55 px-2.5 py-1 text-xs font-semibold text-white'
+          : 'inline-flex items-center rounded-full border border-jalapao-warn/40 bg-jalapao-warnBg px-2.5 py-1 text-xs font-semibold text-jalapao-warn'
+      }
+    >
+      {label}
+    </span>
+  );
+}
+
+/**
  * Hora da última atualização que deu certo. Com sinal fraco a busca falha e
- * o dado fica velho: a hora é o único aviso disso para o turista.
+ * o dado fica velho: o selo sem conexão é o aviso disso para o turista.
  */
 export function UpdatedAt() {
   const ctx = useContext(LiveContext);
   const { t } = useAtrativosLang();
   const time = timeBRT(ctx?.updatedAt);
   if (!time) return null;
-  if (ctx?.failed) {
-    return (
-      <p className="text-xs font-medium text-jalapao-warn" role="status">
-        {interpolate(t.situation.updateFailed, { time })}
-      </p>
-    );
-  }
+  if (ctx?.failed) return <OfflineDataSeal />;
   return (
     <p className="text-xs text-jalapao-textMuted" aria-live="polite">
       {interpolate(t.situation.updatedAt, { time })}
@@ -205,6 +245,9 @@ export function SituationPanel({
         <SituationBadge id={id} fallback={fallback} />
       </div>
       <p className="mt-2 text-base text-jalapao-textMuted">{levelText}</p>
+      {/* Sem medição hoje os zeros somem (#268): "0 pessoas / 0 grupos" sem
+          nenhum registro no dia parece medida de vazio, e não é. */}
+      {hasMeasurementToday(s) && (
       <dl className="mt-4 grid grid-cols-2 gap-3">
         <div className="rounded-xl bg-jalapao-ground p-3">
           <dt className="text-xs font-medium uppercase tracking-wide text-jalapao-textMuted">
@@ -241,6 +284,7 @@ export function SituationPanel({
         </div>
         )}
       </dl>
+      )}
       <div className="mt-3 space-y-1">
         {lastActivity ? (
           <p className="text-xs text-jalapao-textMuted">

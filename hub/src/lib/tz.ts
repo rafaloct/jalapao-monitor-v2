@@ -105,6 +105,18 @@ export function fmtTimeBRT(d: Date | null | undefined): string {
   });
 }
 
+/**
+ * Selo de dado velho sem conexão (#268): "dados de 14:32 (sem conexão)".
+ * A hora é a da última atualização que deu certo, em BRT — nunca a de agora,
+ * para a cópia em cache não parecer medida ao vivo. null sem hora válida.
+ */
+export function offlineDataLabel(d: Date | string | null | undefined): string | null {
+  if (!d) return null;
+  const date = typeof d === 'string' ? new Date(d) : d;
+  if (Number.isNaN(date.getTime())) return null;
+  return `dados de ${fmtTimeBRT(date)} (sem conexão)`;
+}
+
 /** Formata data em BRT: "2026-03-20". */
 export function fmtDateBRT(d: Date | null | undefined): string {
   if (!d || isNaN(d.getTime())) return '';
