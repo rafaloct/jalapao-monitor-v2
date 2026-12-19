@@ -27,7 +27,7 @@ export const viewport: Viewport = {
 };
 
 /** Data da última revisão do texto (mudar junto com o texto). */
-const REVISED_AT = '17 de dezembro de 2026';
+const REVISED_AT = '19 de dezembro de 2026';
 
 export default function TermosPage() {
   const email = privacyContactEmail();
@@ -56,7 +56,8 @@ export default function TermosPage() {
               O app Android <strong>Atrativos do Jalapão</strong> e as páginas públicas deste site que começam
               com <code>/atrativos</code> mostram informações sobre os atrativos do Território do Jalapão
               (Tocantins): situação de movimento, melhores horários, como chegar e orientações de visita. O
-              serviço é mantido pelo projeto Jalapão Monitor, pesquisa de extensão da UFT, FAPT e SEPLAN sobre o
+              serviço é mantido pela ANTRANPOTECH SOLUCOES E PROJETOS TRIO VIA LTDA (TRIOVIA),
+              CNPJ 70.750.195/0001-72, para informações sobre o
               fluxo turístico e o Plano de Manejo do território. Estes termos também valem para a página da
               conta da sua estadia (<code>/conta/…</code>), quando o atrativo ou a pousada onde você está
               hospedado usa a conta unificada (item 3). Ao usar o app ou essa página, você concorda com estes

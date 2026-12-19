@@ -4,7 +4,7 @@
   [Issue #13](https://github.com/rafaloct/jalapao-monitor-v2/issues/13)
   (2026-10-06): matriz de acesso e modelo de provisionamento §5 aprovados
   na versão entregue pelo [PR #29](https://github.com/rafaloct/jalapao-monitor-v2/pull/29)
-  (merge `793958c`). Decisões institucionais D1–D4 e D6–D7 continuam pendentes (§8).
+  (merge `793958c`). Decisões D1–D4 e D6–D7 aprovadas por Rafael em 2026-12-19 (ata LGPD); implementação pendente onde aplicável (§8).
 - **Tarefa de elaboração:** [Issue #19](https://github.com/rafaloct/jalapao-monitor-v2/issues/19)
 - **Base:** `main @ a6d9bfe1507f9d75e6d4a872c17501c435204634`; reconciliada com a
   ADR 0001 (`docs/adr/0001-authoritative-backend.md`, [PR #28](https://github.com/rafaloct/jalapao-monitor-v2/pull/28)).
@@ -220,7 +220,7 @@ Proposta para substituir o modelo atual — nada embarcado no APK concede privil
 | T11 | Coordenador e admin executam comandos territoriais de manutenção, incidente/decisão e workflow (com `decision_ref` quando exigido); coordenador tenta alterar regra/usuário/backup e fechar sem `decision_ref` | emenda #170; N11 — **implementado** (PR #345): `api/tests/test_commands_auth.py::test_t11_*` (6 testes), job `ci/api` |
 | T12 | Gerente tenta `temporary_closure`/`workflow.close` e operador tenta `workflow.*`; ambos são recusados (`FORBIDDEN_ROLE`) sem efeito colateral | emenda #170; N12 — **implementado** (PR #345): `api/tests/test_commands_auth.py::test_t12_*` (4 testes), job `ci/api` |
 
-## 8. Decisões pendentes que exigem responsável (sem aprovação inventada)
+## 8. Decisões D1–D7 — aprovadas em 2026-12-19, implementação pendente
 
 | # | Decisão | Onde se registra |
 |---|---|---|
@@ -231,6 +231,8 @@ Proposta para substituir o modelo atual — nada embarcado no APK concede privil
 | D5 | ~~Aprovação desta matriz (versão/commit) e do modelo de provisionamento §5~~ **Resolvido**: ata na #13 (2026-10-06) | #13, depois #24 |
 | D6 | MFA para `admin`/`coordenador`; política de sessão/token | #13 |
 | D7 | Prazo de validade e escopo dos tokens públicos (QR); turista é leitura `self` — auto-reserva via QR (epic #5) só após desenho com confirmação do operador | #5 |
+
+> **Atualização 2026-12-19:** D1–D4, D6 e D7 foram decididas por Rafael; ver [`ATA_DECISOES_LGPD_2026-12-19.md`](./ATA_DECISOES_LGPD_2026-12-19.md). MFA obrigatório para `admin`/`coordenador`, token QR de leitura `self` e vida curta. Implementação/prova e lacunas `[PREENCHER]` da ata seguem pendentes; esta nota não afirma código pronto.
 
 **Contexto institucional (inputs do mantenedor, 2026-10-06):** o projeto atua no
 âmbito UFT/NERUDS (Edital 02/2024 FAPT/SEPLAN, REDE DESER), com referência

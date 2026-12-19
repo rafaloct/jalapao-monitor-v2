@@ -59,7 +59,7 @@ dessa regularização ou de decisão expressa contrária.
 
 > **Receber ofertas do dia no Jalapão**
 >
-> `[RAZÃO SOCIAL — CNPJ <CNPJ>]`, controladora dos seus dados, enviará para o
+> ANTRANPOTECH SOLUCOES E PROJETOS TRIO VIA LTDA (TRIOVIA), CNPJ 70.750.195/0001-72, controladora dos seus dados de plataforma/contato, enviará para o
 > número informado **1 mensagem por dia** com ofertas espontâneas vigentes
 > (almoço, atividades, eventos) dos atrativos da região que você escolher.
 > Uso exclusivo para esta finalidade — sem compartilhamento com terceiros,
@@ -69,7 +69,7 @@ dessa regularização ou de decisão expressa contrária.
 >
 > ☐ Li e concordo em receber ofertas do dia por WhatsApp (LGPD art. 7º, I)
 >
-> Canal do encarregado: `[EMAIL]` · Política completa: `docs/security/OPTIN-COMUNICACAO-LGPD.md`
+> Canal do encarregado: `adm@triovia.org` (Rafael, encarregado provisório) · Política completa: `docs/security/OPTIN-COMUNICACAO-LGPD.md`
 
 `consent_basis` armazena `sha256` deste texto + versão (`v1-2026-12-07`) —
 mudança no texto exige novo opt-in se ampliar finalidade.
