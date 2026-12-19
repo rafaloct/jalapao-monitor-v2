@@ -113,3 +113,6 @@ tfplan
 *.tfstate.*
 terraform.tfvars
 api/*.egg-info/
+
+# Evidência bruta de teste de campo em tablet físico (screenshot/árvore)
+artifacts/field/

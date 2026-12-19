@@ -108,6 +108,48 @@ Usar acesso mínimo ao repositório, sem credenciais de produção. Nunca copiar
 
 O agente não usa a exceção administrativa de revisão. Se o PR for criado pela conta de Rafael, ele não pode aprovar o próprio PR; o procedimento do mantenedor está em [configuração GitHub](docs/operations/GITHUB_SETUP.md). Devin deve preferir abrir PR como Devin. Compartilhar uma credencial administrativa não permite ao GitHub distinguir humano de agente.
 
+## Tablets físicos, ADB e teste de campo (Muse e subagentes)
+
+Vale quando houver autorização específica para hardware de campo (ver
+"Limites imediatos"). Detalhes e roteiro: [harness de campo](docs/operations/FIELD_HARNESS.md).
+
+- **Dono único do ADB.** A conexão com cada tablet pertence a um único
+  host/daemon (na VM Muse: `~/workspace/adb-owner`, forwarder fixo
+  `127.0.0.1:15551..15554` → IP tailnet do aparelho na porta fixa 5555,
+  watchdog de reconexão). Subagente **nunca** executa `adb kill-server`,
+  `adb start-server`, `adb connect`, `adb disconnect`, `adb tcpip` nem
+  `adb pair` — quem reconecta é o watchdog do dono. Porta dinâmica de
+  depuração sem fio é só para o primeiro pareamento; depois o dono fixa
+  `adb tcpip 5555` uma única vez (persiste até reiniciar o aparelho).
+- **Um dono por aparelho, com lock.** Cada tablet (A Galaxy Tab S4 posto1,
+  B Redmi Pad 2 posto2, C Redmi Pad 2 posto3, D Redmi Note 12 Pro turista)
+  tem um único agente dono durante o roteiro. Toda ação passa pelo lock
+  daquele aparelho (`flock` por device); aparelhos diferentes podem rodar
+  em paralelo, o mesmo aparelho nunca. Dois agentes tocando o mesmo tablet
+  já embaralharam campos e invalidaram evidência.
+- **Wrapper obrigatório.** Deploy, teste de integração e simulação de campo
+  em tablet real só via `bash scripts/run_field_test.sh --device A|B|C|D`
+  (lock de sessão, mock GPS, corte/restauração de rede, screenshot + árvore
+  antes/depois). Comando avulso autorizado usa o wrapper do dono
+  (`~/workspace/adb-owner/tablet <DEV> -- <args>`), que também serializa.
+- **Observar → agir por rótulo → verificar.** Antes de tocar: frame ao vivo
+  (scrcpy) + árvore de acessibilidade (`uiautomator dump`). Toque pelo
+  rótulo/identificador visível, centro calculado dos bounds — nunca
+  coordenada chutada de memória. Uma ação por vez, re-observar e confirmar
+  a mudança (texto, tela, versão ou registro no servidor). Screenshot
+  antes/depois de cada passo que muda estado; reportar evidência, não
+  atividade. Tela bloqueada, diálogo inesperado ou rótulo duplicado = parar.
+- **Mock GPS só staging.** Coordenada simulada entra pelo
+  `MockLocationReceiver` do flavor staging (broadcast explícito, ver
+  FIELD_HARNESS.md) ou pelo wrapper (`--lat/--lon`, `--clear-gps`). Produção
+  não contém o receiver; o wrapper recusa pacote que não termine em
+  `.staging`. Dados de campo simulado são sempre sintéticos.
+- **Rede e estado.** Corte de rede (`--offline`) restaura wifi/dados no fim
+  mesmo em falha. Não apagar dados do app, não desinstalar para "resolver"
+  assinatura, não expor ADB/stream de tela fora de localhost/tailnet.
+  Registrar modelo, Android, bateria, versão do pacote e rota antes do
+  primeiro passo; carregar B/C/D antes do roteiro.
+
 ## Modo LOOP autônomo — `AUTONOMY_ALLOWED=LOOP` (emenda do mantenedor)
 
 Autorização permanente do mantenedor (Rafael, 2026-11-17) para operação em
