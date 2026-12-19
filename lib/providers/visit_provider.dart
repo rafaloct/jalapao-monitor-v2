@@ -23,6 +23,7 @@ import '../utils/secure_id.dart';
 class VisitProvider extends ChangeNotifier {
   final Box<Visit> _visitsBox;
   final Box _configBox;
+  final Box<Place>? _placesBox;
   late final SyncService _syncService;
 
   String? _lastSyncError;
@@ -111,7 +112,7 @@ class VisitProvider extends ChangeNotifier {
     Box<PlaceVisit>? placeVisitsBox,
     Box<Reservation>? reservationsBox,
     ConnectivityProbe? connectivityProbe,
-  }) {
+  }) : _placesBox = placesBox {
     // O mutex de dreno é compartilhado entre as instâncias — a instância que
     // vencer a corrida precisa de todas as boxes para varrer e marcar
     // `isSynced` de qualquer entidade (SYNC-01).
@@ -152,8 +153,17 @@ class VisitProvider extends ChangeNotifier {
 
   String get tabletId => _configBox.get('tabletId', defaultValue: '');
   int get poolCapacity => _configBox.get('poolCapacity', defaultValue: 6);
-  int get bathTimeMinutes =>
-      _configBox.get('bathTimeMinutes', defaultValue: 20);
+
+  /// Ritmo de banho do turno: ajuste local do operador quando existe;
+  /// senão inicializa do ciclo configurado do local ativo
+  /// (`place.bathCycleMinutes ?? 20`, clamp 10–120 — ADR 0004, #372).
+  int get bathTimeMinutes {
+    final local = _configBox.get('bathTimeMinutes');
+    if (local is num) return local.toInt();
+    final placeId = activePlaceId;
+    final place = placeId == null ? null : _placesBox?.get(placeId);
+    return place?.resolvedBathCycleMinutes ?? Place.bathCycleFallbackMinutes;
+  }
 
   /// Buffer de "fotos na entrada" antes do cronômetro de banho (síntese
   /// #4 de `docs/research/RELATOS-DINAMICAS-JALAPAO.md`: o ritual de fotos
@@ -192,6 +202,26 @@ class VisitProvider extends ChangeNotifier {
   /// Liga/desliga o regime exclusivo de hóspedes (síntese #11).
   Future<void> setGuestExclusiveMode(bool enabled) async {
     await _configBox.put('guestExclusiveMode', enabled);
+    notifyListeners();
+  }
+
+  /// Inicializa o ritmo do turno a partir do ciclo configurado do local
+  /// (`place.bathCycleMinutes ?? 20`, clamp 10–120 — ADR 0004, #372).
+  ///
+  /// Roda uma vez por sessão/local: reabrir o dashboard no mesmo turno não
+  /// apaga o ajuste rápido do operador ([saveBathCycle]); trocar de local
+  /// ou de turno (nova `sessionDate`) reinicializa do valor configurado.
+  /// O buffer de fotos é local do tablet e não é tocado aqui.
+  Future<void> initializeBathCycleForPlace(Place? place) async {
+    if (place == null) return;
+    final sessionDate = _configBox.get('sessionDate') as String? ?? '';
+    final seedKey = '${place.id}@$sessionDate';
+    if (_configBox.get('bathCycleSeedKey') == seedKey &&
+        _configBox.containsKey('bathTimeMinutes')) {
+      return;
+    }
+    await _configBox.put('bathTimeMinutes', place.resolvedBathCycleMinutes);
+    await _configBox.put('bathCycleSeedKey', seedKey);
     notifyListeners();
   }
 

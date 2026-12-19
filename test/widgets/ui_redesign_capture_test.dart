@@ -98,6 +98,9 @@ class _VisitProviderStub extends ChangeNotifier implements VisitProvider {
   int get localCycleMinutes => bathTimeMinutes;
 
   @override
+  Future<void> initializeBathCycleForPlace(Place? place) async {}
+
+  @override
   int waitEstimateMinutes(int queuePosition) =>
       queuePosition <= 1 ? 0 : (queuePosition - 1) * localCycleMinutes;
 
