@@ -1,9 +1,16 @@
 # Maestro MCP local/self-hosted e Test Lab só no release (#383)
 
 Decisão de Rafael em 2026-12-19: o loop agêntico de UI roda localmente
-nos tablets físicos com Maestro MCP; Firebase Test Lab deixa de bloquear
-PR comum e push para `main`, ficando somente como gate de nuvem em tag
-`app-v*`, disparo manual ou nightly semanal.
+nos tablets físicos com Maestro MCP; Firebase Test Lab deve deixar de
+bloquear PR comum e push para `main`, ficando somente como gate de nuvem
+em tag `app-v*`, disparo manual ou nightly semanal.
+
+Estado em 2026-12-19: Maestro MCP, fluxos e wrapper estão versionados.
+A alteração dos workflows foi preparada, mas o conector GitHub retornou
+`403 Resource not accessible by integration` ao tentar publicar arquivos
+em `.github/workflows/`; portanto o Test Lab ainda não foi removido do
+CI bloqueante até Rafael/Duet aplicar o patch de workflows. A #383 segue
+aberta por esse gate e pela prova em tablet descrita abaixo.
 
 ## Por quê
 
@@ -77,12 +84,12 @@ Regras que não mudam: agente nunca roda
 único reconecta. Observar frame + árvore antes de tocar, tocar por
 rótulo e re-observar depois.
 
-## CI depois desta mudança
+## CI alvo do patch de workflows pendente
 
-- `.github/workflows/ci.yml` (`pull_request`/`push` para `main`) não
-  contém mais `ci/e2e-testlab` nem o job `ci/changes` que só existia
+- `.github/workflows/ci.yml` (`pull_request`/`push` para `main`) deve
+  deixar de conter `ci/e2e-testlab` e o job `ci/changes` que só existia
   para ele.
-- `.github/workflows/e2e-testlab-release.yml` mantém o walkthrough
+- `.github/workflows/e2e-testlab-release.yml` deve manter o walkthrough
   `integration_test/baseline_operational_walkthrough_test.dart` contra
   PocketBase staging:
   - tag `app-v*` e disparo manual: Pixel Tablet físico;

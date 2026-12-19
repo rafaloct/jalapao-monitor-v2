@@ -55,8 +55,11 @@ Nenhum destes aparece como validado.
 ## Maestro MCP local e Test Lab só no release (#383)
 
 Decisão de Rafael em 2026-12-19: loop agêntico local/self-hosted com
-Maestro MCP nos tablets físicos A/B; Firebase Test Lab fora do caminho
-bloqueante de PR/push e mantido somente em
+Maestro MCP nos tablets físicos A/B; Firebase Test Lab deve sair do
+caminho bloqueante de PR/push e ficar somente em
 `.github/workflows/e2e-testlab-release.yml` (tag `app-v*`, manual ou
 nightly semanal). PR mantém unit/widget, analyze/format, docs/secrets,
-Hub e API. Roteiro: `docs/operations/MAESTRO_MCP_LOCAL.md`.
+Hub e API. Em 2026-12-19 o patch de workflows estava preparado, mas a
+publicação pelo conector GitHub retornou 403 de permissão da integração;
+até Rafael/Duet aplicá-lo, o read-back acima continua sendo o CI vigente.
+Roteiro e bloqueio: `docs/operations/MAESTRO_MCP_LOCAL.md`.
