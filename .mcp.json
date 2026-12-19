@@ -5,6 +5,12 @@
         "mcp-server"
       ],
       "command": "dart"
+    },
+    "maestro": {
+      "command": "maestro",
+      "args": [
+        "mcp"
+      ]
     }
   }
 }

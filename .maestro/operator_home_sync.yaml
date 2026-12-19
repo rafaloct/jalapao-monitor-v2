@@ -1,0 +1,11 @@
+appId: br.gov.to.jalapao.jalapao_monitor.staging
+name: Operador sintético — home e sync (somente leitura)
+tags:
+  - smoke
+  - operator
+  - readonly
+---
+- launchApp
+- assertVisible:
+    text: ".*(Sincronizado|pend\\.|SELECIONAR LOCAL DE MONITORAMENTO|Contas).*"
+- takeScreenshot: operator_home_sync
