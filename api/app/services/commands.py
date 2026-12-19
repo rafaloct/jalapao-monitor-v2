@@ -58,6 +58,15 @@ PAYMENT_STATE_COMMANDS = frozenset(
 # historico de eventos da entidade, como no guarda de recibo (R4).
 # Codigos, mensagens e `details` espelham
 # docs/contracts/examples/payment-print-*.rejected-*.json.
+#
+# Maquina de estados do pagamento (§4.1/§5): `refunded`/`voided` sao
+# terminais e `settled` nao volta a `authorized`/`settled` — sem o
+# guarda, um segundo `payment.settle` apos o estorno integral
+# ressuscitava o pagamento (snapshot zerava o estornado) e permitia
+# estornar o mesmo valor de novo. Verbos no passado
+# (`payment.settled` etc.) sao eventos emitidos em cascata, nao
+# comandos (§5/§6.4); se um cliente os enviar como comando, valem as
+# mesmas transicoes — nao sao via de bypass do guarda.
 PRINT_JOB_STATE_COMMANDS = frozenset(
     {
         "print.request",
@@ -69,6 +78,17 @@ PRINT_JOB_STATE_COMMANDS = frozenset(
         "print.failed",
     }
 )
+# Comando (imperativo ou evento no passado) -> transicao de pagamento.
+PAYMENT_COMMAND_VERBS = {
+    "payment.authorize": "authorize",
+    "payment.authorized": "authorize",
+    "payment.settle": "settle",
+    "payment.settled": "settle",
+    "payment.refund": "refund",
+    "payment.refunded": "refund",
+    "payment.void": "void",
+    "payment.voided": "void",
+}
 PRINT_REPORT_COMMANDS = frozenset({"print.complete", "print.fail"})
 PRINT_TERMINAL_STATES = frozenset({"completed", "failed"})
 # document_kind emitivel cuja serie vive na entidade `receipt`
@@ -354,54 +374,166 @@ async def _payment_print_conflict(
     db: AsyncSession, req: CommandRequest, entity_id: str | None
 ) -> CommandResponse | None:
     """Guarda R5: conflitos payment/print, ou None se aplica."""
-    if req.command == "payment.refund" and entity_id is not None:
-        requested = _as_cents(req.payload.get("amount_cents"))
+    verb = PAYMENT_COMMAND_VERBS.get(req.command)
+    if verb is not None and entity_id is not None:
+        # `amount_cents` explicito invalido (negativo, zero, nao-inteiro)
+        # nunca vira "omitido": no estorno, omitido significa saldo
+        # restante, entao um valor malformado estornaria o total.
+        # `null` segue tratado como omitido (serializacao de opcional).
+        raw_amount = req.payload.get("amount_cents")
+        if verb != "void" and raw_amount is not None:
+            parsed_amount = _as_cents(raw_amount)
+            if parsed_amount is None or parsed_amount == 0:
+                return _rejected(
+                    "payment",
+                    entity_id,
+                    CommandError(
+                        code="INVALID_AMOUNT_CENTS",
+                        message=(
+                            "amount_cents deve ser inteiro positivo "
+                            "em centavos"
+                        ),
+                        details={
+                            "payment_ref": entity_id,
+                            "amount_cents": raw_amount,
+                        },
+                    ),
+                    version=await _current_version(
+                        db, "payment", entity_id
+                    ),
+                )
+
         snapshot = await _payment_snapshot(db, entity_id)
-        if requested is None or snapshot is None:
-            # Omitido = saldo restante, nunca excede; sem historico ou
-            # sem valor original conhecido nao ha saldo que impor.
+        if snapshot is None:
+            # Sem historico payment.* nao ha estado que impor: settle
+            # imediato (§5.2b) e estorno de pagamento so declarado no
+            # recibo (receipt.md §2.1) seguem como antes.
             return None
         state, amount_cents, refunded_cents = snapshot
-        if state not in ("settled", "refunded") or amount_cents is None:
-            return None
-        if requested <= amount_cents - refunded_cents:
-            return None
-        return _rejected(
-            "payment",
-            entity_id,
-            CommandError(
-                code="REFUND_EXCEEDS_AMOUNT",
-                message="Estorno excede o saldo restante do pagamento",
-                details={
-                    "payment_ref": entity_id,
-                    "amount_cents": amount_cents,
-                    "refunded_amount_cents": refunded_cents,
-                    "requested_cents": requested,
-                },
-            ),
-            version=await _current_version(db, "payment", entity_id),
-        )
+        version = await _current_version(db, "payment", entity_id)
 
-    if req.command == "payment.void" and entity_id is not None:
-        snapshot = await _payment_snapshot(db, entity_id)
-        if snapshot is None or snapshot[0] != "settled":
-            # Sem historico, ou ainda `authorized`: void e o caminho.
+        if verb == "authorize":
+            # payment_ref e chave natural (§5.1): reautorizar um
+            # pagamento existente o devolveria a `authorized` e
+            # abriria void/settle sobre dinheiro ja confirmado.
+            return _rejected(
+                "payment",
+                entity_id,
+                CommandError(
+                    code="PAYMENT_REF_ALREADY_EXISTS",
+                    message="Ja existe pagamento com o payment_ref informado",
+                    details={
+                        "payment_ref": entity_id,
+                        "payment_state": state,
+                    },
+                ),
+                version=version,
+            )
+
+        if verb == "settle":
+            if state == "authorized":
+                return None
+            return _rejected(
+                "payment",
+                entity_id,
+                CommandError(
+                    code="PAYMENT_INVALID_STATE",
+                    message=(
+                        "Pagamento nao esta authorized para settle; "
+                        "refunded/voided sao terminais"
+                    ),
+                    details={
+                        "payment_ref": entity_id,
+                        "payment_state": state,
+                    },
+                ),
+                version=version,
+            )
+
+        if verb == "refund":
+            requested = _as_cents(raw_amount)
+            # Excedente primeiro: preserva o exemplo do contrato para
+            # centavo alem do total apos estorno integral.
+            if (
+                requested is not None
+                and state in ("settled", "refunded")
+                and amount_cents is not None
+                and requested > amount_cents - refunded_cents
+            ):
+                return _rejected(
+                    "payment",
+                    entity_id,
+                    CommandError(
+                        code="REFUND_EXCEEDS_AMOUNT",
+                        message=(
+                            "Estorno excede o saldo restante do pagamento"
+                        ),
+                        details={
+                            "payment_ref": entity_id,
+                            "amount_cents": amount_cents,
+                            "refunded_amount_cents": refunded_cents,
+                            "requested_cents": requested,
+                        },
+                    ),
+                    version=version,
+                )
+            if state == "settled":
+                return None
+            # authorized usa void; refunded/voided sao terminais (§5.3).
+            # Inclui o segundo estorno integral (amount omitido), que
+            # antes aplicava de novo sobre o pagamento ja estornado.
+            return _rejected(
+                "payment",
+                entity_id,
+                CommandError(
+                    code="PAYMENT_NOT_SETTLED",
+                    message=(
+                        "Estorno exige pagamento settled; autorizacao "
+                        "nao confirmada usa payment.void"
+                    ),
+                    details={
+                        "payment_ref": entity_id,
+                        "payment_state": state,
+                    },
+                ),
+                version=version,
+            )
+
+        # verb == "void": so `authorized` anula por void (§5.4).
+        if state == "authorized":
             return None
+        if state == "settled":
+            return _rejected(
+                "payment",
+                entity_id,
+                CommandError(
+                    code="PAYMENT_ALREADY_SETTLED",
+                    message=(
+                        "Pagamento confirmado nao pode ser anulado por "
+                        "void; usar payment.refund"
+                    ),
+                    details={
+                        "payment_ref": entity_id,
+                        "payment_state": "settled",
+                    },
+                ),
+                version=version,
+            )
         return _rejected(
             "payment",
             entity_id,
             CommandError(
-                code="PAYMENT_ALREADY_SETTLED",
+                code="PAYMENT_INVALID_STATE",
                 message=(
-                    "Pagamento confirmado nao pode ser anulado por void; "
-                    "usar payment.refund"
+                    "Pagamento em estado terminal nao pode ser anulado "
+                    "por void"
                 ),
                 details={
                     "payment_ref": entity_id,
-                    "payment_state": "settled",
+                    "payment_state": state,
                 },
             ),
-            version=await _current_version(db, "payment", entity_id),
+            version=version,
         )
 
     if req.command in PRINT_REPORT_COMMANDS and entity_id is not None:
