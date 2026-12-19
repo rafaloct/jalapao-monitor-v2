@@ -1,6 +1,6 @@
 # Captação — pilotos de campo Jalapão Monitor v2
 
-- **Data:** 2026-12-07 · **Objetivo:** 2–3 pilotos ativos na alta temporada 2027
+- **Data:** 2026-12-07 · **Atualização 2026-12-19:** decisões PILOTO-1 a PILOTO-5 aprovadas — 1 atrativo fervedouro primeiro, piloto pago desde o dia 1, sem piloto gratuito/eterno, implantação opcional +R$ 3.000, hardware do atrativo, mensalidade `[PREENCHER]`. Script antigo de “uso grátis” aposentado abaixo. Nenhuma mensagem externa é enviada por agente sem gate de Rafael.
 - **Perfil ideal:** fervedouro + pousada + restaurante na mesma chácara (usa fila G-###, reserva, comanda, impressão e modo noite-hóspede de uma vez)
 - **Fonte:** contatos públicos de reserva publicados pelos próprios empreendimentos. LGPD: dados comerciais B2B, não pessoais.
 
@@ -38,7 +38,7 @@
 
 > "Oi! Sou Rafael, desenvolvedor do Tocantins. Estou montando um sistema feito **pro campo real do Jalapão**: o hóspede vê **no próprio celular** a posição na fila do fervedouro e quanto falta — sem instalar app, pelo Wi-Fi que o senhor já tem. Na portaria, um tablet comanda a fila e **imprime o ticket em qualquer impressora** que já existir aí. E pra pousada: reserva, check-in, comanda do restaurante e fechamento do dia no mesmo sistema — funciona offline e imprime recibo não-fiscal.
 >
-> Estou procurando **um fervedouro-pousada pra ser o primeiro** — uso grátis no piloto, em troca do feedback do senhor. Posso te mostrar em 10 min de vídeo. Topa?"
+> Estou procurando **um fervedouro-pousada pra ser o primeiro** — piloto pago com prazo e saída explícitos, sem compromisso de continuar depois — os termos eu te mostro por escrito antes de qualquer dado real. Posso te mostrar em 10 min de vídeo. Topa?"
 
 **Gatilhos de dor (da pesquisa) para o fechamento:**
 - "Turista esperando 1–3h sem saber posição" → QUEUE-01 resolve com o código G-###
