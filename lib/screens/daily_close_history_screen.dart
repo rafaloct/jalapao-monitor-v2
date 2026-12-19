@@ -17,6 +17,7 @@ import '../models/daily_close.dart';
 import '../models/place.dart';
 import '../providers/enterprise_provider.dart';
 import '../services/enterprise/daily_close_report.dart';
+import '../utils/people_text.dart';
 import '../theme/jalapao_theme.dart';
 
 class DailyCloseHistoryScreen extends StatelessWidget {
@@ -40,7 +41,8 @@ class DailyCloseHistoryScreen extends StatelessWidget {
                 padding: EdgeInsets.all(32),
                 child: Text(
                   'Nenhum fechamento calculado ainda.\n'
-                  'Use "Fechamento do dia" na tela de reservas.',
+                  'Na tela de reservas, toque em "Caixa" e depois em '
+                  '"Calcular fechamento".',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: JalapaoTheme.textMuted, fontSize: 16),
                 ),
@@ -111,7 +113,8 @@ class _CloseTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${s.paxEntered} pessoas · ${s.receiptsIssued} recibos'
+                      '${peopleCount(s.paxEntered)} · '
+                      '${s.receiptsIssued == 1 ? '1 recibo' : '${s.receiptsIssued} recibos'}'
                       '${s.gaps.isEmpty ? '' : ' · faltam ${s.gaps.length}'}',
                       style: const TextStyle(color: JalapaoTheme.textMuted),
                     ),

@@ -42,11 +42,23 @@ Nenhum destes aparece como validado.
 - Workflow: `.github/workflows/ci.yml` — triggers `pull_request`/`push` para `main`,
   `permissions: contents: read`, `concurrency` com cancel-in-progress, timeouts por job.
 - Único secret consumido: `E2E_MANAGER_PASSWORD` (senha da conta gestor
-  sintética de **staging**, job `ci/e2e-testlab`; sem ele o job falha com
+  sintética de **staging**, job `release/e2e-testlab` em
+  `.github/workflows/e2e-testlab-release.yml`; sem ele o job falha com
   mensagem explícita — sem fallback literal). Nenhum secret de produção é
-  usado; `pull_request` (não `pull_request_target`). PRs de fork não
-  recebem secrets, então esse job falha neles — comportamento aceito.
+  usado e o workflow de release não roda em `pull_request`.
   Gate de rotação: `docs/security/CREDENTIAL_TRANSITION.md` §6.
 - Os nomes acima são os checks que aparecerão nos PRs. A exigência de status
   obrigatório na proteção de branch é ato administrativo do mantenedor — este
   documento é o read-back de nomes/origem exigido pelo aceite da #21.
+
+
+## Maestro MCP local e Test Lab só no release (#383)
+
+Decisão de Rafael em 2026-12-19: loop agêntico local/self-hosted com
+Maestro MCP nos tablets físicos A/B; Firebase Test Lab saiu do
+caminho bloqueante de PR/push e ficar somente em
+`.github/workflows/e2e-testlab-release.yml` (tag `app-v*`, manual ou
+nightly semanal). PR mantém unit/widget, analyze/format, docs/secrets,
+Hub e API. O PR #385 foi mesclado na `main` em `eead01f` em 2026-12-19,
+com 7/7 checks verdes e sem `ci/e2e-testlab`/`ci/changes` no PR comum.
+Roteiro e bloqueio: `docs/operations/MAESTRO_MCP_LOCAL.md`.

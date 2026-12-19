@@ -276,7 +276,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
     if (_selectedPlace == null) return;
 
     // Valores via onChanged; TextField gerencia os controllers internamente.
-    // guestName é limpo na troca do toggle Anônimo (key recria o campo).
+    // Nome opcional; Anônimo explícito grava só o código G-####.
     String guestName = '';
     String phone = '';
     String notes = '';
@@ -286,7 +286,9 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
     );
     String tableLabel = '';
     int paxCount = 1;
-    bool isAnonymous = true;
+    // Anônimo é escolha explícita do operador (tribunal 2026-12-18):
+    // nasce desligado e nunca desativa o Nome em silêncio.
+    bool isAnonymous = false;
     DateTime scheduledDate = _selectedDate;
     TimeOfDay scheduledTime = TimeOfDay.now();
     final isRestaurant = _selectedPlace!.type == 'restaurante';
@@ -404,56 +406,85 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                     children: [
                       Expanded(
                         child: TextField(
-                          key: ValueKey('guest_$isAnonymous'),
-                          enabled: !isAnonymous,
                           decoration: const InputDecoration(
-                            labelText: 'Nome do responsável',
+                            labelText: 'Nome do responsável (opcional)',
+                            hintText: 'Vazio = código G-#### na reserva',
                             prefixIcon: Icon(Icons.person_outline),
                           ),
-                          onChanged: (v) => setDialogState(() => guestName = v),
+                          onChanged: (v) => setDialogState(() {
+                            guestName = v;
+                            // Digitar nome desfaz o Anônimo às claras.
+                            if (v.trim().isNotEmpty) isAnonymous = false;
+                          }),
                         ),
                       ),
                       const SizedBox(width: 10),
                       SizedBox(
                         height: 56,
-                        child: ElevatedButton(
-                          onPressed: () {
-                            setDialogState(() {
-                              isAnonymous = !isAnonymous;
-                              if (isAnonymous) {
-                                guestName = '';
-                              }
-                            });
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: isAnonymous
-                                ? JalapaoTheme.primaryDeep
-                                : JalapaoTheme.surface,
-                            foregroundColor: isAnonymous
-                                ? JalapaoTheme.onPrimary
-                                : JalapaoTheme.primaryDeep,
-                            side: const BorderSide(
-                              color: JalapaoTheme.primaryDeep,
-                              width: 1.5,
+                        child: Semantics(
+                          button: true,
+                          selected: isAnonymous,
+                          label: isAnonymous
+                              ? 'Reserva anônima ativada: identificada por '
+                                    'código, sem nome. Toque para desativar.'
+                              : 'Ativar reserva anônima: identificada por '
+                                    'código, sem nome.',
+                          child: ElevatedButton(
+                            onPressed: () => setDialogState(
+                              () => isAnonymous = !isAnonymous,
                             ),
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                          ),
-                          child: const Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.person, size: 20),
-                              Text(
-                                'Anônimo',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: isAnonymous
+                                  ? JalapaoTheme.primaryDeep
+                                  : JalapaoTheme.surface,
+                              foregroundColor: isAnonymous
+                                  ? JalapaoTheme.onPrimary
+                                  : JalapaoTheme.primaryDeep,
+                              side: const BorderSide(
+                                color: JalapaoTheme.primaryDeep,
+                                width: 1.5,
                               ),
-                            ],
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  isAnonymous
+                                      ? Icons.check_circle
+                                      : Icons.person_outline,
+                                  size: 20,
+                                ),
+                                const Text(
+                                  'Anônimo',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    isAnonymous
+                        ? 'Reserva anônima: será identificada por código '
+                              'G-#### e o nome não será gravado. Digitar um '
+                              'nome desativa o Anônimo.'
+                        : 'Sem nome, a reserva é identificada por código '
+                              'G-####. Toque em Anônimo para deixar isso '
+                              'explícito.',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: JalapaoTheme.textMuted,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   TextField(
@@ -705,7 +736,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
           module: 'diaria',
           amountCents: totalCents,
           product: 'diaria',
-          description: 'Diaria ${r.guestName} ($nights noite(s))',
+          description: 'Diária ${r.guestName} ($nights noite(s))',
         );
         payRef = res.order.orderRef;
         payMethod = res.order.method;
@@ -1123,7 +1154,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            'FECHAMENTO — ${place.name.toUpperCase()}',
+                            'FECHAMENTO DO DIA — ${place.name.toUpperCase()}',
                             style: Theme.of(context).textTheme.titleLarge
                                 ?.copyWith(
                                   color: JalapaoTheme.primaryDeep,
@@ -1134,7 +1165,12 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                         if (close != null)
                           StatusPill(
                             label:
-                                'rev${close!.revision} ${close!.state.toUpperCase()}',
+                                'revisão ${close!.revision} · '
+                                '${close!.state == 'attested'
+                                    ? 'atestado'
+                                    : close!.state == 'computed'
+                                    ? 'calculado'
+                                    : close!.state}',
                             color: close!.state == 'attested'
                                 ? JalapaoTheme.ok
                                 : JalapaoTheme.warn,
@@ -1204,8 +1240,8 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                               ),
                               label: Text(
                                 busyOp == 'compute'
-                                    ? 'COMPUTANDO...'
-                                    : 'COMPUTAR',
+                                    ? 'CALCULANDO…'
+                                    : 'CALCULAR FECHAMENTO',
                               ),
                             ),
                           ),
@@ -1763,6 +1799,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                           child: _buildReservationsColumn(
                             provider,
                             reservations,
+                            onSiteCount: onSite.length,
                           ),
                         ),
                       ),
@@ -2000,8 +2037,9 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
 
   Widget _buildReservationsColumn(
     PlaceProvider provider,
-    List<Reservation> reservations,
-  ) {
+    List<Reservation> reservations, {
+    int onSiteCount = 0,
+  }) {
     return Column(
       children: [
         Padding(
@@ -2036,7 +2074,9 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
               ),
               const Spacer(),
               StatusPill(
-                label: '${reservations.length} agendadas',
+                label: reservations.length == 1
+                    ? '1 agendada'
+                    : '${reservations.length} agendadas',
                 color: JalapaoTheme.primaryDeep,
               ),
             ],
@@ -2045,10 +2085,14 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
 
         Expanded(
           child: reservations.isEmpty
-              ? const FieldEmptyState(
+              ? FieldEmptyState(
                   icon: Icons.event_available,
-                  title: 'Sem Reservas',
-                  subtitle: 'Nenhuma reserva agendada para este dia.',
+                  title: 'Sem reservas agendadas',
+                  subtitle: onSiteCount == 0
+                      ? 'Nenhuma reserva agendada para este dia.'
+                      : 'Nenhuma reserva agendada para este dia. '
+                            '${onSiteCount == 1 ? '1 grupo está' : '$onSiteCount grupos estão'} '
+                            'no local — veja a coluna "No local".',
                   color: JalapaoTheme.primaryDeep,
                 )
               : ValueListenableBuilder<DateTime>(
@@ -2297,14 +2341,18 @@ class _ReservationCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      reservation.guestName,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: JalapaoTheme.textPrimary,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        reservation.guestName,
+                        softWrap: false,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: JalapaoTheme.textPrimary,
+                        ),
                       ),
-                      overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -2458,14 +2506,18 @@ class _OnSiteCard extends StatelessWidget {
                         Row(
                           children: [
                             Flexible(
-                              child: Text(
-                                reservation.guestName,
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
-                                  color: JalapaoTheme.textPrimary,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  reservation.guestName,
+                                  softWrap: false,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    color: JalapaoTheme.textPrimary,
+                                  ),
                                 ),
-                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                             if (isLongStay) ...[

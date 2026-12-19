@@ -1,0 +1,104 @@
+# Gate de nuvem E2E — Firebase Test Lab somente release/manual/nightly (#383).
+#
+# Decisão de Rafael (2026-12-19): Maestro MCP local/self-hosted nos tablets
+# físicos é o loop agêntico; Test Lab não bloqueia PR comum nem push main.
+# Firebase Test Lab está depreciado, com suporte até 2027-09-30; sucessor é
+# o Google Cloud Developer Device Platform (DDP), migração futura deste
+# gate sem contratar/ativar billing novo nesta etapa.
+# Fontes: https://firebase.google.com/docs/test-lab/migrate-faq
+#         https://maestro.dev/mcp
+#
+# Custo registrado: físico US$5/h acima de 30 min/dia grátis; virtual
+# US$1/h acima de 60 min/dia grátis. Tag/manual usam Pixel Tablet físico;
+# nightly usa tablet virtual para conter custo.
+name: e2e-testlab-release
+
+on:
+  push:
+    tags: ['app-v*']
+  workflow_dispatch:
+    inputs:
+      device:
+        description: 'Dispositivo Test Lab'
+        required: true
+        default: physical
+        type: choice
+        options: [physical, virtual]
+  schedule:
+    # Nightly semanal (segunda 06:00 UTC), fora do caminho de PR.
+    - cron: '0 6 * * 1'
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: e2e-testlab-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  e2e-testlab:
+    name: release/e2e-testlab
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: secret do gestor e2e presente (sem ele, falha explicita)
+        env:
+          E2E_MANAGER_PASSWORD: ${{ secrets.E2E_MANAGER_PASSWORD }}
+        run: |
+          if [ -z "$E2E_MANAGER_PASSWORD" ]; then
+            echo "::error::Secret E2E_MANAGER_PASSWORD ausente. Crie-o em Settings > Secrets and variables > Actions com a senha ATUAL (rotacionada) da conta gestor sintetica de staging."
+            exit 1
+          fi
+      - name: libera disco do runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/boost "$AGENT_TOOLSDIRECTORY" || true
+          docker rmi $(docker images -aq) 2>/dev/null || true
+          df -h /
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.7'
+          channel: stable
+          cache: true
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: 'projects/1072070237989/locations/global/workloadIdentityPools/github-pool/providers/github'
+          service_account: 'sa-ci-github@jalapao-monitor-v2.iam.gserviceaccount.com'
+      - uses: google-github-actions/setup-gcloud@v2
+      - run: flutter pub get
+      - name: Gradle 8.14 (pinado em gradle-wrapper.properties)
+        run: |
+          curl -sLO https://services.gradle.org/distributions/gradle-8.14-bin.zip
+          unzip -oq gradle-8.14-bin.zip -d /tmp/gradle-dist
+          echo "/tmp/gradle-dist/gradle-8.14/bin" >> "$GITHUB_PATH"
+      - name: androidTest APK (runner JUnit)
+        run: cd android && gradle app:assembleStagingDebugAndroidTest --no-daemon
+      - name: app APK staging (walkthrough + PB_URL + gestor e2e)
+        env:
+          E2E_MANAGER_PASSWORD: ${{ secrets.E2E_MANAGER_PASSWORD }}
+        run: flutter build apk --debug --flavor staging --target integration_test/baseline_operational_walkthrough_test.dart --dart-define=PB_URL=https://pb-jalapao-staging.ipexdesenvolvimento.cloud --dart-define=TEST_GESTOR_EMAIL=gestor-e2e@example.invalid --dart-define=TEST_GESTOR_PASSWORD="$E2E_MANAGER_PASSWORD"
+      - name: Firebase Test Lab (release/manual físico, nightly virtual)
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_DEVICE: ${{ inputs.device }}
+        run: |
+          if [ "$EVENT_NAME" = "schedule" ] || [ "$INPUT_DEVICE" = "virtual" ]; then
+            DEVICE="model=MediumTablet.arm,version=35,locale=pt_BR,orientation=portrait"
+          else
+            DEVICE="model=tangorpro,version=36,locale=pt_BR,orientation=portrait"
+          fi
+          echo "Firebase Test Lab device: $DEVICE"
+          TEST_APK=$(ls build/app/outputs/apk/androidTest/staging/debug/*androidTest*.apk | head -1)
+          gcloud firebase test android run \
+            --type instrumentation \
+            --app build/app/outputs/flutter-apk/app-staging-debug.apk \
+            --test "$TEST_APK" \
+            --device "$DEVICE" \
+            --timeout 25m \
+            --project jalapao-monitor-v2 \
+            --results-bucket gs://jalapao-monitor-v2-ftl-results

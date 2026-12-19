@@ -19,6 +19,7 @@ import '../theme/jalapao_theme.dart';
 import '../utils/brt.dart';
 import 'folio_detail_screen.dart';
 import '../utils/folio_labels.dart';
+import '../utils/people_text.dart';
 import '../widgets/folio_widgets.dart';
 
 class FolioScreen extends StatefulWidget {
@@ -69,33 +70,38 @@ class _FolioScreenState extends State<FolioScreen> {
             subtitle: widget.placeName,
             operator: _operator,
           ),
-          body: Column(
-            children: [
-              FolioSyncStrip(operator: _operator),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                child: SegmentedButton<int>(
-                  segments: const [
-                    ButtonSegment(
-                      value: 0,
-                      icon: Icon(Icons.account_balance_wallet_outlined),
-                      label: Text('Contas'),
-                    ),
-                    ButtonSegment(
-                      value: 1,
-                      icon: Icon(Icons.restaurant),
-                      label: Text('Cozinha'),
-                    ),
-                  ],
-                  selected: {_tab},
-                  onSelectionChanged: (selection) =>
-                      setState(() => _tab = selection.first),
+          body: SafeArea(
+            top: false,
+            child: Column(
+              children: [
+                FolioSyncStrip(operator: _operator),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  child: SegmentedButton<int>(
+                    segments: const [
+                      ButtonSegment(
+                        value: 0,
+                        icon: Icon(Icons.account_balance_wallet_outlined),
+                        label: Text('Contas'),
+                      ),
+                      ButtonSegment(
+                        value: 1,
+                        icon: Icon(Icons.restaurant),
+                        label: Text('Cozinha'),
+                      ),
+                    ],
+                    selected: {_tab},
+                    onSelectionChanged: (selection) =>
+                        setState(() => _tab = selection.first),
+                  ),
                 ),
-              ),
-              Expanded(
-                child: _tab == 0 ? _accountsTab(context) : _kitchenTab(context),
-              ),
-            ],
+                Expanded(
+                  child: _tab == 0
+                      ? _accountsTab(context)
+                      : _kitchenTab(context),
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -174,20 +180,32 @@ class _FolioScreenState extends State<FolioScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            stay.stay.tableLabel ?? 'Estadia no local',
-                            style: const TextStyle(
-                              fontFamily: JalapaoTheme.fontFamily,
-                              color: JalapaoTheme.textPrimary,
-                              fontSize: 17,
-                              fontWeight: FontWeight.w700,
+                          // Código G-### inteiro, sem truncar em retrato.
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              stay.stay.stayCode ??
+                                  stay.stay.tableLabel ??
+                                  'Estadia no local',
+                              softWrap: false,
+                              style: const TextStyle(
+                                fontFamily: JalapaoTheme.fontFamily,
+                                color: JalapaoTheme.textPrimary,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                           Text(
-                            stay.paxQty == null
-                                ? 'Sem conta aberta neste tablet'
-                                : '${stay.paxQty} pessoas · sem conta '
-                                      'aberta neste tablet',
+                            [
+                              if (stay.stay.stayCode != null &&
+                                  stay.stay.tableLabel != null)
+                                stay.stay.tableLabel!,
+                              if (stay.paxQty != null)
+                                peopleCount(stay.paxQty!),
+                              'sem conta aberta neste tablet',
+                            ].join(' · '),
                             style: const TextStyle(
                               fontFamily: JalapaoTheme.fontFamily,
                               color: JalapaoTheme.textMuted,
@@ -247,73 +265,85 @@ class _FolioScreenState extends State<FolioScreen> {
     ].join(' · ');
     return Card(
       color: JalapaoTheme.surface,
-      child: InkWell(
-        key: Key('folio_entry_${folio.folioRef}'),
-        borderRadius: BorderRadius.circular(12),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => FolioDetailScreen(
-              operator: _operator,
-              folioRef: folio.folioRef,
-              placeName: widget.placeName,
+      child: Semantics(
+        button: true,
+        label:
+            'Conta ${folioDisplayName(folio, stayCode: entry.stayCode)}, '
+            'saldo ${formatBrlCents(entry.balanceCents)}, '
+            '${folioStateLabel(folio.state)}',
+        child: InkWell(
+          key: Key('folio_entry_${folio.folioRef}'),
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => FolioDetailScreen(
+                operator: _operator,
+                folioRef: folio.folioRef,
+                placeName: widget.placeName,
+              ),
             ),
           ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          folioDisplayName(folio, stayCode: entry.stayCode),
+                          softWrap: false,
+                          style: const TextStyle(
+                            fontFamily: JalapaoTheme.fontFamily,
+                            color: JalapaoTheme.textPrimary,
+                            fontSize: 19,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        details,
+                        style: TextStyle(
+                          fontFamily: JalapaoTheme.fontFamily,
+                          color: entry.ineligibleReason != null
+                              ? JalapaoTheme.warn
+                              : JalapaoTheme.textMuted,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      folioDisplayName(folio),
-                      style: const TextStyle(
-                        fontFamily: JalapaoTheme.fontFamily,
-                        color: JalapaoTheme.textPrimary,
-                        fontSize: 19,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      details,
+                      formatBrlCents(entry.balanceCents),
                       style: TextStyle(
                         fontFamily: JalapaoTheme.fontFamily,
-                        color: entry.ineligibleReason != null
-                            ? JalapaoTheme.warn
-                            : JalapaoTheme.textMuted,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
+                        color: entry.balanceCents > 0
+                            ? JalapaoTheme.primaryDeep
+                            : JalapaoTheme.ok,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: JalapaoTheme.tabularFigures,
                       ),
                     ),
+                    const SizedBox(height: 4),
+                    FolioStateChip.folio(folio.state),
                   ],
                 ),
-              ),
-              const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    formatBrlCents(entry.balanceCents),
-                    style: TextStyle(
-                      fontFamily: JalapaoTheme.fontFamily,
-                      color: entry.balanceCents > 0
-                          ? JalapaoTheme.primaryDeep
-                          : JalapaoTheme.ok,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      fontFeatures: JalapaoTheme.tabularFigures,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  FolioStateChip.folio(folio.state),
-                ],
-              ),
-              const SizedBox(width: 4),
-              const Icon(Icons.chevron_right, color: JalapaoTheme.textMuted),
-            ],
+                const SizedBox(width: 4),
+                const Icon(Icons.chevron_right, color: JalapaoTheme.textMuted),
+              ],
+            ),
           ),
         ),
       ),
@@ -332,7 +362,8 @@ class _FolioScreenState extends State<FolioScreen> {
         builder: (dialogContext, setState) => AlertDialog(
           backgroundColor: JalapaoTheme.background,
           title: Text(
-            'Abrir conta — ${stay.stay.tableLabel ?? 'estadia no local'}',
+            'Abrir conta — '
+            '${stay.stay.stayCode ?? stay.stay.tableLabel ?? 'estadia no local'}',
           ),
           content: SizedBox(
             width: 420,
@@ -598,7 +629,12 @@ class _FolioScreenState extends State<FolioScreen> {
               order: order,
               folioName: () {
                 final folio = _operator.folioByRef(order.folioRef);
-                return folio == null ? null : folioDisplayName(folio);
+                return folio == null
+                    ? null
+                    : folioDisplayName(
+                        folio,
+                        stayCode: _operator.stayCodeFor(folio),
+                      );
               }(),
             ),
             const SizedBox(height: 8),

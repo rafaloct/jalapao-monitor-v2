@@ -8,6 +8,7 @@
 library;
 
 import '../models/folio.dart';
+import '../models/menu_item.dart';
 import '../models/payment.dart';
 
 /// `R$ 1.234,56` a partir de centavos. Negativo: `-R$ 10,00`.
@@ -83,13 +84,66 @@ String chargeSourceLabel(ChargeSource source) => switch (source) {
   ChargeSource.kitchen => 'Cozinha',
 };
 
-/// Nome exibido da conta: rótulo gerado da estadia ou conta de agência.
-/// Nunca nome de hóspede (spec §1.1/§2).
-String folioDisplayName(GuestFolio folio) {
+/// Nome exibido da conta: código da estadia (`G-###`, tribunal
+/// 2026-12-18 — sem ele as estadias sem conta são indistinguíveis),
+/// rótulo gerado da estadia ou conta de agência. Nunca nome de
+/// hóspede (spec §1.1/§2): [stayCode] só chega aqui já normalizado
+/// como código efêmero, nunca como nome digitado.
+String folioDisplayName(GuestFolio folio, {String? stayCode}) {
   if (folio.kind == FolioKind.agency) {
     return 'Agência ${folio.agencyRef ?? ''} · ${folio.period ?? ''}'.trim();
   }
+  final code = stayCode?.trim();
+  if (code != null && code.isNotEmpty) return code;
   return folio.roomLabel ?? 'Conta da estadia';
+}
+
+/// Texto de entrada monetária (`50,00`) a partir de centavos — o
+/// pré-preenchimento do cardápio continua editável pelo operador.
+String brlInputText(int cents) =>
+    (cents / 100).toStringAsFixed(2).replaceAll('.', ',');
+
+String _normalizeMenuText(String value) {
+  const accents = {
+    'á': 'a',
+    'à': 'a',
+    'â': 'a',
+    'ã': 'a',
+    'é': 'e',
+    'ê': 'e',
+    'í': 'i',
+    'ó': 'o',
+    'ô': 'o',
+    'õ': 'o',
+    'ú': 'u',
+    'ç': 'c',
+  };
+  final lower = value.trim().toLowerCase();
+  return lower.split('').map((c) => accents[c] ?? c).join();
+}
+
+/// Item do cardápio que corresponde ao rótulo do lançamento/serviço
+/// (ex.: tipo `Jantar` → item `Jantar` de R\$ 50 do cardápio).
+/// Só itens disponíveis com preço; nome exato vence, depois nome que
+/// começa/contém o rótulo, depois categoria igual. `null` = sem
+/// correspondência honesta — o operador digita o valor.
+MenuItem? menuItemForLabel(List<MenuItem> items, String label) {
+  final wanted = _normalizeMenuText(label);
+  if (wanted.isEmpty) return null;
+  final candidates =
+      items.where((item) => item.isAvailable && item.priceCents > 0).toList()
+        ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+  for (final item in candidates) {
+    if (_normalizeMenuText(item.name) == wanted) return item;
+  }
+  for (final item in candidates) {
+    final name = _normalizeMenuText(item.name);
+    if (name.startsWith(wanted) || name.contains(wanted)) return item;
+  }
+  for (final item in candidates) {
+    if (_normalizeMenuText(item.category) == wanted) return item;
+  }
+  return null;
 }
 
 /// Frase de campo para cada conflito nomeado da spec §6.

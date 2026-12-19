@@ -111,7 +111,7 @@ class _PlaceOffersDialogState extends State<PlaceOffersDialog> {
       widget.place.id,
     );
     return AlertDialog(
-      title: Text('Avisar hoje — ${widget.place.name}'),
+      title: Text('Avisos de hoje — ${widget.place.name}'),
       content: SizedBox(
         width: 560,
         child: SingleChildScrollView(

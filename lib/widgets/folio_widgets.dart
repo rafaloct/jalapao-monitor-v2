@@ -33,6 +33,17 @@ class FolioHeader extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Safe-area: o título não pode ficar sob a barra de status
+    // (tribunal 2026-12-18). O Scaffold reserva preferredSize +
+    // padding superior; o SafeArea consome esse padding aqui dentro
+    // sem tocar no ScreenHeader compartilhado (issue #374).
+    return ColoredBox(
+      color: JalapaoTheme.surface,
+      child: SafeArea(bottom: false, child: _header(context)),
+    );
+  }
+
+  Widget _header(BuildContext context) {
     return ScreenHeader(
       leading: IconButton(
         key: const Key('folio_back'),
@@ -46,6 +57,8 @@ class FolioHeader extends StatelessWidget implements PreferredSizeWidget {
         SyncBadge(
           pending: operator.pendingOutboxCount,
           hasError: operator.syncError != null,
+          // Estado único entre telas (#374): mesma hora da home.
+          lastSyncAt: operator.lastSyncAt,
           onTap: () => operator.forceSync(),
           tooltip: operator.syncError ?? 'Sincronizar',
         ),
