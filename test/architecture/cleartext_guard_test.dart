@@ -62,6 +62,65 @@ void main() {
     });
   });
 
+  test('nenhum manifesto liga cleartext global nem config fora do mapa', () {
+    // Buraco que os testes acima não viam: `usesCleartextTraffic="true"`
+    // em qualquer manifesto (debug/profile/staging/e2e) libera HTTP para
+    // todos os domínios e anula a lista fechada de domínios; e um
+    // `networkSecurityConfig` novo apontaria para exceções fora do mapa.
+    final manifests = Directory('android')
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where((f) => f.path.endsWith('AndroidManifest.xml'))
+        .toList();
+    expect(manifests, isNotEmpty);
+    const configOwners = {
+      'android/app/src/staging/AndroidManifest.xml',
+      'android/app/src/e2e/AndroidManifest.xml',
+    };
+    for (final manifest in manifests) {
+      final path = manifest.path.replaceAll(r'\', '/');
+      final xml = manifest.readAsStringSync();
+      expect(
+        xml,
+        isNot(contains('usesCleartextTraffic')),
+        reason: '$path não pode liberar cleartext global (#46)',
+      );
+      if (configOwners.contains(path)) {
+        expect(
+          xml,
+          contains(
+            'android:networkSecurityConfig="@xml/network_security_config"',
+          ),
+          reason: '$path deve apontar só para a config do flavor (#46)',
+        );
+      } else {
+        expect(
+          xml,
+          isNot(contains('networkSecurityConfig')),
+          reason: '$path fora do mapa de exceções cleartext (#46)',
+        );
+      }
+    }
+    // Nas configs dos flavors, a exceção é só por domínio listado:
+    // `base-config` com cleartext liberaria o resto do tráfego.
+    for (final config in [
+      'android/app/src/staging/res/xml/network_security_config.xml',
+      'android/app/src/e2e/res/xml/network_security_config.xml',
+    ]) {
+      final xml = File(config).readAsStringSync();
+      expect(
+        xml,
+        isNot(contains('base-config')),
+        reason: '$config sem base-config cleartext (#46)',
+      );
+      expect(
+        'cleartextTrafficPermitted="true"'.allMatches(xml).length,
+        1,
+        reason: '$config com uma única exceção, por domínio (#46)',
+      );
+    }
+  });
+
   test('env examples apontam PB_URL HTTPS no mapa canônico', () {
     final expected = {
       'env/staging.example.json':
