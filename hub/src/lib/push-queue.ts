@@ -483,6 +483,12 @@ export async function dispatchQueuePushes(deps: DispatchDeps): Promise<DispatchR
         result.sent += 1;
       } catch (err) {
         const status = pushErrorStatus(err);
+        // Diagnóstico sem dado do aparelho: só o HTTP do serviço de push
+        // (ou o código do erro de rede), nunca endpoint/token/corpo.
+        const code = (err as { code?: unknown })?.code;
+        console.error(
+          `[push-fila] envio falhou status=${status ?? 'sem-http'} code=${typeof code === 'string' ? code : '-'}`,
+        );
         if (status === 404 || status === 410) {
           // Inscrição expirada/revogada: limpa e segue para os demais.
           await deps.store.deleteSubscription(sub.id).catch(() => {});
