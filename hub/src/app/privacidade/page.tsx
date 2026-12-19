@@ -93,8 +93,10 @@ export default function PrivacidadePage() {
                 (<code>atrativos-lang</code>), só para lembrar o idioma.
               </li>
               <li>
-                Para mostrar uma página de aviso quando não há internet, o app guarda essa página no seu
-                aparelho. Ela não contém dados seus.
+                Para funcionar sem internet, o app guarda no seu aparelho a página de aviso e as páginas de
+                atrativos que você já visitou, atualizando-as quando a conexão volta. A situação exibida sem
+                conexão pode estar desatualizada. Essas cópias não contêm dados pessoais seus e podem ser
+                apagadas limpando os dados do app/navegador.
               </li>
               <li>
                 <strong>Localização, só se você pedir.</strong> O botão &quot;Perto de mim&quot; pede ao aparelho a

@@ -78,12 +78,7 @@ export default function AtrativosLayout({ children }: Readonly<{ children: React
                   {t.homeLink}
                 </Link>
               )}
-              <Link
-                href="/fila"
-                className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-semibold text-jalapao-primaryDeep underline decoration-jalapao-primary/40 underline-offset-2"
-              >
-                {t.queueLink}
-              </Link>
+              {/* v1 TWA (#268): escopo só /atrativos; /fila fica fora do app. */}
               <AtrativosLanguageToggle />
             </div>
           </div>

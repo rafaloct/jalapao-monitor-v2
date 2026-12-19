@@ -459,3 +459,18 @@ describe('place-copy.json — regra de veracidade', () => {
     }
   });
 });
+
+describe('#268 v1 — duplicado Beija-Flor escondido sem apagar dado', () => {
+  it('mantém um card e esconde o id marcado revisar quando há duplicado', () => {
+    const canonical = makePlace({ id: 'et41yrm3g2n10bb', name: 'Fervedouro Beija-Flor' });
+    const duplicate = makePlace({ id: 'ihqus0vqfwipj73', name: 'Fervedouro Beija-Flor' });
+    const places = [duplicate, canonical];
+    assert.deepEqual(buildAttractionIndex(places).map((c) => c.id), ['et41yrm3g2n10bb']);
+    assert.equal(findPublicAttraction(places, 'ihqus0vqfwipj73'), null);
+    assert.deepEqual(Object.keys(buildSituationMap(places)), ['et41yrm3g2n10bb']);
+  });
+  it('se só o marcado revisar existir, ele continua visível', () => {
+    const only = makePlace({ id: 'ihqus0vqfwipj73', name: 'Fervedouro Beija-Flor' });
+    assert.deepEqual(buildAttractionIndex([only]).map((c) => c.id), ['ihqus0vqfwipj73']);
+  });
+});

@@ -23,7 +23,7 @@ const pt = {
     homeLink: 'Início',
     queueLink: 'Já está na fila? Ver sua posição',
     footerProject:
-      'Jalapão Monitor — pesquisa de extensão UFT / FAPT / SEPLAN para o monitoramento do fluxo turístico e o Plano de Manejo do território.',
+      'Atrativos do Jalapão — plataforma mantida pela TrioVia para acompanhar o fluxo turístico e apoiar a visita responsável ao território.',
     footerDisclaimer:
       'A situação de cada local vem dos registros dos monitores de campo e é uma estimativa operacional. Horários em horário de Brasília. Fotos: créditos indicados em cada página.',
     photoAlt: 'Foto de {title}',
@@ -179,7 +179,7 @@ const pt = {
     body:
       'Não foi possível consultar os dados dos atrativos agora. Isso costuma ser passageiro: tente de novo em alguns minutos.',
     retry: 'Tentar de novo',
-    queue: 'Ver posição na fila',
+    queue: 'Ver atrativos',
   },
   notFound: {
     title: 'Página não disponível',
@@ -221,7 +221,7 @@ export const ATRATIVOS_I18N: Record<AtrativosLang, AtrativosDictionary> = {
       homeLink: 'Home',
       queueLink: 'Already in line? See your place',
       footerProject:
-        'Jalapão Monitor — extension research by UFT / FAPT / SEPLAN to monitor tourist flow and the territory’s Management Plan.',
+        'Atrativos do Jalapão — a platform maintained by TrioVia to follow tourist flow and support responsible visits to the territory.',
       footerDisclaimer:
         'Each place’s status comes from records kept by field monitors and is an operational estimate. Times are Brasília time. Photo credits are listed on each page.',
       photoAlt: 'Photo of {title}',
@@ -378,7 +378,7 @@ export const ATRATIVOS_I18N: Record<AtrativosLang, AtrativosDictionary> = {
       body:
         'We could not load attraction data right now. This is usually temporary: try again in a few minutes.',
       retry: 'Try again',
-      queue: 'See my place in line',
+      queue: 'See attractions',
     },
     notFound: {
       title: 'Page not available',
@@ -415,7 +415,7 @@ export const ATRATIVOS_I18N: Record<AtrativosLang, AtrativosDictionary> = {
       homeLink: 'Inicio',
       queueLink: '¿Ya estás en la fila? Ver tu posición',
       footerProject:
-        'Jalapão Monitor — investigación de extensión UFT / FAPT / SEPLAN para el monitoreo del flujo turístico y el Plan de Manejo del territorio.',
+        'Atrativos do Jalapão — plataforma mantenida por TrioVia para seguir el flujo turístico y apoyar la visita responsable al territorio.',
       footerDisclaimer:
         'La situación de cada lugar proviene de los registros de los monitores de campo y es una estimación operativa. Horarios en hora de Brasilia. Créditos de las fotos indicados en cada página.',
       photoAlt: 'Foto de {title}',
@@ -572,7 +572,7 @@ export const ATRATIVOS_I18N: Record<AtrativosLang, AtrativosDictionary> = {
       body:
         'No fue posible consultar los datos de los atractivos ahora. Suele ser pasajero: intenta de nuevo en unos minutos.',
       retry: 'Intentar de nuevo',
-      queue: 'Ver posición en la fila',
+      queue: 'Ver atractivos',
     },
     notFound: {
       title: 'Página no disponible',
