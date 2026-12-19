@@ -213,10 +213,23 @@ class AuthService extends ChangeNotifier {
           );
       return true;
     } on ClientException catch (e) {
-      if (e.statusCode == 401 || e.statusCode == 403 || e.statusCode == 404) {
+      // 404 aqui não é falta de login: o PocketBase responde 404 quando a
+      // updateRule de `places` nega a transição (ex.: CLPI pendente/veto —
+      // APR-1, migration 1798700000) ou o registro não existe. Logar
+      // "requires auth" com a gestora logada mandou o diagnóstico para o
+      // lugar errado no fechamento da #323.
+      if (e.statusCode == 401 || e.statusCode == 403) {
         debugPrint(
-          '[AuthService] Approve requires PocketBase auth. '
-          'Configure usuário gestor em ${AppConfig.pbUrl}/_/',
+          '[AuthService] Approve recusado por autenticação '
+          '(${e.statusCode}). Sessão do gestor inválida ou expirada.',
+        );
+        return false;
+      }
+      if (e.statusCode == 404) {
+        debugPrint(
+          '[AuthService] Approve negado pela regra do servidor (404): '
+          'place inexistente ou transição para active barrada '
+          '(CLPI pendente/veto/visibilidade restrita).',
         );
         return false;
       }
@@ -237,10 +250,10 @@ class AuthService extends ChangeNotifier {
           .update(placeId, body: {'status': 'rejected'});
       return true;
     } on ClientException catch (e) {
-      if (e.statusCode == 401 || e.statusCode == 403 || e.statusCode == 404) {
-        debugPrint('[AuthService] Reject requires PocketBase auth.');
-        return false;
-      }
+      // Idem approvePlace: 404 é regra/inexistência, não falta de login.
+      debugPrint(
+        '[AuthService] Reject recusado pelo servidor (${e.statusCode}).',
+      );
       return false;
     } catch (e) {
       debugPrint('[AuthService] Reject place error: $e');
