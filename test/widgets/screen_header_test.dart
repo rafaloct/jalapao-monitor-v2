@@ -371,9 +371,7 @@ void main() {
       );
     });
 
-    testWidgets('chip de ocupação não trunca LIVRE/ATENÇÃO', (
-      tester,
-    ) async {
+    testWidgets('chip de ocupação não trunca LIVRE/ATENÇÃO', (tester) async {
       for (final (size, occupancy, label) in [
         (const Size(1280, 800), 10, 'LIVRE · 10%'),
         (const Size(1280, 800), 90, 'ATENÇÃO · 90%'),

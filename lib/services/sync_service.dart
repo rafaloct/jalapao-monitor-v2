@@ -147,6 +147,7 @@ class SyncService {
   StreamSubscription<bool>? _reconnectSub;
   bool _started = false;
   int _backoffStreak = 0;
+
   /// Estado visível do sync é do APARELHO, não da instância (#374): os
   /// dois providers criam instâncias próprias sobre a mesma outbox e o
   /// tribunal viu home "Sincronizado" x Contas "Ainda não sincronizou".

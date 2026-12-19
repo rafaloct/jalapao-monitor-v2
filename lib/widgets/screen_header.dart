@@ -215,9 +215,7 @@ class _HeaderActionsBarState extends State<HeaderActionsBar> {
           onTap: () => _scrollByPage(right: right),
           child: Container(
             width: 36,
-            constraints: const BoxConstraints(
-              minHeight: JalapaoTheme.minTouch,
-            ),
+            constraints: const BoxConstraints(minHeight: JalapaoTheme.minTouch),
             alignment: Alignment.center,
             decoration: BoxDecoration(
               gradient: LinearGradient(
