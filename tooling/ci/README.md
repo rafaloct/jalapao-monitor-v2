@@ -50,3 +50,16 @@ Nenhum destes aparece como validado.
 - Os nomes acima são os checks que aparecerão nos PRs. A exigência de status
   obrigatório na proteção de branch é ato administrativo do mantenedor — este
   documento é o read-back de nomes/origem exigido pelo aceite da #21.
+
+
+## Maestro MCP local e Test Lab só no release (#383)
+
+Decisão de Rafael em 2026-12-19: loop agêntico local/self-hosted com
+Maestro MCP nos tablets físicos A/B; Firebase Test Lab deve sair do
+caminho bloqueante de PR/push e ficar somente em
+`.github/workflows/e2e-testlab-release.yml` (tag `app-v*`, manual ou
+nightly semanal). PR mantém unit/widget, analyze/format, docs/secrets,
+Hub e API. Em 2026-12-19 o patch de workflows estava preparado, mas a
+publicação pelo conector GitHub retornou 403 de permissão da integração;
+até Rafael/Duet aplicá-lo, o read-back acima continua sendo o CI vigente.
+Roteiro e bloqueio: `docs/operations/MAESTRO_MCP_LOCAL.md`.
