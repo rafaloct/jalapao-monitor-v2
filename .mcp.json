@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "dart": {
+      "args": [
+        "mcp-server"
+      ],
+      "command": "dart"
+    }
+  }
+}
