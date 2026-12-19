@@ -1891,6 +1891,26 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
             ),
           ),
           const SizedBox(width: 8),
+          // Chip de ocupação FORA da área rolável (campo 20607): dentro
+          // dela, rolar para revelar Bilhete/Menu/Contas cortava o chip
+          // à esquerda ("…/20 hóspedes") e o operador perdia a contagem
+          // glanceable justamente ao abrir as ações. Estado não rola;
+          // só ações rolam. O seletor de local (Flexible) cede a largura.
+          if (_selectedPlace != null) ...[
+            OccupancyGaugePill(
+              key: const Key('header_occupancy_pill'),
+              occupancy: occupancy,
+              capacity: capacity,
+              // Retrato/estreito: sem a unidade ("hóspedes") o chip fixo
+              // cabe ao lado de Local/seletor/Hoje sem overflow; a
+              // contagem + LIVRE/ATENÇÃO/LOTADO seguem inteiros e o
+              // rótulo semântico mantém "Ocupação X de Y".
+              unitLabel: MediaQuery.sizeOf(context).width < 900
+                  ? null
+                  : _unitLabel(_selectedPlace!.type).toLowerCase(),
+            ),
+            const SizedBox(width: 4),
+          ],
           Expanded(
             // Gestor/Sync fixos fora da rolagem: o operador nunca deve
             // concluir que sumiram (campo 2026-12-18). As demais ações
@@ -1898,12 +1918,6 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
             child: HeaderActionsBar(
               scrollableActions: [
                 if (_selectedPlace != null) ...[
-                  OccupancyGaugePill(
-                    occupancy: occupancy,
-                    capacity: capacity,
-                    unitLabel: _unitLabel(_selectedPlace!.type).toLowerCase(),
-                  ),
-                  const SizedBox(width: 4),
                   // Venda avulsa de bilhete em qualquer local (2026-12-14).
                   SalesActionButtons(
                     place: _selectedPlace!,
@@ -2052,27 +2066,39 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                 size: 20,
               ),
               const SizedBox(width: 8),
-              const Text(
-                'RESERVAS',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: JalapaoTheme.primaryDeep,
-                  letterSpacing: 1.0,
+              // Título flexível: em retrato a coluna tem ~358dp e
+              // título+data+pill transbordavam 78px (pré-existente,
+              // achado pelo teste do chip 20607). Ellipsis no título,
+              // pill de contagem sempre inteiro.
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      const TextSpan(
+                        text: 'RESERVAS',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: JalapaoTheme.primaryDeep,
+                          letterSpacing: 1.0,
+                        ),
+                      ),
+                      TextSpan(
+                        text:
+                            ' ${isBrtToday(_selectedDate) ? '(Hoje)' : DateFormat('dd/MM').format(_selectedDate)}',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: JalapaoTheme.textMuted,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               const SizedBox(width: 6),
-              Text(
-                isBrtToday(_selectedDate)
-                    ? '(Hoje)'
-                    : DateFormat('dd/MM').format(_selectedDate),
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: JalapaoTheme.textMuted,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const Spacer(),
               StatusPill(
                 label: reservations.length == 1
                     ? '1 agendada'

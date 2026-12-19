@@ -254,4 +254,71 @@ void main() {
     );
     expect(tester.getSize(register).height, greaterThanOrEqualTo(48));
   });
+
+  // Campo 20607: o chip de ocupação era o primeiro item da área rolável
+  // do cabeçalho; rolar para revelar Bilhete/Menu/Contas cortava o chip
+  // à esquerda ("…/20 hóspedes"). Estado glanceable não rola: o chip fica
+  // fixo, inteiro e imóvel depois da rolagem das ações.
+  for (final size in [const Size(1280, 800), const Size(800, 1280)]) {
+    testWidgets('chip de ocupação inteiro e fixo após rolar ações em $size', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final place = Place(
+        id: 'synthetic-place',
+        name: 'TESTE FOLIO — Pousada Sintética',
+        type: 'pousada',
+        latitude: 0,
+        longitude: 0,
+        capacityTotal: 20,
+        ownerName: '',
+        contactPhone: '',
+        status: 'active',
+      );
+      final places = _PlaceProviderStub(place);
+      final auth = _AuthServiceStub();
+      addTearDown(places.dispose);
+      addTearDown(auth.dispose);
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<PlaceProvider>.value(value: places),
+            ChangeNotifierProvider<AuthService>.value(value: auth),
+          ],
+          child: MaterialApp(
+            theme: JalapaoTheme.fieldHighContrast,
+            home: const PlaceReservationScreen(),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(tester.takeException(), isNull);
+
+      final pill = find.byKey(const Key('header_occupancy_pill'));
+      expect(pill, findsOneWidget);
+      final before = tester.getRect(pill);
+      expect(before.left, greaterThanOrEqualTo(0));
+      expect(before.right, lessThanOrEqualTo(size.width));
+      expect(find.text('0 / 20'), findsOneWidget);
+
+      // Rola as ações até o fim (chevron "Mais ações", quando há
+      // transbordo) — o chip não pode se mover nem cortar.
+      final hint = find.byKey(const Key('header_actions_scroll_hint'));
+      if (hint.evaluate().isNotEmpty) {
+        await tester.tap(hint);
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+      expect(tester.takeException(), isNull);
+      final after = tester.getRect(pill);
+      expect(after, before, reason: 'chip moveu/cortou ao rolar ações');
+      expect(find.text('0 / 20'), findsOneWidget);
+    });
+  }
 }
