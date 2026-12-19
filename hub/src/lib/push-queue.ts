@@ -33,7 +33,11 @@
 
 import { createHash, timingSafeEqual } from 'node:crypto';
 
-import webpush from 'web-push';
+// web-push 4 é ESM-only e NÃO tem default export: `import webpush from
+// 'web-push'` compila (os @types são da linha 3.x), mas em runtime o
+// default é undefined e todo envio morre sem HTTP. Import nomeado é o
+// contrato da v4 — regressão coberta em hub/tests/push-queue.test.ts.
+import { sendNotification } from 'web-push';
 
 import pb from './pb';
 import { serviceCredentialsFromEnv } from './pb-service';
@@ -379,7 +383,7 @@ export function pushErrorStatus(err: unknown): number | null {
 export function createWebPushSender(vapid: VapidConfig): PushSender {
   return {
     async send(sub, payload) {
-      await webpush.sendNotification(
+      await sendNotification(
         { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
         payload,
         {
