@@ -182,6 +182,7 @@ export default function ParticiparPage() {
                       playsInline
                       poster="/captacao/poster_fervedouro.jpg"
                       aria-label="Vídeo 1: Um grupo do começo ao fim no fervedouro"
+                      aria-describedby="video-fervedouro-descricao"
                       className="block aspect-[16/10] w-full"
                     >
                       <source src="/captacao/cenario_01_fervedouro.mp4" type="video/mp4" />
@@ -201,6 +202,23 @@ export default function ParticiparPage() {
                     O posto registra o grupo, manda para a água e marca a saída. O tablet envia tudo ao servidor quando
                     há sinal.
                   </p>
+                  <details id="video-fervedouro-descricao" className="mt-3 text-sm text-jalapao-textMuted">
+                    <summary className="min-h-[44px] cursor-pointer font-semibold text-jalapao-primaryDeep">
+                      Descrição do vídeo 1 (para quem não pode assistir)
+                    </summary>
+                    <p className="mt-2 leading-relaxed">
+                      Na tela do tablet do fervedouro, o monitor registra um grupo com código curto, sem nome nem CPF.
+                      O grupo aparece na fila de espera, depois entra na água com o cronômetro do ciclo visível e o
+                      tablet avisa perto da troca. Ao sair, o monitor marca a conclusão e o selo Sync OK mostra que o
+                      registro foi enviado ao servidor.
+                    </p>
+                    <p className="mt-2">
+                      <a href="/captacao/cenario_01_fervedouro.mp4" className="font-semibold text-jalapao-primaryDeep underline">
+                        Abrir o arquivo do vídeo 1
+                      </a>{' '}
+                      se o reprodutor não funcionar no seu aparelho.
+                    </p>
+                  </details>
                   <div className="mt-4">
                     <h4 className="text-sm font-bold text-jalapao-text">O que reparar</h4>
                     <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm text-jalapao-textMuted">
@@ -282,6 +300,7 @@ export default function ParticiparPage() {
                       playsInline
                       poster="/captacao/poster_restaurante.jpg"
                       aria-label="Vídeo 2: Entrada, mesa e fechamento num restaurante"
+                      aria-describedby="video-restaurante-descricao"
                       className="block aspect-[16/10] w-full"
                     >
                       <source src="/captacao/cenario_02_restaurante.mp4" type="video/mp4" />
@@ -301,6 +320,22 @@ export default function ParticiparPage() {
                     A equipe registra a chegada do grupo com um toque, acompanha quem está no local e fecha a conta com
                     recibo.
                   </p>
+                  <details id="video-restaurante-descricao" className="mt-3 text-sm text-jalapao-textMuted">
+                    <summary className="min-h-[44px] cursor-pointer font-semibold text-jalapao-primaryDeep">
+                      Descrição do vídeo 2 (para quem não pode assistir)
+                    </summary>
+                    <p className="mt-2 leading-relaxed">
+                      Na tela do tablet do restaurante, a equipe registra a chegada do grupo com um toque, sem pedir
+                      nome. O painel mostra quantas pessoas estão no local e quantas vagas sobram. No fim, o check-out
+                      fecha a conta e gera um recibo não fiscal; a cobrança é opcional.
+                    </p>
+                    <p className="mt-2">
+                      <a href="/captacao/cenario_02_restaurante.mp4" className="font-semibold text-jalapao-primaryDeep underline">
+                        Abrir o arquivo do vídeo 2
+                      </a>{' '}
+                      se o reprodutor não funcionar no seu aparelho.
+                    </p>
+                  </details>
                   <div className="mt-4">
                     <h4 className="text-sm font-bold text-jalapao-text">O que reparar</h4>
                     <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm text-jalapao-textMuted">
