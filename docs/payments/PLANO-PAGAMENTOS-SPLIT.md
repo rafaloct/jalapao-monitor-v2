@@ -305,3 +305,20 @@ contador (ver ressalvas abaixo).
   `docs/operations/PILOT_PLAN.md` §2/§7.
 - Estes valores ficam registrados nestes documentos internos do repo;
   publicação em site ou material externo segue gate expresso de Rafael.
+
+
+### 7.5 Implementação checkout acumulado (2026-12-20, #160)
+
+Autorizado por Rafael em 2026-12-20. Implementado no pay-api:
+`method=triovia_checkout` + `payout_term_days` 7/15/30 (taxa 2,5%/1,75%/1%
+substitui o 1%, sem `application_fee`, cobrança na conta coletora TrioVia via
+`PAYAPI_TRIOVIA_COLLECTOR_TOKEN`, fail-closed 503 sem token). Webhook `paid`
+agenda `payout_due_at = paid_at + prazo`; ledger expõe `payout_by_term`,
+pendente/vencido/repassado/estornado; estorno antes do repasse cancela
+(`cancelled_refund`), depois marca `refund_after_payout` (clawback manual);
+`POST /orders/{ref}/mark-payout-paid` só registra repasse já feito fora do
+sistema (não move dinheiro) e só após vencimento. Base de cálculo adotada:
+bruto movimentado, prazo corrido desde pagamento confirmado — **[CONFIRMAR
+contador]** junto com NF/NFS-e, modelo transitório × receita e chargeback.
+Go-live real exige token coletor PJ no ambiente, deploy com backup/rollback e
+primeiro atrativo cadastrado; nenhum dinheiro real novo foi movido na prova.

@@ -53,6 +53,9 @@ class Settings(BaseSettings):
     # Chave compartilhada exigida em X-Device-Key nas rotas operacionais
     # (ver app/auth.py). Fail-closed: vazia/so-espacos => 503, salvo
     # transicao explicita PAYAPI_ALLOW_EMPTY_DEVICE_KEY=true (default false).
+    # Checkout acumulado TrioVia (#160): token da conta coletora PJ TrioVia.
+    # Fail-closed: vazio => method=triovia_checkout recusado 503.
+    triovia_collector_token: str = ""
     device_key: str = ""
     allow_empty_device_key: bool = False
 

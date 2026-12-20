@@ -84,6 +84,14 @@ class PaymentOrder(Base):
     pix_qr_code: Mapped[str | None] = mapped_column(Text, nullable=True)
     pix_qr_base64: Mapped[str | None] = mapped_column(Text, nullable=True)
     external_reference: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    # Checkout acumulado TrioVia (#160): prazo repasse 7/15/30d, taxa por prazo
+    # substitui 1% (platform_fee_bps=250/175/100). payout_status:
+    # ''|pending|paid_out|cancelled_refund|refund_after_payout
+    payout_term_days: Mapped[int] = mapped_column(Integer, default=0)
+    payout_status: Mapped[str] = mapped_column(String(24), default="")
+    paid_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    payout_due_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    payout_paid_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[dt.datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow
     )
