@@ -781,7 +781,8 @@ não expõe `meal_cutoff_local` ao serviço e o Hub usa o default da spec
 
 Ponte Chatwoot → Hub (`POST /api/whatsapp/operador`): o operador escreve no
 WhatsApp oficial, a ponte entende a intenção num schema fechado, pede SIM e só
-então grava. Código em `hub/src/lib/whatsapp-operator*.ts`.
+então grava. Código em `hub/src/lib/whatsapp-operator*.ts`. Operação (ligar, pausar, vincular, trocar segredo, reverter):
+[`operations/WHATSAPP_OPERADOR.md`](operations/WHATSAPP_OPERADOR.md).
 
 ### `whatsapp_operator_links`
 
