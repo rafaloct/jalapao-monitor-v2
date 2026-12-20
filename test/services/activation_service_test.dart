@@ -52,7 +52,11 @@ void main() {
       deviceLabel: 'TAB-DEMO',
     );
     expect(uri.toString(), 'https://hub-staging.example.invalid/api/ativacao');
-    expect(headers['Authorization'], 'Bearer ' 'sintetico');
+    expect(
+      headers['Authorization'],
+      'Bearer '
+      'sintetico',
+    );
     expect(body, {'key': key, 'deviceLabel': 'TAB-DEMO'});
     expect(result.placeId, 'plc_sintetico');
     expect(result.plan, 'demo');
