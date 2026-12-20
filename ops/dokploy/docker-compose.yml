@@ -96,6 +96,11 @@ services:
       - TURNSTILE_SECRET_KEY=${TURNSTILE_SECRET_KEY:-}
       - GOOGLE_VISION_API_KEY=${GOOGLE_VISION_API_KEY:-}
       - CONTRIB_SALT=${CONTRIB_SALT:-}
+      # Ativação por chave trial/demo (ACT-1). Pepper do HMAC das chaves;
+      # segredo só no env do Dokploy, nunca no git. Sem ele o resgate usa
+      # sha256 puro (modo staging); produção deve definir antes de gerar
+      # chaves reais. Trocar o pepper invalida chaves já geradas.
+      - ACTIVATION_KEY_PEPPER=${ACTIVATION_KEY_PEPPER:-}
       # App do turista na Play (TWA, #268). Pacote e impressões digitais são
       # públicos (o próprio assetlinks.json os publica): assinatura de apps
       # da Play (Google) e chave de upload.
