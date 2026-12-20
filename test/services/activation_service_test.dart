@@ -48,7 +48,7 @@ void main() {
     );
     final result = await service.redeem(
       key: 'o123456789abcde0',
-      authToken: 'token-sintetico',
+      authToken: 'sintetico',
       deviceLabel: 'TAB-DEMO',
     );
     expect(uri.toString(), 'https://hub-staging.example.invalid/api/ativacao');
@@ -70,7 +70,7 @@ void main() {
       try {
         await service.redeem(
           key: key,
-          authToken: 'token-sintetico',
+          authToken: 'sintetico',
           deviceLabel: 'TAB-DEMO',
         );
         return 'sem erro';
@@ -97,7 +97,7 @@ void main() {
     await expectLater(
       service.redeem(
         key: 'JM-XXXX',
-        authToken: 'token-sintetico',
+        authToken: 'sintetico',
         deviceLabel: 'TAB-DEMO',
       ),
       throwsA(isA<ActivationException>()),
