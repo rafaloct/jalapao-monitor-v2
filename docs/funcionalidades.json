@@ -705,6 +705,24 @@
         }
       ],
       "desde": "#268"
+    },
+    {
+      "id": "hub.ativacao-chave",
+      "superficie": "hub",
+      "nome": "Ativação trial/demo por chave (sem MDM manual)",
+      "rota": "/api/ativacao",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/app/api/ativacao/route.ts",
+          "contem": "evaluateRedemption"
+        },
+        {
+          "arquivo": "hub/src/lib/activation-key.ts",
+          "contem": "generateActivationKey"
+        }
+      ],
+      "desde": "ACT-1"
     }
   ]
 }
