@@ -737,6 +737,34 @@
         }
       ],
       "desde": "ACT-1"
+    },
+    {
+      "id": "hub.autocadastro-atrativo",
+      "superficie": "hub",
+      "nome": "Autocadastro do atrativo (Google/e-mail, reivindicar ou criar perfil)",
+      "onde": "/cadastro-atrativo",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/app/cadastro-atrativo/page.tsx",
+          "contem": "CadastroAtrativoPage"
+        }
+      ],
+      "desde": "AUT-1"
+    },
+    {
+      "id": "hub.whatsapp-operador",
+      "superficie": "hub",
+      "nome": "Operação do atrativo por WhatsApp (chegada na fila com confirmação, consulta da fila, fallback humano)",
+      "onde": "POST /api/whatsapp/operador (Agent Bot do Chatwoot)",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/app/api/whatsapp/operador/route.ts",
+          "contem": "handleOperatorMessage"
+        }
+      ],
+      "desde": "WA-1"
     }
   ]
 }

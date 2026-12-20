@@ -39,6 +39,8 @@
     "src/lib/auth.ts",
     "src/lib/pay-api.ts",
     "src/lib/payments-rbac.ts",
+    "src/lib/payments-operator.ts",
+    "src/lib/operator-cors.ts",
     "src/lib/place-media.ts",
     "src/lib/public-attraction-types.ts",
     "src/lib/public-attractions.ts",
@@ -51,6 +53,9 @@
     "src/lib/painel-access.ts",
     "src/lib/device-status.ts",
     "src/lib/research-export.ts",
+    "src/lib/whatsapp-operator.ts",
+    "src/lib/whatsapp-operator-bridge.ts",
+    "src/lib/whatsapp-operator-config.ts",
     "tests/**/*.ts"
   ],
   "exclude": ["node_modules", ".next"]

@@ -99,8 +99,9 @@ export default function ParticiparPage() {
                   Fila, reserva e caixa no mesmo tablet. E o seu atrativo visível para quem está decidindo o roteiro.
                 </h1>
                 <p className="mt-4 text-base leading-relaxed text-jalapao-textMuted sm:text-lg">
-                  O Jalapão Monitor é um projeto de pesquisa e extensão do NERUDS/UFT, com apoio da FAPT e da SEPLAN.
-                  Ele ajuda quem opera atrativos, pousadas e restaurantes a organizar o dia, funciona sem sinal e devolve
+                  O Jalapão Monitor nasceu como projeto de pesquisa e extensão do NERUDS/UFT, com apoio da FAPT e da
+                  SEPLAN. O piloto comercial é operado pela TrioVia (ANTRANPOTECH Soluções e Projetos Trio Via Ltda.,
+                  CNPJ 70.750.195/0001-72). Ele ajuda quem opera atrativos, pousadas e restaurantes a organizar o dia, funciona sem sinal e devolve
                   informação útil para turistas, guias e gestão pública.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
@@ -183,6 +184,7 @@ export default function ParticiparPage() {
                       playsInline
                       poster="/captacao/poster_fervedouro.jpg"
                       aria-label="Vídeo 1: Um grupo do começo ao fim no fervedouro"
+                      aria-describedby="video-fervedouro-descricao"
                       className="block aspect-[16/10] w-full"
                     >
                       <source src="/captacao/cenario_01_fervedouro.mp4" type="video/mp4" />
@@ -202,6 +204,23 @@ export default function ParticiparPage() {
                     O posto registra o grupo, manda para a água e marca a saída. O tablet envia tudo ao servidor quando
                     há sinal.
                   </p>
+                  <details id="video-fervedouro-descricao" className="mt-3 text-sm text-jalapao-textMuted">
+                    <summary className="min-h-[44px] cursor-pointer font-semibold text-jalapao-primaryDeep">
+                      Descrição do vídeo 1 (para quem não pode assistir)
+                    </summary>
+                    <p className="mt-2 leading-relaxed">
+                      Na tela do tablet do fervedouro, o monitor registra um grupo com código curto, sem nome nem CPF.
+                      O grupo aparece na fila de espera, depois entra na água com o cronômetro do ciclo visível e o
+                      tablet avisa perto da troca. Ao sair, o monitor marca a conclusão e o selo Sync OK mostra que o
+                      registro foi enviado ao servidor.
+                    </p>
+                    <p className="mt-2">
+                      <a href="/captacao/cenario_01_fervedouro.mp4" className="font-semibold text-jalapao-primaryDeep underline">
+                        Abrir o arquivo do vídeo 1
+                      </a>{' '}
+                      se o reprodutor não funcionar no seu aparelho.
+                    </p>
+                  </details>
                   <div className="mt-4">
                     <h4 className="text-sm font-bold text-jalapao-text">O que reparar</h4>
                     <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm text-jalapao-textMuted">
@@ -283,6 +302,7 @@ export default function ParticiparPage() {
                       playsInline
                       poster="/captacao/poster_restaurante.jpg"
                       aria-label="Vídeo 2: Entrada, mesa e fechamento num restaurante"
+                      aria-describedby="video-restaurante-descricao"
                       className="block aspect-[16/10] w-full"
                     >
                       <source src="/captacao/cenario_02_restaurante.mp4" type="video/mp4" />
@@ -302,6 +322,22 @@ export default function ParticiparPage() {
                     A equipe registra a chegada do grupo com um toque, acompanha quem está no local e fecha a conta com
                     recibo.
                   </p>
+                  <details id="video-restaurante-descricao" className="mt-3 text-sm text-jalapao-textMuted">
+                    <summary className="min-h-[44px] cursor-pointer font-semibold text-jalapao-primaryDeep">
+                      Descrição do vídeo 2 (para quem não pode assistir)
+                    </summary>
+                    <p className="mt-2 leading-relaxed">
+                      Na tela do tablet do restaurante, a equipe registra a chegada do grupo com um toque, sem pedir
+                      nome. O painel mostra quantas pessoas estão no local e quantas vagas sobram. No fim, o check-out
+                      fecha a conta e gera um recibo não fiscal; a cobrança é opcional.
+                    </p>
+                    <p className="mt-2">
+                      <a href="/captacao/cenario_02_restaurante.mp4" className="font-semibold text-jalapao-primaryDeep underline">
+                        Abrir o arquivo do vídeo 2
+                      </a>{' '}
+                      se o reprodutor não funcionar no seu aparelho.
+                    </p>
+                  </details>
                   <div className="mt-4">
                     <h4 className="text-sm font-bold text-jalapao-text">O que reparar</h4>
                     <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm text-jalapao-textMuted">
@@ -517,6 +553,14 @@ export default function ParticiparPage() {
               para a alta temporada de 2027, de preferência com fervedouro, pousada e restaurante no mesmo lugar.
               Atrativos só com fervedouro e pousadas sem fervedouro também podem participar.
             </div>
+
+            <div className="rounded-2xl border border-jalapao-border bg-jalapao-surface p-5 text-sm leading-relaxed text-jalapao-textMuted">
+              <strong className="text-jalapao-text">Piloto comercial, com saída combinada:</strong> o piloto é uma
+              relação comercial com a TrioVia (CNPJ 70.750.195/0001-72), não um teste gratuito sem prazo. Antes de
+              começar, combinamos por escrito o período do piloto, o que entra nele e como qualquer uma das partes
+              encerra a participação — sem ficar preso ao sistema. As condições comerciais são apresentadas na
+              conversa, caso a caso; esta página não publica preço.
+            </div>
           </section>
 
           {/* 7. Chamada final */}
@@ -532,6 +576,12 @@ export default function ParticiparPage() {
               Fale com a equipe. A conversa é sem compromisso, e a decisão de participar é sua.
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-3">
+              <Link
+                href="/cadastro-atrativo"
+                className="inline-flex min-h-[48px] items-center rounded-full bg-jalapao-primaryDeep px-6 font-semibold text-white hover:underline"
+              >
+                Cadastrar meu atrativo →
+              </Link>
               <a
                 href="https://wa.me/5563920038724?text=Ol%C3%A1%2C%20quero%20participar%20do%20piloto%20do%20Jalap%C3%A3o%20Monitor."
                 target="_blank"

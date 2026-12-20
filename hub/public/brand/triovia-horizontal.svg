@@ -1,10 +1,66 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 96" role="img" aria-label="TrioVia">
-  <rect x="4" y="4" width="88" height="88" rx="20" fill="#0B4F59"/>
-  <path d="M22 68 L74 28" stroke="#FBF9F5" stroke-width="5.5" stroke-linecap="round" fill="none"/>
-  <circle cx="37" cy="58.5" r="6" fill="#C85A17"/>
-  <circle cx="56" cy="42.5" r="6" fill="#D99B26"/>
-  <circle cx="73" cy="30" r="6" fill="#1F7A5C"/>
-  <circle cx="73" cy="30" r="2.6" fill="#FBF9F5"/>
-  <text x="112" y="55" font-family="Fraunces, Georgia, serif" font-size="44" font-weight="700" fill="#141E22">Trio<tspan fill="#C85A17">Via</tspan></text>
-  <text x="114" y="76" font-family="Inter, system-ui, sans-serif" font-size="13" letter-spacing="2.5" fill="#0B4F59">GESTAO E TECNOLOGIA</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 220" width="100%" height="100%" fill="none">
+  <!-- TrioVia Horizontal Official Brand Logo (Matching Swiss-Style Grid Guideline) -->
+  <defs>
+    <linearGradient id="lh-copper" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E06D27"/>
+      <stop offset="50%" stop-color="#C85A17"/>
+      <stop offset="100%" stop-color="#A24209"/>
+    </linearGradient>
+    <linearGradient id="lh-petrole" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#116C79"/>
+      <stop offset="60%" stop-color="#0B4F59"/>
+      <stop offset="100%" stop-color="#062B31"/>
+    </linearGradient>
+    <linearGradient id="lh-sage" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#15523E"/>
+      <stop offset="50%" stop-color="#1F7A5C"/>
+      <stop offset="100%" stop-color="#2A9471"/>
+    </linearGradient>
+    <linearGradient id="lh-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F5B83D"/>
+      <stop offset="60%" stop-color="#D99B26"/>
+      <stop offset="100%" stop-color="#B8821B"/>
+    </linearGradient>
+    <filter id="lh-shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="1" dy="3" stdDeviation="2" flood-color="#141E22" flood-opacity="0.2"/>
+    </filter>
+  </defs>
+
+  <!-- SÍMBOLO DAS TRÊS VIAS (Escalado para x=30..230) -->
+  <g transform="translate(10, 10) scale(0.72)" filter="url(#lh-shadow)">
+    <!-- Bisel Dourado -->
+    <path d="M 96 168 C 94 186, 102 206, 114 218 C 122 226, 134 230, 142 228 C 140 220, 134 208, 126 198 C 114 184, 104 172, 96 168 Z" fill="url(#lh-gold)"/>
+
+    <!-- Laço Petrole #0B4F59 -->
+    <path d="M 88 126 C 96 108, 116 88, 142 80 C 168 72, 192 78, 204 88 C 214 96, 218 106, 212 118 C 204 134, 184 156, 162 186 C 146 208, 136 226, 138 238 C 140 248, 150 252, 162 250 C 182 246, 208 214, 224 182 C 230 170, 236 156, 238 148 L 254 154 C 250 168, 240 188, 228 206 C 206 242, 172 268, 144 266 C 122 264, 108 248, 108 226 C 108 206, 120 184, 136 162 C 158 132, 178 112, 184 104 C 188 98, 186 94, 178 92 C 160 88, 138 98, 116 116 C 102 128, 92 144, 88 156 L 72 150 C 76 138, 82 126, 88 126 Z" fill="url(#lh-petrole)"/>
+
+    <!-- Faixa Superior Copper #C85A17 -->
+    <path d="M 62 82 C 78 72, 104 68, 132 74 C 160 80, 186 96, 208 112 L 202 126 C 180 110, 156 96, 130 92 C 104 88, 82 92, 70 102 C 60 110, 56 122, 60 134 C 64 148, 76 160, 92 170 L 84 184 C 62 170, 48 152, 42 132 C 36 112, 44 94, 62 82 Z" fill="url(#lh-copper)"/>
+
+    <!-- Haste Direita Sage Green #1F7A5C -->
+    <path d="M 218 80 L 252 80 C 262 108, 268 140, 266 172 C 264 204, 252 232, 238 248 L 222 234 C 234 220, 244 196, 246 168 C 248 142, 242 114, 232 94 L 218 80 Z" fill="url(#lh-sage)"/>
+
+    <!-- Linhas de Respiro Negativas -->
+    <path d="M 124 92 C 146 96, 168 106, 184 120" stroke="#FBF9F5" stroke-width="3" stroke-linecap="round"/>
+    <path d="M 160 188 C 176 166, 194 142, 208 122" stroke="#FBF9F5" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- WORDMARK: TrioVia -->
+  <g transform="translate(230, 25)">
+    <!-- Nome Principal TrioVia em Space Grotesk -->
+    <text x="0" y="80" font-family="'Space Grotesk', 'Plus Jakarta Sans', sans-serif" font-size="82" font-weight="700" letter-spacing="-2" fill="#141E22">
+      Trio<tspan fill="#141E22">Via</tspan>
+    </text>
+
+    <!-- Linha Divisória de Precisão Laterite Copper -->
+    <line x1="2" y1="102" x2="460" y2="102" stroke="#C85A17" stroke-width="2.5" stroke-linecap="round"/>
+
+    <!-- Subtítulo Oficial em Duas Linhas -->
+    <text x="2" y="132" font-family="'Plus Jakarta Sans', sans-serif" font-size="22" font-weight="500" letter-spacing="0.2" fill="#141E22">
+      Desenvolvedora e Mantenedora
+    </text>
+    <text x="2" y="160" font-family="'Plus Jakarta Sans', sans-serif" font-size="22" font-weight="500" letter-spacing="0.2" fill="#141E22">
+      de Aplicações
+    </text>
+  </g>
 </svg>

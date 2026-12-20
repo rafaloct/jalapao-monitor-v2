@@ -1,6 +1,6 @@
 # Captação — pilotos de campo Jalapão Monitor v2
 
-- **Data:** 2026-12-07 · **Atualização 2026-12-19:** decisões PILOTO-1 a PILOTO-5 aprovadas — 1 atrativo fervedouro primeiro, piloto pago desde o dia 1, sem piloto gratuito/eterno, implantação opcional +R$ 3.000, hardware do atrativo, mensalidade `[PREENCHER]`. Script antigo de “uso grátis” aposentado abaixo. Nenhuma mensagem externa é enviada por agente sem gate de Rafael.
+- **Data:** 2026-12-07 · **Atualização 2026-12-19:** decisões PILOTO-1 a PILOTO-5 aprovadas — 1 atrativo fervedouro primeiro, piloto pago desde o dia 1, sem piloto gratuito/eterno, implantação opcional +R$ 3.000, hardware do atrativo, mensalidade de R$ 600/mês por atrativo (definida por Rafael em 2026-12-20), com aluguel opcional de tablet da TrioVia a R$ 250/mês por unidade. Preço não publicar em site/material externo sem gate de Rafael. Script antigo de “uso grátis” aposentado abaixo. Nenhuma mensagem externa é enviada por agente sem gate de Rafael.
 - **Perfil ideal:** fervedouro + pousada + restaurante na mesma chácara (usa fila G-###, reserva, comanda, impressão e modo noite-hóspede de uma vez)
 - **Fonte:** contatos públicos de reserva publicados pelos próprios empreendimentos. LGPD: dados comerciais B2B, não pessoais.
 

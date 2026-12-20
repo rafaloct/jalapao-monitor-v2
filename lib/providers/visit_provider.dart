@@ -1,10 +1,9 @@
-import 'dart:io';
+import 'dart:convert';
 
 import 'package:csv/csv.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 import 'package:intl/intl.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../services/visits/stale_visits.dart';
@@ -1161,14 +1160,14 @@ class VisitProvider extends ChangeNotifier {
     final String dateStr = brtDayKey(DateTime.now());
     final String fileName = 'relatorio_jalapao_$dateStr.csv';
 
-    // Save and Share
-    final directory = await getApplicationDocumentsDirectory();
-    final path = '${directory.path}/$fileName';
-    final file = File(path);
-    await file.writeAsString(csvData);
-
+    // Bytes direto no share: no navegador vira download/compartilhamento
+    // web; no tablet o share_plus grava o temporário. Sem dart:io.
     await Share.shareXFiles([
-      XFile(path),
+      XFile.fromData(
+        utf8.encode(csvData),
+        name: fileName,
+        mimeType: 'text/csv',
+      ),
     ], text: 'Relatório Jalapão Monitor ($dateStr)');
   }
 

@@ -14,6 +14,13 @@ python3 tooling/research_export/verify_export.py <pacote> [--json]
 python3 -m unittest discover -s tooling/research_export -v
 ```
 
+Prova sintética ponta a ponta versionada (`examples/synthetic/`,
+100% sintética, sem dado real): gerar da spec, verificar diretório e
+`.zip`, e bloquear CSV adulterado — `test_e2e_synthetic.py`, ponte de
+CI `api/tests/test_research_export_e2e_ci.py`. O `k_min_applied` da
+fixture é só o limiar declarado da prova
+(`candidate_pending_D1`, aviso no verificador), nunca o definitivo.
+
 ## Gerador determinístico (`generate_export.py`)
 
 Produz o pacote §5 (`manifest.json` + `README.txt` +

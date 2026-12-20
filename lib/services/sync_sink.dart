@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
+import 'package:http/http.dart' as http;
 import 'package:pocketbase/pocketbase.dart';
 
 import '../db/outbox_store.dart';
@@ -119,7 +119,7 @@ class PocketBaseSyncSink implements SyncSink {
       rethrow;
     } on TimeoutException catch (e) {
       throw SyncUnavailableException(e);
-    } on SocketException catch (e) {
+    } on http.ClientException catch (e) {
       throw SyncUnavailableException(e);
     }
   }
@@ -165,69 +165,52 @@ class PocketBaseSyncSink implements SyncSink {
         );
       }
 
-      final boundary = '----jalapao${op.opId.replaceAll('-', '')}';
-      final body = <int>[];
+      // Multipart via package:http nas duas plataformas (dart:io não
+      // existe no navegador; os bytes vêm do arquivo nativo ou da box
+      // Hive web — ver place_gallery_*.dart).
+      final uri = Uri.parse(
+        '${pb.baseURL}/api/collections/places/records/$placeId',
+      );
+      final request = http.MultipartRequest('PATCH', uri);
+      if (pb.authStore.isValid) {
+        request.headers['Authorization'] = pb.authStore.token;
+      }
+      request.headers.addAll(_envelopeHeaders(op));
       for (final photo in pending) {
-        final file = File(photo.path);
-        if (!await file.exists()) {
+        final bytes = await PlaceGallery.readPhotoBytes(photo.path);
+        if (bytes == null) {
           throw ClientException(
             statusCode: 400,
             response: {
               'message':
-                  'Foto da galeria não encontrada no tablet '
+                  'Foto da galeria não encontrada no aparelho '
                   '(${photo.uploadName}). Reabra o cadastro e escolha de novo.',
             },
           );
         }
-        body.addAll(
-          utf8.encode(
-            '--$boundary\r\n'
-            'Content-Disposition: form-data; name="gallery+"; '
-            'filename="${photo.uploadName}"\r\n'
-            'Content-Type: ${photo.mimeType}\r\n\r\n',
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            'gallery+',
+            bytes,
+            filename: photo.uploadName,
           ),
         );
-        body.addAll(await file.readAsBytes());
-        body.addAll(utf8.encode('\r\n'));
       }
-      body.addAll(utf8.encode('--$boundary--\r\n'));
-
-      final uri = Uri.parse(
-        '${pb.baseUrl}/api/collections/places/records/$placeId',
-      );
-      final client = HttpClient();
-      try {
-        final request = await client.patchUrl(uri);
-        request.headers.set(
-          HttpHeaders.contentTypeHeader,
-          'multipart/form-data; boundary=$boundary',
+      final streamed = await request.send();
+      final text = await streamed.stream.bytesToString();
+      if (streamed.statusCode < 200 || streamed.statusCode >= 300) {
+        throw ClientException(
+          url: uri,
+          statusCode: streamed.statusCode,
+          response: {'message': text},
         );
-        if (pb.authStore.isValid) {
-          request.headers.set(
-            HttpHeaders.authorizationHeader,
-            pb.authStore.token,
-          );
-        }
-        _envelopeHeaders(op).forEach(request.headers.set);
-        request.add(body);
-        final response = await request.close();
-        final text = await response.transform(utf8.decoder).join();
-        if (response.statusCode < 200 || response.statusCode >= 300) {
-          throw ClientException(
-            url: uri,
-            statusCode: response.statusCode,
-            response: {'message': text},
-          );
-        }
-        final decoded = jsonDecode(text);
-        if (decoded is Map<String, dynamic>) {
-          final updated = decoded['updated'];
-          if (updated is String) return DateTime.tryParse(updated)?.toUtc();
-        }
-        return null;
-      } finally {
-        client.close(force: true);
       }
+      final decoded = jsonDecode(text);
+      if (decoded is Map<String, dynamic>) {
+        final updated = decoded['updated'];
+        if (updated is String) return DateTime.tryParse(updated)?.toUtc();
+      }
+      return null;
     } on ClientException catch (e) {
       if (e.statusCode == 0 || e.statusCode >= 500) {
         throw SyncUnavailableException(e);
@@ -235,7 +218,7 @@ class PocketBaseSyncSink implements SyncSink {
       rethrow;
     } on TimeoutException catch (e) {
       throw SyncUnavailableException(e);
-    } on SocketException catch (e) {
+    } on http.ClientException catch (e) {
       throw SyncUnavailableException(e);
     }
   }

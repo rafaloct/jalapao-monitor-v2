@@ -80,6 +80,8 @@ const ptDictionary = {
   retry: 'Tentar de novo',
   offlineSince: 'Sem conexão desde {time}. Posição das {data}.',
   lookupPlacesError: 'Não foi possível carregar a lista de atrativos.',
+  lookupNoPlaces: 'Nenhum fervedouro com fila ativa agora. Confira a situação dos atrativos ou peça ajuda ao monitor.',
+  lookupNoQueueToday: 'sem fila registrada hoje',
   autoRefresh: 'Atualiza automaticamente a cada 20 s',
 
   // Notificações da virada de estado
@@ -194,6 +196,8 @@ export const FILA_I18N: Record<FilaLang, FilaDictionary> = {
     retry: 'Try again',
     offlineSince: 'No connection since {time}. Position as of {data}.',
     lookupPlacesError: "Couldn't load the list of attractions.",
+    lookupNoPlaces: 'No spring pool has an active line right now. Check the attractions page or ask a staff member for help.',
+    lookupNoQueueToday: 'no line recorded today',
     autoRefresh: 'Updates automatically every 20 s',
 
     notificationInWater: 'Your group is in the water. Enjoy your swim!',
@@ -299,6 +303,8 @@ export const FILA_I18N: Record<FilaLang, FilaDictionary> = {
     retry: 'Intentar de nuevo',
     offlineSince: 'Sin conexión desde {time}. Posición de las {data}.',
     lookupPlacesError: 'No fue posible cargar la lista de atractivos.',
+    lookupNoPlaces: 'Ningún fervedouro tiene fila activa ahora. Revisa la situación de los atractivos o pide ayuda al personal.',
+    lookupNoQueueToday: 'sin fila registrada hoy',
     autoRefresh: 'Se actualiza automáticamente cada 20 s',
 
     notificationInWater: 'Tu grupo ya está en el agua. ¡Que lo disfrutes!',

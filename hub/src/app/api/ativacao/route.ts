@@ -27,6 +27,7 @@ import {
   type ActivationRedemptionRecord,
 } from '@/lib/activation-key';
 import pb, { PB_URL } from '@/lib/pb';
+import { corsHeadersFor } from '@/lib/operator-cors';
 import { createRateLimiter } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';
@@ -38,10 +39,28 @@ function clientKey(req: Request): string {
   return forwarded?.split(',')[0].trim() || req.headers.get('x-real-ip') || 'unknown';
 }
 
-function json(body: unknown, status: number, extraHeaders: Record<string, string> = {}) {
+// CORS: o Flutter Web do operador pode viver em triovia.org/app e chamar
+// esta rota cross-origin com Authorization (allowlist em operator-cors).
+function json(
+  req: Request,
+  body: unknown,
+  status: number,
+  extraHeaders: Record<string, string> = {},
+) {
   return NextResponse.json(body, {
     status,
-    headers: { 'Cache-Control': 'no-store', ...extraHeaders },
+    headers: {
+      'Cache-Control': 'no-store',
+      ...corsHeadersFor(req.headers.get('origin'), process.env),
+      ...extraHeaders,
+    },
+  });
+}
+
+export async function OPTIONS(req: Request) {
+  return new NextResponse(null, {
+    status: 204,
+    headers: corsHeadersFor(req.headers.get('origin'), process.env),
   });
 }
 
@@ -83,23 +102,23 @@ async function audit(event: string, fields: Record<string, string>) {
 }
 
 /** Saúde da rota (alcance/monitor); resgate é só POST autenticado. */
-export async function GET() {
-  return json({ status: 'ok', redeem: 'POST com Authorization da conta' }, 200);
+export async function GET(req: Request) {
+  return json(req, { status: 'ok', redeem: 'POST com Authorization da conta' }, 200);
 }
 
 export async function POST(req: Request) {
   const verdict = limiter.hit(clientKey(req), Date.now());
   if (!verdict.allowed) {
-    return json({ error: 'rate_limited' }, 429, { 'Retry-After': String(verdict.retryAfterS) });
+    return json(req, { error: 'rate_limited' }, 429, { 'Retry-After': String(verdict.retryAfterS) });
   }
   const user = await verifyUser(req);
-  if (!user) return json({ error: 'unauthorized' }, 401);
+  if (!user) return json(req, { error: 'unauthorized' }, 401);
 
   let payload: { key?: unknown; deviceLabel?: unknown };
   try {
     payload = (await req.json()) as typeof payload;
   } catch {
-    return json({ error: 'activation_denied' }, 400);
+    return json(req, { error: 'activation_denied' }, 400);
   }
   const compact = normalizeActivationKey(payload.key);
   const deviceLabel =
@@ -108,7 +127,7 @@ export async function POST(req: Request) {
       : 'app';
   if (!compact) {
     await audit('denied', { reason: 'bad_format', user_id: user.id });
-    return json({ error: 'activation_denied' }, 400);
+    return json(req, { error: 'activation_denied' }, 400);
   }
 
   const pepper = process.env.ACTIVATION_KEY_PEPPER || null;
@@ -124,7 +143,7 @@ export async function POST(req: Request) {
       }
     }
   } catch {
-    return json({ error: 'activation_unavailable' }, 503);
+    return json(req, { error: 'activation_unavailable' }, 503);
   }
 
   const now = new Date();
@@ -135,7 +154,7 @@ export async function POST(req: Request) {
         .collection('activation_redemptions')
         .getFullList<ActivationRedemptionRecord>({ filter: `key_id = "${key.id}"` });
     } catch {
-      return json({ error: 'activation_unavailable' }, 503);
+      return json(req, { error: 'activation_unavailable' }, 503);
     }
   }
 
@@ -155,7 +174,7 @@ export async function POST(req: Request) {
       user_id: user.id,
       reason: decision.allowed ? 'not_found' : decision.reason,
     });
-    return json({ error: 'activation_denied' }, 400);
+    return json(req, { error: 'activation_denied' }, 400);
   }
 
   if (!decision.idempotent) {
@@ -179,7 +198,7 @@ export async function POST(req: Request) {
           filter: `key_id = "${key.id}" && user_id = "${user.id}" && device_label = "${deviceLabel.replace(/"/g, '')}"`,
         })
         .catch(() => []);
-      if (!again[0]) return json({ error: 'activation_unavailable' }, 503);
+      if (!again[0]) return json(req, { error: 'activation_unavailable' }, 503);
     }
   }
   // Vincula a conta ao place (users.place_id) para as regras por-place
@@ -191,7 +210,7 @@ export async function POST(req: Request) {
     try {
       await pb.collection('users').update(user.id, { place_id: key.place_id });
     } catch {
-      return json({ error: 'activation_unavailable' }, 503);
+      return json(req, { error: 'activation_unavailable' }, 503);
     }
   }
   await audit('redeemed', {
@@ -202,6 +221,7 @@ export async function POST(req: Request) {
     reason: decision.idempotent ? 'idempotent' : '',
   });
   return json(
+    req,
     { placeId: key.place_id, plan: key.plan, trialExpiresAt: decision.trialExpiresAt },
     200,
   );

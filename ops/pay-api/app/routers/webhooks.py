@@ -8,6 +8,7 @@ payment (pending -> approved -> refunded) continuem sendo aplicadas.
 """
 import hashlib
 import hmac as hmac_mod
+import datetime as dt
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -142,7 +143,7 @@ async def mp_webhook(request: Request, session: AsyncSession = Depends(get_sessi
         await session.commit()
         return {"status": "orphan"}
 
-    # Fonte da verdade: fetch do payment com token do seller
+    # Fonte da verdade: fetch com token do seller ou coletor TrioVia (#160)
     s = get_settings()
     acct = (
         await session.execute(
@@ -151,20 +152,19 @@ async def mp_webhook(request: Request, session: AsyncSession = Depends(get_sessi
             )
         )
     ).scalar_one_or_none()
-    if not acct or not acct.access_token_enc:
-        session.add(
-            models.PaymentEvent(
-                topic=topic,
-                mp_id=data_id,
-                event_key=event_key,
-                order_id=order.id,
-                raw_hmac_sha256=body_sha,
-            )
-        )
+    if order.method == "triovia_checkout":
+        if not s.triovia_collector_token.strip():
+            session.add(models.PaymentEvent(topic=topic, mp_id=data_id, event_key=event_key, order_id=order.id, raw_hmac_sha256=body_sha))
+            await session.commit()
+            return {"status": "no_collector_token"}
+        seller_token = s.triovia_collector_token.strip()
+    elif not acct or not acct.access_token_enc:
+        session.add(models.PaymentEvent(topic=topic, mp_id=data_id, event_key=event_key, order_id=order.id, raw_hmac_sha256=body_sha))
         await session.commit()
         return {"status": "no_seller_token"}
+    else:
+        seller_token = crypto.decrypt(s.fernet_key, acct.access_token_enc)
 
-    seller_token = crypto.decrypt(s.fernet_key, acct.access_token_enc)
     try:
         payment = await mp.get_payment(seller_token, str(data_id))
     except mp.MpError:
@@ -173,9 +173,17 @@ async def mp_webhook(request: Request, session: AsyncSession = Depends(get_sessi
     new_status = STATUS_MAP.get(payment.get("status", ""), order.status)
     if new_status != order.status:
         order.status = new_status
+        now = dt.datetime.now(dt.UTC)
+        if new_status == "paid" and order.paid_at is None:
+            order.paid_at = now
+            if order.method == "triovia_checkout":
+                order.payout_status = "pending"
+                order.payout_due_at = now + dt.timedelta(days=order.payout_term_days or 30)
+        if new_status == "refunded" and order.method == "triovia_checkout":
+            order.payout_status = "refund_after_payout" if order.payout_status == "paid_out" else "cancelled_refund"
 
     issued_ticket_id: str | None = None
-    if order.status == "paid" and order.module == "ticket" and acct.ticket_priv_enc:
+    if order.status == "paid" and order.module == "ticket" and acct and acct.ticket_priv_enc:
         existing_ticket = (
             await session.execute(
                 select(models.Ticket).where(models.Ticket.order_id == order.id)

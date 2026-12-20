@@ -1,14 +1,25 @@
 /// Cliente HTTP do pay-api (PAY-3/PAY-4) — emissao de tickets TLP1, ordens
-/// e verificacao server-side quando ha rede.
+/// e verificacao server-side quando ha rede. `method=triovia_checkout`
+/// (atrativo sem conta MP) exige `payoutTermDays` 7, 15 ou 30.
 ///
-/// Transporte `dart:io` puro (sem dependencia nova): o app ja sincroniza com
-/// HTTPS valido; TLS ruim falha como indisponivel, nunca degrada para texto
-/// claro. Base URL via `--dart-define=PAY_API_URL` (default producao).
+/// Transporte `package:http` (nativo e navegador; `dart:io` não existe na
+/// web). TLS ruim falha como indisponivel, nunca degrada para texto claro.
+///
+/// - Nativo: direto no pay-api (`--dart-define=PAY_API_URL`), autenticado
+///   pela `X-Device-Key` do build.
+/// - Web: proxy autenticado do Hub (`/api/payments/operator/...`) com o
+///   Bearer da conta do posto — o pay-api não tem CORS e a device key não
+///   pode ir no bundle público. O Hub injeta a chave server-side.
 library;
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+
+import '../../config/app_config.dart';
+import '../device_session.dart';
 
 /// Base do pay-api — dart-define `PAY_API_URL`, default producao Dokploy.
 const String kPayApiUrl = String.fromEnvironment(
@@ -88,17 +99,27 @@ const String kPayDeviceKey = String.fromEnvironment('PAY_DEVICE_KEY');
 class PayApiClient {
   final String baseUrl;
   final String deviceKey;
-  final HttpClient Function() _clientFactory;
+  final http.Client Function() _clientFactory;
   final Duration timeout;
+
+  /// `true` quando as chamadas vão pelo proxy do Hub (web). Explícito nos
+  /// testes; por padrão segue a plataforma.
+  final bool viaHubProxy;
 
   PayApiClient({
     String? baseUrl,
     String? deviceKey,
-    HttpClient Function()? clientFactory,
+    http.Client Function()? clientFactory,
     this.timeout = const Duration(seconds: 10),
-  }) : baseUrl = baseUrl ?? kPayApiUrl,
+    bool? viaHubProxy,
+  }) : viaHubProxy = viaHubProxy ?? kIsWeb,
+       baseUrl =
+           baseUrl ??
+           ((viaHubProxy ?? kIsWeb)
+               ? '${AppConfig.hubPublicUrl}/api/payments/operator'
+               : kPayApiUrl),
        deviceKey = deviceKey ?? kPayDeviceKey,
-       _clientFactory = clientFactory ?? HttpClient.new;
+       _clientFactory = clientFactory ?? http.Client.new;
 
   /// Emite ticket TLP1 para o place (auto-provisiona chave Ed25519 quando
   /// necessario — nao-exclusivo, nao exige OAuth MP).
@@ -158,6 +179,7 @@ class PayApiClient {
     String product = 'entrada',
     String description = '',
     List<Map<String, dynamic>>? items,
+    int? payoutTermDays,
   }) async {
     final json = await _post('/orders', {
       'place_id': placeId,
@@ -167,6 +189,7 @@ class PayApiClient {
       'product': product,
       'description': description,
       if (items != null && items.isNotEmpty) 'items': items,
+      if (payoutTermDays != null) 'payout_term_days': payoutTermDays,
     });
     return PayOrder.fromJson(json);
   }
@@ -207,58 +230,60 @@ class PayApiClient {
 
   // --- transporte -------------------------------------------------------
 
+  Map<String, String> _headers({bool json = false}) {
+    final headers = <String, String>{};
+    if (json) headers['Content-Type'] = 'application/json';
+    if (viaHubProxy) {
+      final token = DeviceSession.instance.authToken;
+      if (token.isNotEmpty) headers['Authorization'] = 'Bearer $token';
+    } else if (deviceKey.isNotEmpty) {
+      headers['X-Device-Key'] = deviceKey;
+    }
+    return headers;
+  }
+
   Future<Map<String, dynamic>> _post(
     String path,
     Map<String, dynamic> body,
   ) async {
     final client = _clientFactory();
     try {
-      final req = await client
-          .postUrl(Uri.parse('$baseUrl$path'))
-          .timeout(timeout);
-      req.headers.contentType = ContentType.json;
-      _authorize(req);
-      req.write(jsonEncode(body));
-      return await _read(req);
+      final req = http.Request('POST', Uri.parse('$baseUrl$path'))
+        ..headers.addAll(_headers(json: true))
+        ..body = jsonEncode(body);
+      return await _send(client, req);
     } on TimeoutException catch (e) {
       throw PayApiUnavailable(e);
-    } on SocketException catch (e) {
-      throw PayApiUnavailable(e);
-    } on HttpException catch (e) {
+    } on http.ClientException catch (e) {
       throw PayApiUnavailable(e);
     } finally {
       client.close();
     }
-  }
-
-  void _authorize(HttpClientRequest req) {
-    if (deviceKey.isNotEmpty) req.headers.set('X-Device-Key', deviceKey);
   }
 
   Future<Map<String, dynamic>> _get(String path) async {
     final client = _clientFactory();
     try {
-      final req = await client
-          .getUrl(Uri.parse('$baseUrl$path'))
-          .timeout(timeout);
-      _authorize(req);
-      return await _read(req);
+      final req = http.Request('GET', Uri.parse('$baseUrl$path'))
+        ..headers.addAll(_headers());
+      return await _send(client, req);
     } on TimeoutException catch (e) {
       throw PayApiUnavailable(e);
-    } on SocketException catch (e) {
-      throw PayApiUnavailable(e);
-    } on HttpException catch (e) {
+    } on http.ClientException catch (e) {
       throw PayApiUnavailable(e);
     } finally {
       client.close();
     }
   }
 
-  Future<Map<String, dynamic>> _read(HttpClientRequest req) async {
-    final res = await req.close().timeout(timeout);
+  Future<Map<String, dynamic>> _send(
+    http.Client client,
+    http.Request req,
+  ) async {
+    final res = await client.send(req).timeout(timeout);
     // Timeout também no corpo: sem ele, uma resposta que trava após o status
-    // deixa a cobrança pendurada indefinidamente no tablet.
-    final body = await utf8.decoder.bind(res).join().timeout(timeout);
+    // deixa a cobrança pendurada indefinidamente no tablet/navegador.
+    final body = await res.stream.bytesToString().timeout(timeout);
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw PayApiException(res.statusCode, body);
     }

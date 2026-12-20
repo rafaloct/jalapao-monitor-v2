@@ -20,6 +20,10 @@ test('/participar responde 200, exibe os dois vídeos configurados e omite formu
   const bodyText = await page.locator('main').innerText();
   expect(bodyText).not.toContain('[Confirmar');
   expect(bodyText).not.toContain('[canal de contato');
+  // Piloto comercial TrioVia: CNPJ visível, nenhum preço publicado.
+  expect(bodyText).toContain('70.750.195/0001-72');
+  expect(bodyText).toContain('Piloto comercial, com saída combinada');
+  expect(bodyText).not.toMatch(/R\$\s*\d/);
 
   const videos = page.locator('video');
   await expect(videos).toHaveCount(2);

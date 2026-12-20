@@ -10,8 +10,7 @@ do runner mascarar o default fail-closed.
 
 Anti-no-op: se a suite sumir, ficar vazia, encolher abaixo do baseline
 ou perder os testes fail-closed, esta ponte falha alto e claro em vez
-de o CI passar sem exercitar o pay-api. Baseline 44 = 34 testes
-pré-existentes + 10 de ``test_fail_closed_secrets.py`` (2026-12-19);
+de o CI passar sem exercitar o pay-api. Baseline 48 = 44 anteriores + 4 de ``test_checkout_acumulado.py`` (#160, 2026-12-20);
 ao adicionar/remover teste lá, atualizar o baseline conscientemente.
 Deps extras da suite (cryptography, pynacl) estão no extra ``dev``
 do ``api/pyproject.toml``.
@@ -27,7 +26,7 @@ from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _PAY_API_DIR = _REPO_ROOT / "ops" / "pay-api"
-_BASELINE_PASSED = 44
+_BASELINE_PASSED = 48
 _TESTES_OBRIGATORIOS = (
     "test_device_key_vazia_503_sem_flag",
     "test_webhook_secret_vazia_503_sem_flag",

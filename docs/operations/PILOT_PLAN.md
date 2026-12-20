@@ -57,9 +57,10 @@ Duas consequências obrigatórias para o desenho do piloto:
 
 > **Decisões aprovadas:** 1 atrativo fervedouro primeiro (segundo só após o
 > go do shadow do primeiro); piloto pago desde o dia 1, sem piloto
-> gratuito/eterno; mensalidade `R$ [PREENCHER]`/mês por atrativo (valor de
-> Rafael, não inventado aqui); implantação opcional de R$ 3.000; tablet e
-> impressora por conta do atrativo, com especificação mínima da TrioVia;
+> gratuito/eterno; mensalidade de **R$ 600/mês por atrativo** (definida por Rafael em
+> 2026-12-20); implantação opcional de R$ 3.000; tablet e impressora por
+> conta do atrativo, com especificação mínima da TrioVia; como alternativa,
+> a TrioVia oferece **aluguel de tablet a R$ 250/mês por unidade**;
 > saída explícita ao fim do prazo ou com aviso de `[PREENCHER]` dias, dados
 > exportados/entregues e acessos revogados, sem renovação automática
 > silenciosa; shadow ≥14 dias operáveis e depois piloto como canal primário
@@ -245,7 +246,8 @@ perdem. Cada etapa arquiva em `docs/evidence/<etapa>-<data>/`:
 
 Sem item, sem dado real:
 
-- [ ] Contrato/termo do piloto assinado: preço (mensalidade `[PREENCHER]`),
+- [ ] Contrato/termo do piloto assinado: preço (mensalidade de R$ 600/mês por atrativo;
+      aluguel opcional de tablet da TrioVia a R$ 250/mês por unidade, se contratado),
       prazo, saída explícita, papéis LGPD por finalidade, canal de direitos
       e procedimento de incidente.
 - [ ] Decisões LGPD-2/4/6/7 registradas e matriz de responsabilidades anexa.
@@ -255,3 +257,50 @@ Sem item, sem dado real:
 - [ ] Fallback manual impresso no balcão.
 - [ ] Seller real/split/NF decididos antes de qualquer cobrança; split segue
       desligado até decisão expressa.
+
+## 7. Onboarding genérico de atrativo — decisão Rafael 2026-12-20 (#15)
+
+Decisão: deixar o caminho pronto para **qualquer atrativo** ser o primeiro
+interlocutor real; a entrada de um atrativo específico deve ser apenas uma
+**questão cadastral**, sem redesenho por local. Mensalidade de
+**R$ 600/mês por atrativo** (definida por Rafael em 2026-12-20);
+implantação opcional de R$ 3.000; tablet e impressora por conta do
+atrativo, com alternativa de **aluguel de tablet da TrioVia a
+R$ 250/mês por unidade**, conforme §2.
+
+Checklist cadastral de entrada (na ordem; cada item com responsável e
+evidência antes do dado real):
+
+- [ ] **Cadastro do place**: nome, município, tipo de atrativo, capacidade,
+      ciclo de banho quando fervedouro (faixa 10–120, fallback 20 — ADR
+      0004), horários, foto principal/galeria, status inicial `pending`
+      até aprovação do gestor.
+- [ ] **Conta do posto/operador**: usuário do atrativo criado e vinculado
+      ao `place_id`; papéis (operador/gerente) definidos; senha entregue
+      fora de canal público e trocada no primeiro acesso.
+- [ ] **Chave de ativação trial**: gerar 1 chave por atrativo (plano
+      `demo`/trial, expiração e teto de aparelhos definidos), entregar ao
+      atrativo para ativar pelo app da Play sem MDM manual; servidor guarda
+      só o hash (ver `ATIVACAO_CHAVE_TRIAL.md`). Conversão para piloto pago
+      é ato comercial separado — a chave não cobra.
+- [ ] **Caminho de cobrança escolhido no cadastro**: seller Mercado Pago
+      próprio conectado via OAuth **ou** checkout acumulado TrioVia para
+      atrativo sem conta MP, com prazo de transferência escolhido
+      (7/15/30 dias) — taxas e ressalvas em
+      `docs/payments/PLANO-PAGAMENTOS-SPLIT.md` §7. Split segue desligado
+      até decisão expressa de go-live.
+- [ ] **Hardware**: tablet e impressora por conta do atrativo, conferidos
+      contra a especificação mínima da TrioVia, **ou** tablet alugado da
+      TrioVia a R$ 250/mês por unidade registrado no contrato;
+      conectividade do local registrada (online/offline esperado).
+- [ ] **Shadow ≥14 dias operáveis** com fallback manual declarado, antes
+      de virar canal primário (§3, E3–E4); limiares M1–M17 no contrato.
+- [ ] **Saída explícita**: prazo ou aviso de `[PREENCHER]` dias, dados
+      exportados/entregues, acessos e chave revogados, sem renovação
+      automática silenciosa; sem piloto gratuito/eterno.
+- [ ] Checklist PILOTO-5 (dado real) cumprido e go/no-go humano registrado
+      antes de qualquer dado real, produção ou cobrança.
+
+Nada nesta seção autoriza, sozinho, coleta em campo, produção, cobrança ou
+uso de dados reais: continua exigindo atrativo real, contrato/termo assinado
+e os gates do §3.

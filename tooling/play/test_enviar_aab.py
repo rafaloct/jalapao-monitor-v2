@@ -30,7 +30,7 @@ class T(unittest.TestCase):
             ("POST", "org.x/edits"),
             ("POST", "org.x/edits/E1/bundles?uploadType=media"),
             ("PUT", "org.x/edits/E1/tracks/internal"),
-            ("POST", "org.x/edits/E1:commit"),
+            ("POST", "org.x/edits/E1:commit?changesNotSentForReview=true"),
         ])
         self.assertEqual(f.chamadas[1][2], "application/octet-stream")
         self.assertEqual(f.chamadas[1][3], b"AAB")
