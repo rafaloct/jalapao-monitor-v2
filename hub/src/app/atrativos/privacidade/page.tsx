@@ -1,6 +1,7 @@
-import type { Metadata, Viewport } from 'next';
+import type { Metadata } from 'next';
 
 import { privacyContactEmail } from '@/lib/privacy-contact';
+import { RESEARCH_PARTNER, TRIOVIA_CNPJ, TRIOVIA_LEGAL_NAME } from '@/lib/legal-identity';
 
 /**
  * Política de privacidade do app do turista "Atrativos do Jalapão" (#268).
@@ -15,15 +16,10 @@ import { privacyContactEmail } from '@/lib/privacy-contact';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Política de privacidade · Atrativos do Jalapão',
+  // O layout de /atrativos acrescenta o sufixo '· Atrativos do Jalapão'.
+  title: 'Política de privacidade',
   description:
     'Como o app e as páginas Atrativos do Jalapão tratam dados: sem cadastro, sem login, sem análise de uso e sem publicidade.',
-};
-
-export const viewport: Viewport = {
-  width: 'device-width',
-  initialScale: 1,
-  themeColor: '#9C4A1E',
 };
 
 /** Data da última revisão do texto (mudar junto com o texto). */
@@ -31,21 +27,9 @@ const REVISED_AT = '19 de dezembro de 2026';
 
 export default function PrivacidadePage() {
   const email = privacyContactEmail();
+  // Cabeçalho, rodapé (responsável/parceira) e <main> vêm do layout de /atrativos.
   return (
-    <div className="flex min-h-screen flex-col bg-jalapao-ground text-jalapao-text">
-      <header className="border-b border-jalapao-border bg-jalapao-surface">
-        <div className="mx-auto flex max-w-3xl items-center px-4 py-3 sm:px-6">
-          <a
-            href="/atrativos"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg font-display text-lg font-bold text-jalapao-primaryDeep"
-          >
-            <span aria-hidden="true" className="inline-block h-3 w-3 rounded-full bg-jalapao-primary" />
-            Atrativos do Jalapão
-          </a>
-        </div>
-      </header>
-
-      <main id="conteudo" className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6">
+    <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
         <h1 className="font-display text-3xl font-bold">Política de privacidade</h1>
         <p className="mt-2 text-sm text-jalapao-textMuted">Última revisão: {REVISED_AT}.</p>
 
@@ -55,8 +39,9 @@ export default function PrivacidadePage() {
             <p className="mt-2">
               Ao app Android <strong>Atrativos do Jalapão</strong> e às páginas públicas de atrativos deste
               site (endereços que começam com <code>/atrativos</code>). O app abre essas mesmas páginas, sem
-              barra de endereço. A plataforma é mantida pela ANTRANPOTECH SOLUCOES E PROJETOS TRIO VIA
-              LTDA (TRIOVIA), CNPJ 70.750.195/0001-72. Na relação com o turista, o atrativo é o controlador
+              barra de endereço. A responsável pela plataforma é a {TRIOVIA_LEGAL_NAME} (TrioVia), CNPJ{' '}
+              {TRIOVIA_CNPJ}. A {RESEARCH_PARTNER} é parceira de pesquisa do projeto Jalapão Monitor. Na
+              relação com o turista, o atrativo é o controlador
               dos dados da visita e a TrioVia trata esses dados em nome dele; a TrioVia é controladora dos
               dados da plataforma. Encarregado de proteção de dados: Rafael, pelo e-mail de contato abaixo.
             </p>
@@ -200,7 +185,6 @@ export default function PrivacidadePage() {
             </p>
           </section>
         </div>
-      </main>
     </div>
   );
 }

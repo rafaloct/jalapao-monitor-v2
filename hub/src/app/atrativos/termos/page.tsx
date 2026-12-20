@@ -1,6 +1,12 @@
-import type { Metadata, Viewport } from 'next';
+import type { Metadata } from 'next';
 
 import { privacyContactEmail } from '@/lib/privacy-contact';
+import {
+  PRIVACY_PATH,
+  RESEARCH_PARTNER,
+  TRIOVIA_CNPJ,
+  TRIOVIA_LEGAL_NAME,
+} from '@/lib/legal-identity';
 
 /**
  * Termos de uso do app do turista "Atrativos do Jalapão" (#268).
@@ -15,15 +21,10 @@ import { privacyContactEmail } from '@/lib/privacy-contact';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Termos de uso · Atrativos do Jalapão',
+  // O layout de /atrativos acrescenta o sufixo '· Atrativos do Jalapão'.
+  title: 'Termos de uso',
   description:
     'Condições de uso do app e das páginas Atrativos do Jalapão e da conta da estadia: quem vende é o atrativo; a plataforma registra e facilita o acerto.',
-};
-
-export const viewport: Viewport = {
-  width: 'device-width',
-  initialScale: 1,
-  themeColor: '#9C4A1E',
 };
 
 /** Data da última revisão do texto (mudar junto com o texto). */
@@ -31,21 +32,9 @@ const REVISED_AT = '19 de dezembro de 2026';
 
 export default function TermosPage() {
   const email = privacyContactEmail();
+  // Cabeçalho, rodapé (responsável/parceira) e <main> vêm do layout de /atrativos.
   return (
-    <div className="flex min-h-screen flex-col bg-jalapao-ground text-jalapao-text">
-      <header className="border-b border-jalapao-border bg-jalapao-surface">
-        <div className="mx-auto flex max-w-3xl items-center px-4 py-3 sm:px-6">
-          <a
-            href="/atrativos"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg font-display text-lg font-bold text-jalapao-primaryDeep"
-          >
-            <span aria-hidden="true" className="inline-block h-3 w-3 rounded-full bg-jalapao-primary" />
-            Atrativos do Jalapão
-          </a>
-        </div>
-      </header>
-
-      <main id="conteudo" className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6">
+    <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
         <h1 className="font-display text-3xl font-bold">Termos de uso</h1>
         <p className="mt-2 text-sm text-jalapao-textMuted">Última revisão: {REVISED_AT}.</p>
 
@@ -56,8 +45,9 @@ export default function TermosPage() {
               O app Android <strong>Atrativos do Jalapão</strong> e as páginas públicas deste site que começam
               com <code>/atrativos</code> mostram informações sobre os atrativos do Território do Jalapão
               (Tocantins): situação de movimento, melhores horários, como chegar e orientações de visita. O
-              serviço é mantido pela ANTRANPOTECH SOLUCOES E PROJETOS TRIO VIA LTDA (TRIOVIA),
-              CNPJ 70.750.195/0001-72, para informações sobre o
+              serviço é mantido pela {TRIOVIA_LEGAL_NAME} (TrioVia), CNPJ {TRIOVIA_CNPJ}, responsável
+              pela plataforma, com a {RESEARCH_PARTNER} como parceira de pesquisa do projeto Jalapão
+              Monitor, para informações sobre o
               fluxo turístico e o Plano de Manejo do território. Estes termos também valem para a página da
               conta da sua estadia (<code>/conta/…</code>), quando o atrativo ou a pousada onde você está
               hospedado usa a conta unificada (item 3). Ao usar o app ou essa página, você concorda com estes
@@ -217,7 +207,7 @@ export default function TermosPage() {
             <h2 className="font-display text-xl font-semibold">9. Privacidade</h2>
             <p className="mt-2">
               O tratamento de dados está descrito na{' '}
-              <a className="font-semibold text-jalapao-primaryDeep underline" href="/privacidade">
+              <a className="font-semibold text-jalapao-primaryDeep underline" href={PRIVACY_PATH}>
                 Política de privacidade
               </a>
               , que faz parte destes termos. A conta da estadia é identificada só pelo rótulo da unidade
@@ -252,7 +242,6 @@ export default function TermosPage() {
             </p>
           </section>
         </div>
-      </main>
     </div>
   );
 }
