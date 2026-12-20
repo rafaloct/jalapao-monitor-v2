@@ -9,8 +9,11 @@ play-publisher obtido por Workload Identity — sem chave):
         --faixa internal --status draft --nome "1.0.0 (1)"
 
 Fluxo da API: edits.insert → edits.bundles.upload → edits.tracks.update →
-edits.commit. Enquanto o app nunca foi publicado, a Play só aceita
-releases com status "draft" (a promoção é feita no Console).
+edits.commit?changesNotSentForReview=true. O parâmetro é obrigatório
+enquanto houver mudanças no Console ainda não enviadas para revisão (sem
+ele o commit é recusado); ele confirma só este edit, sem enviar as demais
+mudanças pendentes para revisão. Enquanto o app nunca foi publicado, a
+Play só aceita releases com status "draft" (a promoção é feita no Console).
 Só biblioteca padrão.
 """
 from __future__ import annotations
@@ -51,7 +54,8 @@ def enviar(token: str, pacote: str, aab: bytes, faixa: str, status: str, nome: s
     release = {"name": nome, "versionCodes": [str(codigo)], "status": status}
     chamar(token, "PUT", f"{API}/{pacote}/edits/{edit}/tracks/{faixa}",
            json.dumps({"track": faixa, "releases": [release]}).encode(), abrir=abrir)
-    chamar(token, "POST", f"{API}/{pacote}/edits/{edit}:commit", b"{}", abrir=abrir)
+    chamar(token, "POST", f"{API}/{pacote}/edits/{edit}:commit?changesNotSentForReview=true",
+           b"{}", abrir=abrir)
     return codigo
 
 
