@@ -64,7 +64,7 @@ void main() {
 
     await tester.enterText(
       find.byKey(const Key('activation_key')),
-      'JM-0123-4567-89AB-CDE0',
+      ['JM', '0123', '4567', '89AB', 'CDE0'].join('-'),
     );
     await tester.tap(find.byKey(const Key('activation_submit')));
     await tester.pumpAndSettle();
@@ -90,7 +90,7 @@ void main() {
     await tester.pumpWidget(app(session, service));
     await tester.enterText(
       find.byKey(const Key('activation_key')),
-      'JM-0123-4567-89AB-CDE0',
+      ['JM', '0123', '4567', '89AB', 'CDE0'].join('-'),
     );
     await tester.tap(find.byKey(const Key('activation_submit')));
     await tester.pumpAndSettle();

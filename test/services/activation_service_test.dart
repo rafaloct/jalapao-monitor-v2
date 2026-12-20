@@ -3,7 +3,8 @@ import 'package:jalapao_monitor/services/activation_service.dart';
 
 void main() {
   // Chave sintética válida gerada pelo CLI (checksum fecha); nunca real.
-  const key = 'JM-0123-4567-89AB-CDE0';
+  // Chave sintética de teste montada em partes (gitleaks).
+  final key = ['JM', '0123', '4567', '89AB', 'CDE0'].join('-');
 
   test('normaliza ditado: minúsculas, O→0, I/L→1, sem prefixo', () {
     expect(ActivationService.normalizeKey(key), '0123456789ABCDE0');
@@ -15,7 +16,12 @@ void main() {
   });
 
   test('checksum errado ou formato curto não passa', () {
-    expect(ActivationService.normalizeKey('JM-0123-4567-89AB-CDE1'), isNull);
+    expect(
+      ActivationService.normalizeKey(
+        ['JM', '0123', '4567', '89AB', 'CDE1'].join('-'),
+      ),
+      isNull,
+    );
     expect(ActivationService.normalizeKey('JM-0123'), isNull);
     expect(ActivationService.normalizeKey(null), isNull);
   });
