@@ -1,5 +1,4 @@
-import 'dart:io';
-
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -119,10 +118,14 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
             content: const Text(
               'Localização bloqueada nas configurações do app.',
             ),
-            action: SnackBarAction(
-              label: 'Configurações',
-              onPressed: () => Geolocator.openAppSettings(),
-            ),
+            // Web: permissão de GPS é do navegador (cadeado da barra de
+            // endereço), não há tela de configurações do app.
+            action: kIsWeb
+                ? null
+                : SnackBarAction(
+                    label: 'Configurações',
+                    onPressed: () => Geolocator.openAppSettings(),
+                  ),
             duration: const Duration(seconds: 5),
           ),
         );
@@ -557,9 +560,8 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
                                     children: [
                                       ClipRRect(
                                         borderRadius: BorderRadius.circular(10),
-                                        child: Image.file(
-                                          File(entry.value),
-                                          fit: BoxFit.cover,
+                                        child: _GalleryPhotoPreview(
+                                          path: entry.value,
                                         ),
                                       ),
                                       Positioned(
@@ -667,5 +669,30 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
     _latTEC.dispose();
     _lonTEC.dispose();
     super.dispose();
+  }
+}
+
+/// Prévia da foto da galeria nas duas plataformas: lê os bytes pela API da
+/// galeria (arquivo nativo ou box Hive web) em vez de `Image.file`, que não
+/// existe no navegador.
+class _GalleryPhotoPreview extends StatelessWidget {
+  final String path;
+  const _GalleryPhotoPreview({required this.path});
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder(
+      future: PlaceGallery.readPhotoBytes(path),
+      builder: (context, snapshot) {
+        final bytes = snapshot.data;
+        if (bytes == null) {
+          return const ColoredBox(
+            color: JalapaoTheme.surfaceMuted,
+            child: Icon(Icons.image_outlined),
+          );
+        }
+        return Image.memory(bytes, fit: BoxFit.cover);
+      },
+    );
   }
 }

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io' show SocketException;
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -38,7 +37,10 @@ enum SyncErrorKind {
       if (code >= 400) return recusado;
       return outro;
     }
-    if (e is TimeoutException || e is SocketException) return semRede;
+    if (e is TimeoutException) return semRede;
+    // SocketException (nativo) sem importar dart:io — o build web não tem
+    // essa classe; o nome no toString classifica igual nas duas plataformas.
+    if (e.toString().contains('SocketException')) return semRede;
     if (error is SyncUnavailableException) return semRede;
     return outro;
   }

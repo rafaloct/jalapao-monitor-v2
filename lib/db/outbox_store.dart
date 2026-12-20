@@ -1,11 +1,10 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:drift/drift.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../utils/secure_id.dart';
 import 'app_database.dart';
+import 'db_connection.dart';
 
 /// Mutação de domínio a registrar na outbox transacional (SYNC-01).
 ///
@@ -222,12 +221,11 @@ class OutboxStore {
   /// transacional diretamente.
   AppDatabase get database => _db;
 
-  /// Abre o banco de produção (`jalapao_sync.db` nos documentos do app) em
-  /// isolate dedicado com os pragmas WAL/FULL/busy_timeout.
+  /// Abre o banco de produção. Nativo: `jalapao_sync.db` nos documentos do
+  /// app, isolate dedicado, WAL/FULL/busy_timeout. Web: Drift Wasm
+  /// (OPFS/IndexedDB) — ver `db_connection_web.dart`.
   static Future<OutboxStore> open({String fileName = 'jalapao_sync.db'}) async {
-    final dir = await getApplicationDocumentsDirectory();
-    final file = File('${dir.path}${Platform.pathSeparator}$fileName');
-    final db = AppDatabase.connect(AppDatabase.backgroundConnection(file));
+    final db = AppDatabase.connect(await openAppDatabaseConnection(fileName));
     // Força open + schema antes de devolver o store.
     await db.customSelect('SELECT 1').get();
     return OutboxStore(db);

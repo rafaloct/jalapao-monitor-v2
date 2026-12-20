@@ -116,3 +116,7 @@ api/*.egg-info/
 
 # Evidência bruta de teste de campo em tablet físico (screenshot/árvore)
 artifacts/field/
+
+# Assets binários do Drift Wasm (baixados por tooling/web/build_web.sh)
+web/sqlite3.wasm
+web/drift_worker.js
