@@ -99,8 +99,9 @@ export default function ParticiparPage() {
                   Fila, reserva e caixa no mesmo tablet. E o seu atrativo visível para quem está decidindo o roteiro.
                 </h1>
                 <p className="mt-4 text-base leading-relaxed text-jalapao-textMuted sm:text-lg">
-                  O Jalapão Monitor é um projeto de pesquisa e extensão do NERUDS/UFT, com apoio da FAPT e da SEPLAN.
-                  Ele ajuda quem opera atrativos, pousadas e restaurantes a organizar o dia, funciona sem sinal e devolve
+                  O Jalapão Monitor nasceu como projeto de pesquisa e extensão do NERUDS/UFT, com apoio da FAPT e da
+                  SEPLAN. O piloto comercial é operado pela TrioVia (ANTRANPOTECH Soluções e Projetos Trio Via Ltda.,
+                  CNPJ 70.750.195/0001-72). Ele ajuda quem opera atrativos, pousadas e restaurantes a organizar o dia, funciona sem sinal e devolve
                   informação útil para turistas, guias e gestão pública.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
@@ -516,6 +517,14 @@ export default function ParticiparPage() {
               <strong className="text-jalapao-text">Quem a equipe procura primeiro:</strong> de 2 a 3 empreendimentos
               para a alta temporada de 2027, de preferência com fervedouro, pousada e restaurante no mesmo lugar.
               Atrativos só com fervedouro e pousadas sem fervedouro também podem participar.
+            </div>
+
+            <div className="rounded-2xl border border-jalapao-border bg-jalapao-surface p-5 text-sm leading-relaxed text-jalapao-textMuted">
+              <strong className="text-jalapao-text">Piloto comercial, com saída combinada:</strong> o piloto é uma
+              relação comercial com a TrioVia (CNPJ 70.750.195/0001-72), não um teste gratuito sem prazo. Antes de
+              começar, combinamos por escrito o período do piloto, o que entra nele e como qualquer uma das partes
+              encerra a participação — sem ficar preso ao sistema. As condições comerciais são apresentadas na
+              conversa, caso a caso; esta página não publica preço.
             </div>
           </section>
 
