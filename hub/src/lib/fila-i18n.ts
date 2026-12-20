@@ -3,9 +3,14 @@
  *
  * Módulo deliberadamente pequeno e client-safe: nada é lido de `window` no
  * servidor; no cliente a preferência inicial vem de `localStorage` e, sem
- * escolha persistida, de `navigator.language`. O store externo compartilha a
- * mesma escolha entre o cartão de status, o formulário de lookup e o bloco
- * de proximidade sem exigir um provider no topo da árvore.
+ * escolha persistida, de `navigator.language` (padrão pt-BR). O store externo
+ * compartilha a mesma escolha entre o cartão de status, o formulário de
+ * lookup e o bloco de proximidade sem exigir um provider no topo da árvore.
+ *
+ * Também é a casa dos rótulos do mapa territorial (`TERRITORY_MAP_I18N`),
+ * compartilhados pela fila e pela TWA de `/atrativos` (#268): quem renderiza
+ * o mapa passa os rótulos do idioma da página; sem prop, o mapa fala PT
+ * (painel/TV).
  */
 
 import { useCallback, useSyncExternalStore } from 'react';
@@ -111,7 +116,8 @@ const ptDictionary = {
   situationFechado: 'Fechado agora',
   straightLine: 'em linha reta',
   byRoad: 'pela estrada — aprox.',
-  roadUnavailable: 'Tempo pela estrada indisponível',
+  sandRoadWarn: 'Estrada de areia — confirme o caminho com o condutor.',
+  contentInPortuguese: 'Conteúdo em português.',
   stateOpen: 'Aberto',
   stateFull: 'Lotado',
   stateClosed: 'Entrada encerrada',
@@ -222,7 +228,9 @@ export const FILA_I18N: Record<FilaLang, FilaDictionary> = {
     situationFechado: 'Closed now',
     straightLine: 'in a straight line',
     byRoad: 'by road — approx.',
-    roadUnavailable: 'Road time unavailable',
+    sandRoadWarn: 'Sand road — check the route with your guide.',
+    contentInPortuguese:
+      'Content in Portuguese — place descriptions have not been translated yet.',
     stateOpen: 'Open',
     stateFull: 'Full',
     stateClosed: 'Entry closed',
@@ -325,7 +333,9 @@ export const FILA_I18N: Record<FilaLang, FilaDictionary> = {
     situationFechado: 'Cerrado ahora',
     straightLine: 'en línea recta',
     byRoad: 'por carretera — aprox.',
-    roadUnavailable: 'Tiempo por carretera no disponible',
+    sandRoadWarn: 'Camino de arena — confirma la ruta con tu guía.',
+    contentInPortuguese:
+      'Contenido en portugués: las descripciones de los lugares aún no están traducidas.',
     stateOpen: 'Abierto',
     stateFull: 'Lleno',
     stateClosed: 'Entrada cerrada',
@@ -354,6 +364,190 @@ export function interpolate(
     if (!Object.prototype.hasOwnProperty.call(values, key)) return match;
     return String(values[key]);
   });
+}
+
+/**
+ * Rótulos do mapa territorial (TerritoryMap) nos três idiomas da experiência
+ * pública. PT é a referência e reproduz exatamente os textos históricos do
+ * mapa (painel/TV não mudam); EN/ES traduzem título, legenda, camadas,
+ * tooltip de situação e avisos. Subtítulos editoriais dos atrativos seguem
+ * em português — quem mostra o mapa avisa com `contentInPortuguese`.
+ */
+export interface TerritoryMapLabels {
+  loadingMap: string;
+  title: string;
+  legend: string;
+  layers: string;
+  layersAria: string;
+  base: string;
+  baseLight: string;
+  baseDark: string;
+  baseSatellite: string;
+  baseRelief: string;
+  overlays: string;
+  roadsBySurface: string;
+  parkBoundary: string;
+  parkBoundaryLegend: string;
+  attractions: string;
+  hospitalityDining: string;
+  roads: string;
+  dirt: string;
+  sand4x4: string;
+  asphalt: string;
+  situationSameAsList: string;
+  estimateNote: string;
+  situation: Record<SituationLevel, string>;
+  clusterLabel: string;
+  you: string;
+  youAreHere: string;
+  lodging: string;
+  restaurant: string;
+  seeCloser: string;
+  tapToExplore: string;
+  offlineNotice: string;
+  tilesUnavailable: string;
+  loadingLayer: string;
+  layerUnavailable: string;
+}
+
+export const TERRITORY_MAP_I18N: Record<FilaLang, TerritoryMapLabels> = {
+  pt: {
+    loadingMap: 'Carregando mapa do território…',
+    title: 'Mapa do território',
+    legend: 'Legenda',
+    layers: 'Camadas',
+    layersAria: 'Camadas do mapa',
+    base: 'Base',
+    baseLight: 'Mapa claro',
+    baseDark: 'Mapa escuro',
+    baseSatellite: 'Imagem de satélite',
+    baseRelief: 'Relevo',
+    overlays: 'Sobreposições',
+    roadsBySurface: 'Estradas por superfície',
+    parkBoundary: 'Divisa do parque',
+    parkBoundaryLegend: 'Divisa do Parque Estadual',
+    attractions: 'Atrativos',
+    hospitalityDining: 'Hospedagem e gastronomia',
+    roads: 'Estradas',
+    dirt: 'Terra',
+    sand4x4: 'Areia (4×4)',
+    asphalt: 'Asfalto',
+    situationSameAsList: 'Situação (a mesma da lista)',
+    estimateNote: 'Estimativa operacional, não uma reserva.',
+    situation: {
+      livre: 'Livre',
+      movimentado: 'Movimentado',
+      lotado: 'Lotado',
+      sem_registro: 'Sem registro recente',
+      fechado: 'Fechado agora',
+    },
+    clusterLabel: '{count} atrativos neste corredor — aproximar',
+    you: 'Você',
+    youAreHere: 'Você está aqui — ',
+    lodging: 'Hospedagem',
+    restaurant: 'Restaurante',
+    seeCloser: '{name} — ver de perto',
+    tapToExplore: 'Toque para explorar o mapa',
+    offlineNotice:
+      'Sem conexão. O mapa mostra o que já tinha carregado; a situação pode estar desatualizada.',
+    tilesUnavailable:
+      'Mapa base indisponível no momento — limites do parque e estradas do território continuam visíveis.',
+    loadingLayer: 'Carregando {label}… o mapa continua utilizável.',
+    layerUnavailable: '{label} indisponível agora. Voltamos ao mapa claro.',
+  },
+  en: {
+    loadingMap: 'Loading the territory map…',
+    title: 'Territory map',
+    legend: 'Legend',
+    layers: 'Layers',
+    layersAria: 'Map layers',
+    base: 'Base',
+    baseLight: 'Light map',
+    baseDark: 'Dark map',
+    baseSatellite: 'Satellite imagery',
+    baseRelief: 'Relief',
+    overlays: 'Overlays',
+    roadsBySurface: 'Roads by surface',
+    parkBoundary: 'Park boundary',
+    parkBoundaryLegend: 'State Park boundary',
+    attractions: 'Attractions',
+    hospitalityDining: 'Lodging and dining',
+    roads: 'Roads',
+    dirt: 'Dirt',
+    sand4x4: 'Sand (4×4)',
+    asphalt: 'Asphalt',
+    situationSameAsList: 'Status (same as the list)',
+    estimateNote: 'Operational estimate, not a booking.',
+    situation: {
+      livre: 'Available',
+      movimentado: 'Busy',
+      lotado: 'Full',
+      sem_registro: 'No recent record',
+      fechado: 'Closed now',
+    },
+    clusterLabel: '{count} attractions along this road — zoom in',
+    you: 'You',
+    youAreHere: 'You are here — ',
+    lodging: 'Lodging',
+    restaurant: 'Restaurant',
+    seeCloser: '{name} — view up close',
+    tapToExplore: 'Tap to explore the map',
+    offlineNotice:
+      'No connection. The map shows what it had already loaded; the status may be out of date.',
+    tilesUnavailable:
+      'Base map unavailable right now — park boundaries and territory roads remain visible.',
+    loadingLayer: 'Loading {label}… the map remains usable.',
+    layerUnavailable: '{label} is unavailable right now. Back to the light map.',
+  },
+  es: {
+    loadingMap: 'Cargando el mapa del territorio…',
+    title: 'Mapa del territorio',
+    legend: 'Leyenda',
+    layers: 'Capas',
+    layersAria: 'Capas del mapa',
+    base: 'Base',
+    baseLight: 'Mapa claro',
+    baseDark: 'Mapa oscuro',
+    baseSatellite: 'Imagen satelital',
+    baseRelief: 'Relieve',
+    overlays: 'Superposiciones',
+    roadsBySurface: 'Caminos por superficie',
+    parkBoundary: 'Límite del parque',
+    parkBoundaryLegend: 'Límite del Parque Estadual',
+    attractions: 'Atractivos',
+    hospitalityDining: 'Alojamiento y gastronomía',
+    roads: 'Caminos',
+    dirt: 'Tierra',
+    sand4x4: 'Arena (4×4)',
+    asphalt: 'Asfalto',
+    situationSameAsList: 'Situación (la misma de la lista)',
+    estimateNote: 'Estimación operativa, no una reserva.',
+    situation: {
+      livre: 'Libre',
+      movimentado: 'Concurrido',
+      lotado: 'Lleno',
+      sem_registro: 'Sin registro reciente',
+      fechado: 'Cerrado ahora',
+    },
+    clusterLabel: '{count} atractivos en este corredor — acercar',
+    you: 'Tú',
+    youAreHere: 'Estás aquí — ',
+    lodging: 'Alojamiento',
+    restaurant: 'Restaurante',
+    seeCloser: '{name} — ver de cerca',
+    tapToExplore: 'Toca para explorar el mapa',
+    offlineNotice:
+      'Sin conexión. El mapa muestra lo que ya había cargado; la situación puede estar desactualizada.',
+    tilesUnavailable:
+      'Mapa base no disponible por ahora: los límites del parque y los caminos del territorio siguen visibles.',
+    loadingLayer: 'Cargando {label}… el mapa sigue utilizable.',
+    layerUnavailable: '{label} no está disponible ahora. Volvimos al mapa claro.',
+  },
+};
+
+/** Rótulos do mapa para o idioma da página (PT quando nada é informado). */
+export function territoryMapLabels(lang: FilaLang | null | undefined): TerritoryMapLabels {
+  return TERRITORY_MAP_I18N[lang ?? 'pt'];
 }
 
 /**
@@ -504,14 +698,17 @@ function isFilaLang(value: unknown): value is FilaLang {
   return value === 'pt' || value === 'en' || value === 'es';
 }
 
-/** pt* → pt, es* → es, qualquer outro idioma → en. */
+/**
+ * Idioma inicial pelo navegador: pt* → pt, en* → en, es* → es; qualquer
+ * outro idioma (ou ausência dele) cai no padrão pt-BR da experiência.
+ */
 export function normalizeFilaLanguageTag(
   languageTag: string | null | undefined,
 ): FilaLang {
   const tag = (languageTag ?? '').trim().toLowerCase();
-  if (tag.startsWith('pt')) return 'pt';
+  if (tag.startsWith('en')) return 'en';
   if (tag.startsWith('es')) return 'es';
-  return 'en';
+  return 'pt';
 }
 
 function detectInitialLang(): FilaLang {

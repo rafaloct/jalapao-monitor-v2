@@ -26,7 +26,6 @@ import {
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { HospitalityMarker, MapMarkerProjection } from '@/lib/map-projection';
-import { SITUATION_LABEL } from '@/lib/public-attractions';
 import { SITUATION_MARKER, situationMarkerSvg } from '@/lib/situation-colors';
 import { TRIOVIA } from '@/lib/triovia-palette';
 import {
@@ -38,6 +37,11 @@ import {
 } from '@/lib/map-tiles';
 import { type SituationLevel } from '@/lib/public-attractions';
 import { placeIconUrl, placeSubtitle } from '@/lib/place-media';
+import {
+  interpolate,
+  territoryMapLabels,
+  type TerritoryMapLabels,
+} from '@/lib/fila-i18n';
 
 export interface TerritoryMapProps {
   markers: MapMarkerProjection[];
@@ -94,6 +98,11 @@ export interface TerritoryMapProps {
    * nunca a envia nem a guarda. Círculo = raio de incerteza do navegador.
    */
   devicePosition?: { lat: number; lon: number; accuracyM: number } | null;
+  /**
+   * Rótulos do mapa no idioma da página (`hub/src/lib/fila-i18n.ts`, #268).
+   * Ausente → português, como sempre foi no painel e na TV.
+   */
+  labels?: TerritoryMapLabels;
 }
 
 interface GeoJsonData {
@@ -278,6 +287,7 @@ function InteractionControl({ active }: { active: boolean }) {
 /** Ponto de corredor com contagem — nunca cor agregada. Toque aproxima. */
 function ClusterMarkers({
   groups,
+  labels,
 }: {
   groups: {
     clusterId: string;
@@ -285,12 +295,13 @@ function ClusterMarkers({
     lat: number;
     lon: number;
   }[];
+  labels: TerritoryMapLabels;
 }) {
   const map = useMap();
   return (
     <>
       {groups.map((g) => {
-        const label = `${g.members.length} atrativos neste corredor — aproximar`;
+        const label = interpolate(labels.clusterLabel, { count: g.members.length });
         return (
           <Marker
             key={g.clusterId}
@@ -319,15 +330,15 @@ function ClusterMarkers({
 
 const LEGEND_LEVELS: SituationLevel[] = ['livre', 'movimentado', 'lotado', 'sem_registro', 'fechado'];
 
-function MapLegendPanel() {
+function MapLegendPanel({ labels }: { labels: TerritoryMapLabels }) {
   return (
     <div className="w-64 border-2 border-[#161D22] bg-[#FFFDF8] p-3 text-sm text-[#161D22] shadow-[5px_5px_0_#161D22]">
-      <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#C85A17]">Estradas</p>
+      <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#C85A17]">{labels.roads}</p>
       <ul className="mt-1 space-y-1">
         {[
-          ['Terra', TRIOVIA.copper, '6 4'],
-          ['Areia (4×4)', TRIOVIA.quartz, '1 6'],
-          ['Asfalto', TRIOVIA.mineral, ''],
+          [labels.dirt, TRIOVIA.copper, '6 4'],
+          [labels.sand4x4, TRIOVIA.quartz, '1 6'],
+          [labels.asphalt, TRIOVIA.mineral, ''],
         ].map(([label, color, dash]) => (
           <li key={label} className="flex items-center gap-2">
             <svg width="28" height="10" aria-hidden="true">
@@ -350,11 +361,11 @@ function MapLegendPanel() {
             className="inline-block h-3 w-7 border-2 border-dashed border-[#1F7A5C] bg-[#1F7A5C]/15"
             aria-hidden="true"
           />
-          Divisa do Parque Estadual
+          {labels.parkBoundaryLegend}
         </li>
       </ul>
       <p className="mt-3 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#C85A17]">
-        Situação (a mesma da lista)
+        {labels.situationSameAsList}
       </p>
       <ul className="mt-1 space-y-1">
         {LEGEND_LEVELS.map((lvl) => (
@@ -366,12 +377,12 @@ function MapLegendPanel() {
                 __html: situationMarkerSvg(lvl, 20, null),
               }}
             />
-            {SITUATION_LABEL[lvl]}
+            {labels.situation[lvl]}
           </li>
         ))}
       </ul>
       <p className="mt-3 border-t-2 border-[#161D22] pt-2 text-xs text-[#667069]">
-        Estimativa operacional, não uma reserva.
+        {labels.estimateNote}
       </p>
     </div>
   );
@@ -446,13 +457,26 @@ export default function TerritoryMapInner({
   onMarkerClick,
   tapToExplore = false,
   markerPhotos,
-  anchorLabel = 'Você está aqui — ',
+  anchorLabel,
+  labels: labelsProp,
   clusterBelowZoom,
   layerControl = false,
   legend = false,
   devicePosition = null,
   hospitality = [],
 }: TerritoryMapProps) {
+  const labels = labelsProp ?? territoryMapLabels('pt');
+  const effectiveAnchorLabel = anchorLabel ?? labels.youAreHere;
+  const baseLabel = (id: BaseLayerId, fallback: string): string =>
+    id === 'claro'
+      ? labels.baseLight
+      : id === 'escuro'
+        ? labels.baseDark
+        : id === 'satelite'
+          ? labels.baseSatellite
+          : id === 'relevo'
+            ? labels.baseRelief
+            : fallback;
   const baseLayers = useMemo(() => availableBaseLayers(publicMapLayerEnv()), []);
   const [baseId, setBaseId] = useState<BaseLayerId>(tiles === 'dark' ? 'escuro' : 'claro');
   const [overlays, setOverlays] = useState({
@@ -463,7 +487,7 @@ export default function TerritoryMapInner({
   });
   const [panel, setPanel] = useState<'camadas' | 'legenda' | null>(null);
   const [layerLoading, setLayerLoading] = useState(false);
-  const [layerError, setLayerError] = useState<string | null>(null);
+  const [layerError, setLayerError] = useState<BaseLayerId | null>(null);
   const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
   useEffect(() => {
     const up = () => setOnline(true);
@@ -527,7 +551,7 @@ export default function TerritoryMapInner({
       {(layerControl || legend) && (
         <div className="flex items-stretch justify-between border-b-2 border-[#161D22] bg-[#F1ECE2]">
           <p className="flex items-center px-3 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#C85A17]">
-            Mapa do território
+            {labels.title}
           </p>
           <div className="flex">
             {legend && (
@@ -537,7 +561,7 @@ export default function TerritoryMapInner({
                 aria-expanded={panel === 'legenda'}
                 className="inline-flex min-h-[48px] items-center border-l-2 border-[#161D22] bg-[#FFFDF8] px-3 font-mono text-xs font-extrabold uppercase tracking-wider text-[#161D22] hover:bg-[#FBF9F5] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[-5px] focus-visible:outline-[#D99B26] aria-expanded:bg-[#161D22] aria-expanded:text-[#FBF9F5]"
               >
-                Legenda
+                {labels.legend}
               </button>
             )}
             {layerControl && (
@@ -556,7 +580,7 @@ export default function TerritoryMapInner({
                     strokeLinejoin="round"
                   />
                 </svg>
-                Camadas
+                {labels.layers}
               </button>
             )}
           </div>
@@ -603,7 +627,7 @@ export default function TerritoryMapInner({
                 tileerror: () => {
                   if (base.conditional) {
                     // Camada de fornecedor externo falhou: volta ao claro e diz por quê.
-                    setLayerError(`${base.label} indisponível agora. Voltamos ao mapa claro.`);
+                    setLayerError(base.id);
                     setLayerLoading(false);
                     setBaseId('claro');
                   } else {
@@ -658,14 +682,14 @@ export default function TerritoryMapInner({
                 }}
               >
                 <Tooltip permanent direction="top" offset={[0, -10]}>
-                  Você
+                  {labels.you}
                 </Tooltip>
               </CircleMarker>
             </>
           )}
           {overlays.hospedagem &&
             hospitality.map((h) => {
-              const kind = h.type === 'pousada' ? 'Hospedagem' : 'Restaurante';
+              const kind = h.type === 'pousada' ? labels.lodging : labels.restaurant;
               const size = variant === 'kiosk' ? 26 : 24;
               return (
                 <Marker
@@ -689,7 +713,7 @@ export default function TerritoryMapInner({
                 </Marker>
               );
             })}
-          {overlays.atrativos && clustered && <ClusterMarkers groups={clustered.groups} />}
+          {overlays.atrativos && clustered && <ClusterMarkers groups={clustered.groups} labels={labels} />}
           {(overlays.atrativos ? (clustered ? clustered.singles : markers) : []).map((m) => {
             const isAnchor = m.slug === anchorSlug;
             const dimmed = m.situation === 'fechado';
@@ -706,8 +730,8 @@ export default function TerritoryMapInner({
                 permanent={variant === 'kiosk' ? isAnchor || zoom >= 12 || m.situation === 'lotado' : isAnchor}
               >
                 <span className={variant === 'kiosk' ? 'text-xs font-semibold tracking-wide' : 'text-xs font-semibold'}>
-                  {isAnchor ? anchorLabel : ''}
-                  {m.name} · {SITUATION_LABEL[m.situation]}
+                  {isAnchor ? effectiveAnchorLabel : ''}
+                  {m.name} · {labels.situation[m.situation]}
                   {variant !== 'kiosk' && subtitle && (
                     <span className="block font-normal opacity-80 max-w-[16rem] whitespace-normal">{subtitle}</span>
                   )}
@@ -739,7 +763,7 @@ export default function TerritoryMapInner({
                       // aqui só damos nome ao alvo para leitor de tela e controle remoto.
                       if (!onMarkerClick) return;
                       const el = (e.target as L.Marker).getElement();
-                      el?.setAttribute('aria-label', `${m.name} — ver de perto`);
+                      el?.setAttribute('aria-label', interpolate(labels.seeCloser, { name: m.name }));
                       el?.setAttribute('role', 'button');
                     },
                   }}
@@ -762,10 +786,10 @@ export default function TerritoryMapInner({
                     const el = (e.target as L.Marker).getElement();
                     if (!el) return;
                     if (onMarkerClick) {
-                      el.setAttribute('aria-label', `${m.name} — ver de perto`);
+                      el.setAttribute('aria-label', interpolate(labels.seeCloser, { name: m.name }));
                       el.setAttribute('role', 'button');
                     } else {
-                      el.setAttribute('aria-label', `${m.name} · ${SITUATION_LABEL[m.situation]}`);
+                      el.setAttribute('aria-label', `${m.name} · ${labels.situation[m.situation]}`);
                       el.setAttribute('role', 'img');
                     }
                   },
@@ -793,11 +817,11 @@ export default function TerritoryMapInner({
       */}
         {(layerControl || legend) && panel && (
           <div className="absolute right-2 top-2 z-[1001] flex flex-col items-end gap-2">
-            {panel === 'legenda' && <MapLegendPanel />}
+            {panel === 'legenda' && <MapLegendPanel labels={labels} />}
             {panel === 'camadas' && (
               <fieldset className="w-64 border-2 border-[#161D22] bg-[#FFFDF8] p-3 text-sm text-[#161D22] shadow-[5px_5px_0_#161D22]">
-                <legend className="sr-only">Camadas do mapa</legend>
-                <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#C85A17]">Base</p>
+                <legend className="sr-only">{labels.layersAria}</legend>
+                <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#C85A17]">{labels.base}</p>
                 {baseLayers.map((b) => (
                   <label key={b.id} className="flex min-h-[40px] items-center gap-2">
                     <input
@@ -809,19 +833,19 @@ export default function TerritoryMapInner({
                         setBaseId(b.id);
                       }}
                     />
-                    {b.label}
+                    {baseLabel(b.id, b.label)}
                   </label>
                 ))}
                 <p className="mt-3 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#C85A17]">
-                  Sobreposições
+                  {labels.overlays}
                 </p>
                 {(
                   [
-                    ['estradas', 'Estradas por superfície'],
-                    ['divisa', 'Divisa do parque'],
-                    ['atrativos', 'Atrativos'],
+                    ['estradas', labels.roadsBySurface],
+                    ['divisa', labels.parkBoundary],
+                    ['atrativos', labels.attractions],
                     ...(hospitality.length > 0
-                      ? ([['hospedagem', 'Hospedagem e gastronomia']] as const)
+                      ? ([['hospedagem', labels.hospitalityDining]] as const)
                       : []),
                   ] as const
                 ).map(([k, label]) => (
@@ -844,23 +868,25 @@ export default function TerritoryMapInner({
         >
           {!online && (
             <p className="rounded-lg border border-dashed border-jalapao-warn bg-jalapao-warnBg px-3 py-2 text-xs text-jalapao-warn">
-              Sem conexão. O mapa mostra o que já tinha carregado; a situação pode estar desatualizada.
+              {labels.offlineNotice}
             </p>
           )}
           {layerControl && layerLoading && base.conditional && (
             <p className="rounded-lg border border-jalapao-border bg-white px-3 py-2 text-xs text-jalapao-textMuted">
-              Carregando {base.label.toLowerCase()}… o mapa continua utilizável.
+              {interpolate(labels.loadingLayer, { label: baseLabel(base.id, base.label).toLowerCase() })}
             </p>
           )}
           {layerError && (
             <p className="rounded-lg border border-dashed border-jalapao-warn bg-jalapao-warnBg px-3 py-2 text-xs text-jalapao-warn">
-              {layerError}
+              {interpolate(labels.layerUnavailable, {
+                label: baseLabel(layerError, layerError),
+              })}
             </p>
           )}
         </div>
         {tilesFailed && (
           <div className="absolute inset-x-0 bottom-0 z-[1000] border-t-2 border-[#161D22] bg-[#FBF9F5]/95 px-3 py-1.5 text-center text-xs text-[#161D22]">
-            Mapa base indisponível no momento — limites do parque e estradas do território continuam visíveis.
+            {labels.tilesUnavailable}
           </div>
         )}
         {guardVisible && (
@@ -870,7 +896,7 @@ export default function TerritoryMapInner({
             className="absolute inset-0 z-[1000] flex cursor-pointer items-center justify-center bg-[#161D22]/45 px-6"
           >
             <span className="border-2 border-[#161D22] bg-[#FFFDF8] px-5 py-3 text-center font-mono text-xs font-extrabold uppercase tracking-wider text-[#161D22] shadow-[4px_4px_0_#C85A17]">
-              Toque para explorar o mapa
+              {labels.tapToExplore}
             </span>
           </button>
         )}
