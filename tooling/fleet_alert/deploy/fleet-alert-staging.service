@@ -1,0 +1,17 @@
+# Template staging/sintetico (#14) — NAO instalado por padrao.
+# Ajustar caminhos/usuario e PB_FLEET_TOKEN via EnvironmentFile 0600
+# fora do repo antes de habilitar. Sem notificacao externa.
+[Unit]
+Description=fleet_alert scheduler (staging, sem notificacao)
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/jalapao-monitor-v2
+EnvironmentFile=/etc/jalapao/fleet-alert-staging.env
+ExecStart=/usr/bin/python3 tooling/fleet_alert/scheduler.py --environment staging --pb-url https://pb-jalapao-staging.ipexdesenvolvimento.cloud --state /var/lib/jalapao/fleet-alert/estado.json --alerts /var/lib/jalapao/fleet-alert/alertas.jsonl --workdir /var/lib/jalapao/fleet-alert --interval-seconds 60 --coverage-class continuous
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

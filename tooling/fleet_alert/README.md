@@ -95,6 +95,28 @@ staging/produção é ato do operador/scheduler, não default. Testes
 sintéticos com fake de GET em `test_adapter.py`, ponte de CI
 `api/tests/test_fleet_alert_adapter_ci.py`.
 
+## Scheduler staging/sintético
+
+`scheduler.py` fecha o loop adapter+runner: a cada tick relê
+`device_status` (arquivo sintético ou PocketBase **de staging**, só
+`GET`), fotografa e avalia uma vez, com dedup §7 entre ticks e resumo
+JSON por tick. Guardas fail-closed: `--environment` só
+`staging|synthetic`; `--pb-url` só host com `staging` ou loopback
+(produção recusada antes de qualquer rede); token só via
+`PB_FLEET_TOKEN`; tick inválido não toca estado/JSONL e o loop segue.
+Nenhuma notificação externa — saída é JSONL local + stdout.
+
+```bash
+python3 tooling/fleet_alert/scheduler.py --environment synthetic \
+    --device-status device_status_sintetico.json \
+    --state estado.json --alerts alertas.jsonl \
+    --interval-seconds 60 --max-runs 3 --coverage-class continuous
+```
+
+Templates systemd/cron em `deploy/` (desligados por padrão; instalar
+em ambiente real é ato do operador). Testes em `test_scheduler.py`,
+ponte de CI `api/tests/test_fleet_alert_scheduler_ci.py`.
+
 ## O que é avaliado
 
 - **Expectativa (§2):** só `state=active` + `pairing=paired` espera sinal;
@@ -154,8 +176,8 @@ sintéticos com fake de GET em `test_adapter.py`, ponte de CI
   é decisão de observabilidade (§16, tarefa 14.4). O runner só anexa
   JSONL local; quem consome decide o que fazer.
 - **Sem produção:** não lê PocketBase, `device_status`, inventário real nem
-  relógio; não instala scheduler (cron/systemd em ambiente real é
-  implantação, gate próprio), não expõe endpoint (§3/§9) e não altera
+  relógio; scheduler só staging/sintético com templates desligados
+  (instalar em ambiente real é ato do operador), não expõe endpoint (§3/§9) e não altera
   `device.state`/`pairing` (§1.5/§6). Entradas são fotografias
   sintéticas/de arquivo montadas pelo chamador.
 - **Sem diagnóstico ativo:** `net_diag` (§8.2) entra apenas como o sinal já
