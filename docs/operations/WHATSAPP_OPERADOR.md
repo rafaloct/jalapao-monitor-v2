@@ -48,6 +48,7 @@ WhatsApp do operador
 | Inbox de teste | "Teste ponte WhatsApp (staging)" (id 2, Channel::Api) | Bot "Ponte WhatsApp staging" (id 1) → Hub de staging |
 | Hub | prod: `jalapao-hub-prod`; staging: `jalapao-hub-staging-41weur` (branch `develop`) | Rota em 404 sem as 5 variáveis |
 | PocketBase | prod: VM GCP `jalapao-prod`; staging: Dokploy `jalapao-pb-staging-bocnsm` | Migration `1799400000_wa1_whatsapp_operator.js` |
+| Atendimento automático (n8n) | fluxo "TrioVia — WhatsApp Concierge & Captação 24/7", recebe da Evolution e responde por ela | Pula os números da lista `OPERADORES_JALAPAO` (seção 4) |
 
 Variáveis do Hub (todas obrigatórias; repassadas pelo `ops/dokploy/docker-compose.yml`):
 
@@ -84,6 +85,12 @@ independente, como no anti-sequestro do autocadastro.
   índice só permite um vínculo ativo por número.
 - **Desvincular:** `active = false`. Nada se apaga.
 - O bot aceita o número com ou sem o nono dígito.
+- **Também no n8n:** o atendimento automático do número oficial responde a todo
+  contato que não esteja na lista `OPERADORES_JALAPAO`, no nó `ParseInbound` do fluxo
+  "Concierge & Captação 24/7". Ao vincular, incluir o número nessa lista; ao
+  desvincular, tirar. Sem isso o operador recebe duas respostas (ponte e n8n). A
+  lista aceita o número com ou sem o nono dígito. Depois de editar no n8n, publicar
+  o fluxo.
 
 ## 5. Reconectar o WhatsApp (Evolution)
 
@@ -158,8 +165,8 @@ desconhecido, "atendente" e token errado. G-9001 e G-9002 no staging.
 
 Cada item precisa do sim do mantenedor:
 
-- [ ] Decidir o atendimento automático do n8n no número oficial: hoje ele responde a
-      **todo** contato, inclusive operadores.
+- [x] Atendimento automático do n8n pula operadores (lista `OPERADORES_JALAPAO`,
+      vazia, aplicada em 20/12; cópia do fluxo anterior no servidor ipex).
 - [ ] Backup do PocketBase de produção e aplicação da migration `1799400000` na VM.
 - [ ] Variáveis no Hub de produção com segredo novo (não reutilizar o de staging).
 - [ ] Bot ligado à inbox oficial (id 1) com `CHATWOOT_INBOX_ID=1`, ciente de que
@@ -174,3 +181,5 @@ Cada item precisa do sim do mantenedor:
 - Fila por WhatsApp só para fervedouro.
 - Segredo visível nos logs do Chatwoot (seção 6).
 - Evolution em `latest`: um pull pode mudar de versão sem aviso.
+- Lista de operadores em dois lugares (vínculo no PocketBase e lista no n8n): manter
+  as duas iguais ao vincular ou desvincular.
