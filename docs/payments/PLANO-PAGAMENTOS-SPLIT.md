@@ -268,11 +268,9 @@ contador (ver ressalvas abaixo).
   - **7 dias: 2,5%**
   - **15 dias: 1,75%**
   - **30 dias: 1%**
-- **[CONFIRMAR interpretação]** — a decisão não deixa explícito se esses
-  percentuais por prazo **substituem** a taxa de 1% líquido do §7.1 ou se
-  **somam** a ela (ex.: 30 dias = 1% total, ou 1% + 1% = 2%). Não
-  implementar cobrança sobre uma das leituras sem confirmação expressa de
-  Rafael. Também **[CONFIRMAR]**: base de cálculo (bruto movimentado ou
+- Confirmado por Rafael em 2026-12-20: esses percentuais por prazo
+  **substituem** a taxa de 1% líquido do §7.1 — **não somam** a ela
+  (ex.: 30 dias = 1% total, não 1% + 1% = 2%). Ainda **[CONFIRMAR]**: base de cálculo (bruto movimentado ou
   líquido após tarifas MP), marco inicial da contagem do prazo (pagamento
   confirmado? fechamento do período?), dia útil × corrido, valor mínimo de
   repasse e tratamento de estorno/chargeback após o repasse.
