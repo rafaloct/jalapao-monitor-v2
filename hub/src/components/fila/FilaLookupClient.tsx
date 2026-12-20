@@ -11,6 +11,7 @@ import QueueStatusClient from '@/components/fila/QueueStatusClient';
 import FilaLanguageToggle from '@/components/fila/FilaLanguageToggle';
 import { useFilaLang } from '@/lib/fila-i18n';
 import { normalizeGroupCode } from '@/lib/queue-position';
+import type { FilaLocal } from '@/lib/fila-locais';
 
 type LookupErrorKey =
   | 'lookupInvalidCode'
@@ -20,7 +21,8 @@ type LookupErrorKey =
 
 export default function FilaLookupClient() {
   const [lang, , t] = useFilaLang();
-  const [places, setPlaces] = useState<string[]>([]);
+  const [places, setPlaces] = useState<FilaLocal[]>([]);
+  const [placesLoaded, setPlacesLoaded] = useState(false);
   const [placesFailed, setPlacesFailed] = useState(false);
   const [placesAttempt, setPlacesAttempt] = useState(0);
   const [code, setCode] = useState('');
@@ -40,10 +42,14 @@ export default function FilaLookupClient() {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json();
       })
-      .then((d: { places?: string[] }) => {
-        const list = d.places ?? [];
+      .then((d: { places?: Array<FilaLocal | string> }) => {
+        // Aceita o formato antigo (string[]) durante o deploy da rota nova.
+        const list: FilaLocal[] = (d.places ?? []).map((p) =>
+          typeof p === 'string' ? { name: p, hasQueueToday: true } : p,
+        );
         setPlaces(list);
-        if (list.length === 1) setPlace(list[0]);
+        setPlacesLoaded(true);
+        if (list.length === 1) setPlace(list[0].name);
       })
       // Lista vazia por falha não pode virar "Escolha o atrativo".
       .catch(() => setPlacesFailed(true));
@@ -148,6 +154,10 @@ export default function FilaLookupClient() {
                   {t.retry}
                 </button>
               </div>
+            ) : placesLoaded && places.length === 0 ? (
+              <p role="status" className="rounded-xl bg-jalapao-ground px-4 py-3 text-sm text-jalapao-textMuted">
+                {t.lookupNoPlaces}
+              </p>
             ) : (
               <select
                 id="fila-place"
@@ -157,8 +167,8 @@ export default function FilaLookupClient() {
               >
                 <option value="">{t.lookupSelectPlaceholder}</option>
                 {places.map((p) => (
-                  <option key={p} value={p}>
-                    {p}
+                  <option key={p.name} value={p.name}>
+                    {p.hasQueueToday ? p.name : `${p.name} — ${t.lookupNoQueueToday}`}
                   </option>
                 ))}
               </select>
