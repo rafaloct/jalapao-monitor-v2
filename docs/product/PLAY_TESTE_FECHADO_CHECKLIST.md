@@ -1,9 +1,14 @@
 # Play — checklist de teste fechado e testadores (#268)
 
 - **Decisão:** Rafael aprovou em 2026-12-19 15:33 as recomendações PLAY-1 a
-  PLAY-5. Este checklist prepara a execução; **nada é publicado, enviado ou
-  aceito no Play Console por agente**. Abrir faixa, convidar testadores,
-  preencher questionários e enviar à revisão são atos de Rafael no Console.
+  PLAY-5 e autorizou envio da faixa fechada em 2026-12-19/20.
+- **Estado verificado em 2026-12-20:** versão **1.0.3/10003 aprovada e
+  publicada** na faixa fechada Alpha (Brasil, 100% dos testadores);
+  declarações/capturas revisadas; listas selecionadas somam 6 usuários
+  (1 + 5), opt-in efetivo ainda abaixo dos 12 exigidos. Relógio de
+  14 dias para produção só começa com ≥12 opt-ins contínuos. Meta de
+  captação segue 15–18 testadores reais. Links de participação:
+  https://play.google.com/apps/testing/org.triovia.jalapao.atrativos
 
 ## Decisões aprovadas
 
@@ -17,10 +22,10 @@
 
 ## Checklist do mantenedor no Play Console
 
-- [ ] Confirmar tipo de conta e se vale a exigência de 12 testadores
+- [x] Confirmar tipo de conta e se vale a exigência de 12 testadores
       inscritos continuamente por pelo menos 14 dias para pedir produção.
-- [ ] Confirmar estado ao vivo das faixas: interno, fechado, aberto, produção.
-- [ ] Criar faixa de teste fechado e subir a build v1 só `/atrativos`.
+- [x] Confirmar estado ao vivo das faixas: interno, fechado, aberto, produção.
+- [x] Criar faixa de teste fechado e subir a build v1 só `/atrativos` (1.0.3/10003 aprovada/publicada Alpha em 2026-12-20).
 - [ ] Recrutar 15–18 testadores reais com Android (equipe TrioVia,
       guias/agências parceiras, monitores, conhecidos); registrar convites
       fora do repo, sem e-mails pessoais em documento público.
@@ -32,7 +37,7 @@
 - [ ] Verificar logs/IP do servidor (Traefik/Dokploy): existência, local,
       rotação/retenção e finalidade; alinhar `/privacidade` e formulário de
       Segurança de dados antes de enviar.
-- [ ] Conferir questionários: Segurança de dados, classificação IARC,
+- [x] Conferir questionários: Segurança de dados, classificação IARC,
       público-alvo, anúncios = não, compras = não, responsável TrioVia
       (ANTRANPOTECH SOLUCOES E PROJETOS TRIO VIA LTDA, CNPJ
       70.750.195/0001-72), contato `adm@triovia.org`.
@@ -41,13 +46,14 @@
       instalar build de teste e confirmar sem barra de endereço, aparelho
       com/sem Chrome atualizado, link do Maps abrindo fora da TWA,
       `targetSdkVersion` vigente e AAB com chave fora do repo.
-- [ ] Capturas da ficha após PLAY-4, sem rosto/nome/pagamento/URL de admin e
+- [x] Capturas da ficha após PLAY-4, sem rosto/nome/pagamento/URL de admin e
       só com foto licenciada com crédito; escolher arte de destaque A/B.
 - [ ] Só depois dos 14 dias e da ficha/questionários coerentes: pedir acesso
       à produção no Console (ato de Rafael).
 
 ## Evidência para fechar a #268
 
-Fechar só com evidência datada de faixa ativa/publicação ou decisão registrada
-de adiamento, assetlinks/aparelho verificados e questionários coerentes.
-Preparação documental, sozinha, não fecha a issue.
+Faixa ativa/publicada, assetlinks sem barra no tablet B e questionários
+coerentes já têm evidência datada (2026-12-19/20). **#268 não fecha ainda:**
+faltam ≥12 opt-ins contínuos por 14 dias para pedir produção e prova de
+modo avião presencial/USB. Preparação documental, sozinha, não fecha.
