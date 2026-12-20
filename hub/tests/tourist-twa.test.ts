@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 import {
   FIELD_APP_PACKAGES,
@@ -108,5 +109,16 @@ describe('/.well-known/assetlinks.json', () => {
     ]);
     // O JSON servido é exatamente este array.
     assert.equal(JSON.parse(JSON.stringify(links))[0].target.package_name, 'org.exemplo.app');
+  });
+});
+
+describe('rodapé completo de /atrativos', () => {
+  it('não expõe links fora do escopo v1 da TWA', () => {
+    const footer = readFileSync('src/components/InstitutionalFooter.tsx', 'utf8');
+    assert.doesNotMatch(footer, /href="\/fila"/);
+    assert.doesNotMatch(footer, /href="\/tv"/);
+    assert.doesNotMatch(footer, /Minha fila|Telão/);
+    assert.match(footer, /href="\/atrativos\/privacidade"/);
+    assert.match(footer, /href="\/atrativos\/termos"/);
   });
 });
