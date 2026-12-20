@@ -101,6 +101,14 @@ services:
       # sha256 puro (modo staging); produção deve definir antes de gerar
       # chaves reais. Trocar o pepper invalida chaves já geradas.
       - ACTIVATION_KEY_PEPPER=${ACTIVATION_KEY_PEPPER:-}
+      # Operação do atrativo por WhatsApp (WA-1, #452). Sem as cinco a rota
+      # /api/whatsapp/operador responde 404 (ponte desligada). Segredo e
+      # token do Agent Bot só no env do Dokploy, nunca no git.
+      - WHATSAPP_BRIDGE_SECRET=${WHATSAPP_BRIDGE_SECRET:-}
+      - CHATWOOT_URL=${CHATWOOT_URL:-}
+      - CHATWOOT_BOT_TOKEN=${CHATWOOT_BOT_TOKEN:-}
+      - CHATWOOT_ACCOUNT_ID=${CHATWOOT_ACCOUNT_ID:-}
+      - CHATWOOT_INBOX_ID=${CHATWOOT_INBOX_ID:-}
       # App do turista na Play (TWA, #268). Pacote e impressões digitais são
       # públicos (o próprio assetlinks.json os publica): assinatura de apps
       # da Play (Google) e chave de upload.
