@@ -238,3 +238,57 @@ Cobrança avulsa de valor livre — artesanato, passeio, fee de guia.
 - D4: ticket `JLPAY1:` Ed25519 por place, verificação offline no device (auto-provisionado sem exigir OAuth MP) — vs assinatura central online rejeitada (`APROVADO_COM_RESSALVA`)
 - D5: `payments_mode` por place com default `off` (opt-in) — nunca ligar cobrança por padrão (`APROVADO`)
 - D6: Gate produção split real condicionado a CNPJ TrioVia (`PAY-CNPJ`) — CNPJ ativo em 2026-12-18 (`70.750.195/0001-72`); resíduo `BLOQUEAR` (ação humana): trio de credenciais no `pay-api` + re-OAuth + pagamento real/estorno; split `false`/não validado
+
+## 7. Decisão comercial Rafael 2026-12-20 (#160)
+
+Registrado como decisão de Rafael em 2026-12-20. **Não** liga split,
+produção nem cobrança real: go-live continua gate expresso, com seller/
+atrativo real, validação em campo e modelo contábil/NF validado pelo
+contador (ver ressalvas abaixo).
+
+### 7.1 Atrativo com conta Mercado Pago (seller próprio)
+
+- Taxa da TrioVia: **1% líquido sobre o movimentado**, considerando as
+  taxas atuais da conta Mercado Pago — ou seja, o 1% é o que a TrioVia
+  deve receber líquido; o cálculo do `application_fee`/repasse precisa
+  absorver/considerar as tarifas MP vigentes na conta para atingir esse
+  líquido, e não presumir que 1% bruto sobre o valor da venda equivale ao
+  líquido. A fórmula exata (base de cálculo, arredondamento, quem absorve
+  tarifa de Pix/cartão, estorno e chargeback) é **[CONFIRMAR]** na
+  implementação com as tarifas reais da conta PJ e validação do contador.
+- Caminho técnico segue o §1/§5 (Payments API + `application_fee`, ledger
+  de conciliação); a prova de dinheiro real de 2026-12-19 foi com split
+  desligado e não valida esta taxa em produção.
+
+### 7.2 Atrativo sem conta Mercado Pago (checkout acumulado TrioVia)
+
+- Padrão: o atrativo sem conta MP fica no **checkout acumulado da
+  TrioVia** (cobrança na conta TrioVia, repasse posterior ao atrativo),
+  com prazo de transferência escolhido no cadastro:
+  - **7 dias: 2,5%**
+  - **15 dias: 1,75%**
+  - **30 dias: 1%**
+- **[CONFIRMAR interpretação]** — a decisão não deixa explícito se esses
+  percentuais por prazo **substituem** a taxa de 1% líquido do §7.1 ou se
+  **somam** a ela (ex.: 30 dias = 1% total, ou 1% + 1% = 2%). Não
+  implementar cobrança sobre uma das leituras sem confirmação expressa de
+  Rafael. Também **[CONFIRMAR]**: base de cálculo (bruto movimentado ou
+  líquido após tarifas MP), marco inicial da contagem do prazo (pagamento
+  confirmado? fechamento do período?), dia útil × corrido, valor mínimo de
+  repasse e tratamento de estorno/chargeback após o repasse.
+- Modelo contábil/NF **[CONFIRMAR contador]**: no checkout acumulado a
+  TrioVia recebe valor de terceiro — definir se é receita própria ou
+  repasse/transitória, quem emite NF ao turista (atrativo × TrioVia), NF da
+  taxa da TrioVia, retenções e escrituração do saldo a repassar. Nada aqui
+  presume alíquota ou enquadramento.
+
+### 7.3 Regime tributário definido com o contador
+
+- **Fator R com 28% definido** (decisão Rafael/contador registrada em
+  2026-12-20): a folha deve corresponder a pelo menos 28% da receita para
+  o enquadramento pretendido no Simples Nacional. Percentual e efeito
+  prático a confirmar na escrituração com o contador; este documento não
+  fixa anexo, alíquota efetiva nem obrigação acessória.
+- Pendências que seguem com o contador/Rafael: NFS-e Palmas e item da
+  LC 116, banco PJ/Pix CNPJ/e-CNPJ, alvará/inscrição municipal e o modelo
+  contábil/NF do §7.2.

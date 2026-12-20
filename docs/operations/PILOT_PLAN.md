@@ -255,3 +255,47 @@ Sem item, sem dado real:
 - [ ] Fallback manual impresso no balcão.
 - [ ] Seller real/split/NF decididos antes de qualquer cobrança; split segue
       desligado até decisão expressa.
+
+## 7. Onboarding genérico de atrativo — decisão Rafael 2026-12-20 (#15)
+
+Decisão: deixar o caminho pronto para **qualquer atrativo** ser o primeiro
+interlocutor real; a entrada de um atrativo específico deve ser apenas uma
+**questão cadastral**, sem redesenho por local. Mensalidade segue
+`R$ [PREENCHER]`/mês (valor de Rafael, não inventado aqui); implantação
+opcional de R$ 3.000 e hardware por conta do atrativo, conforme §2.
+
+Checklist cadastral de entrada (na ordem; cada item com responsável e
+evidência antes do dado real):
+
+- [ ] **Cadastro do place**: nome, município, tipo de atrativo, capacidade,
+      ciclo de banho quando fervedouro (faixa 10–120, fallback 20 — ADR
+      0004), horários, foto principal/galeria, status inicial `pending`
+      até aprovação do gestor.
+- [ ] **Conta do posto/operador**: usuário do atrativo criado e vinculado
+      ao `place_id`; papéis (operador/gerente) definidos; senha entregue
+      fora de canal público e trocada no primeiro acesso.
+- [ ] **Chave de ativação trial**: gerar 1 chave por atrativo (plano
+      `demo`/trial, expiração e teto de aparelhos definidos), entregar ao
+      atrativo para ativar pelo app da Play sem MDM manual; servidor guarda
+      só o hash (ver `ATIVACAO_CHAVE_TRIAL.md`). Conversão para piloto pago
+      é ato comercial separado — a chave não cobra.
+- [ ] **Caminho de cobrança escolhido no cadastro**: seller Mercado Pago
+      próprio conectado via OAuth **ou** checkout acumulado TrioVia para
+      atrativo sem conta MP, com prazo de transferência escolhido
+      (7/15/30 dias) — taxas e ressalvas em
+      `docs/payments/PLANO-PAGAMENTOS-SPLIT.md` §7. Split segue desligado
+      até decisão expressa de go-live.
+- [ ] **Hardware**: tablet e impressora por conta do atrativo, conferidos
+      contra a especificação mínima da TrioVia; conectividade do local
+      registrada (online/offline esperado).
+- [ ] **Shadow ≥14 dias operáveis** com fallback manual declarado, antes
+      de virar canal primário (§3, E3–E4); limiares M1–M17 no contrato.
+- [ ] **Saída explícita**: prazo ou aviso de `[PREENCHER]` dias, dados
+      exportados/entregues, acessos e chave revogados, sem renovação
+      automática silenciosa; sem piloto gratuito/eterno.
+- [ ] Checklist PILOTO-5 (dado real) cumprido e go/no-go humano registrado
+      antes de qualquer dado real, produção ou cobrança.
+
+Nada nesta seção autoriza, sozinho, coleta em campo, produção, cobrança ou
+uso de dados reais: continua exigindo atrativo real, contrato/termo assinado
+e os gates do §3.
