@@ -53,6 +53,9 @@
     "src/lib/painel-access.ts",
     "src/lib/device-status.ts",
     "src/lib/research-export.ts",
+    "src/lib/whatsapp-operator.ts",
+    "src/lib/whatsapp-operator-bridge.ts",
+    "src/lib/whatsapp-operator-config.ts",
     "tests/**/*.ts"
   ],
   "exclude": ["node_modules", ".next"]

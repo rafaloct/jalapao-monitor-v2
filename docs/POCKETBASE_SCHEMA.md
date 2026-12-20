@@ -777,6 +777,55 @@ não expõe `meal_cutoff_local` ao serviço e o Hub usa o default da spec
 | `authorized_at` / `settled_at` / `refunded_at` / `voided_at` | datetime | sim/não | UTC; exibição BRT |
 | `created` / `updated` | autodate | não | Escrita no servidor |
 
+## Collections da operação por WhatsApp (WA-1 — `1799400000_wa1_whatsapp_operator`)
+
+Ponte Chatwoot → Hub (`POST /api/whatsapp/operador`): o operador escreve no
+WhatsApp oficial, a ponte entende a intenção num schema fechado, pede SIM e só
+então grava. Código em `hub/src/lib/whatsapp-operator*.ts`.
+
+### `whatsapp_operator_links`
+
+Vínculo número de WhatsApp → place. É credencial operacional: só a gestão
+cria ou troca; nada se apaga (desativar com `active=false`).
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| `user_id` | text | Conta do operador/gerente (`users.id`) |
+| `place_id` | text | Place que o número opera |
+| `whatsapp` | text | Só dígitos com DDI 55 (`^55[0-9]{10,11}$`); um único vínculo **ativo** por número (`idx_wa_links_active_whatsapp`, parcial) |
+| `role` | select | `operador \| gerente` |
+| `active` | bool | `false` = vínculo encerrado |
+| `linked_by` | text | Quem vinculou (gestão) |
+
+### `whatsapp_operator_events` (append-only)
+
+Auditoria de cada passo da ponte. `updateRule = null`, `deleteRule = null`.
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| `idempotency_key` | text | Único (`idx_wa_events_idempotency`): uma mensagem do Chatwoot gera no máximo um evento; reentrega do webhook não duplica |
+| `kind` | select | `proposto \| confirmado \| gravado \| recusado \| erro \| leitura \| nao_habilitado \| esclarecimento \| ajuda \| humano` |
+| `intent` | select | Intenções do schema fechado + `desconhecida` |
+| `place_id`, `user_id` | text | Do vínculo |
+| `phone_masked` | text | Só `5563*****1234` (`^[0-9*]*$`); nunca o número inteiro |
+| `chatwoot_conversation_id`, `chatwoot_message_id` | text | Ids externos |
+| `payload` | json (≤ 2000 B) | Intenção estruturada (ex.: `{pax, adults, children, origin}`), nunca texto livre executável |
+| `ref_key` | text | Proposta a que um SIM/NÃO/gravação se refere |
+| `record_collection`, `record_id` | text | Registro gravado (ex.: `visits`) |
+| `text_excerpt` | text (≤ 160) | Trecho normalizado da mensagem do próprio operador, para disputa |
+| `occurred_at` | date | **UTC** |
+
+### Regra nova em `visits.createRule`
+
+Além de `OPERACAO_CAMPO` (inalterado), a conta de serviço do Hub cria **só**
+chegada na fila vinda do WhatsApp: `status = "fila"`, `tablet_id = "WHATSAPP-9"`,
+`place_id` preenchido, `pax_qty` 1–60, sem `entry_time`/`exit_time`. O id da
+visita é determinístico a partir da proposta (SIM repetido não duplica) e o
+código de grupo usa a faixa `G-9001…` (slot 9, sem colidir com tablets 1–8).
+O tablet do local recebe o grupo pelo pull de `visits` por `atrativo`.
+
+---
+
 ## Regras de autenticação (observadas e alvo SEC-3)
 
 Estado após `1797800000_sec3_fechar_acesso_anonimo.js` (aplicar em produção **somente após** integrar o `#283` e confirmar 100% dos tablets vinculados a contas `posto-NN` com papel `operador` na aba Tablets; até lá, as collections de campo ainda estão na transição anônima):
@@ -796,7 +845,9 @@ Estado após `1797800000_sec3_fechar_acesso_anonimo.js` (aplicar em produção *
 | `community_vault_manifest` | lideranca/coord/admin (`public_export_allowed = false`) | lideranca/coord/admin (**ZERO acesso público**) | `null` (WORM) | `null` (WORM) |
 | `place_media` (CTB-1, `1797600000`) | só conta de serviço do Hub (e-mail) | serviço; coord/admin; gestor/gerente do próprio `place_id` — público só pela projeção do Hub | igual a list | `null` |
 | `place_daily_media` *(proposta — ADR 0002)* | `null` (só superuser de automação) | público só `aprovada` e não expirada; gestor/coord/admin veem `pendente` | gestor/coord/admin: `pendente -> aprovada \| rejeitada` | `null` |
-| `visits` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` | `null` (só superuser — SEC-2, `1797500000`; correção = status `removido`) |
+| `visits` | `OPERACAO_CAMPO`; **ou** conta de serviço do Hub só com chegada do WhatsApp (`status=fila`, `tablet_id=WHATSAPP-9`, 1–60 pessoas — WA-1, `1799400000`) | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` | `null` (só superuser — SEC-2, `1797500000`; correção = status `removido`) |
+| `whatsapp_operator_links` (WA-1, `1799400000`) | gestor/coord/admin | gestor/coord/admin + conta de serviço do Hub | gestor/coord/admin (desativar com `active=false`) | `null` |
+| `whatsapp_operator_events` (WA-1, `1799400000`) | só conta de serviço do Hub (append-only) | gestor/coord/admin + conta de serviço do Hub | `null` (imutável) | `null` (imutável) |
 | `place_visits` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` | `null` (só superuser) |
 | `reservations` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` | `null` (só superuser — SEC-2, `1797500000`; correção = status `cancelada`) |
 | `receipts` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` (void/reprint são update de estado) | `null` (nada se apaga) |
