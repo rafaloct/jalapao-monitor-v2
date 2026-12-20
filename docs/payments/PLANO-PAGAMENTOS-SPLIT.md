@@ -290,3 +290,18 @@ contador (ver ressalvas abaixo).
 - Pendências que seguem com o contador/Rafael: NFS-e Palmas e item da
   LC 116, banco PJ/Pix CNPJ/e-CNPJ, alvará/inscrição municipal e o modelo
   contábil/NF do §7.2.
+
+### 7.4 Mensalidade do piloto e aluguel de tablet
+
+- Mensalidade do piloto: **R$ 600/mês por atrativo**, definida por Rafael
+  em 2026-12-20. É receita recorrente do serviço, separada das taxas
+  transacionais dos §7.1–§7.2 (não substitui nem soma automaticamente a
+  elas; contrato define vencimento, reajuste e inadimplência).
+- Tablets por conta do atrativo. Alternativa opcional: **aluguel de
+  tablet da TrioVia a R$ 250/mês por unidade**, registrado no contrato
+  (quantidade, responsabilidade por dano/perda, troca e devolução a
+  definir no termo).
+- Implantação opcional de R$ 3.000 segue conforme
+  `docs/operations/PILOT_PLAN.md` §2/§7.
+- Estes valores ficam registrados nestes documentos internos do repo;
+  publicação em site ou material externo segue gate expresso de Rafael.

@@ -57,9 +57,10 @@ Duas consequências obrigatórias para o desenho do piloto:
 
 > **Decisões aprovadas:** 1 atrativo fervedouro primeiro (segundo só após o
 > go do shadow do primeiro); piloto pago desde o dia 1, sem piloto
-> gratuito/eterno; mensalidade `R$ [PREENCHER]`/mês por atrativo (valor de
-> Rafael, não inventado aqui); implantação opcional de R$ 3.000; tablet e
-> impressora por conta do atrativo, com especificação mínima da TrioVia;
+> gratuito/eterno; mensalidade de **R$ 600/mês por atrativo** (definida por Rafael em
+> 2026-12-20); implantação opcional de R$ 3.000; tablet e impressora por
+> conta do atrativo, com especificação mínima da TrioVia; como alternativa,
+> a TrioVia oferece **aluguel de tablet a R$ 250/mês por unidade**;
 > saída explícita ao fim do prazo ou com aviso de `[PREENCHER]` dias, dados
 > exportados/entregues e acessos revogados, sem renovação automática
 > silenciosa; shadow ≥14 dias operáveis e depois piloto como canal primário
@@ -245,7 +246,8 @@ perdem. Cada etapa arquiva em `docs/evidence/<etapa>-<data>/`:
 
 Sem item, sem dado real:
 
-- [ ] Contrato/termo do piloto assinado: preço (mensalidade `[PREENCHER]`),
+- [ ] Contrato/termo do piloto assinado: preço (mensalidade de R$ 600/mês por atrativo;
+      aluguel opcional de tablet da TrioVia a R$ 250/mês por unidade, se contratado),
       prazo, saída explícita, papéis LGPD por finalidade, canal de direitos
       e procedimento de incidente.
 - [ ] Decisões LGPD-2/4/6/7 registradas e matriz de responsabilidades anexa.
@@ -260,9 +262,11 @@ Sem item, sem dado real:
 
 Decisão: deixar o caminho pronto para **qualquer atrativo** ser o primeiro
 interlocutor real; a entrada de um atrativo específico deve ser apenas uma
-**questão cadastral**, sem redesenho por local. Mensalidade segue
-`R$ [PREENCHER]`/mês (valor de Rafael, não inventado aqui); implantação
-opcional de R$ 3.000 e hardware por conta do atrativo, conforme §2.
+**questão cadastral**, sem redesenho por local. Mensalidade de
+**R$ 600/mês por atrativo** (definida por Rafael em 2026-12-20);
+implantação opcional de R$ 3.000; tablet e impressora por conta do
+atrativo, com alternativa de **aluguel de tablet da TrioVia a
+R$ 250/mês por unidade**, conforme §2.
 
 Checklist cadastral de entrada (na ordem; cada item com responsável e
 evidência antes do dado real):
@@ -286,8 +290,9 @@ evidência antes do dado real):
       `docs/payments/PLANO-PAGAMENTOS-SPLIT.md` §7. Split segue desligado
       até decisão expressa de go-live.
 - [ ] **Hardware**: tablet e impressora por conta do atrativo, conferidos
-      contra a especificação mínima da TrioVia; conectividade do local
-      registrada (online/offline esperado).
+      contra a especificação mínima da TrioVia, **ou** tablet alugado da
+      TrioVia a R$ 250/mês por unidade registrado no contrato;
+      conectividade do local registrada (online/offline esperado).
 - [ ] **Shadow ≥14 dias operáveis** com fallback manual declarado, antes
       de virar canal primário (§3, E3–E4); limiares M1–M17 no contrato.
 - [ ] **Saída explícita**: prazo ou aviso de `[PREENCHER]` dias, dados
