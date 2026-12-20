@@ -576,6 +576,12 @@ export default function ParticiparPage() {
               Fale com a equipe. A conversa é sem compromisso, e a decisão de participar é sua.
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-3">
+              <Link
+                href="/cadastro-atrativo"
+                className="inline-flex min-h-[48px] items-center rounded-full bg-jalapao-primaryDeep px-6 font-semibold text-white hover:underline"
+              >
+                Cadastrar meu atrativo →
+              </Link>
               <a
                 href="https://wa.me/5563920038724?text=Ol%C3%A1%2C%20quero%20participar%20do%20piloto%20do%20Jalap%C3%A3o%20Monitor."
                 target="_blank"
