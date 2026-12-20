@@ -82,6 +82,11 @@ async function audit(event: string, fields: Record<string, string>) {
   }
 }
 
+/** Saúde da rota (alcance/monitor); resgate é só POST autenticado. */
+export async function GET() {
+  return json({ status: 'ok', redeem: 'POST com Authorization da conta' }, 200);
+}
+
 export async function POST(req: Request) {
   const verdict = limiter.hit(clientKey(req), Date.now());
   if (!verdict.allowed) {
