@@ -737,6 +737,20 @@
         }
       ],
       "desde": "ACT-1"
+    },
+    {
+      "id": "hub.autocadastro-atrativo",
+      "superficie": "hub",
+      "nome": "Autocadastro do atrativo (Google/e-mail, reivindicar ou criar perfil)",
+      "onde": "/cadastro-atrativo",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/app/cadastro-atrativo/page.tsx",
+          "contem": "CadastroAtrativoPage"
+        }
+      ],
+      "desde": "AUT-1"
     }
   ]
 }
