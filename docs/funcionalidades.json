@@ -669,11 +669,11 @@
       "id": "hub.privacidade",
       "superficie": "hub",
       "nome": "Política de privacidade",
-      "rota": "/privacidade",
+      "rota": "/atrativos/privacidade",
       "status": "ativa",
       "ancoras": [
         {
-          "arquivo": "hub/src/app/privacidade/page.tsx",
+          "arquivo": "hub/src/app/atrativos/privacidade/page.tsx",
           "contem": "export default"
         }
       ]
@@ -682,11 +682,11 @@
       "id": "hub.termos",
       "superficie": "hub",
       "nome": "Termos de uso",
-      "rota": "/termos",
+      "rota": "/atrativos/termos",
       "status": "ativa",
       "ancoras": [
         {
-          "arquivo": "hub/src/app/termos/page.tsx",
+          "arquivo": "hub/src/app/atrativos/termos/page.tsx",
           "contem": "export default"
         }
       ],

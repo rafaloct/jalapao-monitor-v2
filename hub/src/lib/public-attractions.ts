@@ -193,6 +193,18 @@ export interface AttractionSituation {
   lastActivityAt: string | null;
 }
 
+/**
+ * Houve medição hoje? Movimento registrado no dia (lastActivityAt vem só das
+ * visitas/reservas de hoje) ou gente contada agora. Sem isso, ocupação e fila
+ * zeradas não são medida de "vazio": são ausência de registro, e a página
+ * esconde os zeros em vez de publicá-los como número (#268).
+ */
+export function hasMeasurementToday(
+  s: Pick<AttractionSituation, 'occupancy' | 'queueGroups' | 'queuePax' | 'lastActivityAt'>,
+): boolean {
+  return s.occupancy > 0 || s.queueGroups > 0 || s.queuePax > 0 || s.lastActivityAt !== null;
+}
+
 export const SITUATION_LABEL: Record<SituationLevel, string> = {
   livre: 'Livre',
   movimentado: 'Movimentado',

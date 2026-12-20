@@ -111,10 +111,31 @@ test.describe('páginas do turista (celular)', () => {
     await page.route('**/api/atrativos/situacao', (route) => route.abort());
     // Voltar para a aba força uma atualização imediata.
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-    await expect(page.getByText(/Não foi possível atualizar\. Dados de \d{2}:\d{2}/)).toBeVisible();
+    // Selo (#268): a hora do último dado que chegou, denunciando o cache.
+    await expect(page.getByText(/dados de \d{2}:\d{2} \(sem conexão\)/).first()).toBeVisible();
     await expect(page.locator('dt', { hasText: 'Na água agora' }).locator('xpath=following-sibling::dd[1]')).toContainText(
       /^\s*4\s*banhistas/,
     );
+  });
+
+  test('guia primeiro e sem medição hoje sem zeros (#268)', async ({ page }) => {
+    // Velha não tem nenhum registro hoje no cenário: nada de "0 pessoas".
+    await page.goto(`/atrativos/${VELHA}`);
+    await expect(page.getByText('Nenhum movimento registrado hoje.')).toBeVisible();
+    await expect(page.locator('dt', { hasText: 'No local agora' })).toHaveCount(0);
+    await expect(page.locator('dt', { hasText: 'Na fila' })).toHaveCount(0);
+
+    // Responsabilidade, Planeje e Abrir no mapa acima da situação.
+    const y = async (locator: ReturnType<typeof page.getByRole>) => {
+      const box = await locator.first().boundingBox();
+      expect(box).not.toBeNull();
+      return box!.y;
+    };
+    const situacao = await y(page.getByRole('heading', { name: 'Situação agora' }));
+    expect(await y(page.getByRole('heading', { name: 'Como visitar com responsabilidade' }))).toBeLessThan(situacao);
+    expect(await y(page.getByRole('heading', { name: 'Planeje sua visita' }))).toBeLessThan(situacao);
+    expect(await y(page.getByRole('button', { name: /^Abrir no GPS do celular/ }))).toBeLessThan(situacao);
+    await semRolagemLateral(page);
   });
 
   test('detalhe sem indicação real de horário não mostra "Melhor horário" genérico', async ({ page }) => {
@@ -493,7 +514,7 @@ test.describe('servidor de dados fora do ar: falha não é vazio', () => {
     await expect(page.getByText(/^Atualizado às/)).toBeVisible();
     await pocketbase(request, 'down');
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-    await expect(page.getByText(/Não foi possível atualizar\. Dados de \d{2}:\d{2}/)).toBeVisible();
+    await expect(page.getByText(/dados de \d{2}:\d{2} \(sem conexão\)/).first()).toBeVisible();
     await expect(page.getByText(/^Atualizado às/)).toHaveCount(0);
     await expect(page.locator('dt', { hasText: 'Na água agora' }).locator('xpath=following-sibling::dd[1]')).toContainText(
       /^\s*4\s*banhistas/,
