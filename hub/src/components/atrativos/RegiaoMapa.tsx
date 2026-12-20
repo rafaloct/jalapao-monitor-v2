@@ -9,12 +9,13 @@
 import { useMemo } from 'react';
 import TerritoryMap from '@/components/mapa/TerritoryMap';
 import type { MapMarkerProjection } from '@/lib/map-projection';
+import { territoryMapLabels } from '@/lib/fila-i18n';
 import { useLiveSituations } from './LiveSituation';
 import { useAtrativosLang } from './AtrativosLang';
 
 export function RegiaoMapa({ markers, anchorSlug }: { markers: MapMarkerProjection[]; anchorSlug: string }) {
   const live = useLiveSituations();
-  const { t } = useAtrativosLang();
+  const { lang, t } = useAtrativosLang();
   const liveMarkers = useMemo(
     () => markers.map((m) => ({ ...m, situation: live?.situacoes[m.placeId]?.level ?? m.situation })),
     [markers, live],
@@ -30,6 +31,7 @@ export function RegiaoMapa({ markers, anchorSlug }: { markers: MapMarkerProjecti
       tapToExplore
       legend
       layerControl
+      labels={territoryMapLabels(lang)}
     />
   );
 }

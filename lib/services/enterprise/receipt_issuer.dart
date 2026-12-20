@@ -95,7 +95,14 @@ class ReceiptIssuer {
       reservation.id,
       documentKind: 'receipt',
     );
-    if (existing != null) return existing;
+    if (existing != null) {
+      await _enqueuePrintIfMissing(
+        existing,
+        place.name,
+        methodLabel: paymentMethodLabel,
+      );
+      return existing;
+    }
 
     final now = DateTime.now();
     final courtesy = reservation.channel == 'courtesy';
@@ -147,7 +154,10 @@ class ReceiptIssuer {
       linkedRef,
       documentKind: 'queue_ticket',
     );
-    if (existing != null) return existing;
+    if (existing != null) {
+      await _enqueuePrintIfMissing(existing, placeName, queueUrl: queueUrl);
+      return existing;
+    }
 
     final now = DateTime.now();
     final receipt = EnterpriseReceipt(
@@ -198,7 +208,14 @@ class ReceiptIssuer {
     String? deviceId,
   }) async {
     final existing = receiptForLinkedRef(linkedRef, documentKind: 'receipt');
-    if (existing != null) return existing;
+    if (existing != null) {
+      await _enqueuePrintIfMissing(
+        existing,
+        placeName,
+        methodLabel: paymentMethodLabel,
+      );
+      return existing;
+    }
 
     final now = DateTime.now();
     final receipt = EnterpriseReceipt(
@@ -254,7 +271,14 @@ class ReceiptIssuer {
       final existingId = _configBox.get('folio_statement_idem:$idempotencyKey');
       if (existingId is String) {
         final existing = _receiptsBox.get(existingId);
-        if (existing != null) return existing;
+        if (existing != null) {
+          await _enqueuePrintIfMissing(
+            existing,
+            placeName,
+            statement: folioStatementSnapshot(existing.receiptRef) ?? statement,
+          );
+          return existing;
+        }
       }
     }
     final now = DateTime.now();
@@ -467,8 +491,40 @@ class ReceiptIssuer {
     );
   }
 
-  /// Render + enqueue da via física — nunca bloqueia a emissão do
-  /// documento (PRN-01 §4): falha de fila fica `pending`/log.
+  /// Retry idempotente: documento já emitido mas sem job físico (render/
+  /// enqueue falhou após persistir) enfileira agora; com job registrado
+  /// (qualquer estado) não duplica via. Nunca lança.
+  Future<void> _enqueuePrintIfMissing(
+    EnterpriseReceipt r,
+    String placeName, {
+    String? methodLabel,
+    String? queueUrl,
+    FolioStatement? statement,
+  }) async {
+    final queue = _printQueue;
+    if (queue == null) return;
+    try {
+      final exists = await queue.hasJobFor(
+        linkedRef: r.receiptRef,
+        reprintCount: r.reprintCount,
+      );
+      if (exists) return;
+    } catch (_) {
+      return; // sem prova de ausência, não arriscar via duplicada
+    }
+    await _enqueuePrint(
+      r,
+      placeName,
+      methodLabel: methodLabel,
+      queueUrl: queueUrl,
+      statement: statement,
+    );
+  }
+
+  /// Render + enqueue da via física — nunca bloqueia nem lança após a
+  /// emissão do documento (PRN-01 §4): render e enqueue ficam dentro do
+  /// mesmo try; falha deixa o documento reimprimível e o retry idempotente
+  /// enfileira via [_enqueuePrintIfMissing].
   Future<void> _enqueuePrint(
     EnterpriseReceipt r,
     String placeName, {
@@ -478,33 +534,33 @@ class ReceiptIssuer {
   }) async {
     final queue = _printQueue;
     if (queue == null) return;
-    final jobRef = 'prj_${SecureIds.short()}';
-    final doc = EscPosRenderer.render(
-      ReceiptPrintData(
-        kind: switch (r.documentKind) {
-          'queue_ticket' => PrintDocumentKind.queueTicket,
-          FolioStatement.documentKind => PrintDocumentKind.folioStatement,
-          _ => PrintDocumentKind.receipt,
-        },
-        placeName: placeName,
-        receiptNumber: r.receiptNumber,
-        ticketLabel: r.ticketLabel,
-        tableLabel: r.tableLabel,
-        paxQty: r.paxQty,
-        channel: r.channel,
-        verifyCode: r.verifyCode,
-        queueUrl: queueUrl,
-        issuedAtUtc: r.issuedAt.toUtc().toIso8601String().substring(0, 19),
-        issuedAtBrt: r.issuedAtBrt,
-        paymentMethodRef: r.paymentMethodRef,
-        paymentMethodLabel: methodLabel,
-        paymentAmountCents: r.paymentAmountCents,
-        reprintCount: r.reprintCount,
-        statementLines: statement?.printLines() ?? const [],
-      ),
-      jobRef: jobRef,
-    );
     try {
+      final jobRef = 'prj_${SecureIds.short()}';
+      final doc = EscPosRenderer.render(
+        ReceiptPrintData(
+          kind: switch (r.documentKind) {
+            'queue_ticket' => PrintDocumentKind.queueTicket,
+            FolioStatement.documentKind => PrintDocumentKind.folioStatement,
+            _ => PrintDocumentKind.receipt,
+          },
+          placeName: placeName,
+          receiptNumber: r.receiptNumber,
+          ticketLabel: r.ticketLabel,
+          tableLabel: r.tableLabel,
+          paxQty: r.paxQty,
+          channel: r.channel,
+          verifyCode: r.verifyCode,
+          queueUrl: queueUrl,
+          issuedAtUtc: r.issuedAt.toUtc().toIso8601String().substring(0, 19),
+          issuedAtBrt: r.issuedAtBrt,
+          paymentMethodRef: r.paymentMethodRef,
+          paymentMethodLabel: methodLabel,
+          paymentAmountCents: r.paymentAmountCents,
+          reprintCount: r.reprintCount,
+          statementLines: statement?.printLines() ?? const [],
+        ),
+        jobRef: jobRef,
+      );
       await queue.enqueue(
         EnqueuePrintRequest(
           documentKind: r.documentKind,

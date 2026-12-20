@@ -120,7 +120,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       child: Text(
                         'ID DO TABLET',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: JalapaoTheme.primaryDeep,
                           letterSpacing: 1.2,
@@ -158,7 +158,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             child: Text(
                               'Operação offline garantida: registros ficam salvos localmente e sincronizam quando houver sinal. Locais são cadastrados pelo gestor.',
                               style: TextStyle(
-                                fontSize: 13,
+                                fontSize: 14,
                                 color: JalapaoTheme.textMuted,
                                 height: 1.35,
                               ),

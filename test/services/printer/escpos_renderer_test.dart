@@ -110,4 +110,31 @@ void main() {
       expect(lf58, greaterThanOrEqualTo(lf80));
     });
   });
+
+  test('saneia pontuação tipográfica, € e controles ESC/GS injetados', () {
+    final doc = EscPosRenderer.render(
+      const ReceiptPrintData(
+        kind: PrintDocumentKind.receipt,
+        placeName: 'Café — “Formiga” – 5€',
+        ticketLabel: 'F-1\u001B@\u001DV\u0000X',
+        paxQty: 1,
+        paymentMethodLabel: 'Pix… \u4E2D',
+        paymentAmountCents: 100,
+        statementLines: [],
+      ),
+      jobRef: 'prj_sanitize',
+    );
+    final text = payloadText(doc.payload);
+    expect(text, contains('-'));
+    expect(text, contains('"FORMIGA"'));
+    expect(text, contains('5EUR'));
+    expect(text, contains('Pix... ?'));
+    // Controles injetados removidos: sem ESC @ além do init nem GS V.
+    expect(text, contains('F-1@VX')); // ESC/GS/NUL removidos do rótulo
+    final gsV = [
+      for (var i = 0; i + 1 < doc.payload.length; i++)
+        if (doc.payload[i] == 0x1D && doc.payload[i + 1] == 0x56) i,
+    ];
+    expect(gsV, isEmpty, reason: 'GS V injetado não pode virar corte');
+  });
 }

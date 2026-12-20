@@ -9,6 +9,7 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'printer_adapter.dart';
@@ -101,7 +102,17 @@ class EscPosPrinterAdapter implements PrinterAdapter {
   }
 
   @override
-  Stream<PrinterStatus> get statusStream => _statusCtrl.stream;
+  Stream<PrinterStatus> get statusStream => Stream.multi((controller) {
+    // Spec §8: status corrente na assinatura (replay), depois transições.
+    // Add + listen no mesmo bloco síncrono: nenhuma transição se perde.
+    controller.add(currentStatus);
+    final sub = _statusCtrl.stream.listen(
+      controller.add,
+      onError: controller.addError,
+      onDone: controller.close,
+    );
+    controller.onCancel = sub.cancel;
+  });
 
   /// Status instantâneo — mesmo valor emitido por [statusStream] na
   /// assinatura.
@@ -328,7 +339,7 @@ class EscPosPrinterAdapter implements PrinterAdapter {
   /// Subconjunto ESC/POS genérico de QR (`GS ( k`, modelo 2, ECC M) — sem
   /// comando proprietário.
   static Uint8List _qrFrame(String data) {
-    final bytes = Uint8List.fromList(data.codeUnits);
+    final bytes = utf8.encode(data); // codeUnits truncaria não-ASCII
     final len = bytes.length + 3;
     final out = BytesBuilder(copy: false)
       // modelo 2

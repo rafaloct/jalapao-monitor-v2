@@ -18,7 +18,7 @@
 /// outro tablet parar de aceitar lançamento); charges de todos os folios
 /// baixados (saldo completo do folio aberto, mesmo antigo) + charges
 /// atualizados na janela (void/transferência recentes). A janela cobre
-/// com folga a estadia (≤5 noites, token de 7 dias) e a competência
+/// com folga a estadia (≤5 noites; token `/conta` vence em 24h, LGPD-9) e a competência
 /// mensal da conta de agência.
 ///
 /// Convergência de duplicata: dois tablets offline podem abrir folio
@@ -589,6 +589,7 @@ GuestFolio? folioFromRemoteRow(
       'period',
       'room_label',
       'account_token_verifier',
+      'account_token_issued_at',
       'account_token_expires_at',
       'settled_at',
       'closed_at',
@@ -650,6 +651,7 @@ bool _folioEquals(GuestFolio a, GuestFolio b) =>
     jsonEncode(a.subfolios) == jsonEncode(b.subfolios) &&
     a.creditLimitCents == b.creditLimitCents &&
     a.accountTokenVerifier == b.accountTokenVerifier &&
+    _sameInstant(a.accountTokenIssuedAt, b.accountTokenIssuedAt) &&
     _sameInstant(a.accountTokenExpiresAt, b.accountTokenExpiresAt) &&
     a.sessionId == b.sessionId &&
     a.state == b.state &&

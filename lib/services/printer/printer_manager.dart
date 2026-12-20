@@ -67,6 +67,7 @@ class PrinterManager extends ChangeNotifier {
   StreamSubscription<BoxEvent>? _sessionSub;
   final StreamController<PrinterStatus> _statusCtrl =
       StreamController<PrinterStatus>.broadcast();
+  PrinterStatus? _lastStatus;
 
   /// Manager sobre a `config` box — observa `activeSessionPlaceId` para
   /// trocar o vínculo quando o turno muda de empreendimento.
@@ -106,7 +107,29 @@ class PrinterManager extends ChangeNotifier {
   }
 
   /// Stream unificado de status — alimenta UX e heartbeat mediado (spec §6).
-  Stream<PrinterStatus> get statusStream => _statusCtrl.stream;
+  Stream<PrinterStatus> get statusStream => Stream.multi((controller) {
+    // Replay do corrente (spec §8): assinante tardio (ex.: PrintQueue
+    // criada com adapter já ready) recebe o estado sem esperar transição.
+    final last = _lastStatus;
+    if (last != null) {
+      controller.add(last);
+    } else {
+      unawaited(
+        _adapter.queryStatus().then((s) {
+          if (!controller.isClosed && _lastStatus == null) {
+            _lastStatus = s;
+            controller.add(s);
+          }
+        }),
+      );
+    }
+    final sub = _statusCtrl.stream.listen(
+      controller.add,
+      onError: controller.addError,
+      onDone: controller.close,
+    );
+    controller.onCancel = sub.cancel;
+  });
 
   /// Status atual do adapter vigente.
   Future<PrinterStatus> get status => _adapter.queryStatus();
@@ -146,7 +169,10 @@ class PrinterManager extends ChangeNotifier {
   }
 
   void _listenAdapter() {
-    _adapterSub = _adapter.statusStream.listen((s) {
+    final adapter = _adapter;
+    _adapterSub = adapter.statusStream.listen((s) {
+      if (!identical(_adapter, adapter)) return; // evento de vínculo antigo
+      _lastStatus = s;
       if (!_statusCtrl.isClosed) _statusCtrl.add(s);
       notifyListeners();
     });

@@ -126,7 +126,8 @@ conta (`room_label`) é gerado pelo sistema e nunca contém nome de hóspede
 | `room_label` | string | condicional | `operacional` | Designação humana gerada pelo sistema da unidade de cobrança (ex.: `"Q-03"`, `"H-042"`, `"MESA 4"` — pode reutilizar `table_label` da reserva); obrigatória em `stay`, **proibido** nome de hóspede (campo livre é `pii`) |
 | `subfolios` | array de string | não | `operacional` | Subcontas por hóspede/acompanhante dentro do folio — rótulos gerados `H-1…H-n` (§2.1); default `[]` = conta única |
 | `credit_limit_cents` | integer ≥0 \| null | não | `operacional` | Teto de lançamentos `posted` simultâneos (limite de crédito da prática de conta corrente — seed §4); `null` = sem teto. Config do empreendimento/agência, alterável por `folio.correct` |
-| `account_token` | string \| null | condicional (servidor) | `operacional` | Token opaco de alta entropia que abre `/conta/<token>` — emitido no `folio.opened`, revogado no desfecho do folio + TTL máximo (§9). **Obrigatório quando `kind=stay`; `null` quando `kind=agency`** — conta de agência é superfície B2B e não tem link público de turista. **Nunca** em projeções nem logs; servidor persiste verificador, não o token em claro |
+| `account_token` | string \| null | condicional (servidor) | `operacional` | Token opaco de alta entropia que abre `/conta/<token>` — emitido no `folio.opened` e reemitível pelo operador (§9), revogado no desfecho do folio + TTL máximo de 24h desde a emissão. **Obrigatório quando `kind=stay`; `null` quando `kind=agency`** — conta de agência é superfície B2B e não tem link público de turista. **Nunca** em projeções nem logs; servidor persiste verificador, não o token em claro |
+| `account_token_issued_at` | RFC 3339 UTC \| null | condicional (servidor) | `operacional` | Emissão do token vigente (abertura ou última reemissão) — âncora do teto de 24h no Hub (§9). Gravado em todo `stay` novo/reemitido; `null` só em folio legado pré-reemissão (teto ancorado em `opened_at`) e em `agency` |
 | `session_id` | string | sim | `operacional` | Sessão `open` que registrou a abertura (check-in) |
 | `state` | enum | sim (servidor) | `operacional` | `open` \| `settled` \| `closed_unpaid` \| `transferred` — §7.1 |
 | `opened_at` | RFC 3339 UTC | sim (servidor) | `operacional` | `server_timestamp` do `folio.opened` |
@@ -315,7 +316,7 @@ compensatório `folio.corrected` / `charge.corrected` com
 
 | Entidade | Corrigíveis | Não corrigíveis |
 |---|---|---|
-| `guest_folio` | `room_label`, `subfolios` (adicionar/remover subconta sem charges), `credit_limit_cents`, `period` (agency ainda `open`) | `folio_ref`, `kind`, `reservation_ref`, `agency_ref`, `account_token`, `state`, timestamps |
+| `guest_folio` | `room_label`, `subfolios` (adicionar/remover subconta sem charges), `credit_limit_cents`, `period` (agency ainda `open`) | `folio_ref`, `kind`, `reservation_ref`, `agency_ref`, `account_token`/`account_token_issued_at` (só pela reemissão, §9), `state`, timestamps |
 | `folio_charge` | `label`, `qty`, `unit_amount_cents`, `subfolio_ref`, `kind`, `service_date` — só em `posted` (valor errado em `voided` é fato histórico) | `charge_ref`, `folio_ref`, `source`, `order_ref`, `amount_cents` (derivado), `state`, timestamps |
 
 `charge.correct` em `qty`/`unit_amount_cents` recomputa `amount_cents` —
@@ -440,9 +441,22 @@ Mesmo padrão de `/fila/<token>` (`queue-notification.md` §2–§3):
   §2), impresso no recibo de
   check-in (QR `https://jalapao.ipexdesenvolvimento.cloud/conta/<token>`
   via PRN-01) ou informado pelo operador. **Revoga no desfecho do folio**
-  (`settled`/`closed_unpaid`/`transferred`) e expira por TTL (default 7
-  dias — estadias de roteiro são ≤5 noites); renovação só por novo
-  `folio.open`. Servidor persiste verificador (hash), não o token —
+  (`settled`/`closed_unpaid`/`transferred`) e expira no teto de 24h
+  desde a emissão (LGPD-9, ata 2026-12-19). **Reemissão:** em estadia
+  >24h (ou link perdido/vazado) o operador reemite pelo tablet
+  (`FolioCommands.reissueAccountToken`, só folio `stay` `open` do seu
+  place; agência/terminal recusam) — token novo revoga o anterior na
+  troca do verificador, TTL de 24h desde a nova emissão
+  (`account_token_issued_at`), claro só no retorno, uma vez; a mutação
+  sobe pela outbox (offline, a revogação vale quando drenar). O Hub
+  ancora o teto em `account_token_issued_at` mesmo que
+  `account_token_expires_at` aponte mais longe; folio legado sem
+  `issued_at` só vale até `opened_at + 24h` (inclusive token legado de
+  7 dias), e `issued_at` presente mas inválido/futuro além de skew de
+  5 min é fail-closed (`not_found` genérico, sem fallback). Migration
+  `1798900000_lgpd9_conta_token_reissue` cria a coluna — aplicá-la em
+  staging/produção é gate separado; até lá todo folio é legado no Hub.
+  Servidor persiste verificador (hash), não o token —
   anti-enumerarção `N9` da matriz.
 - **Lê (sanitizado):** `room_label`, itens do próprio folio
   (`label`/`qty`/`amount_cents`/`service_date`/subconta por rótulo

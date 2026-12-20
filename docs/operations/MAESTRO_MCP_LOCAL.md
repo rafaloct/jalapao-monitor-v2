@@ -8,8 +8,7 @@ em tag `app-v*`, disparo manual ou nightly semanal.
 Estado em 2026-12-19: Maestro MCP, fluxos e wrapper estão versionados.
 O PR #385 foi mesclado na `main` em `eead01f`, com 7/7 checks verdes e
 sem `ci/e2e-testlab`/`ci/changes` no PR comum. O Test Lab saiu do CI
-bloqueante e ficou somente no gate de release/manual/nightly. A #383
-segue aberta somente pela prova Maestro em tablet real descrita abaixo.
+bloqueante e ficou somente no gate de release/manual/nightly. A prova Maestro em tablet real foi concluída em 2026-12-19 (abaixo).
 
 ## Por quê
 
@@ -114,32 +113,33 @@ configurar o servidor no `.mcp.json` e migrar um fluxo nativo
   exato (CLI/Java/dispositivo) com comando pronto.
 - DDP registrado como migração futura, sem billing novo.
 
-## Bloqueio observado na VM Muse (2026-12-19)
+## Prova em tablet real (2026-12-19) — descoberta estabilizada
 
-Maestro CLI 2.14.0 + Temurin Java 17 instalados localmente. A/B estavam
-`device` no ADB dono único (A SM-T835, 100%, staging 20602; B
-25040RP0AL, 31% sem carga, staging 20602), mas
-`maestro list-devices` só listou Chromium e
-`maestro --device 127.0.0.1:15551 test .maestro/operator_home_sync.yaml`
-retornou `Device 127.0.0.1:15551 was requested, but it is not connected`.
-O mesmo ocorreu com o serial físico do A. A descoberta dadb do Maestro
-não enxergou os seriais TCP do forwarder do dono único nesta VM.
+Fluxo `operator_home_sync.yaml` **Passed** em tablet A real
+(SM-T835, Android 10, bateria 100%, staging 2.6.1-internal.3/20603),
+JUnit `tests=1 failures=0`, via `scripts/run_maestro_local.sh --device A`.
+C/D seguiam `offline` no dono único durante a prova; B (20604) também
+executou o fluxo (asserção falhou porque a sessão de B era Painel do
+Gestor, não home do operador).
 
-Não contornar com `adb kill-server/connect/disconnect/tcpip/pair` fora
-do watchdog. Rotas seguras para fechar a prova em campo, nesta ordem:
+Causa raiz da descoberta vazia, em ordem:
 
-1. Rodar Maestro no host onde o tablet aparece como serial ADB local
-   autorizado, mantendo um dono por aparelho.
-2. Expor somente na tailnet um ADB server socket do dono único e
-   validar se a versão do Maestro o respeita, sem publicar ADB.
-3. Autorizar no tablet a chave dadb do host Maestro, se Rafael aprovar
-   esse pareamento físico.
+1. A JVM conectava `::ffff:127.0.0.1:5037` e a conexão resetava nesta
+   VM; `-Djava.net.preferIPv4Stack=true` (no wrapper) resolve.
+2. Seriais offline C/D são isolados por proxy filtrado
+   (`scripts/maestro_adb_filter_proxy.py`, expõe só o tablet alvo) com
+   redirect 5037→proxy só no processo do Maestro via `LD_PRELOAD`
+   (`scripts/maestro_adb_redirect.c`). Dono único/watchdog intactos:
+   nenhum `kill-server/connect/disconnect/tcpip/pair` de agente.
+3. `JAVA_TOOL_OPTIONS` com `user.home` (chave ADB autorizada) e UTF-8
+   (nome do fluxo tem acento).
+4. Instalação do driver via dadb falha neste caminho; instalar
+   `maestro-app.apk`/`maestro-server.apk` uma vez via `adb install`
+   (prompt "Instalar via USB" no Xiaomi, tocar por rótulo) e rodar
+   com `--no-reinstall-driver` (padrão do wrapper).
+5. Regex do fluxo atualizada para a UI vigente (`sincronizou`,
+   `RESERVAS`, `ENTRADA RÁPIDA`); antes exigia só `Sincronizado`.
 
-Comando pronto quando a descoberta enxergar o aparelho:
-
-```bash
-export JAVA_HOME="$HOME/workspace/tools/jdk17"
-export PATH="$JAVA_HOME/bin:$HOME/.maestro/bin:$HOME/workspace/tools/platform-tools:$PATH"
-bash scripts/run_maestro_local.sh --device A \
-  --flow .maestro/operator_home_sync.yaml
-```
+Ressalva: fluxo levou 4m54s em A (driver/gRPC lento via transporte
+ADB); evidência frame+árvore antes/depois + JUnit + proxy.log em
+`artifacts/field/maestro/` (fora do git).

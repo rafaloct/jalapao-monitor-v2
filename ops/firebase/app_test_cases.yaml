@@ -1,5 +1,6 @@
 # Test cases para o Firebase App Testing agent — app STAGING.
-# Backend: https://pb-staging.neruds.org (PocketBase sintético, VPS :8092).
+# Backend: https://pb-jalapao-staging.ipexdesenvolvimento.cloud (staging,
+# mapa em docs/operations/ENVIRONMENTS.md §1.1).
 # NUNCA apontar o agente para produção.
 # A senha do gestor NÃO fica versionada: o goal de login usa o placeholder
 # E2E_MANAGER_PASSWORD (placeholder no goal). Antes de executar, gere uma

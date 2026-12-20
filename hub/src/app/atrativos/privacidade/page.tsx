@@ -1,4 +1,7 @@
-import type { Metadata, Viewport } from 'next';
+import type { Metadata } from 'next';
+
+import { privacyContactEmail } from '@/lib/privacy-contact';
+import { RESEARCH_PARTNER, TRIOVIA_CNPJ, TRIOVIA_LEGAL_NAME } from '@/lib/legal-identity';
 
 /**
  * Política de privacidade do app do turista "Atrativos do Jalapão" (#268).
@@ -7,48 +10,26 @@ import type { Metadata, Viewport } from 'next';
  * /atrativos fazem hoje no código (§8 de docs/product/PLAY_STORE_LISTING.md):
  * sem cadastro, sem login, sem análise de uso, sem publicidade.
  *
- * O contato vem de `PRIVACY_CONTACT_EMAIL` (variável do serviço), para não
- * fixar no código um e-mail que o mantenedor ainda vai definir.
+ * Contato: padrão público adm@triovia.org, sobrescrevível por
+ * `PRIVACY_CONTACT_EMAIL` no serviço (ver lib/privacy-contact).
  */
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Política de privacidade · Atrativos do Jalapão',
+  // O layout de /atrativos acrescenta o sufixo '· Atrativos do Jalapão'.
+  title: 'Política de privacidade',
   description:
     'Como o app e as páginas Atrativos do Jalapão tratam dados: sem cadastro, sem login, sem análise de uso e sem publicidade.',
 };
 
-export const viewport: Viewport = {
-  width: 'device-width',
-  initialScale: 1,
-  themeColor: '#9C4A1E',
-};
-
 /** Data da última revisão do texto (mudar junto com o texto). */
-const REVISED_AT = '17 de dezembro de 2026';
-
-function contactEmail(): string | null {
-  const raw = (process.env.PRIVACY_CONTACT_EMAIL ?? '').trim();
-  return /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(raw) ? raw : null;
-}
+const REVISED_AT = '19 de dezembro de 2026';
 
 export default function PrivacidadePage() {
-  const email = contactEmail();
+  const email = privacyContactEmail();
+  // Cabeçalho, rodapé (responsável/parceira) e <main> vêm do layout de /atrativos.
   return (
-    <div className="flex min-h-screen flex-col bg-jalapao-ground text-jalapao-text">
-      <header className="border-b border-jalapao-border bg-jalapao-surface">
-        <div className="mx-auto flex max-w-3xl items-center px-4 py-3 sm:px-6">
-          <a
-            href="/atrativos"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg font-display text-lg font-bold text-jalapao-primaryDeep"
-          >
-            <span aria-hidden="true" className="inline-block h-3 w-3 rounded-full bg-jalapao-primary" />
-            Atrativos do Jalapão
-          </a>
-        </div>
-      </header>
-
-      <main id="conteudo" className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6">
+    <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
         <h1 className="font-display text-3xl font-bold">Política de privacidade</h1>
         <p className="mt-2 text-sm text-jalapao-textMuted">Última revisão: {REVISED_AT}.</p>
 
@@ -58,8 +39,11 @@ export default function PrivacidadePage() {
             <p className="mt-2">
               Ao app Android <strong>Atrativos do Jalapão</strong> e às páginas públicas de atrativos deste
               site (endereços que começam com <code>/atrativos</code>). O app abre essas mesmas páginas, sem
-              barra de endereço. O responsável é o projeto Jalapão Monitor, pesquisa de extensão da UFT, FAPT
-              e SEPLAN sobre o fluxo turístico e o Plano de Manejo do Território do Jalapão.
+              barra de endereço. A responsável pela plataforma é a {TRIOVIA_LEGAL_NAME} (TrioVia), CNPJ{' '}
+              {TRIOVIA_CNPJ}. A {RESEARCH_PARTNER} é parceira de pesquisa do projeto Jalapão Monitor. Na
+              relação com o turista, o atrativo é o controlador
+              dos dados da visita e a TrioVia trata esses dados em nome dele; a TrioVia é controladora dos
+              dados da plataforma. Encarregado de proteção de dados: Rafael, pelo e-mail de contato abaixo.
             </p>
           </section>
 
@@ -94,8 +78,10 @@ export default function PrivacidadePage() {
                 (<code>atrativos-lang</code>), só para lembrar o idioma.
               </li>
               <li>
-                Para mostrar uma página de aviso quando não há internet, o app guarda essa página no seu
-                aparelho. Ela não contém dados seus.
+                Para funcionar sem internet, o app guarda no seu aparelho a página de aviso e as páginas de
+                atrativos que você já visitou, atualizando-as quando a conexão volta. A situação exibida sem
+                conexão pode estar desatualizada. Essas cópias não contêm dados pessoais seus e podem ser
+                apagadas limpando os dados do app/navegador.
               </li>
               <li>
                 <strong>Localização, só se você pedir.</strong> O botão &quot;Perto de mim&quot; pede ao aparelho a
@@ -182,18 +168,12 @@ export default function PrivacidadePage() {
               abaixo. Você pode apagar o cookie de
               idioma e a página de aviso limpando os dados deste site no navegador. Para dúvidas
               ou pedidos com base na Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018),
-              {email ? (
-                <>
-                  {' '}
-                  escreva para{' '}
-                  <a className="font-semibold text-jalapao-primaryDeep underline" href={`mailto:${email}`}>
-                    {email}
-                  </a>
-                  .
-                </>
-              ) : (
-                <> fale com a coordenação do projeto Jalapão Monitor.</>
-              )}
+              {' '}
+              escreva para{' '}
+              <a className="font-semibold text-jalapao-primaryDeep underline" href={`mailto:${email}`}>
+                {email}
+              </a>
+              .
             </p>
           </section>
 
@@ -205,7 +185,6 @@ export default function PrivacidadePage() {
             </p>
           </section>
         </div>
-      </main>
     </div>
   );
 }

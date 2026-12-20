@@ -107,6 +107,7 @@ class FakePocketBase {
         'period',
         'room_label',
         'account_token_verifier',
+        'account_token_issued_at',
         'account_token_expires_at',
         'settled_at',
         'closed_at',
@@ -590,6 +591,44 @@ void main() {
       expect(fetches, before);
     },
   );
+  test('pull preserva account_token_issued_at da reemissão', () {
+    final folio = folioFromRemoteRow({
+      'id': 'fol_reemit1',
+      'folio_ref': 'fol_reemit1',
+      'place_id': placeId,
+      'kind': 'stay',
+      'reservation_ref': 'res_synth07',
+      'room_label': 'Q-03',
+      'account_token_verifier': 'verifier_synth_hash',
+      // PocketBase devolve "AAAA-MM-DD HH:mm:ss.sssZ".
+      'account_token_issued_at': '2026-12-09 20:00:00.000Z',
+      'account_token_expires_at': '2026-12-10 20:00:00.000Z',
+      'session_id': 'ses_synth02',
+      'state': 'open',
+      'opened_at': '2026-12-08 20:00:00.000Z',
+    }, placeId: placeId);
+    expect(folio, isNotNull);
+    expect(folio!.accountTokenIssuedAt, DateTime.utc(2026, 12, 9, 20));
+    expect(
+      folio.toJson()['account_token_issued_at'],
+      '2026-12-09T20:00:00.000Z',
+    );
+    // Legado sem issued_at ("" do PocketBase) continua legível.
+    final legado = folioFromRemoteRow({
+      'id': 'fol_legado1',
+      'folio_ref': 'fol_legado1',
+      'place_id': placeId,
+      'kind': 'stay',
+      'reservation_ref': 'res_synth08',
+      'room_label': 'Q-04',
+      'account_token_verifier': 'verifier_synth_hash',
+      'account_token_issued_at': '',
+      'session_id': 'ses_synth02',
+      'state': 'open',
+      'opened_at': '2026-12-08 20:00:00.000Z',
+    }, placeId: placeId);
+    expect(legado!.accountTokenIssuedAt, isNull);
+  });
 }
 
 class _OnlineProbe implements ConnectivityProbe {

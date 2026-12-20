@@ -15,6 +15,15 @@
   Mitigações de [`../security/THREAT_MODEL.md`](../security/THREAT_MODEL.md)
   §3.4 incorporadas. Nenhuma API implementada — este documento é
   especificação.
+> **Nota de estado (2026-12-19):** esta spec segue `PROPOSED` — os
+> comandos/campos abaixo descrevem o contrato proposto (servidor como
+> fonte de numeração/`verify_code`). Separado disso, existe implementação
+> local no tablet (`ReceiptIssuer` + renderer ESC/POS + fila física) que
+> emite documentos operacionais offline com série local enquanto a API
+> não assume esse papel; emissão local não equivale ao contrato de
+> servidor aprovado, e nenhuma validação em impressora real foi feita
+> nesta frente (provas são testes unitários/fake).
+>
 - **Exemplos:** [`examples/`](./examples/) `receipt-*.json` — identificadores
   **sintéticos**.
 - **Schema executável:** [`schema/command-envelope.schema.json`](./schema/command-envelope.schema.json).

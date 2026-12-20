@@ -56,6 +56,48 @@ export function isPublicAttraction(place: PlaceWithStats): boolean {
   return isPublicAttractionType(place.type) && passesPublicGovernanceFilter(place);
 }
 
+function normalizedPlaceKey(place: PlaceWithStats): string {
+  const title = attractionTitle(place)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+  return `${place.type}|${municipioFor(place.id) ?? ''}|${title}`;
+}
+
+/**
+ * Duplicado conhecido (ex.: Beija-Flor) não some do banco nem é apagado:
+ * quando há outro registro publicável com mesmo título/tipo/município e o
+ * copy curado marca este id para revisão, ele fica fora da vitrine v1.
+ * Se for o único registro, continua visível para não esconder o atrativo.
+ */
+export function hiddenDuplicateAttractionIds(
+  places: readonly PlaceWithStats[],
+): ReadonlySet<string> {
+  const publicPlaces = places.filter(isPublicAttraction);
+  const byKey = new Map<string, PlaceWithStats[]>();
+  for (const place of publicPlaces) {
+    const key = normalizedPlaceKey(place);
+    byKey.set(key, [...(byKey.get(key) ?? []), place]);
+  }
+  const hidden = new Set<string>();
+  for (const group of Array.from(byKey.values())) {
+    if (group.length < 2) continue;
+    for (const place of group) {
+      if (COPY[place.id]?.revisar) hidden.add(place.id);
+    }
+  }
+  return hidden;
+}
+
+export function visiblePublicAttractions(
+  places: readonly PlaceWithStats[],
+): PlaceWithStats[] {
+  const hidden = hiddenDuplicateAttractionIds(places);
+  return places.filter((place) => isPublicAttraction(place) && !hidden.has(place.id));
+}
+
 // ── Conteúdo estático ───────────────────────────────────────────────────────
 
 interface MediaEntry {
@@ -149,6 +191,18 @@ export interface AttractionSituation {
   dailyQuotaReached: boolean;
   /** Último movimento registrado, em ISO UTC, ou null quando não há registro. */
   lastActivityAt: string | null;
+}
+
+/**
+ * Houve medição hoje? Movimento registrado no dia (lastActivityAt vem só das
+ * visitas/reservas de hoje) ou gente contada agora. Sem isso, ocupação e fila
+ * zeradas não são medida de "vazio": são ausência de registro, e a página
+ * esconde os zeros em vez de publicá-los como número (#268).
+ */
+export function hasMeasurementToday(
+  s: Pick<AttractionSituation, 'occupancy' | 'queueGroups' | 'queuePax' | 'lastActivityAt'>,
+): boolean {
+  return s.occupancy > 0 || s.queueGroups > 0 || s.queuePax > 0 || s.lastActivityAt !== null;
 }
 
 export const SITUATION_LABEL: Record<SituationLevel, string> = {
@@ -385,8 +439,7 @@ export function buildAttractionIndex(
 ): AttractionCard[] {
   const queues = queueByPlace(visits, nowMs);
   const last = lastActivityByPlace(visits, reservations);
-  return places
-    .filter(isPublicAttraction)
+  return visiblePublicAttractions(places)
     .map((p) => buildAttractionCard(p, queues.get(p.id), { lastMs: last.get(p.id), nowMs }))
     .sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
 }
@@ -444,10 +497,8 @@ export function buildSituationMap(
   const queues = queueByPlace(visits, nowMs);
   const last = lastActivityByPlace(visits, reservations);
   const out: Record<string, AttractionSituation> = {};
-  for (const p of places) {
-    if (isPublicAttraction(p)) {
-      out[p.id] = computeSituation(p, queues.get(p.id), { lastMs: last.get(p.id), nowMs });
-    }
+  for (const p of visiblePublicAttractions(places)) {
+    out[p.id] = computeSituation(p, queues.get(p.id), { lastMs: last.get(p.id), nowMs });
   }
   return out;
 }
@@ -517,8 +568,7 @@ export function findPublicAttraction(
   places: readonly PlaceWithStats[],
   id: string,
 ): PlaceWithStats | null {
-  const p = places.find((x) => x.id === id);
-  return p && isPublicAttraction(p) ? p : null;
+  return visiblePublicAttractions(places).find((x) => x.id === id) ?? null;
 }
 
 export const VISIT_WINDOW_LABEL: Record<VisitWindowHint, string> = {

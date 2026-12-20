@@ -86,12 +86,15 @@ no PB local (nem um valor local em staging). Ver
 
 Para smoke exploratório (agente Gemini navega o APK sozinho em device de nuvem):
 
-0. Pré-requisito — PB de staging no ar: `curl -sf https://pb-staging.neruds.org/api/health`.
-   Se a instância não estiver provisionada, os testes falham sem locais — a rota
-   é criada conforme `docs/operations/ENVIRONMENTS.md` (PocketBase :8092 no VPS +
-   ingress no tunnel).
+0. Pré-requisito — PB de staging no ar:
+   `curl -sf https://pb-jalapao-staging.ipexdesenvolvimento.cloud/api/health`.
+   Se a instância não estiver provisionada, os testes falham sem locais — o
+   mapa canônico é `docs/operations/ENVIRONMENTS.md` §1.1 (staging no
+   Dokploy, domínio `*.ipexdesenvolvimento.cloud`; `*.neruds.org` é a
+   implantação anterior, #46).
 1. Build do APK de staging pelo arquivo de ambiente — contrato da
-   `docs/operations/ENVIRONMENTS.md` (o example já aponta `pb-staging.neruds.org`):
+   `docs/operations/ENVIRONMENTS.md` (o example já aponta
+   `pb-jalapao-staging.ipexdesenvolvimento.cloud`):
    `cp env/staging.example.json env/staging.local.json`
    `flutter build apk --flavor staging --dart-define-from-file=env/staging.local.json`
    → artefato: `build/app/outputs/flutter-apk/app-staging-release.apk`

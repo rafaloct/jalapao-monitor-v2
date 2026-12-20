@@ -16,14 +16,23 @@ const nextConfig = {
     instrumentationHook: true,
   },
   async redirects() {
-    if (!TWA_PUBLIC_HOST) return [];
     return [
-      {
-        source: '/',
-        has: [{ type: 'host', value: TWA_PUBLIC_HOST }],
-        destination: '/atrativos',
-        permanent: false,
-      },
+      // Privacidade/termos canônicos dentro do escopo do TWA (#268); as
+      // rotas antigas na raiz (já divulgadas, incl. ficha da Play Store)
+      // redirecionam permanentemente. Caminhos duplicados de
+      // src/lib/legal-identity.ts (este arquivo é JS puro): manter em sincronia.
+      { source: '/privacidade', destination: '/atrativos/privacidade', permanent: true },
+      { source: '/termos', destination: '/atrativos/termos', permanent: true },
+      ...(TWA_PUBLIC_HOST
+        ? [
+            {
+              source: '/',
+              has: [{ type: 'host', value: TWA_PUBLIC_HOST }],
+              destination: '/atrativos',
+              permanent: false,
+            },
+          ]
+        : []),
     ];
   },
 };

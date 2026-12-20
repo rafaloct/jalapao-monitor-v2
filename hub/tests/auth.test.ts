@@ -2,14 +2,20 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  PRIVILEGED_SESSION_MAX_AGE_S,
+  REAUTH_MAX_AGE_S,
   SESSION_MAX_AGE_S,
   buildSession,
   decodeSession,
   encodeSession,
+  extractMfaId,
+  isReauthFresh,
   isSessionActive,
   isSessionExpired,
   safeNextPath,
+  sessionMaxAgeForRole,
   validateLoginInput,
+  validateMfaInput,
 } from '../src/lib/auth';
 
 /**
@@ -115,7 +121,9 @@ describe('PAY-7b · buildSession', () => {
       { id: 'u1', email: 'e@x.com', role: 'gestor', place_id: 'p1', name: 'N', campo_extra: 'ignorado' } as never,
       1000,
     );
-    assert.equal(s.exp, 1000 + SESSION_MAX_AGE_S);
+    // gestor é papel privilegiado (LGPD-8): sessão curta de 8h + iat.
+    assert.equal(s.exp, 1000 + PRIVILEGED_SESSION_MAX_AGE_S);
+    assert.equal(s.iat, 1000);
     assert.equal(s.model.role, 'gestor');
     assert.equal((s.model as unknown as Record<string, unknown>).campo_extra, undefined);
   });
@@ -123,6 +131,47 @@ describe('PAY-7b · buildSession', () => {
   it('place_id vazio vira undefined (usuário não vinculado)', () => {
     const s = buildSession('tok', { id: 'u1', email: 'e@x.com', place_id: '' }, 1000);
     assert.equal(s.model.place_id, undefined);
+    assert.equal(s.exp, 1000 + SESSION_MAX_AGE_S);
+  });
+});
+
+describe('LGPD-8 · MFA, sessão curta e reautenticação', () => {
+  it('papéis MFA têm sessão de 8h; operador e demais, 12h', () => {
+    for (const role of ['admin', 'coordenador', 'gestor', 'agente_arrecadador']) {
+      assert.equal(sessionMaxAgeForRole(role), PRIVILEGED_SESSION_MAX_AGE_S, role);
+    }
+    for (const role of ['operador', 'gerente', 'pesquisador', undefined]) {
+      assert.equal(sessionMaxAgeForRole(role), SESSION_MAX_AGE_S, String(role));
+    }
+  });
+
+  it('reautenticação fresca só dentro da janela e com iat válido', () => {
+    assert.equal(isReauthFresh({ iat: 1000 }, 1000), true);
+    assert.equal(isReauthFresh({ iat: 1000 }, 1000 + REAUTH_MAX_AGE_S), true);
+    assert.equal(isReauthFresh({ iat: 1000 }, 1001 + REAUTH_MAX_AGE_S), false);
+    assert.equal(isReauthFresh({}, 1000), false); // cookie legado
+    assert.equal(isReauthFresh({ iat: undefined }, 1000), false);
+    assert.equal(isReauthFresh({ iat: 5000 }, 1000), false); // futuro
+  });
+
+  it('extractMfaId só aceita o desafio MFA do PB', () => {
+    assert.equal(extractMfaId({ response: { mfaId: 'exgz18ir6gft8ob' } }), 'exgz18ir6gft8ob');
+    assert.equal(extractMfaId({ response: { message: 'Failed to authenticate.' } }), null);
+    assert.equal(extractMfaId({ response: { mfaId: 'curto' } }), null);
+    assert.equal(extractMfaId(new Error('rede')), null);
+    assert.equal(extractMfaId(null), null);
+  });
+
+  it('validateMfaInput exige ids do desafio e código numérico', () => {
+    assert.equal(validateMfaInput('c42kyvsmrbkvd8e', '66238342', 'exgz18ir6gft8ob'), null);
+    assert.ok(validateMfaInput('', '66238342', 'exgz18ir6gft8ob'));
+    assert.ok(validateMfaInput('c42kyvsmrbkvd8e', 'abc', 'exgz18ir6gft8ob'));
+    assert.ok(validateMfaInput('c42kyvsmrbkvd8e', '66238342', null));
+  });
+
+  it('iat sobrevive ao round-trip do cookie', () => {
+    const s = { ...sampleSession(2000), iat: 1000 };
+    assert.equal(decodeSession(encodeSession(s))?.iat, 1000);
   });
 });
 

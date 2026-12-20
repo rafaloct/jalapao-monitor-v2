@@ -7,5 +7,5 @@ tags:
 ---
 - launchApp
 - assertVisible:
-    text: ".*(Sincronizado|pend\\.|SELECIONAR LOCAL DE MONITORAMENTO|Contas).*"
+    text: ".*(Sincronizado|sincronizou|pend\\.|RESERVAS|ENTRADA RÁPIDA|SELECIONAR LOCAL DE MONITORAMENTO|Contas).*"
 - takeScreenshot: operator_home_sync

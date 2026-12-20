@@ -32,7 +32,7 @@ function contrastRatio(foreground: number[], background: number[]) {
 }
 
 test.describe('páginas do turista (celular)', () => {
-  test('índice: situação honesta por atrativo e caminho para a fila', async ({ page }) => {
+  test('índice: situação honesta por atrativo, sem caminho para a fila na v1', async ({ page }) => {
     await page.goto('/atrativos');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
@@ -43,7 +43,8 @@ test.describe('páginas do turista (celular)', () => {
     const velha = page.getByRole('link', { name: /Cachoeira da Velha/ });
     await expect(velha).toContainText('Sem registro recente');
 
-    await expect(page.getByRole('link', { name: /Já está na fila/ })).toHaveAttribute('href', '/fila');
+    // v1 TWA (#268): escopo só /atrativos, sem link para /fila.
+    await expect(page.getByRole('link', { name: /Já está na fila/ })).toHaveCount(0);
     await semRolagemLateral(page);
   });
 
@@ -110,10 +111,31 @@ test.describe('páginas do turista (celular)', () => {
     await page.route('**/api/atrativos/situacao', (route) => route.abort());
     // Voltar para a aba força uma atualização imediata.
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-    await expect(page.getByText(/Não foi possível atualizar\. Dados de \d{2}:\d{2}/)).toBeVisible();
+    // Selo (#268): a hora do último dado que chegou, denunciando o cache.
+    await expect(page.getByText(/dados de \d{2}:\d{2} \(sem conexão\)/).first()).toBeVisible();
     await expect(page.locator('dt', { hasText: 'Na água agora' }).locator('xpath=following-sibling::dd[1]')).toContainText(
       /^\s*4\s*banhistas/,
     );
+  });
+
+  test('guia primeiro e sem medição hoje sem zeros (#268)', async ({ page }) => {
+    // Velha não tem nenhum registro hoje no cenário: nada de "0 pessoas".
+    await page.goto(`/atrativos/${VELHA}`);
+    await expect(page.getByText('Nenhum movimento registrado hoje.')).toBeVisible();
+    await expect(page.locator('dt', { hasText: 'No local agora' })).toHaveCount(0);
+    await expect(page.locator('dt', { hasText: 'Na fila' })).toHaveCount(0);
+
+    // Responsabilidade, Planeje e Abrir no mapa acima da situação.
+    const y = async (locator: ReturnType<typeof page.getByRole>) => {
+      const box = await locator.first().boundingBox();
+      expect(box).not.toBeNull();
+      return box!.y;
+    };
+    const situacao = await y(page.getByRole('heading', { name: 'Situação agora' }));
+    expect(await y(page.getByRole('heading', { name: 'Como visitar com responsabilidade' }))).toBeLessThan(situacao);
+    expect(await y(page.getByRole('heading', { name: 'Planeje sua visita' }))).toBeLessThan(situacao);
+    expect(await y(page.getByRole('button', { name: /^Abrir no GPS do celular/ }))).toBeLessThan(situacao);
+    await semRolagemLateral(page);
   });
 
   test('detalhe sem indicação real de horário não mostra "Melhor horário" genérico', async ({ page }) => {
@@ -277,6 +299,31 @@ test.describe('mapa do turista', () => {
     // Sem fornecedor configurado, satélite e relevo não aparecem.
     await expect(page.getByLabel('Imagem de satélite')).toHaveCount(0);
     await expect(page.getByLabel('Relevo')).toHaveCount(0);
+  });
+
+  test.describe('#268 índice em inglês pelo navegador', () => {
+    // Idioma do navegador (Accept-Language), sem cookie do seletor.
+    test.use({ locale: 'en-US' });
+
+    test('mapa traduzido e aviso de conteúdo em português', async ({ page }) => {
+    await page.goto('/atrativos');
+    await expect(page.getByText(/Content in Portuguese/)).toBeVisible();
+    await expect(page.locator('.leaflet-container')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Territory map')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Legend' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Layers' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Legenda' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Camadas' })).toHaveCount(0);
+
+    const guard = page.getByRole('button', { name: 'Tap to explore the map' });
+    if (await guard.isVisible()) await guard.click();
+    await page.getByRole('button', { name: 'Legend' }).click();
+    await expect(page.getByText('Status (same as the list)')).toBeVisible();
+    await expect(page.getByText('Sand (4×4)')).toBeVisible();
+    await page.getByRole('button', { name: 'Layers' }).click();
+    await expect(page.getByLabel('Light map')).toBeChecked();
+    await expect(page.getByLabel('Dark map')).toBeVisible();
+    });
   });
 
   test('índice: toque no marcador mostra o atrativo com a situação da lista, sem navegar', async ({ page }) => {
@@ -467,7 +514,7 @@ test.describe('servidor de dados fora do ar: falha não é vazio', () => {
     await expect(page.getByText(/^Atualizado às/)).toBeVisible();
     await pocketbase(request, 'down');
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-    await expect(page.getByText(/Não foi possível atualizar\. Dados de \d{2}:\d{2}/)).toBeVisible();
+    await expect(page.getByText(/dados de \d{2}:\d{2} \(sem conexão\)/).first()).toBeVisible();
     await expect(page.getByText(/^Atualizado às/)).toHaveCount(0);
     await expect(page.locator('dt', { hasText: 'Na água agora' }).locator('xpath=following-sibling::dd[1]')).toContainText(
       /^\s*4\s*banhistas/,
