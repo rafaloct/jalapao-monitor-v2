@@ -38,3 +38,32 @@ CNPJ 70.750.195/0001-72, Palmas/TO.
   atrativo antes de dado real.
 - Lacunas restantes: substituto do encarregado, horas de aviso ao atrativo em
   incidente e teto final do token.
+
+## Adendo 2026-12-20 — espaço para substituto do encarregado (#13)
+
+Decisão de Rafael em 2026-12-20: deixar **espaço/oportunidade para trocar
+o substituto do encarregado futuramente**, sem nomear ninguém agora.
+
+- Encarregado (DPO) atual: Rafael; canal público `adm@triovia.org`
+  (inalterado).
+- Substituto do encarregado: `[PREENCHER — nome, vínculo e canal]`.
+  Enquanto estiver `[PREENCHER]`, vale o encarregado atual como único
+  ponto de contato; nenhum documento deve citar substituto presumido.
+- Procedimento de troca quando houver nomeação:
+  1. Registrar nesta ata a nomeação (nome, data de início, canal) e quem
+     aprovou.
+  2. Atualizar os lugares que citam o encarregado: esta ata,
+     `RETENTION_POLICY.md` (matriz de papéis), `/privacidade` e `/termos`
+     do Hub e a ficha/declarações da Play, se citarem o canal.
+  3. Manter `adm@triovia.org` como canal estável durante a transição, para
+     não quebrar pedidos de titulares em andamento (prazo de 15 dias da
+     decisão LGPD-6 segue contando).
+  4. Repassar ao substituto: registro de operações (RoPA), incidentes em
+     aberto, pedidos de titulares pendentes e acessos necessários — sem
+     compartilhar senhas pessoais; acessos próprios por papel (MFA quando
+     ativado).
+  5. Comunicar a troca aos atrativos com contrato vigente, se o contrato
+     citar o encarregado nominalmente.
+- A lacuna "substituto do encarregado" das lacunas restantes passa a ser
+  este placeholder com procedimento; nomear a pessoa continua decisão de
+  Rafael.
