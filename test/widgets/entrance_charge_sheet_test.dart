@@ -21,6 +21,7 @@ class _CountingApi extends PayApiClient {
     String product = 'entrada',
     String description = '',
     List<Map<String, dynamic>>? items,
+    int? payoutTermDays,
   }) async {
     createCalls++;
     throw const PayApiUnavailable('offline no teste');

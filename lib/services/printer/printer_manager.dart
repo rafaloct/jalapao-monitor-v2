@@ -8,7 +8,6 @@
 library;
 
 import 'dart:async';
-import 'dart:io' show Socket;
 
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
@@ -19,6 +18,7 @@ import 'printer_adapter.dart';
 import 'printer_config.dart';
 import 'transports/bluetooth_printer_channel.dart';
 import 'transports/lan_printer_channel.dart';
+import 'transports/lan_probe.dart';
 import 'transports/usb_printer_channel.dart';
 
 /// Candidato de pareamento devolvido por [PrinterManager.discover].
@@ -91,11 +91,13 @@ class PrinterManager extends ChangeNotifier {
     _listenAdapter();
   }
 
-  static Future<Socket> _defaultLanFactory(
+  // Nativo: Socket.connect via lan_probe_io; web: lança (sem TCP cru) e a
+  // descoberta LAN devolve vazio — fallback PDF/tablet.
+  static Future<Object> _defaultLanFactory(
     String host,
     int port,
     Duration timeout,
-  ) => Socket.connect(host, port, timeout: timeout);
+  ) => connectLanSocket(host, port, timeout);
 
   /// Adapter vigente — `NoPrinterAdapter` enquanto não houver vínculo.
   PrinterAdapter get adapter => _adapter;
@@ -219,7 +221,7 @@ class PrinterManager extends ChangeNotifier {
             p,
             const Duration(seconds: 2),
           );
-          socket.destroy();
+          destroyLanSocket(socket);
           return [
             PrinterCandidate(
               transport: transport,

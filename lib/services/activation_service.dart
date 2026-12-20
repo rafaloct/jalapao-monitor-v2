@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+
+import 'package:http/http.dart' as http;
 
 import '../config/app_config.dart';
 
@@ -145,11 +146,7 @@ class ActivationService {
       throw const ActivationException(
         'Sem resposta do servidor. Tente de novo com sinal.',
       );
-    } on SocketException {
-      throw const ActivationException(
-        'Sem conexão com o servidor. Tente de novo com sinal.',
-      );
-    } on HttpException {
+    } on http.ClientException {
       throw const ActivationException(
         'Sem conexão com o servidor. Tente de novo com sinal.',
       );
@@ -185,21 +182,13 @@ class ActivationService {
     Map<String, String> headers,
     Map<String, dynamic> body,
   ) async {
-    final client = HttpClient();
-    try {
-      final req = await client.postUrl(uri);
-      headers.forEach(req.headers.set);
-      req.write(jsonEncode(body));
-      final res = await req.close();
-      final text = await utf8.decoder.bind(res).join();
-      Map<String, dynamic> json = const {};
-      if (text.trim().isNotEmpty) {
-        final decoded = jsonDecode(text);
-        if (decoded is Map<String, dynamic>) json = decoded;
-      }
-      return (statusCode: res.statusCode, json: json);
-    } finally {
-      client.close();
+    // package:http nas duas plataformas: dart:io não existe no navegador.
+    final res = await http.post(uri, headers: headers, body: jsonEncode(body));
+    Map<String, dynamic> json = const {};
+    if (res.body.trim().isNotEmpty) {
+      final decoded = jsonDecode(res.body);
+      if (decoded is Map<String, dynamic>) json = decoded;
     }
+    return (statusCode: res.statusCode, json: json);
   }
 }

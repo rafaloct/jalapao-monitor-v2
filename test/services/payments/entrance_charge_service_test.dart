@@ -48,6 +48,7 @@ class _FakeApi extends PayApiClient {
     String product = 'entrada',
     String description = '',
     List<Map<String, dynamic>>? items,
+    int? payoutTermDays,
   }) async {
     createCalls++;
     lastModule = module;
