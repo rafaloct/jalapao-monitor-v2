@@ -30,6 +30,11 @@ _ADDED_COLUMNS: dict[str, dict[str, str]] = {
     "payment_orders": {
         "platform_fee_bps": "INTEGER NOT NULL DEFAULT 0",
         "platform_fee_cents": "INTEGER NOT NULL DEFAULT 0",
+        "payout_term_days": "INTEGER NOT NULL DEFAULT 0",
+        "payout_status": "VARCHAR(24) NOT NULL DEFAULT ''",
+        "paid_at": "TIMESTAMP WITH TIME ZONE",
+        "payout_due_at": "TIMESTAMP WITH TIME ZONE",
+        "payout_paid_at": "TIMESTAMP WITH TIME ZONE",
     },
 }
 
