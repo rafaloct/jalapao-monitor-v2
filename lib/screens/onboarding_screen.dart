@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../providers/visit_provider.dart';
 import '../theme/jalapao_theme.dart';
+import 'activation_screen.dart';
 import '../widgets/field_status_widgets.dart';
 
 /// Tela de configuração inicial — identifica o tablet com um ID único.
@@ -187,6 +188,28 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 0.6,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: OutlinedButton.icon(
+                        key: const Key('onboarding_activation'),
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const ActivationScreen(),
+                          ),
+                        ),
+                        icon: const Icon(Icons.vpn_key_outlined),
+                        label: const Text(
+                          'TENHO CHAVE DE ATIVAÇÃO',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.4,
                           ),
                         ),
                       ),
