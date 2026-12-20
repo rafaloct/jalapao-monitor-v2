@@ -70,18 +70,18 @@ app digita JM-XXXX-XXXX-XXXX-XXXX ──► POST /api/ativacao (Hub)
 
 ## Estado desta fatia e gates
 
-Entregue: schema (migration `1799100000`, **não aplicada**), lib pura
-com testes, endpoint de resgate com rate-limit/auditoria, CLI de
-geração com testes no CI.
+Entregue: schema (migration `1799100000`), lib pura com testes,
+endpoint de resgate com rate-limit/auditoria, CLI de geração com
+testes no CI e tela Flutter "ativar com chave" (onboarding e Conta
+do posto) exibindo "teste até dd/mm". Migration aplicada em
+**staging** em 2026-12-19 com backup prévio do volume e health 200;
+resgate sintético ponta a ponta provado e limpo no mesmo dia
+(evidência no relatório de campo da ativação).
 
 Falta (gates, nesta ordem):
 
-1. Aplicar a migration em **staging** e provar resgate sintético
-   ponta a ponta (ordens permanentes cobrem staging/sintético).
-2. Tela "ativar com chave" no app Flutter (onboarding) chamando
-   `/api/ativacao` e exibindo "teste até dd/mm" — build interno/OTA
-   staging para provar em A/B.
-3. Painel de gestão de chaves (criar/revogar/listar por prefixo) —
+1. Build interno/OTA staging para provar a tela em A/B.
+2. Painel de gestão de chaves (criar/revogar/listar por prefixo) —
    até lá, CLI + PocketBase admin.
-4. Produção: migration + `ACTIVATION_KEY_PEPPER` no Hub + faixa Play
+3. Produção: migration + `ACTIVATION_KEY_PEPPER` no Hub + faixa Play
    são gate expresso de Rafael. Preço/mensalidade não entram aqui.

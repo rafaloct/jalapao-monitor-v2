@@ -182,6 +182,18 @@ export async function POST(req: Request) {
       if (!again[0]) return json({ error: 'activation_unavailable' }, 503);
     }
   }
+  // Vincula a conta ao place (users.place_id) para as regras por-place
+  // reconhecerem o trial. A regra do PocketBase (1799200000) só aceita
+  // isto da conta de serviço, só neste campo e só sem vínculo anterior
+  // (ou com o mesmo) — nunca captura conta de outro atrativo. Se
+  // falhar, o resgate já existe e a repetição idempotente tenta de novo.
+  if (user.place_id !== key.place_id) {
+    try {
+      await pb.collection('users').update(user.id, { place_id: key.place_id });
+    } catch {
+      return json({ error: 'activation_unavailable' }, 503);
+    }
+  }
   await audit('redeemed', {
     key_prefix: key.key_prefix,
     key_id: key.id,

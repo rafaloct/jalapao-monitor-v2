@@ -42,6 +42,20 @@
       "desde": "#267"
     },
     {
+      "id": "app.ativacao-chave",
+      "superficie": "app",
+      "nome": "Ativar período de teste com chave (trial/demo sem MDM)",
+      "onde": "Primeiro uso e Conta do posto → Ativar com chave",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "lib/screens/activation_screen.dart",
+          "contem": "ActivationScreen"
+        }
+      ],
+      "desde": "ACT-1 (#430)"
+    },
+    {
       "id": "app.impressora",
       "superficie": "app",
       "nome": "Configurar impressora térmica",
