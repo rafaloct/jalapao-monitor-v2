@@ -32,12 +32,12 @@ import type { TvSnapshotPayload } from '@/lib/tv-server';
 export function TvKioskSkeleton() {
   return (
     <div
-      className="min-h-screen bg-[#08090A] text-[#F4F1EA]"
+      className="min-h-screen flex flex-col bg-[#08090A] text-[#F4F1EA]"
       aria-busy="true"
       aria-label="Carregando painel TV Kiosk"
     >
       <div className="w-full border-b border-[#2E2723] bg-[#13100E] h-20" />
-      <div className="w-full max-w-[1840px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <div className="w-full flex-1 max-w-[1840px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         <div className="flex items-center gap-3 text-[#CFC3BC]">
           <RefreshCw
             className="w-5 h-5 text-[#E8925C] motion-safe:animate-spin motion-reduce:animate-none"
@@ -64,6 +64,7 @@ export function TvKioskSkeleton() {
           ))}
         </div>
       </div>
+      <TvCredits />
     </div>
   );
 }
