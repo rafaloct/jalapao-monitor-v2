@@ -10,6 +10,7 @@ import {
   buildHospitalityIndex,
   buildSituationMap,
   computeSituation,
+  hasMeasurementToday,
   lastActivityByPlace,
   isOutsideOperatingHours,
   operatingTimeRanges,
@@ -158,6 +159,39 @@ describe('situação agora', () => {
   it('sem registro no dia → "Sem registro recente" (nunca "Livre" inventado)', () => {
     const s = computeSituation(makePlace());
     assert.equal(s.level, 'sem_registro');
+  });
+
+  it('sem medição hoje → zeros escondidos; com movimento hoje → números valem (#268)', () => {
+    // Nenhum registro no dia: ocupação/fila zeradas não são medida de vazio.
+    assert.equal(hasMeasurementToday(computeSituation(makePlace())), false);
+    // Fechado sem nenhum movimento hoje: também sem número para mostrar.
+    const noite = Date.parse('2026-12-12T23:00:00Z'); // 20:00 BRT
+    assert.equal(
+      hasMeasurementToday(
+        computeSituation(makePlace({ operating_hours: '08:00-17:00' }), undefined, {
+          lastMs: undefined,
+          nowMs: noite,
+        }),
+      ),
+      false,
+    );
+    // Houve movimento hoje e agora está vazio: o zero é medido, aparece.
+    const agora = Date.parse('2026-12-12T15:00:00Z'); // 12:00 BRT
+    assert.equal(
+      hasMeasurementToday(
+        computeSituation(makePlace({ todayVisitsCount: 3 }), undefined, {
+          lastMs: agora - 20 * 60000,
+          nowMs: agora,
+        }),
+      ),
+      true,
+    );
+    // Gente contada agora (mesmo vinda de ontem) ou fila: número real.
+    assert.equal(hasMeasurementToday(computeSituation(makePlace({ currentOccupancy: 2 }))), true);
+    assert.equal(
+      hasMeasurementToday(computeSituation(makePlace(), { groups: 1, pax: 4 })),
+      true,
+    );
   });
 
   it('com registros e pouca gente → Livre', () => {
