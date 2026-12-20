@@ -1,0 +1,9 @@
+# Contexto do build web (raiz do repo) sem artefato local nem peso morto.
+# Vale só para web.Dockerfile (BuildKit lê <dockerfile>.dockerignore).
+.git
+build
+.dart_tool
+hub/node_modules
+hub/.next
+android/.gradle
+*.log

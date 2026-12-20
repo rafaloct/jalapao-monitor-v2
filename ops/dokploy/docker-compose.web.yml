@@ -1,0 +1,46 @@
+# Jalapão Monitor — Flutter Web do operador em triovia.org/app/
+# Fonte: ops/dokploy/docker-compose.web.yml @ rafaloct/jalapao-monitor-v2
+#
+# Uso no Dokploy: serviço Compose próprio (jalapao-app-web), source Git,
+# repo rafaloct/jalapao-monitor-v2, composePath = este arquivo.
+# NÃO adicionar ao triovia-stack (portal) nem ao jalapao-hub: serviço
+# separado não redeploya portal/api/postgres/hub e o rollback é parar
+# este compose.
+#
+# Roteamento: labels Traefik próprias (mesmo padrão do portal no
+# triovia-stack). O router do portal é Host(triovia.org)||Host(www)
+# sem priority explícita (default Traefik = comprimento da regra, ~46);
+# priority=100 aqui garante que /app e /app/* venham para cá e todo o
+# resto continue no portal. TLS pelo certresolver letsencrypt já usado
+# no host (certificado do domínio já existe para o portal).
+#
+# Build args são públicos (vão para o bundle): PB_URL e HUB_PUBLIC_URL
+# de produção. PAY_DEVICE_KEY nunca entra (build_web.sh recusa).
+
+services:
+  app-web:
+    build:
+      context: ../..
+      dockerfile: ops/dokploy/web.Dockerfile
+      args:
+        BASE_HREF: /app/
+        PB_URL: https://pb-jalapao.ipexdesenvolvimento.cloud
+        HUB_PUBLIC_URL: https://jalapao.triovia.org
+    restart: unless-stopped
+    expose:
+      - "80"
+    networks:
+      - dokploy-network
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=dokploy-network
+      - traefik.http.routers.jalapao-app-web.rule=(Host(`triovia.org`) || Host(`www.triovia.org`)) && (Path(`/app`) || PathPrefix(`/app/`))
+      - traefik.http.routers.jalapao-app-web.entrypoints=websecure
+      - traefik.http.routers.jalapao-app-web.tls=true
+      - traefik.http.routers.jalapao-app-web.tls.certresolver=letsencrypt
+      - traefik.http.routers.jalapao-app-web.priority=100
+      - traefik.http.services.jalapao-app-web.loadbalancer.server.port=80
+
+networks:
+  dokploy-network:
+    external: true
