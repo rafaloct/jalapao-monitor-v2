@@ -1,98 +1,134 @@
+<div align="center">
+
 # 🌵 Jalapão Monitor
 
-Sistema de monitoramento de fluxo turístico para o **Território do Jalapão** (Tocantins, Brasil).
-Pesquisa de extensão — UFT / FAPT / SEPLAN.
+**Fila visível, capacidade respeitada e operação que funciona sem internet —
+para os atrativos naturais e comunitários do Jalapão (Tocantins, Brasil).**
+
+Um atrativo com fila. Outro, perto, esperando visita.
+O Jalapão Monitor conta quem chega, mostra onde há espaço e distribui a demanda —
+sem tirar do operador local o comando da operação.
+
+[![CI](https://github.com/rafaloct/jalapao-monitor-v2/actions/workflows/ci.yml/badge.svg)](https://github.com/rafaloct/jalapao-monitor-v2/actions/workflows/ci.yml)
+[![Apresentação](https://img.shields.io/badge/apresentação-triovia.org%2Fjalapao-9C4A1E)](https://triovia.org/jalapao/apresentacao/)
+[![App web](https://img.shields.io/badge/app_web-triovia.org%2Fapp-9C4A1E)](https://triovia.org/app/)
+[![Estado e retomada](https://img.shields.io/badge/estado_e_retomada-docs-2E7D32)](docs/operations/ESTADO_E_RETOMADA.md)
+
+</div>
+
+> **Estágio honesto (dez/2026):** produto construído e em preparação de piloto pago.
+> Ainda **não** opera comercialmente na região, não tem cliente contratado nem receita
+> declarados. O que está provado, o que é sintético e o que espera gate humano está em
+> [Estado e retomada](docs/operations/ESTADO_E_RETOMADA.md) — leia antes de afirmar qualquer coisa.
 
 ---
 
-## O que é
+## O problema
 
-Aplicativo para tablets Android que permite monitorar em tempo real a entrada e saída de
-grupos de turistas em atrativos do Jalapão (fervedouros, cachoeiras, pousadas, restaurantes etc.).
-Os dados são sincronizados com um backend central (PocketBase) e visualizados em um painel web (Hub).
+Nos fervedouros e cachoeiras mais conhecidos, os grupos chegam ao mesmo tempo:
+fila imprevisível na beira da água, capacidade estourada no papel e atrativo vizinho
+com vaga invisível para quem espera. A operação em papel (reserva, comanda, caixa,
+fila) gera retrabalho e não produz dado nenhum para gerir capacidade, clima e
+pressão sobre o território.
 
-## Estado do desenvolvimento
+## A solução
 
-O código abaixo descreve o legado versionado. A evolução vNext segue o [roadmap #1](https://github.com/rafaloct/jalapao-monitor-v2/issues/1) e os [milestones](https://github.com/rafaloct/jalapao-monitor-v2/milestones). O alvo sem banco local depende da ADR da #2; nenhuma migração é presumida.
+| Quem usa | O que faz |
+|---|---|
+| **Operador do atrativo** (tablet ou web) | Fila → água com timer, contador de grupos, reservas, folio de pousada/restaurante, checkout Pix, recibo — **offline-first**, sincroniza quando o sinal volta |
+| **Operador pelo WhatsApp** | Fala do jeito dele (“chegaram 12 pessoas, 2 crianças”), confirma o resumo e o grupo entra na fila do tablet, do painel e do telão |
+| **Turista e guia** | Páginas públicas de atrativos e fila, app TWA na Play Store (teste fechado), voucher/QR do grupo |
+| **Gestão do território** | Hub com ocupação em tempo real, telão de fila (TV kiosk), dados agregados e exportações para decisão |
+| **Atrativo novo** | Autocadastro com Google, reivindicação de perfil com validação humana e chave de ativação de período de teste |
 
-Consulte [AGENTS.md](AGENTS.md), [baseline observado](docs/operations/REPOSITORY_BASELINE.md) e [início para Devin/Cursor](docs/operations/AGENT_START.md). Builds, deploy e testes de campo precisam de evidências próprias.
-
-## Arquitetura atual
+## Arquitetura em uma tela
 
 ```
-Tablet (Flutter)  ──sync 30s──▶  PocketBase (VPS)  ──REST──▶  Hub Next.js
-offline-first                    :8090 · UTC                   :3000 · BRT
+┌──────────────────────────────┐   sync/outbox    ┌────────────────────────────┐
+│ Tablet / Web do operador     │ ───────────────▶ │ PocketBase (VM GCP)        │
+│ Flutter offline-first        │ ◀─────────────── │ backend autoritativo       │
+└──────────────────────────────┘                  └─────────────┬──────────────┘
+┌──────────────────────────────┐   REST           ┌─────────────▼──────────────┐
+│ WhatsApp do operador         │ ───────────────▶ │ Hub Next.js                │
+│ Evolution + Chatwoot         │   confirmação    │ painel · telão · público   │
+└──────────────────────────────┘                  └─────────────┬──────────────┘
+┌──────────────────────────────┐   webhook HMAC   ┌─────────────▼──────────────┐
+│ Mercado Pago (Pix/split)     │ ───────────────▶ │ pay-api                    │
+└──────────────────────────────┘                  │ ledger · tickets · repasse │
+                                                  └────────────────────────────┘
 ```
 
-## Funcionalidades
+Detalhes e decisões: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) ·
+[ADRs](docs/adr/) · [schema PocketBase](docs/POCKETBASE_SCHEMA.md) ·
+[timezone](docs/TIMEZONE_POLICY.md) (armazena UTC, exibe `America/Sao_Paulo`).
 
-### App (tablet de campo)
-- **Fervedouro:** fila de espera → na água (com timer) → concluído
-- **Cachoeiras e atrativos:** contador de entrada/saída com dados de grupo
-- **Pousadas e restaurantes:** reservas com agendamento e check-in/check-out
-- **Offline-first:** funciona sem internet, sincroniza quando o sinal retornar
-- **Gestor:** cadastro de novos locais com GPS, aprovação/rejeição
+## Começar em 5 minutos
 
-### Hub (coordenador)
-- Ocupação em tempo real de todos os locais
-- Painel de fervedouros com pipeline FILA→ÁGUA por grupo e urgência por cor
-- Fluxo horário e heatmap semanal
-- Gráfico de cidades de origem dos visitantes
-- Histórico por data com filtros
-- Export CSV (todas as collections, intervalo configurável)
+Pré-requisitos e versões pinadas: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+Nenhuma credencial entra no build; ambientes e domínios:
+[docs/operations/ENVIRONMENTS.md](docs/operations/ENVIRONMENTS.md).
+
+```bash
+# App do operador (Flutter) — staging, dados sintéticos
+cp env/staging.example.json env/staging.local.json
+flutter pub get
+flutter analyze
+flutter test
+flutter run --flavor staging --dart-define-from-file=env/staging.local.json
+
+# Hub (Next.js)
+cd hub && npm ci && npm test && npm run build
+```
+
+Testes, CI e evidências: [docs/operations/CI_PLAN.md](docs/operations/CI_PLAN.md).
+Deploy (Dokploy staging/produção, VM GCP): [runbook Dokploy](docs/operations/DOKPLOY_RUNBOOK.md) ·
+[ambientes](docs/operations/ENVIRONMENTS.md). **Produção é gate humano** — ver abaixo.
+
+## Estado, backlog e gates
+
+- **Retomando depois de pausa (pesquisa/campo)?** Comece por
+  [docs/operations/ESTADO_E_RETOMADA.md](docs/operations/ESTADO_E_RETOMADA.md):
+  estado datado, mapa das 12 issues abertas, gates e o que fazer primeiro.
+- **Índice de toda a documentação:** [docs/README.md](docs/README.md).
+- **Backlog executável:** as [issues](https://github.com/rafaloct/jalapao-monitor-v2/issues)
+  e o [roadmap #1](https://github.com/rafaloct/jalapao-monitor-v2/issues/1).
+  `docs/BACKLOG.md` é registro histórico de observações, não fila.
+- **Para agentes de IA:** [AGENTS.md](AGENTS.md) é o contrato de execução;
+  [CLAUDE.md](CLAUDE.md) preserva o contexto técnico. Uma tarefa por branch/PR,
+  sem segredo no git, sem dado real em teste, evidência antes de “pronto”.
+
+### Gates que continuam humanos
+
+Produção, dinheiro real, preço/modelo comercial, especificação de produto,
+comunicação externa, dados reais/LGPD e compromissos com cliente/prefeitura
+exigem decisão expressa do mantenedor. Merge com CI verde que não altere
+nenhum desses itens segue as ordens permanentes registradas em
+[Estado e retomada](docs/operations/ESTADO_E_RETOMADA.md#ordens-permanentes-e-gates).
 
 ## Estrutura do repositório
 
 ```
-/
-├── lib/                    # App Flutter (Dart)
-│   ├── screens/            # Telas por tipo de local
-│   ├── models/             # Modelos de dados (Hive)
-│   ├── providers/          # Estado + sync
-│   └── services/           # SyncService (PocketBase)
-├── hub/                    # Hub Next.js
-│   └── src/
-│       ├── lib/            # tz.ts · types.ts · places-service.ts · pb.ts
-│       ├── components/     # PlacesTab.tsx
-│       └── app/            # page.tsx (dashboard)
-├── integration_test/       # Testes de integração (38 screenshots)
-├── docs/
-│   ├── ARCHITECTURE.md     # Visão geral e decisões de design
-│   ├── POCKETBASE_SCHEMA.md
-│   ├── DEVELOPMENT.md      # Como rodar, buildar, deployar
-│   ├── TIMEZONE_POLICY.md  # Política BRT/UTC
-│   └── BACKLOG.md          # Melhorias + notas de campo
-└── CLAUDE.md               # Contexto completo para agentes AI
+lib/            App Flutter do operador (tablet + web)
+hub/            Hub Next.js: painel, telão, páginas públicas, ponte WhatsApp
+apps/           TWA do turista (Play Store)
+ops/            PocketBase (migrations/seed), Dokploy, VM GCP, pay-api
+docs/           produto · operações · pesquisa · segurança · ADRs  → docs/README.md
+tooling/        CI, builds web/APK, guardas de funcionalidades
+test/           testes Flutter · hub/tests + hub/e2e para o Hub
 ```
 
-## Setup rápido
+Nada pronto some sem decisão: toda tela/botão/rota está em
+[`docs/funcionalidades.json`](docs/funcionalidades.json) e o CI cobra isso.
 
-```bash
-# App Flutter
-flutter run --dart-define=PB_URL=http://<PB_HOST>:8090
+## Pesquisa
 
-# Hub
-# O scaffold ainda precisa ser recuperado na Issue #22.
-# Não há package.json/lockfile no baseline auditado.
-```
+O desenho nasce de revisão sistemática sobre gestão de fluxo em atrativos
+naturais de capacidade limitada: [mapa da literatura](docs/research/LITERATURE_MAP.md).
+Autoras e autores citados são convidados a comentar nossa leitura —
+[guia PT/EN](docs/research/AUTORES-CONVIDADOS.md) e [CONTRIBUTING.md](CONTRIBUTING.md).
+Citação não é endosso.
 
-Ver [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) para instruções completas.
+## Licença e realização
 
-## Para agentes AI
-
-Leia primeiro [AGENTS.md](AGENTS.md) e o [protocolo de coordenação](docs/operations/AGENT_COORDINATION.md). A issue determina escopo, dependências e aceite. [CLAUDE.md](CLAUDE.md) preserva o contexto técnico do legado.
-
-A primeira tarefa preparada é a [#17](https://github.com/rafaloct/jalapao-monitor-v2/issues/17), condicionada ao estado live e ao claim exclusivo. Um agente entrega uma tarefa por draft PR; revisão e integração ficam com o mantenedor.
-
-## Tecnologias
-
-| Camada | Tech |
-|---|---|
-| App mobile | Flutter · Dart · Hive · Provider |
-| Backend | PocketBase v0.23+ |
-| Hub web | Next.js 14 · TypeScript · Tailwind · Recharts |
-| Infra | VPS Linux · PM2 |
-
-## Licença
-
-Uso acadêmico / pesquisa de extensão — UFT / FAPT / SEPLAN · 2026
+Uso acadêmico / pesquisa de extensão — UFT / FAPT / SEPLAN · 2026.
+Tecnologia: TrioVia. Apresentação pública: <https://triovia.org/jalapao/apresentacao/>
