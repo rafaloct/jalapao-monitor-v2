@@ -4,7 +4,6 @@
 # Variaveis (build args publicos + roteamento):
 #   PB_URL, HUB_PUBLIC_URL, BASE_HREF
 #   APP_WEB_HOST   (prod: triovia.org; staging: jalapao-app-staging.ipexdesenvolvimento.cloud)
-#   APP_WEB_ROUTER (prod: jalapao-app-web; staging: jalapao-app-web-staging)
 # PAY_DEVICE_KEY nunca entra: bundle web e publico.
 services:
   app-web:
@@ -23,12 +22,12 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=dokploy-network
-      - traefik.http.routers.${APP_WEB_ROUTER:-jalapao-app-web}.rule=(Host(`${APP_WEB_HOST:-triovia.org}`) || Host(`www.${APP_WEB_HOST:-triovia.org}`)) && (Path(`/app`) || PathPrefix(`/app/`))
-      - traefik.http.routers.${APP_WEB_ROUTER:-jalapao-app-web}.entrypoints=websecure
-      - traefik.http.routers.${APP_WEB_ROUTER:-jalapao-app-web}.tls=true
-      - traefik.http.routers.${APP_WEB_ROUTER:-jalapao-app-web}.tls.certresolver=letsencrypt
-      - traefik.http.routers.${APP_WEB_ROUTER:-jalapao-app-web}.priority=100
-      - traefik.http.services.${APP_WEB_ROUTER:-jalapao-app-web}.loadbalancer.server.port=80
+      - traefik.http.routers.jalapao-app-web-v2.rule=(Host(`${APP_WEB_HOST:-triovia.org}`) || Host(`www.${APP_WEB_HOST:-triovia.org}`)) && (Path(`/app`) || PathPrefix(`/app/`))
+      - traefik.http.routers.jalapao-app-web-v2.entrypoints=websecure
+      - traefik.http.routers.jalapao-app-web-v2.tls=true
+      - traefik.http.routers.jalapao-app-web-v2.tls.certresolver=letsencrypt
+      - traefik.http.routers.jalapao-app-web-v2.priority=100
+      - traefik.http.services.jalapao-app-web-v2.loadbalancer.server.port=80
 networks:
   dokploy-network:
     external: true
