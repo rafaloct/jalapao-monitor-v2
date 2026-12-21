@@ -1,9 +1,11 @@
 # Jalapao Monitor - Flutter Web do operador (producao e staging)
-# Servico Compose proprio no Dokploy (jalapao-app-web / -staging),
-# source Git, composePath = este arquivo. Rollback: parar este compose.
-# Variaveis (build args publicos + roteamento):
-#   PB_URL, HUB_PUBLIC_URL, BASE_HREF
-#   APP_WEB_HOST   (prod: triovia.org; staging: jalapao-app-staging.ipexdesenvolvimento.cloud)
+# Servico Compose proprio no Dokploy, source Git, composePath = este arquivo.
+# Roteamento: dominio Dokploy do servico app-web (porta 80, path /);
+# nginx redireciona / -> /app/. NAO redeployar producao deste arquivo
+# antes de criar o dominio triovia.org no servico jalapao-app-web.
+# Variaveis (build args publicos): PB_URL, HUB_PUBLIC_URL, BASE_HREF
+#   staging: PB_URL=https://pb-jalapao-staging.ipexdesenvolvimento.cloud
+#            HUB_PUBLIC_URL=https://jalapao-staging.ipexdesenvolvimento.cloud
 # PAY_DEVICE_KEY nunca entra: bundle web e publico.
 services:
   app-web:
@@ -19,15 +21,6 @@ services:
       - "80"
     networks:
       - dokploy-network
-    labels:
-      - traefik.enable=true
-      - traefik.docker.network=dokploy-network
-      - traefik.http.routers.jalapao-app-web-v2.rule=(Host(`${APP_WEB_HOST:-triovia.org}`) || Host(`www.${APP_WEB_HOST:-triovia.org}`)) && (Path(`/app`) || PathPrefix(`/app/`))
-      - traefik.http.routers.jalapao-app-web-v2.entrypoints=websecure
-      - traefik.http.routers.jalapao-app-web-v2.tls=true
-      - traefik.http.routers.jalapao-app-web-v2.tls.certresolver=letsencrypt
-      - traefik.http.routers.jalapao-app-web-v2.priority=100
-      - traefik.http.services.jalapao-app-web-v2.loadbalancer.server.port=80
 networks:
   dokploy-network:
     external: true
