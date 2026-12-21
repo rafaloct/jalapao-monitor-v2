@@ -142,5 +142,8 @@ ou corrigir risco — sem frente lateral e sem issue nova por reflexo.
   LGPD/Play/piloto decididos, CNPJ TrioVia ativo, prova de dinheiro real,
   checkout acumulado, autocadastro + Google, app web, ponte WhatsApp (código),
   apresentação completa e candidaturas de fomento submetidas.
+- **2026-12-21:** capturas reais staging (OP-06 origem, OP-24 impressora,
+  HUB-09 TV kiosk e demais telas) catalogadas e aplicadas ao pitch/Figma;
+  app web staging no ar para captura com dados sintéticos.
 - Detalhe por PR/build vive nas issues e nos comentários de evidência —
   este documento guarda só o fio condutor.
