@@ -244,13 +244,13 @@ Pontos a confirmar antes de enviar (podem mudar a resposta 1):
 
 - [x] Projeto em `apps/tourist-twa/` (#268), fora do projeto Flutter, com `twa-manifest.json` apontando para `https://guia.triovia.org/atrativos/manifest.webmanifest`. Comandos no README da pasta.
 - [x] Conferir (depois das decisões) `packageId`, `host`, `startUrl=/atrativos`, `themeColor`, `navigationColor`, ícones e `fallbackType` (custom tabs) — conferido em `apps/tourist-twa/twa-manifest.json` na main `6bd1a2e`: `org.triovia.jalapao.atrativos`, `guia.triovia.org`, `/atrativos`, `#9C4A1E`/`#FAF6F3`, custom tabs.
-- [ ] `targetSdkVersion` no mínimo exigido pela Play na data do envio.
-- [ ] Gerar AAB; chave de upload guardada fora do repositório e fora de qualquer documento.
+- [x] `targetSdkVersion` no mínimo exigido pela Play na data do envio — aceito no envio da 1.0.3/10003, aprovada na faixa fechada Alpha em 2026-12-20 (estado em `docs/operations/ESTADO_E_RETOMADA.md`). Revalidar a cada novo envio.
+- [x] Gerar AAB; chave de upload guardada fora do repositório e fora de qualquer documento — AAB da 1.0.3/10003 gerado e aprovado na faixa fechada Alpha em 2026-12-20; nenhuma chave no repositório.
 
 ### Verificação
 
-- [ ] Ferramenta oficial do Google: `https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://guia.triovia.org&relation=delegate_permission/common.handle_all_urls` deve listar o pacote.
-- [ ] Instalar o AAB de teste interno e confirmar que **não aparece barra de endereço**. Se aparecer, o Asset Links falhou.
+- [x] Ferramenta oficial do Google: `https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://guia.triovia.org&relation=delegate_permission/common.handle_all_urls` deve listar o pacote — confirmado em 2026-12-19/20: assetlinks ao vivo com 3 fingerprints e Google DAL API confirmando o pacote (comentário de evidência na #268).
+- [x] Instalar o AAB de teste interno e confirmar que **não aparece barra de endereço**. Se aparecer, o Asset Links falhou — provado no tablet B em 2026-12-19: após corrigir o fingerprint da assinatura Play no assetlinks e reinstalar pela Play Store (1.0.1/10001), o app reabriu sem barra (comentário de evidência na #268). Ressalva: modo avião presencial/USB segue pendente.
 - [ ] Testar em aparelho com e sem Chrome atualizado; testar link externo do Google Maps abrindo fora da TWA.
 - [ ] Faixa de teste fechado → produção conforme PLAY-1 e [`PLAY_TESTE_FECHADO_CHECKLIST.md`](./PLAY_TESTE_FECHADO_CHECKLIST.md): confirmar sujeição aos 12 testadores/14 dias, recrutar 15–18 testadores reais e só então pedir produção. Nenhuma publicação/submissão por agente.
 
