@@ -90,6 +90,11 @@ jobs:
         run: |
           python3 -m unittest discover -s tooling/ci -p 'test_feature_guard.py' -q
           python3 tooling/ci/feature_guard.py --base origin/main
+      # Repositório público: IP, acesso root e caminho de chave ficam fora.
+      - name: sem detalhes de acesso a servidor
+        run: |
+          python3 -m unittest discover -s tooling/ci -p 'test_infra_guard.py' -q
+          python3 tooling/ci/infra_guard.py --base origin/main
 
   secrets-scan:
     name: ci/secrets-scan

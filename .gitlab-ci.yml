@@ -37,6 +37,8 @@ docs-integrity:
     - git diff --check "$BASE" HEAD
     - python3 -m unittest discover -s tooling/ci -p 'test_feature_guard.py' -q
     - python3 tooling/ci/feature_guard.py --base "$BASE"
+    - python3 -m unittest discover -s tooling/ci -p 'test_infra_guard.py' -q
+    - python3 tooling/ci/infra_guard.py --base "$BASE"
 
 secrets-scan:
   extends: .com-base
