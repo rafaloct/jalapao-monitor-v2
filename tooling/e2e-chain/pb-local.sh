@@ -45,7 +45,7 @@ die() { echo "[e2e-pb] ERRO: $*" >&2; exit 1; }
 pb_version() {
   if [ -n "${E2E_PB_VERSION:-}" ]; then echo "$E2E_PB_VERSION"; return; fi
   local v
-  v=$(sed -n 's/^FROM pocketbase\/pocketbase:\([0-9.]*\).*/\1/p' "$ROOT/ops/dokploy/pocketbase.Dockerfile")
+  v=$(sed -n 's/^ARG PB_VERSION=\([0-9.]*\).*/\1/p' "$ROOT/ops/dokploy/pocketbase.Dockerfile")
   [ -n "$v" ] || die "versão do PocketBase não encontrada em ops/dokploy/pocketbase.Dockerfile"
   echo "$v"
 }
