@@ -33,6 +33,19 @@ STATUS_MAP = {
     "charged_back": "refunded",
 }
 
+# Transicoes monotonicas (#160): webhook fora de ordem nao regride nem
+# ressuscita order. `paid` so avanca p/ `refunded`; `refunded` e terminal
+# (um `approved` tardio nao pode reabrir repasse ja cancelado por estorno).
+# `cancelled` local ainda aceita liquidacao tardia (`paid`/`refunded`): o
+# dinheiro que entrou de verdade tem de aparecer no ledger.
+ALLOWED_TRANSITIONS = {
+    "awaiting": {"paid", "cancelled", "refunded"},
+    "paid": {"refunded"},
+    "cancelled": {"paid", "refunded"},
+    "refunded": set(),
+    "external_confirmed": set(),
+}
+
 
 def _valid_signature(request: Request, data_id: str) -> bool:
     """x-signature: ts=<ts>,v1=<hmac-sha256 do manifest> — doc MP webhooks."""
@@ -175,6 +188,28 @@ async def mp_webhook(request: Request, session: AsyncSession = Depends(get_sessi
         order.mp_fee_cents = mp_fee
 
     new_status = STATUS_MAP.get(payment.get("status", ""), order.status)
+    if new_status != order.status and new_status not in ALLOWED_TRANSITIONS.get(
+        order.status, set()
+    ):
+        logger.warning(
+            "webhook MP %s: transicao %s -> %s recusada (fora de ordem); "
+            "order %s mantida",
+            data_id,
+            order.status,
+            new_status,
+            order.order_ref,
+        )
+        session.add(
+            models.PaymentEvent(
+                topic=topic,
+                mp_id=data_id,
+                event_key=event_key,
+                order_id=order.id,
+                raw_hmac_sha256=body_sha,
+            )
+        )
+        await session.commit()
+        return {"status": "ignored_transition", "order_status": order.status}
     if new_status != order.status:
         order.status = new_status
         now = dt.datetime.now(dt.UTC)

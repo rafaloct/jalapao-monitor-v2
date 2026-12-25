@@ -521,8 +521,15 @@ async def mark_payout_paid(order_ref: str, session: AsyncSession = Depends(get_s
         raise HTTPException(409, "repasse so para triovia_checkout pago")
     if o.payout_status == "paid_out":
         raise HTTPException(409, "repasse ja registrado")
+    # Fail-closed (#160): so repassa quem esta `pending` com vencimento
+    # agendado. Linha legada sem payout_due_at ou com repasse cancelado por
+    # estorno (cancelled_refund/refund_after_payout) nunca vira paid_out.
+    if o.payout_status != "pending" or o.payout_due_at is None:
+        raise HTTPException(
+            409, f"repasse nao esta pendente agendado ({o.payout_status or 'sem status'})"
+        )
     now = dt.datetime.now(dt.UTC)
-    if o.payout_due_at and _aware(o.payout_due_at) > now:
+    if _aware(o.payout_due_at) > now:
         raise HTTPException(409, f"repasse vence em {o.payout_due_at.isoformat()}")
     o.payout_status = "paid_out"
     o.payout_paid_at = now
