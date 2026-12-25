@@ -1,5 +1,10 @@
 # Corte de produção para a VM GCP — 2026-12-11
 
+> **HISTÓRICO — não usar para operar.** Em 2026-12-25 a produção saiu desta VM
+> e voltou para o Dokploy. O rollback e a atualização descritos aqui
+> apontariam para dados velhos. Ver
+> [DOKPLOY_RUNBOOK.md §2.5](../../../docs/operations/DOKPLOY_RUNBOOK.md).
+
 Autorizado pelo mantenedor em 2026-12-11. Janela: ~20:16–20:20 UTC.
 
 ## O que foi feito

@@ -45,7 +45,7 @@ pressão sobre o território.
 
 ```
 ┌──────────────────────────────┐   sync/outbox    ┌────────────────────────────┐
-│ Tablet / Web do operador     │ ───────────────▶ │ PocketBase (VM GCP)        │
+│ Tablet / Web do operador     │ ───────────────▶ │ PocketBase (Dokploy)       │
 │ Flutter offline-first        │ ◀─────────────── │ backend autoritativo       │
 └──────────────────────────────┘                  └─────────────┬──────────────┘
 ┌──────────────────────────────┐   REST           ┌─────────────▼──────────────┐
@@ -81,7 +81,7 @@ cd hub && npm ci && npm test && npm run build
 ```
 
 Testes, CI e evidências: [docs/operations/CI_PLAN.md](docs/operations/CI_PLAN.md).
-Deploy (Dokploy staging/produção, VM GCP): [runbook Dokploy](docs/operations/DOKPLOY_RUNBOOK.md) ·
+Deploy (Dokploy staging/produção): [runbook Dokploy](docs/operations/DOKPLOY_RUNBOOK.md) ·
 [ambientes](docs/operations/ENVIRONMENTS.md). **Produção é gate humano** — ver abaixo.
 
 ## Estado, backlog e gates
@@ -111,7 +111,7 @@ nenhum desses itens segue as ordens permanentes registradas em
 lib/            App Flutter do operador (tablet + web)
 hub/            Hub Next.js: painel, telão, páginas públicas, ponte WhatsApp
 apps/           TWA do turista (Play Store)
-ops/            PocketBase (migrations/seed), Dokploy, VM GCP, pay-api
+ops/            PocketBase (migrations/seed), Dokploy, VM GCP (desativada), pay-api
 docs/           produto · operações · pesquisa · segurança · ADRs  → docs/README.md
 tooling/        CI, builds web/APK, guardas de funcionalidades
 test/           testes Flutter · hub/tests + hub/e2e para o Hub

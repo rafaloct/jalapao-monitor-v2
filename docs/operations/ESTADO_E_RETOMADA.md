@@ -88,8 +88,9 @@ de origem (foto recente de outro campo não vira “Jalapão”).
 - Desenho: [../ARCHITECTURE.md](../ARCHITECTURE.md) · ADRs em [../adr/](../adr/)
   (offline-first com backend autoritativo; PocketBase vigente).
 - Rodar/testar/buildar: [../DEVELOPMENT.md](../DEVELOPMENT.md).
-- Ambientes/domínios: [ENVIRONMENTS.md](ENVIRONMENTS.md) — PocketBase e pay-api
-  de produção na VM GCP; Hub e staging no Dokploy; staging sai de `develop`,
+- Ambientes/domínios: [ENVIRONMENTS.md](ENVIRONMENTS.md) — PocketBase, pay-api
+  e Hub de produção no Dokploy desde 2026-12-25; o pay-api não é publicado por
+  merge ([runbook §2.5](DOKPLOY_RUNBOOK.md)); staging sai de `develop`,
   produção de `main` (confirmar no painel antes de deploy).
 - Split decidido: taxa TrioVia 1% líquido; atrativo sem conta MP no checkout
   acumulado com repasse 7d 2,5% / 15d 1,75% / 30d 1% (percentuais substituem

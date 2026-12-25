@@ -7,8 +7,8 @@
 - **Status:** histórico — **implantado em 2026-10-09** no VPS `srv1011336`
   (tunnel `jalapao`, `pb.neruds.org`/`hub.neruds.org`, origens em loopback).
   O mapa atual é o de [ENVIRONMENTS.md](ENVIRONMENTS.md) §1.1: domínios
-  `*.ipexdesenvolvimento.cloud` (PocketBase/pay-api de produção na VM GCP
-  `jalapao-prod`; staging e Hub no Dokploy; DNS proxied na zona Cloudflare
+  `*.ipexdesenvolvimento.cloud` (produção e staging no Dokploy desde
+  2026-12-25; DNS na zona Cloudflare
   `ipexdesenvolvimento.cloud`) e `guia.triovia.org` para a TWA do turista
   (#268). `*.neruds.org` é a implantação anterior, não o mapa canônico.
 - **Cleartext Android:** removido do app de produção no PR #48 — o
