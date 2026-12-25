@@ -31,7 +31,15 @@ function minutosBRT(): number {
 test.beforeAll(async ({ request }) => {
   // Guarda: só roda contra PB de loopback com o cenário sintético semeado.
   expect(new URL(PB).hostname).toBe('127.0.0.1');
-  const res = await request.get(`${PB}/api/collections/places/records/${A.id}`);
+  // Leitura anônima fechada (SEC-3): a guarda entra com a conta sintética.
+  const login = await request.post(`${PB}/api/collections/users/auth-with-password`, {
+    data: { identity: USERS[0].email, password: USERS[0].password },
+  });
+  expect(login.ok(), 'gestor sintético não entra no PB local').toBeTruthy();
+  const { token } = await login.json();
+  const res = await request.get(`${PB}/api/collections/places/records/${A.id}`, {
+    headers: { Authorization: token },
+  });
   expect(res.ok(), 'PB local sem o cenário — rode via e2e/run-cadeia.sh').toBeTruthy();
 });
 
@@ -155,6 +163,8 @@ test.describe('H-4 painel do coordenador (/painel)', () => {
     await page.getByLabel('Senha').fill(USERS[0].password);
     await page.getByRole('button', { name: 'Entrar' }).click();
     await expect(page).toHaveURL(/\/painel$/);
+    // As barras por atrativo ficam na aba Capacidade.
+    await page.getByRole('navigation', { name: 'Abas do painel' }).getByRole('link', { name: 'Capacidade' }).click();
     const barra = (nome: string) => page.getByRole('progressbar', { name: new RegExp(`^${nome}: \\d+% da capacidade$`) });
     await expect(barra(A.name)).toHaveAttribute('aria-valuenow', '40', { timeout: 20_000 });
     await expect(barra(PLACES.cachoeiraA.name)).toHaveAttribute('aria-valuenow', '20');

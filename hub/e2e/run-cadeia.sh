@@ -41,6 +41,11 @@ if [ -z "${E2E_MANAGER_PASSWORD:-}" ] && [ -z "${TEST_GESTOR_PASSWORD:-}" ]; the
   export E2E_MANAGER_PASSWORD
 fi
 
+# Leitura anônima fechada (SEC-3): como em produção, o servidor do Hub lê com
+# conta de serviço. Aqui é o gestor sintético do PB local.
+export PB_SERVICE_EMAIL="$(node -e "import('$ROOT/tooling/e2e-chain/fixtures.mjs').then((m) => console.log(m.USERS[0].email))")"
+export PB_SERVICE_PASSWORD="${E2E_MANAGER_PASSWORD:-$TEST_GESTOR_PASSWORD}"
+
 # E2E_KEEP_PB=1 reaproveita um PB local já no ar (só resemeia).
 if [ "${E2E_KEEP_PB:-0}" = 1 ] && bash "$PB_SH" status >/dev/null 2>&1; then
   bash "$PB_SH" seed situacao

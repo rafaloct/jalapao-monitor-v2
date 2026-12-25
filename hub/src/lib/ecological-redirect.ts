@@ -404,6 +404,11 @@ export function selectEcologicalRedirect(
   };
 }
 
+/**
+ * As travas acima medem se o destino comporta o grupo, não se ele aceita.
+ * O sistema não registra esse aceite: o texto é sugestão e manda confirmar
+ * antes, para não transferir pressão a quem não concordou (#215).
+ */
 export function formatRedirectAction(rec: RedirectRecommendation): string {
   const occPct = rec.target.occupancyRatio === null ? null : Math.round(rec.target.occupancyRatio * 100);
   const occLabel = occPct === null ? '' : `${occPct}% agora · `;
@@ -415,8 +420,8 @@ export function formatRedirectAction(rec: RedirectRecommendation): string {
 
   if (rec.dailyQuotaRatio !== null && rec.remainingDailyQuota !== null) {
     const quotaPct = Math.round(rec.dailyQuotaRatio * 100);
-    return `Redirecionar para ${rec.target.name} (${occLabel}cota hoje ${quotaPct}%, restam ${rec.remainingDailyQuota} · ${routeDetail})`;
+    return `Sugerir ${rec.target.name}, se o destino aceitar (${occLabel}cota hoje ${quotaPct}%, restam ${rec.remainingDailyQuota} · ${routeDetail})`;
   }
 
-  return `Redirecionar para ${rec.target.name} (${occLabel}${routeDetail})`;
+  return `Sugerir ${rec.target.name}, se o destino aceitar (${occLabel}${routeDetail})`;
 }
