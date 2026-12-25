@@ -13,18 +13,17 @@ from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .. import crypto, models, mp
+from .. import crypto, models, mp, settlement
 from ..config import get_settings
 from ..db import get_session
+from ..settlement import PAYOUT_TERM_BPS, platform_fee_cents
+from ..settlement import aware as _aware
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 log = logging.getLogger("payapi.orders")
 
 ALLOWED_MODULES = {"cardapio", "diaria", "ticket", "generico"}
 ALLOWED_METHODS = {"mp_link", "external", "triovia_checkout"}
-# Checkout acumulado TrioVia (#160, decisao Rafael 2026-12-20): taxa por prazo
-# de repasse SUBSTITUI o 1% liquido (nao soma). bps: 7d=2,5% 15d=1,75% 30d=1%.
-PAYOUT_TERM_BPS = {7: 250, 15: 175, 30: 100}
 TICKET_CATEGORIES = ("inteira", "meia", "isento", "pacote")
 MAX_ITEMS = 20
 
@@ -87,15 +86,6 @@ def summarize_items(items: list[OrderItemIn], limit: int = 80) -> str:
     """Resumo legivel e seguro para o payload do ticket: `2x Inteira + 1x Meia`."""
     text = " + ".join(f"{i.qty}x {_safe_label(i.product)}" for i in items)
     return text if len(text) <= limit else text[: limit - 3] + "..."
-
-
-def _aware(d):
-    return d.replace(tzinfo=dt.UTC) if d is not None and d.tzinfo is None else d
-
-
-def platform_fee_cents(amount_cents: int, bps: int) -> int:
-    """Taxa da plataforma em centavos — aritmetica inteira, half-up."""
-    return (amount_cents * bps + 5_000) // 10_000
 
 
 def _out(o: models.PaymentOrder) -> dict:
@@ -325,6 +315,7 @@ async def ledger(
     external_gross = 0
     fee_total = 0
     platform_fee_total = 0
+    platform_fee_pending = 0
     paid_count = 0
     ext_count = 0
     refunded_count = 0
@@ -340,6 +331,8 @@ async def ledger(
             mp_gross += o.amount_cents
             fee_total += o.fee_cents
             platform_fee_total += o.platform_fee_cents or 0
+            if o.method == "mp_link":
+                platform_fee_pending += max((o.platform_fee_cents or 0) - o.fee_cents, 0)
             bucket["count"] += 1
             bucket["gross_cents"] += o.amount_cents
             bucket["fee_cents"] += o.fee_cents
@@ -394,12 +387,63 @@ async def ledger(
         "external_gross_cents": external_gross,
         "total_gross_cents": mp_gross + external_gross,
         "fee_cents_total": fee_total,
-        # Taxa da plataforma devida (mp_link pago), com ou sem split na
-        # fonte; a diferenca para fee_cents_total e o que falta reconciliar.
+        # Taxa da plataforma devida, com ou sem split na fonte. A reconciliar
+        # so existe em mp_link sem split: no checkout acumulado a taxa ja sai
+        # do repasse e nao pode ser cobrada de novo.
         "platform_fee_cents_total": platform_fee_total,
-        "platform_fee_pending_cents": max(platform_fee_total - fee_total, 0),
+        "platform_fee_pending_cents": platform_fee_pending,
         "by_module": by_module,
         "by_category": by_category,
+    }
+
+
+@router.get("/statement")
+async def statement(
+    place_id: str = Query(min_length=1, max_length=64),
+    since: dt.datetime | None = Query(default=None),
+    until: dt.datetime | None = Query(default=None),
+    limit: int = Query(default=200, ge=1, le=500),
+    session: AsyncSession = Depends(get_session),
+):
+    """Extrato transparente do atrativo: bruto -> tarifas -> liquido -> repasse.
+
+    `totals` cobre o periodo inteiro mesmo quando `lines` e truncada;
+    `open_payouts` ignora o periodo e olha todo o historico.
+    """
+    P = models.PaymentOrder
+    base = select(P).where(P.place_id == place_id)
+    stmt = base.where(P.status.in_((*settlement.SETTLED, "refunded")))
+    if since:
+        stmt = stmt.where(P.created_at >= since)
+    if until:
+        stmt = stmt.where(P.created_at <= until)
+    now = dt.datetime.now(dt.UTC)
+    rows = (await session.execute(stmt.order_by(P.created_at.desc(), P.id.desc()))).scalars()
+    lines = [settlement.order_line(o, now) for o in rows]
+    open_rows = (
+        await session.execute(
+            base.where(
+                P.method == "triovia_checkout",
+                P.payout_status.in_(("pending", "refund_after_payout")),
+            )
+        )
+    ).scalars()
+    return {
+        "place_id": place_id,
+        "rules": {
+            "external_bps": 0,
+            "mp_link_bps": get_settings().platform_fee_bps,
+            "payout_term_bps": {str(k): v for k, v in PAYOUT_TERM_BPS.items()},
+            "fee_base": "gross",
+            "payout_starts_at": "payment_confirmed",
+            "payout_days": "calendar",
+        },
+        "totals": settlement.totals(lines),
+        "open_payouts": settlement.open_payouts(
+            [settlement.order_line(o, now) for o in open_rows]
+        ),
+        "lines": lines[:limit],
+        "truncated": len(lines) > limit,
     }
 
 

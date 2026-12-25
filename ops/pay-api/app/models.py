@@ -75,6 +75,9 @@ class PaymentOrder(Base):
     # existentes.
     platform_fee_bps: Mapped[int] = mapped_column(Integer, default=0)
     platform_fee_cents: Mapped[int] = mapped_column(Integer, default=0)
+    # Tarifa do proprio Mercado Pago informada em fee_details. NULL = o MP
+    # nao informou (ou pedido anterior a coluna); nunca tratar como zero.
+    mp_fee_cents: Mapped[int | None] = mapped_column(Integer, nullable=True)
     status: Mapped[str] = mapped_column(
         String(24), default="awaiting", index=True
     )  # awaiting|paid|external_confirmed|cancelled|refunded

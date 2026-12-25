@@ -322,3 +322,35 @@ bruto movimentado, prazo corrido desde pagamento confirmado — **[CONFIRMAR
 contador]** junto com NF/NFS-e, modelo transitório × receita e chargeback.
 Go-live real exige token coletor PJ no ambiente, deploy com backup/rollback e
 primeiro atrativo cadastrado; nenhum dinheiro real novo foi movido na prova.
+
+### 7.6 Extrato transparente e custo total (2026-12-25, #160)
+
+`GET /orders/statement?place_id=&since=&until=` decompõe cada cobrança em
+bruto, tarifa Mercado Pago (e quem a paga), taxa TrioVia, líquido e repasse; o
+painel `/pagamentos` mostra o mês corrente. Descreve o comportamento atual do
+código, sem mudar preço nem mover dinheiro:
+
+- `external`: taxa zero, valor direto ao atrativo.
+- `mp_link`: tarifa MP sai do atrativo; taxa TrioVia incide sobre o **bruto**
+  (o "1% líquido" do §7.1 continua **[CONFIRMAR]**).
+- `triovia_checkout`: a tarifa MP sai da conta coletora TrioVia; o atrativo
+  recebe bruto menos a taxa do prazo.
+- Tarifa MP vem de `fee_details` no webhook (coluna nova `mp_fee_cents`).
+  Sem informação fica `null` e o líquido aparece como "a confirmar".
+- Repasse vencido aparece sempre, mesmo de meses anteriores.
+- Correção no ledger: `platform_fee_pending_cents` somava a taxa do checkout
+  acumulado, já descontada do repasse; agora só conta `mp_link` sem split.
+
+Custo mensal TrioVia (`python -m app.custo_total`, em `ops/pay-api`), com 100%
+do bruto no meio indicado. Volumes **sintéticos**; não inclui tarifa MP nem
+implantação:
+
+| Cenário sintético | Bruto/mês | Fixo | Só external | 30 dias (1%) | 15 dias (1,75%) | 7 dias (2,5%) |
+|---|---|---|---|---|---|---|
+| pequeno, 1 tablet(s) | R$ 5.000 | R$ 850 | R$ 850 (17,0%) | R$ 900 (18,0%) | R$ 938 (18,8%) | R$ 975 (19,5%) |
+| medio, 1 tablet(s) | R$ 20.000 | R$ 850 | R$ 850 (4,2%) | R$ 1.050 (5,2%) | R$ 1.200 (6,0%) | R$ 1.350 (6,8%) |
+| grande, 2 tablet(s) | R$ 80.000 | R$ 1.100 | R$ 1.100 (1,4%) | R$ 1.900 (2,4%) | R$ 2.500 (3,1%) | R$ 3.100 (3,9%) |
+
+O peso está no valor fixo: no cenário pequeno, mensalidade e um tablet já
+custam 17% do bruto sem nenhuma taxa. Teto agregado por porte: **[CONFIRMAR
+Rafael/contador]**.

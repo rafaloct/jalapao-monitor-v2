@@ -250,6 +250,7 @@ def test_upgrade_schema_adiciona_colunas_em_banco_antigo(tmp_path):
     with eng.begin() as conn:
         added = db.upgrade_schema(conn)
     assert sorted(added) == [
+        "payment_orders.mp_fee_cents",
         "payment_orders.paid_at",
         "payment_orders.payout_due_at",
         "payment_orders.payout_paid_at",

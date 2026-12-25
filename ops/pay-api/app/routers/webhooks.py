@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .. import crypto, models, mp, tickets as tlib
+from .. import crypto, models, mp, settlement, tickets as tlib
 from ..config import get_settings
 from ..db import get_session
 
@@ -169,6 +169,10 @@ async def mp_webhook(request: Request, session: AsyncSession = Depends(get_sessi
         payment = await mp.get_payment(seller_token, str(data_id))
     except mp.MpError:
         return {"status": "fetch_failed"}
+
+    mp_fee = settlement.mp_fee_from_payment(payment)
+    if mp_fee is not None:
+        order.mp_fee_cents = mp_fee
 
     new_status = STATUS_MAP.get(payment.get("status", ""), order.status)
     if new_status != order.status:
