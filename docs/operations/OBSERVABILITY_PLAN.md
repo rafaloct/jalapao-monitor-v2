@@ -4,7 +4,7 @@
   (tarefa 14.4 do epic #14, decomposição em
   [`docs/proposals/EPIC_DECOMPOSITION.md`](../proposals/EPIC_DECOMPOSITION.md)).
 - **Escopo:** logs, métricas, health checks e alertas mínimos da **stack
-  self-hosted no Dokploy** (host ipex `46.202.150.132`, projeto
+  self-hosted no Dokploy** (host ipex, projeto
   `jalapao-monitor`). Cobre os serviços de borda e de dados — PocketBase,
   Hub, Traefik/Dokploy, host e volume `pb_data`.
 - **Fora de escopo:** vivacidade da frota de tablets/periféricos — é

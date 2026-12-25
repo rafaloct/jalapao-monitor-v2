@@ -3,7 +3,7 @@
 ## Origem
 
 Cópia anterior do Hub localizada pelo mantenedor em
-`DESKTOP-8T5DRBS` (nó Tailscale `desktop-8t5drbs.tail2faed0.ts.net`),
+`DESKTOP-8T5DRBS`,
 `C:\Users\Usuario\Downloads\jalapao_context\jalapao_monitor_hub`,
 datada de **2026-03-16** (timestamps internos do arquivo), recebida em
 `avellaria` via SCP sobre Tailscale SSH em 2026-10-08 como

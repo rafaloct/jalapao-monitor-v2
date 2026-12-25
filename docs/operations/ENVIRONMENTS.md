@@ -29,7 +29,7 @@ Produção do PocketBase e do pay-api: **Dokploy**, serviço
 `jalapao-restore-migracao`, desde 2026-12-25 (ver
 [DOKPLOY_RUNBOOK.md §2.5](DOKPLOY_RUNBOOK.md)). A VM GCP `jalapao-prod`, usada de
 2026-12-11 até então, não recebe mais tráfego. Staging e o Hub (staging e
-produção): também **Dokploy**, no host ipex (`46.202.150.132`), projeto
+produção): também **Dokploy**, no host ipex, projeto
 `jalapao-monitor`, compose versionado em `ops/dokploy/docker-compose.yml`.
 DNS: records A na zona Cloudflare `ipexdesenvolvimento.cloud` (`pb-jalapao` e
 `jalapao-pay` de produção sem proxy, conferido em 2026-12-25);

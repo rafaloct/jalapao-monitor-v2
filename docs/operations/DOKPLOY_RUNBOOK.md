@@ -7,7 +7,7 @@
   `jalapao-restore-migracao` (§2.5). A VM não recebe mais tráfego: **não
   atualizar nem gravar nela**.
 - **Escopo:** operação de dia-2 do stack versionado em `ops/dokploy/`
-  (staging de PocketBase + Hub e Hub de produção) no host ipex (`46.202.150.132`), projeto Dokploy
+  (staging de PocketBase + Hub e Hub de produção) no host ipex, projeto Dokploy
   `jalapao-monitor`. Deploy inicial e wiring de env vars estão em
   [`ops/dokploy/README.md`](../../ops/dokploy/README.md); mapa de ambientes
   em [ENVIRONMENTS.md](ENVIRONMENTS.md) §1.1. Para instalação, atualização e
@@ -118,16 +118,8 @@ linha J-7 da fila.
   existem vazios — os dados reais ficam nos volumes dos serviços `jalapao-pb`
   (raw). Não mover dados para eles.
 
-**Acesso API (agente):** o Dokploy expõe REST em
-`https://dokploy.ipexdesenvolvimento.cloud/api/*` com header `x-api-key`.
-Chaves ficam na tabela `apikey` como `base64url(sha256(key))` — uma chave
-temporária `devin-loop-j2` foi mintada via INSERT direto no
-`dokploy-postgres` para o ciclo J-2 (valor em `/root/.devin-dokploy-key`
-0600 no host ipex; revogar = apagar a linha + o arquivo) e reutilizada no
-J-7. O domínio `dokploy.*` resolve direto para a origem (DNS-only) e o host
-filtra 22/443 por IP de origem — em 2026-11-19 o runner não alcançava o
-ipex direto; o acesso foi via SSH com jump `root@92.112.179.111`
-(`cleiton-vps`, chave `~/.ssh/id_ed25519_nova_sem_senha`).
+**Acesso administrativo:** o endereço do host, o caminho de SSH e as chaves não
+ficam neste repositório, que é público. Pedir ao mantenedor.
 
 Checks manuais complementares:
 
@@ -201,7 +193,7 @@ Traefik injeta as labels — não declarar router no compose). Mapa:
 TLS: Let's Encrypt emitido pelo Traefik do Dokploy ao salvar o domínio com
 HTTPS; DNS são records A proxied na zona `ipexdesenvolvimento.cloud`.
 Se o certificado não emitir, conferir: DNS propagado apontando para
-`46.202.150.132`, porta 443 alcançável e nenhuma regra Cloudflare bloqueando
+o host ipex, porta 443 alcançável e nenhuma regra Cloudflare bloqueando
 o path do challenge ACME.
 
 ## 4. Backup de `pb_data`

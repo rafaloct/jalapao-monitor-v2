@@ -87,7 +87,7 @@ Quando o tablet usar `PB_URL` HTTPS, o fallback por IP deixa de ser necessário:
 1. Build/dart-define apontando para `https://pb.SEU-DOMINIO` (ver
    [ENVIRONMENTS.md](ENVIRONMENTS.md)).
 2. Validar sync, realtime e aprovação de places via tunnel.
-3. Remover `92.112.179.111` de
+3. Remover o IP do VPS anterior de
    `android/app/src/main/res/xml/network_security_config.xml` — ou remover o
    arquivo se nenhum domínio cleartext restar — e remover a referência no
    `AndroidManifest.xml`. **Isso encerra o risco R4** (mitigação definitiva
