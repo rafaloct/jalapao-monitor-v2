@@ -16,6 +16,7 @@
 | [operations/ENVIRONMENTS.md](operations/ENVIRONMENTS.md) | Ambientes staging/produção, domínios, builds sem credencial |
 | [operations/DOKPLOY_RUNBOOK.md](operations/DOKPLOY_RUNBOOK.md) | Deploy Hub/staging no Dokploy |
 | [operations/CI_PLAN.md](operations/CI_PLAN.md) | CI: jobs, guardas e evidências |
+| [operations/GITLAB_CI.md](operations/GITLAB_CI.md) | CI no GitLab com runner próprio: jobs, ativação e limites |
 | [operations/FIELD_HARNESS.md](operations/FIELD_HARNESS.md) | Tablets físicos, ADB dono único, roteiro de campo |
 | [operations/PILOT_PLAN.md](operations/PILOT_PLAN.md) | Piloto, shadow e go/no-go |
 | [operations/AUTOCADASTRO_ATRATIVO.md](operations/AUTOCADASTRO_ATRATIVO.md) | Atrativo se cadastra/reivindica perfil (Google) |
