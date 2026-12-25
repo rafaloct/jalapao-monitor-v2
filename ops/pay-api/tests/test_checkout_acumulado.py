@@ -110,3 +110,58 @@ async def test_repasse_vencido_marca_pago(client, monkeypatch):
     r = await client.post(f"/orders/{o['order_ref']}/mark-payout-paid")
     assert r.status_code == 200 and r.json()["payout_status"] == "paid_out"
     assert (await client.post(f"/orders/{o['order_ref']}/mark-payout-paid")).status_code == 409
+
+
+async def test_webhook_fora_de_ordem_nao_regride_nem_ressuscita(client, monkeypatch):
+    """#160: paid -> pending tardio e refunded -> approved tardio sao ignorados."""
+    o, _ = await _create(client, monkeypatch, 7, pid="401")
+    status = {"status": "approved"}
+
+    async def fake_get(tok, pid):
+        return status
+
+    monkeypatch.setattr(mp, "get_payment", fake_get)
+
+    async def hook(req):
+        return await client.post(
+            "/webhooks/mp?type=payment&data.id=401",
+            headers=_sign("401", req), json={"data": {"id": "401"}})
+
+    assert (await hook("w1")).json()["order_status"] == "paid"
+    # Notificacao antiga (pending) entregue depois do approved: nao regride.
+    status["status"] = "pending"
+    w = await hook("w2")
+    assert w.json() == {"status": "ignored_transition", "order_status": "paid"}
+    got = (await client.get(f"/orders/{o['order_ref']}")).json()
+    assert got["status"] == "paid" and got["payout_status"] == "pending"
+
+    # Estorno cancela o repasse; approved tardio nao ressuscita a order.
+    status["status"] = "refunded"
+    assert (await hook("w3")).json()["order_status"] == "refunded"
+    status["status"] = "approved"
+    w = await hook("w4")
+    assert w.json() == {"status": "ignored_transition", "order_status": "refunded"}
+    got = (await client.get(f"/orders/{o['order_ref']}")).json()
+    assert got["status"] == "refunded"
+    assert got["payout_status"] == "cancelled_refund"
+    # E o repasse cancelado nao pode ser marcado pago.
+    r = await client.post(f"/orders/{o['order_ref']}/mark-payout-paid")
+    assert r.status_code == 409
+
+
+async def test_mark_payout_paid_fail_closed_sem_agendamento(client, monkeypatch):
+    """#160: paid legado sem payout_status/due nao vira paid_out."""
+    o, _ = await _create(client, monkeypatch, 7, pid="402")
+    async with db.SessionLocal() as s:
+        from sqlalchemy import select
+        row = (await s.execute(select(models.PaymentOrder).where(
+            models.PaymentOrder.order_ref == o["order_ref"]))).scalar_one()
+        row.status = "paid"
+        row.payout_status = ""
+        row.paid_at = dt.datetime.now(dt.UTC) - dt.timedelta(days=30)
+        row.payout_due_at = None
+        await s.commit()
+    r = await client.post(f"/orders/{o['order_ref']}/mark-payout-paid")
+    assert r.status_code == 409
+    got = (await client.get(f"/orders/{o['order_ref']}")).json()
+    assert got["payout_status"] == "" and got["payout_paid_at"] is None
