@@ -21,7 +21,7 @@ conforme plano de CI aprovado pelo mantenedor na
 | `ci/flutter-unit` | flutter-unit | `lock_check.sh` (pub get + diff do lock) + `flutter test test/models` | Gate real — falha reprova |
 | `ci/flutter-analyze` | flutter-analyze | `flutter analyze` via `analyze_ratchet.sh` | Ratchet: falha se achados > 103 ou qualquer `error` |
 | `ci/dart-format` | dart-format | `dart format` via `format_ratchet.sh` | Ratchet: falha se arquivo fora do baseline precisar de formato |
-| `ci/docs-integrity` | docs-integrity | `git diff --check origin/main...HEAD` | Gate real |
+| `ci/docs-integrity` | docs-integrity | `git diff --check origin/main...HEAD`; `feature_guard.py`; `infra_guard.py` (IP público, acesso root e caminho de chave em linhas novas; rodar também **antes do push**, porque o branch já é público) | Gate real |
 | `ci/secrets-scan` | secrets-scan | `gitleaks/gitleaks-action` | Gate real |
 
 Baselines medidos sob 3.29.3 neste SHA: analyze **103 achados**
