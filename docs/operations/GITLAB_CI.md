@@ -21,8 +21,9 @@ e a página `/baixar` aponta para os Releases de lá.
 
 ## Ativação (mantenedor)
 
-1. **Importar** `rafaloct/jalapao-monitor-v2` do GitHub como projeto
-   **privado** no grupo da TrioVia.
+1. **Importar** `rafaloct/jalapao-monitor-v2` do GitHub no grupo da TrioVia. O
+   importador mantém a visibilidade de origem (público): mudar para **privado**
+   logo depois, antes de habilitar runner. Ele traz issues e PRs abertos.
 2. **Settings → CI/CD → Runners:** desligar os compartilhados e habilitar o
    runner com a tag `tailnet` no projeto. **Não** habilitar runner que monte
    cofre: nenhum job daqui precisa de segredo.
@@ -42,33 +43,40 @@ O espelho é obrigatório: o deploy do Dokploy e os workflows de APK/Play leem o
 GitHub. Hoje ele **seria recusado**: o ruleset `main-core-protection` exige PR
 na `main` e não tem exceção (conferido em 2026-12-25).
 
-1. Esvaziar a fila do GitHub: integrar ou fechar os PRs abertos, inclusive o
-   que traz este arquivo. Depois disso, importar o projeto (Ativação, 1 a 5).
-   Se já tiver importado antes, atualizar a `main` do GitLab primeiro.
+1. Decidir os PRs abertos no GitHub e só então importar (Ativação, 1 a 5). Se a
+   `main` do GitHub mudar depois da importação, igualar a do GitLab antes de
+   ligar o espelho.
 2. GitLab, **Settings → Repository → Mirroring repositories**: destino
    `ssh://git@github.com/rafaloct/jalapao-monitor-v2.git`, direção *Push*,
    autenticação *SSH public key*, marcar **Mirror only protected branches** (o
    GitHub é público: sem isso, todo branch de trabalho seria publicado).
-   Copiar a chave **pública** gerada.
+   Marcar também **Keep divergent refs**: sem ela, o padrão do GitLab é
+   **sobrescrever** o que houver de diferente no GitHub. Copiar a chave
+   **pública** gerada.
 3. GitHub, **Settings → Deploy keys**: cadastrar essa chave com escrita. Antes,
    remover outras chaves com escrita que não estejam em uso: a exceção do
    passo 4 vale para todas.
-4. GitHub, **Settings → Rules → `main-core-protection`**: adicionar *Deploy
-   keys* em *Bypass list*. As demais regras continuam para todo mundo.
+4. GitHub, **Settings → Rules**: **não** pôr a exceção na
+   `main-core-protection` inteira, que também barra apagar a `main` e forçar
+   push. Criar a regra `main-exige-pr` só com *Require a pull request*, com
+   *Deploy keys* na *Bypass list*; depois retirar essa exigência da
+   `main-core-protection`, que fica sem exceção para ninguém.
 5. Provar com um MR pequeno só de documentação: pipeline verde, merge no
    GitLab, mesmo SHA na `main` dos dois lados
-   (`git ls-remote <url> refs/heads/main`) e deploy do Dokploy conferido.
+   (`git ls-remote <url> refs/heads/main`) e deploy do Hub conferido no
+   Dokploy. O pay-api não é publicado por merge
+   ([runbook §2.5](DOKPLOY_RUNBOOK.md)).
 6. A partir daí, ninguém mescla no GitHub. Se o espelho acusar divergência,
    parar e conciliar; nunca forçar.
 7. Em MR próprio, atualizar o que ainda manda usar PR no GitHub: `AGENTS.md`,
    `CICLO_AUTO_DESENVOLVIMENTO.md`, `loop-devin.sh` e
-   `tooling/agents/train.sh`. **Manter os loops parados** entre o passo 5 e
+   `tooling/agents/train.sh` e `claim_check.sh`. **Manter os loops parados** entre o passo 5 e
    este, para não mesclarem no lado errado.
 8. Depois de alguns MRs verdes, aposentar `ci.yml` em MR próprio.
 
 Releases: criar a tag `app-v*` ou `twa-v*` **no GitHub**, sobre a `main` já
 espelhada, como hoje. **Voltar atrás:** desligar o espelho, retirar a exceção
-do ruleset e retomar os PRs no GitHub; o `ci.yml` continua lá até o passo 8.
+da `main-exige-pr` e retomar os PRs no GitHub; o `ci.yml` continua lá até o passo 8.
 
 ## Cuidados
 
