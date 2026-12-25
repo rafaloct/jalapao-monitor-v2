@@ -2,12 +2,10 @@
 
 - **Tarefa:** item da fila auto-desenvolvimento (#P1 #docs #infra), ciclo
   2026-11-17.
-- **Atualização de produção (corte de 2026-12-11):** o PocketBase e o pay-api
-  de produção rodam na VM GCP `jalapao-prod` (`southamerica-east1-a`, repo em
-  `/opt/jalapao/ops/gcp/vm/`, ver [`ops/gcp/vm/CUTOVER.md`](../../ops/gcp/vm/CUTOVER.md)).
-  Acesso: `gcloud compute ssh jalapao-prod --zone southamerica-east1-a --tunnel-through-iap`.
-  Os containers antigos de produção no ipex estão parados, não removidos, e não
-  devem receber deploy. O **Hub de produção continua no Dokploy**.
+- **Atualização de produção (2026-12-25):** o PocketBase e o pay-api de
+  produção voltaram da VM GCP `jalapao-prod` para o Dokploy, no serviço
+  `jalapao-restore-migracao` (§2.5). A VM não recebe mais tráfego: **não
+  atualizar nem gravar nela**.
 - **Escopo:** operação de dia-2 do stack versionado em `ops/dokploy/`
   (staging de PocketBase + Hub e Hub de produção) no host ipex (`46.202.150.132`), projeto Dokploy
   `jalapao-monitor`. Deploy inicial e wiring de env vars estão em
@@ -77,7 +75,7 @@ Projeto Dokploy `jalapao-monitor` (host ipex):
 | Env | Serviço | Tipo | Estado |
 |---|---|---|---|
 | staging | `jalapao-pb` (`jalapao-pb-staging-bocnsm`) | compose `raw`, imagem `muchobien/pocketbase` | no ar — **é o PB real de staging** (dados migrados) |
-| production | `jalapao-pb` (`jalapao-pb-prod-3pg0j0`) | compose `raw`, idem | **parado** desde o corte de 2026-12-11; produção real do PB na VM GCP `jalapao-prod` (ver atualização no topo) |
+| production | `jalapao-pb` (`jalapao-pb-prod-3pg0j0`) | compose `raw`, idem | **substituído**; dados parados em 2026-12-11. A produção real é `jalapao-restore-migracao` (§2.5) |
 | staging | `jalapao-hub` (`jalapao-hub-staging-41weur`, composeId `1uV2xyqj1WD3fiJKLT4U6`) | compose `github` | no ar — `jalapao-staging.ipexdesenvolvimento.cloud` |
 | production | `jalapao-hub` (`jalapao-hub-prod`, composeId `6mCOHcpRvpnfAx6rd_5QS`) | compose `github` | no ar — `jalapao.ipexdesenvolvimento.cloud` |
 
@@ -97,7 +95,7 @@ dados para eles; o `pb_data` real é o de `jalapao-pb-staging-bocnsm`.
 `composePath=./ops/dokploy/docker-compose.yml`, `autoDeploy` ligado (push em
 `main` redeploya — o deploy inicial foi disparado pelo merge do PR #128),
 command `compose -p jalapao-hub-prod -f ./ops/dokploy/docker-compose.yml up -d --build --remove-orphans --no-deps hub`
-(sobe **somente** o `hub`; o PB de produção real está na VM GCP `jalapao-prod`, não no `jalapao-pb-prod-3pg0j0`, que está parado).
+(sobe **somente** o `hub`; o PB de produção real está em `jalapao-restore-migracao`, §2.5, não no `jalapao-pb-prod-3pg0j0`).
 Domínio `jalapao.ipexdesenvolvimento.cloud` → `hub:3000` (HTTPS/LE) e
 `NEXT_PUBLIC_PB_URL=https://pb-jalapao.ipexdesenvolvimento.cloud` (verificado
 embutida no bundle). Deploy do ciclo J-7 (2026-11-19), autorizado pela
@@ -140,6 +138,41 @@ Checks manuais complementares:
   build está errada — ver §2.2).
 - `docker logs jalapao-pb-prod --tail 50` (ou `jalapao-pb-staging`) → migrations aplicadas sem
   erro no boot (`Applied 17XXXXXXXX_*.js` ou "no migrations to apply").
+
+### 2.5 PocketBase e pay-api de produção (desde 2026-12-25)
+
+Serviço `jalapao-restore-migracao` (composeId `j5dLLi00GwZ9dVz6ZUc4B`, tipo
+`raw`, `autoDeploy` desligado): `pocketbase`, `pay-api` e `payapi-db`. Atende
+`pb-jalapao` e `jalapao-pay`. Segredos só no `env_file` do host.
+
+**Os nomes enganam: isto é a produção, com dados reais.** Não apagar volumes,
+rede ou imagens com `migration`, `candidate` ou `synthetic` no nome
+(`jalapao_migration_pb_data_candidate`, `jalapao_migration_pb_hooks_candidate`,
+`jalapao_migration_payapi_pgdata_candidate`).
+
+**Não ligar os serviços antigos** `jalapao-pay` e `jalapao-pb` de produção: o
+banco deles parou em 2026-12-11, e o `jalapao-pay` ainda declara o mesmo
+domínio, então poderia receber parte das vendas.
+
+**Atualizar o pay-api.** Merge na `main` **não** publica este serviço:
+
+1. Backup do `payapi-db` (`pg_dump`), copiado para fora do host.
+2. No compose do serviço, em `pay-api`, trocar o commit de `build.context`
+   (`https://github.com/rafaloct/jalapao-monitor-v2.git#<sha>:ops/pay-api`) e a
+   tag de `image`, sempre juntos. Tag nova preserva a imagem anterior.
+3. *Redeploy*, sem `freshVolumes`. Cerca de 10 s de interrupção.
+4. Conferir `/health` **e** se a rota nova aparece em `/openapi.json`: só o
+   `/health` não distingue versão nova de antiga.
+
+Voltar atrás: repor o commit e a tag anteriores. A imagem anterior ao
+extrato é `jalapao-prod-hostinger-pay-api:synthetic`, sem `build`. O
+PocketBase ainda usa imagem montada no host, sem origem registrada aqui.
+
+**Pendências do mantenedor:**
+
+- **Backup automático dos dois bancos:** nenhum aparece configurado no Dokploy.
+  O snapshot diário anterior era do disco da VM GCP e não cobre este host.
+- Confirmar a VM GCP desligada, guardando o disco por um período.
 
 ## 3. Volumes e domínios
 
