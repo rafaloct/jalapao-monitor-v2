@@ -154,7 +154,10 @@ justificarem.
    no Dokploy, se ausente (`#manual`: edita serviço no painel).
 4. Sonda de host mínima: script/cron com `df`, `free`, `uptime` e
    `docker info` com timeout — loga e empurra ping no heartbeat passivo;
-   sem agente novo (`#manual`).
+   sem agente novo (`#manual`). Script versionado em
+   `tooling/observability/host_probe.py` (disco/memória/load15 nos
+   limiares §2/§5, JSON, exit 0/1/2, sem rede; testes sintéticos no CI);
+   instalar/agendar no host, `docker info` e ping seguem `#manual`.
 5. Rotação de logs Docker: `max-size: 10m`, `max-file: 3` via
    `/etc/docker/daemon.json` (ou `logging:` nos composes) — protege o disco
    do volume único de falha (`#manual`).
