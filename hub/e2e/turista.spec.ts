@@ -31,6 +31,20 @@ function contrastRatio(foreground: number[], background: number[]) {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
+/**
+ * Espera a página reagir a `visibilitychange`. "Atualizado às" já vem no HTML do
+ * servidor: um evento disparado antes da hidratação se perde sem ninguém ouvir.
+ */
+async function esperarAtualizacaoAoVivo(page: Page) {
+  await expect(async () => {
+    const [pedido] = await Promise.all([
+      page.waitForRequest('**/api/atrativos/situacao', { timeout: 1000 }),
+      page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))),
+    ]);
+    await (await pedido.response())?.finished();
+  }).toPass();
+}
+
 test.describe('páginas do turista (celular)', () => {
   test('índice: situação honesta por atrativo, sem caminho para a fila na v1', async ({ page }) => {
     await page.goto('/atrativos');
@@ -108,6 +122,7 @@ test.describe('páginas do turista (celular)', () => {
   test('sem rede, a página avisa que não atualizou e mantém os dados (W12)', async ({ page }) => {
     await page.goto(`/atrativos/${CEICA}`);
     await expect(page.getByText(/^Atualizado às/)).toBeVisible();
+    await esperarAtualizacaoAoVivo(page);
     await page.route('**/api/atrativos/situacao', (route) => route.abort());
     // Voltar para a aba força uma atualização imediata.
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
@@ -512,6 +527,7 @@ test.describe('servidor de dados fora do ar: falha não é vazio', () => {
   test('página aberta: queda do servidor dispara o aviso e mantém os números', async ({ page, request }) => {
     await page.goto(`/atrativos/${CEICA}`);
     await expect(page.getByText(/^Atualizado às/)).toBeVisible();
+    await esperarAtualizacaoAoVivo(page);
     await pocketbase(request, 'down');
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await expect(page.getByText(/dados de \d{2}:\d{2} \(sem conexão\)/).first()).toBeVisible();
