@@ -1,0 +1,112 @@
+# Jalapão Monitor — CI no GitLab, runner próprio (tag tailnet).
+# Espelha os checks de .github/workflows/ci.yml e acrescenta o pay-api.
+# Ativação e limites: docs/operations/GITLAB_CI.md.
+#
+# Sem segredo, sem deploy e sem build de APK aqui. MR vindo de fork não roda:
+# o runner fica na mesma VPS do Dokploy e executa o código do MR.
+
+workflow:
+  auto_cancel:
+    on_new_commit: interruptible
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_PROJECT_ID != $CI_PROJECT_ID
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "web"
+
+stages: [rapido, testes]
+
+default:
+  interruptible: true
+  tags: [tailnet]
+  timeout: 20 minutes
+
+# Base da comparação: destino do MR ou, na main, o commit anterior ao merge.
+.com-base:
+  variables:
+    GIT_DEPTH: "0"
+  before_script:
+    - export BASE="${CI_MERGE_REQUEST_DIFF_BASE_SHA:-$(git rev-parse HEAD~1)}"
+
+docs-integrity:
+  extends: .com-base
+  stage: rapido
+  image: python:3.12
+  script:
+    - git diff --check "$BASE" HEAD
+    - python3 -m unittest discover -s tooling/ci -p 'test_feature_guard.py' -q
+    - python3 tooling/ci/feature_guard.py --base "$BASE"
+
+secrets-scan:
+  extends: .com-base
+  stage: rapido
+  image:
+    name: ghcr.io/gitleaks/gitleaks:v8.28.0
+    entrypoint: [""]
+  script:
+    - gitleaks git --redact --no-banner --log-opts="$BASE..HEAD" .
+
+.python:
+  stage: testes
+  image: python:3.12-slim
+  variables:
+    PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  cache:
+    key: "$CI_JOB_NAME"
+    paths: [.cache/pip]
+  script:
+    - cd "$PASTA"
+    - pip install -q --root-user-action=ignore -e ".[dev]"
+    - python -m pytest -q
+
+api:
+  extends: .python
+  variables: { PASTA: api }
+
+pay-api:
+  extends: .python
+  variables: { PASTA: ops/pay-api }
+
+# A imagem precisa ter a mesma versão do @playwright/test do package-lock.
+hub:
+  stage: testes
+  image: mcr.microsoft.com/playwright:v1.66.0-noble
+  variables:
+    npm_config_cache: "$CI_PROJECT_DIR/.cache/npm"
+    NEXT_TELEMETRY_DISABLED: "1"
+  cache:
+    key:
+      files: [hub/package-lock.json]
+      prefix: hub
+    paths: [.cache/npm]
+  script:
+    - cd hub
+    - npm ci --no-audit --no-fund
+    - npx tsc --noEmit -p .
+    - npm test
+    - TMPDIR="$CI_PROJECT_DIR/.e2e-log" && mkdir -p "$TMPDIR" && export TMPDIR
+    - bash e2e/run.sh
+  artifacts:
+    when: on_failure
+    expire_in: 3 days
+    paths: [.e2e-log/*.log]
+
+# Um job só (no GitHub são três): instala o SDK uma vez e poupa a VPS.
+flutter:
+  stage: testes
+  image: debian:12-slim
+  timeout: 30 minutes
+  variables:
+    PUB_CACHE: "$CI_PROJECT_DIR/.cache/pub"
+    DOWNLOADS: /tmp/flutter  # 1,5 GB: baixar sai mais barato que zipar no cache
+  cache:
+    key:
+      files: [pubspec.lock]
+      prefix: pub
+    paths: [.cache/pub]
+  before_script:
+    - apt-get update -qq
+    - apt-get install -y -qq --no-install-recommends ca-certificates curl git unzip xz-utils >/dev/null
+  script:
+    - bash tooling/ci/gitlab/flutter.sh

@@ -38,8 +38,9 @@ export interface OperatorRoute {
 
 const REF_RE = /^[A-Za-z0-9_-]{4,80}$/;
 // Segmentos reservados do pay-api que não são order_ref (ex.: GET
-// /orders/ledger é o livro-razão, nunca acessível pelo operador web).
-const RESERVED_ORDER_SEGMENTS = new Set(['ledger']);
+// /orders/ledger e /orders/statement são livro-razão e extrato, nunca
+// acessíveis pelo operador web).
+const RESERVED_ORDER_SEGMENTS = new Set(['ledger', 'statement']);
 const PLACE_RE = /^[A-Za-z0-9_-]{1,64}$/;
 
 /** Allowlist método+segmentos → rota upstream. `null` = não existe. */

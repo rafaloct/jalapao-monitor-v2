@@ -39,6 +39,7 @@
     "src/lib/auth.ts",
     "src/lib/pay-api.ts",
     "src/lib/payments-rbac.ts",
+    "src/lib/extrato-repasse.ts",
     "src/lib/payments-operator.ts",
     "src/lib/operator-cors.ts",
     "src/lib/place-media.ts",

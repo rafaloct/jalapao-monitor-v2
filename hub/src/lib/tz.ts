@@ -50,6 +50,12 @@ export function dateBRTRange(dateBRT: string): [string, string] {
   ];
 }
 
+/** [início, fim] UTC do dia 1º do mês até o fim do dia de `now`, em BRT. */
+export function monthToDateBRTRange(now: Date = new Date()): [string, string] {
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: TZ }).format(now);
+  return [dateBRTRange(`${today.slice(0, 7)}-01`)[0], dateBRTRange(today)[1]];
+}
+
 /** Extrai a hora local BRT (0-23) de um Date. */
 export function hourBRT(d: Date): number {
   const s = new Intl.DateTimeFormat(LOCALE, {

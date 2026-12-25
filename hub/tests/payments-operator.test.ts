@@ -24,6 +24,7 @@ test('allowlist: rotas do operador web casam, resto não existe', () => {
   );
   // Fora da allowlist: ledger, oauth, payout, delete — nunca pelo operador.
   assert.equal(matchOperatorRoute('GET', ['orders', 'ledger']), null);
+  assert.equal(matchOperatorRoute('GET', ['orders', 'statement']), null);
   assert.equal(matchOperatorRoute('POST', ['oauth', 'start']), null);
   assert.equal(matchOperatorRoute('DELETE', ['orders', 'ord_123']), null);
   assert.equal(matchOperatorRoute('POST', ['orders', '..', 'confirm-external']), null);
