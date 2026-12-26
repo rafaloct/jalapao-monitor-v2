@@ -36,6 +36,7 @@
     "src/lib/rate-limit.ts",
     "src/lib/glossario.ts",
     "src/lib/daily-offers.ts",
+    "src/lib/recommendation-evidence.ts",
     "src/lib/auth.ts",
     "src/lib/pay-api.ts",
     "src/lib/payments-rbac.ts",

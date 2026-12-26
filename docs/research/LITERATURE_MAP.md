@@ -130,11 +130,11 @@ citação não é endosso. Convite a comentários: `AUTORES-CONVIDADOS.md`.
 | Paraschi (2024), DOI 10.1007/978-3-031-54338-8_25 — *STDs and SDGs: Smart Tourism and Sustainability* | Enquadramento ODS 8.9/12.b e acessibilidade como dado; não é evidência de impacto. |
 | Trihas, Zozonakis & Kourgiantakis (2024), DOI 10.1007/978-3-031-48288-5_6 — *Contactless Tourism in the Post-COVID-19 Era* | Folio/`/conta`: vender fila/velocidade, manter fallback humano/sem celular. |
 | Cavada & Not (2017), DOI 10.1007/978-3-319-72923-7_27 — turismo tangível/IoT | QR/botão com feedback e limpeza de ruído de eventos (#7/#11). |
-| Nikas et al. (2025), DOI 10.1007/978-3-031-78471-2_20 — framework de recomendação com LLM | Promoção condicional: framework, não eficácia comprovada. |
+| Nikas et al. (2025), DOI 10.1007/978-3-031-78471-2_20 — framework de recomendação com LLM | Framework; autor (2026-12-19): regra define viável, LLM fraseia/personaliza, perfil progressivo, feedback aceitar/rejeitar/modificar, IPA antes de claim. Ver contracts/recommendation-evidence.md |
 | Gajdošík (2019), DOI 10.1007/978-3-030-03910-3_2 — big data em destinos inteligentes | Acordo de partilha de dados pousadas/prefeitura (#11/#9) antes de falar em big data. |
 | Arnold et al. (2025), DOI 10.1007/978-3-031-83705-0_9 — ontologia do sistema turismo | Ontologia em recorte mínimo para o modelo de dados (#11). |
 | Boonkrong et al. (2025), DOI 10.1007/978-3-031-88052-0_29 — clustering provincial Tailândia | Tiering auditável de atrativos/municípios; ressalva forte de transferência. |
-| Sanjuán et al. (2025), DOI 10.3727/108354225X17401276776381 — estimativa de turistas culturais | Conceito contrafactual, sem adotar o modelo. |
+| Sanjuán et al. (2025), DOI 10.3727/108354225X17401276776381 — estimativa de turistas culturais | Sem modelo espanhol; autor (2026-12-18): noites motivo principal × contrafactual declarado + benchmark fervedouro. Ver contracts/recommendation-evidence.md |
 | Aransyah et al. (2025), DOI 10.1080/23311886.2025.2548015 — transformação digital e fluxo turístico | Checklist anti-hype e mapa de lacunas; indicador circular + piloto em 1 atrativo. |
 | Nikas et al. (2022), DOI 10.1007/978-3-030-92491-1_58 — spots de alimentação de turistas | Heatmap atrativos × POIs OpenStreetMap; atribuição corrigida (não é de Chan). |
 
