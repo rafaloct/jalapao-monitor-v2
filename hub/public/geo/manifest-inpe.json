@@ -1,0 +1,35 @@
+{
+  "fonte": "inpe-queimadas-agregado",
+  "urlBase": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/diario/Brasil/",
+  "urlsConsultadas": [
+    "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/diario/Brasil/focos_diario_br_20261223.csv",
+    "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/diario/Brasil/focos_diario_br_20261224.csv",
+    "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/diario/Brasil/focos_diario_br_20261225.csv",
+    "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/diario/Brasil/focos_diario_br_20261226.csv",
+    "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/diario/Brasil/focos_diario_br_20261227.csv",
+    "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/diario/Brasil/focos_diario_br_20261228.csv",
+    "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/diario/Brasil/focos_diario_br_20261229.csv"
+  ],
+  "janela": {
+    "inicio": "2026-12-23",
+    "fim": "2026-12-29",
+    "dias": 7,
+    "timezone": "UTC"
+  },
+  "geradoEm": "2026-12-30T17:04:54.887Z",
+  "validoAte": "2027-01-01T17:04:54.887Z",
+  "ttlHoras": 48,
+  "contagens": {
+    "totalFocos": 30,
+    "porMunicipio": {
+      "1712702": 18,
+      "1717909": 12,
+      "1720150": 0
+    }
+  },
+  "linhasBrutasLidas": 61436,
+  "bytes": 2465,
+  "sha256": "ffc86d65d865519c4adb435da014b964219171e57823904e05b9b3ab8846e3f1",
+  "atribuicao": "INPE - BDQueimadas (agregado municipal)",
+  "nota": "Agregado municipal/diario de todos os satelites processados pelo INPE; sem coordenadas precisas, pontos individuais ou FRP."
+}
