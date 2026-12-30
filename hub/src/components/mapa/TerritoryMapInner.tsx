@@ -11,7 +11,7 @@
  * neutro com aviso — nunca spinner eterno.
  */
 
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import {
   MapContainer,
   TileLayer,
@@ -328,12 +328,23 @@ function ClusterMarkers({
   );
 }
 
+const TRIOVIA_VARS = {
+  '--triovia-mineral': TRIOVIA.mineral,
+  '--triovia-alabaster': TRIOVIA.alabaster,
+  '--triovia-surface': TRIOVIA.surface,
+  '--triovia-paper': TRIOVIA.paper,
+  '--triovia-copper': TRIOVIA.copper,
+  '--triovia-sage': TRIOVIA.sage,
+  '--triovia-quartz': TRIOVIA.quartz,
+  '--triovia-muted': TRIOVIA.muted,
+} as CSSProperties;
+
 const LEGEND_LEVELS: SituationLevel[] = ['livre', 'movimentado', 'lotado', 'sem_registro', 'fechado'];
 
 function MapLegendPanel({ labels }: { labels: TerritoryMapLabels }) {
   return (
-    <div className="w-64 border-2 border-[#161D22] bg-[#FFFDF8] p-3 text-sm text-[#161D22] shadow-[5px_5px_0_#161D22]">
-      <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#C85A17]">{labels.roads}</p>
+    <div className="w-64 border-2 border-[color:var(--triovia-mineral)] bg-[color:var(--triovia-paper)] p-3 text-sm text-[color:var(--triovia-mineral)] shadow-[5px_5px_0_var(--triovia-mineral)]">
+      <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[color:var(--triovia-copper)]">{labels.roads}</p>
       <ul className="mt-1 space-y-1">
         {[
           [labels.dirt, TRIOVIA.copper, '6 4'],
@@ -358,13 +369,13 @@ function MapLegendPanel({ labels }: { labels: TerritoryMapLabels }) {
         ))}
         <li className="flex items-center gap-2">
           <span
-            className="inline-block h-3 w-7 border-2 border-dashed border-[#1F7A5C] bg-[#1F7A5C]/15"
+            className="inline-block h-3 w-7 border-2 border-dashed border-[color:var(--triovia-sage)] bg-[color-mix(in_srgb,var(--triovia-sage)_15%,transparent)]"
             aria-hidden="true"
           />
           {labels.parkBoundaryLegend}
         </li>
       </ul>
-      <p className="mt-3 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#C85A17]">
+      <p className="mt-3 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[color:var(--triovia-copper)]">
         {labels.situationSameAsList}
       </p>
       <ul className="mt-1 space-y-1">
@@ -381,7 +392,7 @@ function MapLegendPanel({ labels }: { labels: TerritoryMapLabels }) {
           </li>
         ))}
       </ul>
-      <p className="mt-3 border-t-2 border-[#161D22] pt-2 text-xs text-[#667069]">
+      <p className="mt-3 border-t-2 border-[color:var(--triovia-mineral)] pt-2 text-xs text-[color:var(--triovia-muted)]">
         {labels.estimateNote}
       </p>
     </div>
@@ -541,16 +552,17 @@ export default function TerritoryMapInner({
 
   return (
     <div
+      style={TRIOVIA_VARS}
       className={
         variant === 'kiosk'
           ? // Telão passa altura relativa (100%): o invólucro precisa ocupar a célula.
             'h-full w-full'
-          : 'triovia-map border-2 border-[#161D22] bg-[#FFFDF8] shadow-[6px_6px_0_#161D22]'
+          : 'triovia-map border-2 border-[color:var(--triovia-mineral)] bg-[color:var(--triovia-paper)] shadow-[6px_6px_0_var(--triovia-mineral)]'
       }
     >
       {(layerControl || legend) && (
-        <div className="flex items-stretch justify-between border-b-2 border-[#161D22] bg-[#F1ECE2]">
-          <p className="flex items-center px-3 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#C85A17]">
+        <div className="flex items-stretch justify-between border-b-2 border-[color:var(--triovia-mineral)] bg-[color:var(--triovia-surface)]">
+          <p className="flex items-center px-3 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[color:var(--triovia-copper)]">
             {labels.title}
           </p>
           <div className="flex">
@@ -559,7 +571,7 @@ export default function TerritoryMapInner({
                 type="button"
                 onClick={() => setPanel((p) => (p === 'legenda' ? null : 'legenda'))}
                 aria-expanded={panel === 'legenda'}
-                className="inline-flex min-h-[48px] items-center border-l-2 border-[#161D22] bg-[#FFFDF8] px-3 font-mono text-xs font-extrabold uppercase tracking-wider text-[#161D22] hover:bg-[#FBF9F5] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[-5px] focus-visible:outline-[#D99B26] aria-expanded:bg-[#161D22] aria-expanded:text-[#FBF9F5]"
+                className="inline-flex min-h-[48px] items-center border-l-2 border-[color:var(--triovia-mineral)] bg-[color:var(--triovia-paper)] px-3 font-mono text-xs font-extrabold uppercase tracking-wider text-[color:var(--triovia-mineral)] hover:bg-[color:var(--triovia-alabaster)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[-5px] focus-visible:outline-[color:var(--triovia-quartz)] aria-expanded:bg-[color:var(--triovia-mineral)] aria-expanded:text-[color:var(--triovia-alabaster)]"
               >
                 {labels.legend}
               </button>
@@ -569,7 +581,7 @@ export default function TerritoryMapInner({
                 type="button"
                 onClick={() => setPanel((p) => (p === 'camadas' ? null : 'camadas'))}
                 aria-expanded={panel === 'camadas'}
-                className="inline-flex min-h-[48px] items-center border-l-2 border-[#161D22] bg-[#FFFDF8] px-3 font-mono text-xs font-extrabold uppercase tracking-wider text-[#161D22] hover:bg-[#FBF9F5] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[-5px] focus-visible:outline-[#D99B26] aria-expanded:bg-[#161D22] aria-expanded:text-[#FBF9F5]"
+                className="inline-flex min-h-[48px] items-center border-l-2 border-[color:var(--triovia-mineral)] bg-[color:var(--triovia-paper)] px-3 font-mono text-xs font-extrabold uppercase tracking-wider text-[color:var(--triovia-mineral)] hover:bg-[color:var(--triovia-alabaster)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[-5px] focus-visible:outline-[color:var(--triovia-quartz)] aria-expanded:bg-[color:var(--triovia-mineral)] aria-expanded:text-[color:var(--triovia-alabaster)]"
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" className="mr-1.5">
                   <path
@@ -819,9 +831,9 @@ export default function TerritoryMapInner({
           <div className="absolute right-2 top-2 z-[1001] flex flex-col items-end gap-2">
             {panel === 'legenda' && <MapLegendPanel labels={labels} />}
             {panel === 'camadas' && (
-              <fieldset className="w-64 border-2 border-[#161D22] bg-[#FFFDF8] p-3 text-sm text-[#161D22] shadow-[5px_5px_0_#161D22]">
+              <fieldset className="w-64 border-2 border-[color:var(--triovia-mineral)] bg-[color:var(--triovia-paper)] p-3 text-sm text-[color:var(--triovia-mineral)] shadow-[5px_5px_0_var(--triovia-mineral)]">
                 <legend className="sr-only">{labels.layersAria}</legend>
-                <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#C85A17]">{labels.base}</p>
+                <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[color:var(--triovia-copper)]">{labels.base}</p>
                 {baseLayers.map((b) => (
                   <label key={b.id} className="flex min-h-[40px] items-center gap-2">
                     <input
@@ -836,7 +848,7 @@ export default function TerritoryMapInner({
                     {baseLabel(b.id, b.label)}
                   </label>
                 ))}
-                <p className="mt-3 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#C85A17]">
+                <p className="mt-3 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[color:var(--triovia-copper)]">
                   {labels.overlays}
                 </p>
                 {(
@@ -885,7 +897,7 @@ export default function TerritoryMapInner({
           )}
         </div>
         {tilesFailed && (
-          <div className="absolute inset-x-0 bottom-0 z-[1000] border-t-2 border-[#161D22] bg-[#FBF9F5]/95 px-3 py-1.5 text-center text-xs text-[#161D22]">
+          <div className="absolute inset-x-0 bottom-0 z-[1000] border-t-2 border-[color:var(--triovia-mineral)] bg-[color-mix(in_srgb,var(--triovia-alabaster)_95%,transparent)] px-3 py-1.5 text-center text-xs text-[color:var(--triovia-mineral)]">
             {labels.tilesUnavailable}
           </div>
         )}
@@ -893,9 +905,9 @@ export default function TerritoryMapInner({
           <button
             type="button"
             onClick={() => setExploring(true)}
-            className="absolute inset-0 z-[1000] flex cursor-pointer items-center justify-center bg-[#161D22]/45 px-6"
+            className="absolute inset-0 z-[1000] flex cursor-pointer items-center justify-center bg-[color-mix(in_srgb,var(--triovia-mineral)_45%,transparent)] px-6"
           >
-            <span className="border-2 border-[#161D22] bg-[#FFFDF8] px-5 py-3 text-center font-mono text-xs font-extrabold uppercase tracking-wider text-[#161D22] shadow-[4px_4px_0_#C85A17]">
+            <span className="border-2 border-[color:var(--triovia-mineral)] bg-[color:var(--triovia-paper)] px-5 py-3 text-center font-mono text-xs font-extrabold uppercase tracking-wider text-[color:var(--triovia-mineral)] shadow-[4px_4px_0_var(--triovia-copper)]">
               {labels.tapToExplore}
             </span>
           </button>
