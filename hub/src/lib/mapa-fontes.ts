@@ -13,8 +13,16 @@ export type FonteMapa = {
   ligadaPorPadrao: false;
   sensivel: boolean;
   atualizacao: string;
-  estado: 'preview' | 'planejada';
+  estado: 'preview' | 'ativa' | 'planejada';
 };
+
+/**
+ * Retorna apenas fontes autorizadas para a superficie publica (sensivel === false).
+ * Fontes sensiveis (ex.: INPE, ANA) permanecem restritas a area de gestao autenticada.
+ */
+export function fontesPublicas(fontes: readonly FonteMapa[] = FONTES_MAPA): FonteMapa[] {
+  return fontes.filter((f) => !f.sensivel);
+}
 
 export const FONTES_MAPA: FonteMapa[] = [
   {

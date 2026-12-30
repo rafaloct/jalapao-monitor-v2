@@ -16,6 +16,7 @@ const NAV_ITEMS = [
   { href: '/painel#aba-registros', label: 'Registros' },
   { href: '/painel#aba-governanca', label: 'Governança' },
   { href: '/painel/contribuicoes', label: 'Contribuições' },
+  { href: '/painel/fontes', label: 'Fontes do mapa' },
 ];
 
 export function TopBar({ onRefresh, onOpenBackup, refreshing = false }: TopBarProps) {
