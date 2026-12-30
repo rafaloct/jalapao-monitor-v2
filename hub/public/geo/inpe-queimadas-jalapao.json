@@ -1,0 +1,127 @@
+{
+  "fonte": "inpe-queimadas-agregado",
+  "orgao": "INPE - Programa Queimadas (BDQueimadas)",
+  "atribuicao": "INPE - BDQueimadas (agregado municipal)",
+  "agregacao": "municipio_dia",
+  "escopo_satelites": "todos_satelites_diario",
+  "janela": {
+    "inicio": "2026-12-23",
+    "fim": "2026-12-29",
+    "dias": 7,
+    "timezone": "UTC"
+  },
+  "geradoEm": "2026-12-30T17:04:54.887Z",
+  "validoAte": "2027-01-01T17:04:54.887Z",
+  "ttlHoras": 48,
+  "totalFocos": 30,
+  "municipios": [
+    {
+      "ibge": "1712702",
+      "nome": "Mateiros",
+      "uf": "TO",
+      "totalFocos": 18,
+      "porDia": [
+        {
+          "data": "2026-12-23",
+          "focos": 0
+        },
+        {
+          "data": "2026-12-24",
+          "focos": 1
+        },
+        {
+          "data": "2026-12-25",
+          "focos": 0
+        },
+        {
+          "data": "2026-12-26",
+          "focos": 11
+        },
+        {
+          "data": "2026-12-27",
+          "focos": 0
+        },
+        {
+          "data": "2026-12-28",
+          "focos": 0
+        },
+        {
+          "data": "2026-12-29",
+          "focos": 6
+        }
+      ]
+    },
+    {
+      "ibge": "1717909",
+      "nome": "Ponte Alta do Tocantins",
+      "uf": "TO",
+      "totalFocos": 12,
+      "porDia": [
+        {
+          "data": "2026-12-23",
+          "focos": 0
+        },
+        {
+          "data": "2026-12-24",
+          "focos": 0
+        },
+        {
+          "data": "2026-12-25",
+          "focos": 2
+        },
+        {
+          "data": "2026-12-26",
+          "focos": 0
+        },
+        {
+          "data": "2026-12-27",
+          "focos": 5
+        },
+        {
+          "data": "2026-12-28",
+          "focos": 3
+        },
+        {
+          "data": "2026-12-29",
+          "focos": 2
+        }
+      ]
+    },
+    {
+      "ibge": "1720150",
+      "nome": "São Félix do Tocantins",
+      "uf": "TO",
+      "totalFocos": 0,
+      "porDia": [
+        {
+          "data": "2026-12-23",
+          "focos": 0
+        },
+        {
+          "data": "2026-12-24",
+          "focos": 0
+        },
+        {
+          "data": "2026-12-25",
+          "focos": 0
+        },
+        {
+          "data": "2026-12-26",
+          "focos": 0
+        },
+        {
+          "data": "2026-12-27",
+          "focos": 0
+        },
+        {
+          "data": "2026-12-28",
+          "focos": 0
+        },
+        {
+          "data": "2026-12-29",
+          "focos": 0
+        }
+      ]
+    }
+  ]
+}
