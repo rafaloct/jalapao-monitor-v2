@@ -1,0 +1,17 @@
+{
+  "fonte": "icmbio-uc",
+  "camada": "ICMBio:limiteucsfederais_a",
+  "url": "https://geoservicos.inde.gov.br/geoserver/ICMBio/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=ICMBio%3Alimiteucsfederais_a&outputFormat=application/json&srsName=EPSG:4326&bbox=-48.6,-12.9,-45.5,-9.5,CRS:84",
+  "capturado_em": "2026-12-30T16:47:17.921Z",
+  "features": 3,
+  "ucs": [
+    "ÁREA DE PROTEÇÃO AMBIENTAL SERRA DA TABATINGA",
+    "ESTAÇÃO ECOLÓGICA SERRA GERAL DO TOCANTINS",
+    "PARQUE NACIONAL DAS NASCENTES DO RIO PARNAIBA"
+  ],
+  "bytes_brutos": 331672,
+  "bytes": 54862,
+  "tolerancia_graus": 0.0005,
+  "sha256": "a6f1e1e6a21f2656a0f027255ceadd7efcf5b65a1c80b1173d79fd5f732a96f1",
+  "atribuicao": "ICMBio - Limites das UCs Federais"
+}
