@@ -42,6 +42,28 @@ import {
   territoryMapLabels,
   type TerritoryMapLabels,
 } from '@/lib/fila-i18n';
+import { fontesPublicas, type FonteMapa } from '@/lib/mapa-fontes';
+
+// Somente fontes marcadas sensivel=false (IBGE e ICMBio), desligadas por padrao
+// e carregadas sob demanda via arquivoLocal em /geo/ ao ligar no controle CAMADAS.
+const PUBLIC_GEO_SOURCES: readonly FonteMapa[] = fontesPublicas().filter((f) => Boolean(f.arquivoLocal));
+
+function publicSourceLabel(fonte: FonteMapa): string {
+  if (fonte.id === 'ibge-malha-municipal') return 'Malha municipal (IBGE)';
+  if (fonte.id === 'icmbio-uc') return 'Unidades de Conservação federais (ICMBio)';
+  return fonte.rotulo;
+}
+
+function publicSourceStyle(id: string, dark: boolean): L.PathOptions {
+  if (id === 'icmbio-uc') {
+    return dark
+      ? { color: TRIOVIA.quartz, weight: 2, dashArray: '6 3', fillColor: TRIOVIA.sage, fillOpacity: 0.2, interactive: false }
+      : { color: TRIOVIA.sage, weight: 2, dashArray: '6 3', fillColor: TRIOVIA.sage, fillOpacity: 0.14, interactive: false };
+  }
+  return dark
+    ? { color: TRIOVIA.surface, weight: 1.25, dashArray: '4 4', fillColor: TRIOVIA.surface, fillOpacity: 0.05, interactive: false }
+    : { color: TRIOVIA.muted, weight: 1.25, dashArray: '4 4', fillColor: TRIOVIA.muted, fillOpacity: 0.03, interactive: false };
+}
 
 export interface TerritoryMapProps {
   markers: MapMarkerProjection[];
@@ -496,6 +518,62 @@ export default function TerritoryMapInner({
     atrativos: true,
     hospedagem: true,
   });
+  const [publicSourcesOn, setPublicSourcesOn] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(PUBLIC_GEO_SOURCES.map((f) => [f.id, false])),
+  );
+  const [publicGeoData, setPublicGeoData] = useState<Record<string, GeoJsonData>>({});
+  const [publicGeoLoading, setPublicGeoLoading] = useState<Record<string, boolean>>({});
+  const [publicGeoError, setPublicGeoError] = useState<Record<string, boolean>>({});
+  const publicFetchInFlight = useRef<Set<string>>(new Set());
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const togglePublicSource = (fonte: FonteMapa, checked: boolean) => {
+    setPublicSourcesOn((prev) => ({ ...prev, [fonte.id]: checked }));
+    if (!checked) {
+      setPublicGeoError((prev) => ({ ...prev, [fonte.id]: false }));
+      return;
+    }
+    const url = fonte.arquivoLocal;
+    if (!url || publicGeoData[fonte.id] || publicFetchInFlight.current.has(fonte.id)) return;
+    publicFetchInFlight.current.add(fonte.id);
+    setPublicGeoLoading((prev) => ({ ...prev, [fonte.id]: true }));
+    setPublicGeoError((prev) => ({ ...prev, [fonte.id]: false }));
+    fetch(url)
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
+      .then((d: unknown) => {
+        const rec = d && typeof d === 'object' ? (d as Record<string, unknown>) : null;
+        if (!rec || rec.type !== 'FeatureCollection' || !Array.isArray(rec.features)) {
+          throw new Error('GeoJSON invalido');
+        }
+        if (mountedRef.current) {
+          setPublicGeoData((prev) => ({ ...prev, [fonte.id]: rec as GeoJsonData }));
+        }
+      })
+      .catch(() => {
+        if (mountedRef.current) {
+          setPublicGeoError((prev) => ({ ...prev, [fonte.id]: true }));
+        }
+      })
+      .finally(() => {
+        publicFetchInFlight.current.delete(fonte.id);
+        if (mountedRef.current) {
+          setPublicGeoLoading((prev) => ({ ...prev, [fonte.id]: false }));
+        }
+      });
+  };
+
+  const activePublicAttributions = PUBLIC_GEO_SOURCES.filter(
+    (f) => publicSourcesOn[f.id] && Boolean(publicGeoData[f.id]),
+  ).map((f) => f.atribuicao);
   const [panel, setPanel] = useState<'camadas' | 'legenda' | null>(null);
   const [layerLoading, setLayerLoading] = useState(false);
   const [layerError, setLayerError] = useState<BaseLayerId | null>(null);
@@ -665,6 +743,16 @@ export default function TerritoryMapInner({
 
           {overlays.divisa && pej && (
             <GeoJSON data={pej as never} style={effectiveTiles === 'dark' ? PEJ_STYLE_DARK : PEJ_STYLE} />
+          )}
+          {PUBLIC_GEO_SOURCES.map((fonte) =>
+            publicSourcesOn[fonte.id] && publicGeoData[fonte.id] ? (
+              <GeoJSON
+                key={`${fonte.id}-${effectiveTiles === 'dark' ? 'dark' : 'light'}`}
+                data={publicGeoData[fonte.id] as never}
+                style={publicSourceStyle(fonte.id, effectiveTiles === 'dark')}
+                attribution={fonte.atribuicao}
+              />
+            ) : null,
           )}
           {overlays.estradas && roads && (
             <GeoJSON data={roads as never} style={effectiveTiles === 'dark' ? roadStyleDark : roadStyle} />
@@ -870,8 +958,36 @@ export default function TerritoryMapInner({
                     {label}
                   </label>
                 ))}
+                {PUBLIC_GEO_SOURCES.map((fonte) => (
+                  <div key={fonte.id}>
+                    <label className="flex min-h-[40px] items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(publicSourcesOn[fonte.id])}
+                        onChange={(e) => togglePublicSource(fonte, e.target.checked)}
+                      />
+                      <span>{publicSourceLabel(fonte)}</span>
+                    </label>
+                    {publicGeoLoading[fonte.id] && (
+                      <p className="pl-6 text-xs text-[color:var(--triovia-copper)]">Carregando camada…</p>
+                    )}
+                    {publicSourcesOn[fonte.id] && publicGeoError[fonte.id] && (
+                      <p className="pl-6 text-xs text-jalapao-warn" role="alert">
+                        Não foi possível carregar {publicSourceLabel(fonte)}.
+                      </p>
+                    )}
+                  </div>
+                ))}
               </fieldset>
             )}
+          </div>
+        )}
+        {activePublicAttributions.length > 0 && (
+          <div
+            data-testid="public-geo-attribution"
+            className="pointer-events-none absolute bottom-2 left-2 z-[1000] max-w-[70%] rounded border border-[color:var(--triovia-mineral)] bg-[color-mix(in_srgb,var(--triovia-paper)_92%,transparent)] px-2 py-1 text-[11px] font-medium text-[color:var(--triovia-mineral)]"
+          >
+            Fonte: {activePublicAttributions.join(' · ')}
           </div>
         )}
         <div

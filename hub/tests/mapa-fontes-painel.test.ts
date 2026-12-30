@@ -284,6 +284,15 @@ describe('T18 garantia de isolamento — fonte sensivel fora da superficie publi
     assert.match(pageSrc, /painelAccess/);
     assert.match(pageSrc, /redirect\(/);
   });
+
+  it('TerritoryMapInner consome exclusivamente fontesPublicas() e nunca FONTES_MAPA cru', () => {
+    const mapSrc = fs.readFileSync(
+      path.join(HUB_ROOT, 'src', 'components', 'mapa', 'TerritoryMapInner.tsx'),
+      'utf-8',
+    );
+    assert.match(mapSrc, /fontesPublicas/);
+    assert.equal(/\bFONTES_MAPA\b/.test(mapSrc), false);
+  });
 });
 
 describe('Lote B painel de fontes — telemetria ANA server-only (hub/data/geo)', () => {
