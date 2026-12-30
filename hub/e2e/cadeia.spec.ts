@@ -172,4 +172,81 @@ test.describe('H-4 painel do coordenador (/painel)', () => {
     await expect(barra(PLACES.pousada.name)).toHaveAttribute('aria-valuenow', '13');
     await expect(barra(PLACES.restaurante.name)).toHaveAttribute('aria-valuenow', '15');
   });
+
+  test('/painel/fontes: bloqueia anônimo e papel sem acesso, libera gestão autenticada com os 4 manifestos reais', async ({ page }) => {
+    // 1. Anônimo é redirecionado para /login preservando next=/painel/fontes.
+    await page.goto('/painel/fontes');
+    await expect(page).toHaveURL(/\/login\?next=%2Fpainel%2Ffontes$/);
+
+    // 2. Sessão ativa com papel fora de PAINEL_ROLES (ex.: operador) é bloqueada com motivo=papel.
+    const baseUrl = new URL(test.info().project.use.baseURL ?? 'http://127.0.0.1:3101');
+    const cookieSemAcesso = Buffer.from(
+      JSON.stringify({
+        token: 'e2e-token-papel-sem-acesso',
+        model: { id: 'e2eoperador0001', email: 'operador-e2e@example.invalid', role: 'operador' },
+        exp: Math.floor(Date.now() / 1000) + 3600,
+      }),
+    ).toString('base64url');
+    await page.context().addCookies([
+      { name: 'jm_pb_auth', value: cookieSemAcesso, domain: baseUrl.hostname, path: '/' },
+    ]);
+    await page.goto('/painel/fontes');
+    await expect(page).toHaveURL(/\/login\?next=%2Fpainel%2Ffontes&motivo=papel$/);
+    await page.context().clearCookies();
+
+    // 3. Login real no PocketBase local como coordenador sintético (senha efêmera via E2E_MANAGER_PASSWORD).
+    await page.goto('/painel/fontes');
+    await expect(page).toHaveURL(/\/login\?next=%2Fpainel%2Ffontes$/);
+    await page.getByLabel('E-mail').fill(USERS[0].email);
+    await page.getByLabel('Senha').fill(USERS[0].password);
+    await page.getByRole('button', { name: 'Entrar' }).click();
+    await expect(page).toHaveURL(/\/painel\/fontes$/);
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Fontes do mapa' })).toBeVisible();
+    await expect(page.getByText('2 públicas · 2 restritas à gestão')).toBeVisible();
+
+    // 4. Catálogo com os 4 cards/manifestos reais, badges de sensibilidade e frescor avaliado.
+    const catalogo = page.getByRole('region', { name: 'Catálogo de fontes geoespaciais' });
+    const cards = catalogo.locator('article');
+    await expect(cards).toHaveCount(4);
+
+    const esperadas = [
+      {
+        titulo: 'Malha municipal (IBGE)',
+        sensibilidade: 'Pública (não sensível)',
+        manifesto: '/geo/manifest-ibge.json',
+      },
+      {
+        titulo: 'Unidades de Conservacao (ICMBio)',
+        sensibilidade: 'Pública (não sensível)',
+        manifesto: '/geo/manifest-icmbio.json',
+      },
+      {
+        titulo: 'Queimadas agregadas (INPE)',
+        sensibilidade: 'Sensível · só gestão',
+        manifesto: '/geo/manifest-inpe.json',
+      },
+      {
+        titulo: 'Estacoes hidrometeorologicas (ANA)',
+        sensibilidade: 'Sensível · só gestão',
+        manifesto: '/geo/manifest-ana.json',
+      },
+    ];
+
+    for (const f of esperadas) {
+      const card = catalogo.locator('article', { has: page.getByRole('heading', { level: 2, name: f.titulo }) });
+      await expect(card).toBeVisible();
+      await expect(card).toContainText(f.sensibilidade);
+      await expect(card).toContainText('Camada desligada por padrão');
+      await expect(card).toContainText(f.manifesto);
+      await expect(card).toContainText(/Vigente|Expirado/);
+      await expect(card).not.toContainText('Sem manifesto');
+    }
+
+    const cardAna = catalogo.locator('article', {
+      has: page.getByRole('heading', { level: 2, name: 'Estacoes hidrometeorologicas (ANA)' }),
+    });
+    await expect(cardAna).toContainText('18 estações no inventário');
+    await expect(cardAna).toContainText('Telemetria indisponível:');
+  });
 });
