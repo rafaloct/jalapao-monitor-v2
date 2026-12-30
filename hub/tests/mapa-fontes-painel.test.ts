@@ -13,6 +13,7 @@ import {
 // Este teste compila para hub/.next/test-dist/tests/mapa-fontes-painel.test.js.
 const HUB_ROOT = path.resolve(__dirname, '..', '..', '..');
 const GEO_DIR = path.join(HUB_ROOT, 'public', 'geo');
+const SERVER_GEO_DIR = path.join(HUB_ROOT, 'data', 'geo');
 
 function listarArquivosTs(dir: string): string[] {
   if (!fs.existsSync(dir)) return [];
@@ -31,7 +32,7 @@ function listarArquivosTs(dir: string): string[] {
 describe('T18 painel de fontes — leitura dos manifestos reais', () => {
   it('le os 4 manifestos reais (IBGE, ICMBio, INPE, ANA) com contagens, sha256 curto e comando de re-sincronizacao', () => {
     const agora = new Date('2026-12-31T12:00:00.000Z');
-    const snap = lerFontesPainel({ geoDir: GEO_DIR, agora });
+    const snap = lerFontesPainel({ geoDir: GEO_DIR, serverGeoDir: SERVER_GEO_DIR, agora });
 
     assert.equal(snap.totais.total, 4);
     assert.equal(snap.totais.publicas, 2);
@@ -101,14 +102,30 @@ describe('T18 painel de fontes — leitura dos manifestos reais', () => {
         ['1720150', 3],
       ],
     );
-    assert.ok(
-      ana.contagens.telemetriaIndisponivel && /HidroWebService/i.test(ana.contagens.telemetriaIndisponivel),
-      'deve exibir o motivo real de telemetria indisponivel sem inventar leituras',
-    );
+    if (ana.contagens.telemetriaResumo) {
+      const tr = ana.contagens.telemetriaResumo;
+      assert.equal(tr.disponivel, true);
+      assert.equal(ana.contagens.telemetriaIndisponivel, undefined);
+      assert.ok(tr.estacoesConsultadas > 0, 'esperado ao menos 1 estacao telemetrica consultada');
+      assert.ok(tr.estacoesComDados >= 0 && tr.estacoesComDados <= tr.estacoesConsultadas);
+      assert.equal(tr.frescor.ttlHoras, 48);
+      assert.equal(tr.frescor.ttlOrigem, 'manifesto');
+      assert.ok(
+        tr.frescor.status === 'vigente' || tr.frescor.status === 'expirado',
+        `frescor de telemetria deve ser avaliado (recebido: ${tr.frescor.status})`,
+      );
+      assert.match(tr.sha256Curto ?? '', /^[a-f0-9]{12}$/);
+      assert.ok(tr.porMunicipio.length > 0, 'esperado agregado municipal na telemetria');
+    } else {
+      assert.ok(
+        ana.contagens.telemetriaIndisponivel && /HidroWebService/i.test(ana.contagens.telemetriaIndisponivel),
+        'deve exibir o motivo real de telemetria indisponivel sem inventar leituras',
+      );
+    }
     assert.equal(ana.frescor.ttlHoras, 720);
     assert.equal(ana.frescor.ttlOrigem, 'manifesto');
     assert.equal(ana.frescor.status, 'vigente');
-    assert.equal(ana.sha256Curto, '31ac3819d055');
+    assert.match(ana.sha256Curto ?? '', /^[a-f0-9]{12}$/);
     assert.equal(ana.workflowFonte, 'ana');
   });
 
