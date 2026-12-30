@@ -149,7 +149,7 @@ test.describe('páginas do turista (celular)', () => {
     const situacao = await y(page.getByRole('heading', { name: 'Situação agora' }));
     expect(await y(page.getByRole('heading', { name: 'Como visitar com responsabilidade' }))).toBeLessThan(situacao);
     expect(await y(page.getByRole('heading', { name: 'Planeje sua visita' }))).toBeLessThan(situacao);
-    expect(await y(page.getByRole('button', { name: /^Abrir no GPS do celular/ }))).toBeLessThan(situacao);
+    expect(await y(page.getByRole('button', { name: /^Abrir no mapa \/ GPS/ }))).toBeLessThan(situacao);
     await semRolagemLateral(page);
   });
 
@@ -374,7 +374,7 @@ test.describe('mapa do turista', () => {
 
   test('abrir no GPS: aviso antes de sair e link com o ponto do atrativo', async ({ page }) => {
     await page.goto(`/atrativos/${CEICA}`);
-    await page.getByRole('button', { name: /^Abrir no GPS do celular.*Fervedouro do Ceiça$/ }).click();
+    await page.getByRole('button', { name: /^Abrir no mapa \/ GPS.*Fervedouro do Ceiça$/ }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText('Antes de sair');
     await expect(dialog).toContainText('estrada de areia');
@@ -411,7 +411,7 @@ test.describe('perto de mim (ADR 0003): só no navegador', () => {
     await page.goto('/atrativos');
     await expect(page.getByRole('tab', { name: 'Explorar' })).toHaveAttribute('aria-selected', 'true');
     await page.getByRole('tab', { name: 'Perto de mim' }).click();
-    await expect(page.getByText('Fica só no seu celular')).toBeVisible();
+    await expect(page.getByText('Fica só no seu dispositivo (navegador)')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Perto de você' })).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Usar minha localização' }).click();

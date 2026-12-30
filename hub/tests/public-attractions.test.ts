@@ -628,4 +628,3 @@ describe('#495 P0 UX turista — sintéticos, slugs de detalhe, busca e hospedag
     assert.match(rest?.mapUrl ?? '', /google\.com\/maps/);
   });
 });
-
