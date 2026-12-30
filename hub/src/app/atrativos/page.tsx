@@ -39,7 +39,7 @@ function Card({ card, eager, t }: { card: AttractionCard; eager: boolean; t: Atr
     <li>
       <Link
         href={`/atrativos/${card.id}`}
-        className="group flex h-full flex-col overflow-hidden rounded-2xl border border-jalapao-border bg-jalapao-surface shadow-sm transition-shadow motion-safe:duration-150 hover:border-jalapao-borderStrong hover:shadow-md"
+        className="group flex h-full flex-col overflow-hidden rounded-2xl border-2 border-jalapao-text shadow-[6px_6px_0_0_var(--ink-primary)] bg-jalapao-surface shadow-sm transition-shadow motion-safe:duration-150 hover:border-jalapao-borderStrong hover:shadow-md"
       >
         <div className="relative aspect-[3/2] w-full overflow-hidden bg-jalapao-terra">
           <AttractionMedia
@@ -98,16 +98,16 @@ export default async function AtrativosIndexPage({
 
   return (
     <LiveSituationProvider initial={initial} initialUpdatedAt={snap.generatedAt.toISOString()}>
-      <section className="bg-gradient-to-b from-jalapao-terra to-jalapao-ground">
+      <section className="border-b-4 border-jalapao-primary bg-jalapao-text">
         <div className="mx-auto max-w-6xl px-4 pb-6 pt-8 sm:px-6 sm:pt-12">
-          <h1 className="font-display text-3xl font-bold leading-tight text-jalapao-text sm:text-5xl">
+          <h1 className="font-display text-3xl font-bold leading-tight text-jalapao-surface sm:text-5xl">
             {t.index.heroTitle}
           </h1>
-          <p className="mt-3 max-w-2xl text-base text-jalapao-textMuted sm:text-lg">
+          <p className="mt-3 max-w-2xl text-base text-jalapao-terra sm:text-lg">
             {t.index.heroBody}
           </p>
           {lang !== 'pt' && (
-            <p className="mt-2 text-sm font-medium text-jalapao-textMuted">
+            <p className="mt-2 text-sm font-medium text-jalapao-terra">
               {t.detail.contentInPortuguese}
             </p>
           )}
@@ -121,8 +121,8 @@ export default async function AtrativosIndexPage({
             aria-current={aba === 'atrativos' ? 'page' : undefined}
             className={`inline-flex min-h-[44px] items-center rounded-full border px-4 text-sm font-semibold ${
               aba === 'atrativos'
-                ? 'border-jalapao-primaryDeep bg-jalapao-primaryDeep text-white'
-                : 'border-jalapao-border bg-jalapao-surface text-jalapao-text hover:border-jalapao-borderStrong'
+                ? 'border-jalapao-secondary bg-jalapao-secondary text-white shadow-[4px_4px_0_0_var(--ink-primary)]'
+                : 'border-jalapao-text bg-jalapao-surface text-jalapao-text shadow-[4px_4px_0_0_var(--ink-primary)] hover:bg-jalapao-terra'
             }`}
           >
             {t.index.tabAtrativos}
@@ -132,8 +132,8 @@ export default async function AtrativosIndexPage({
             aria-current={aba === 'hospedagem' ? 'page' : undefined}
             className={`inline-flex min-h-[44px] items-center rounded-full border px-4 text-sm font-semibold ${
               aba === 'hospedagem'
-                ? 'border-jalapao-primaryDeep bg-jalapao-primaryDeep text-white'
-                : 'border-jalapao-border bg-jalapao-surface text-jalapao-text hover:border-jalapao-borderStrong'
+                ? 'border-jalapao-secondary bg-jalapao-secondary text-white shadow-[4px_4px_0_0_var(--ink-primary)]'
+                : 'border-jalapao-text bg-jalapao-surface text-jalapao-text shadow-[4px_4px_0_0_var(--ink-primary)] hover:bg-jalapao-terra'
             }`}
           >
             {t.index.tabHospitality} ({hospitality.length})
@@ -212,8 +212,8 @@ export default async function AtrativosIndexPage({
                 aria-current={filters.tipo === null ? 'page' : undefined}
                 className={`inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full border px-4 text-sm font-semibold ${
                   filters.tipo === null
-                    ? 'border-jalapao-primaryDeep bg-jalapao-primaryDeep text-white'
-                    : 'border-jalapao-border bg-jalapao-surface text-jalapao-text hover:border-jalapao-borderStrong'
+                    ? 'border-jalapao-secondary bg-jalapao-secondary text-white shadow-[4px_4px_0_0_var(--ink-primary)]'
+                    : 'border-jalapao-text bg-jalapao-surface text-jalapao-text shadow-[4px_4px_0_0_var(--ink-primary)] hover:bg-jalapao-terra'
                 }`}
               >
                 {interpolate(t.index.all, { count: all.length })}
@@ -226,8 +226,8 @@ export default async function AtrativosIndexPage({
                   aria-current={filters.tipo === facet.value ? 'page' : undefined}
                   className={`inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full border px-4 text-sm font-semibold ${
                     filters.tipo === facet.value
-                      ? 'border-jalapao-primaryDeep bg-jalapao-primaryDeep text-white'
-                      : 'border-jalapao-border bg-jalapao-surface text-jalapao-text hover:border-jalapao-borderStrong'
+                      ? 'border-jalapao-secondary bg-jalapao-secondary text-white shadow-[4px_4px_0_0_var(--ink-primary)]'
+                      : 'border-jalapao-text bg-jalapao-surface text-jalapao-text shadow-[4px_4px_0_0_var(--ink-primary)] hover:bg-jalapao-terra'
                   }`}
                 >
                   {t.placeType[facet.value as PlaceType]?.plural ?? facet.label} ({facet.count})
