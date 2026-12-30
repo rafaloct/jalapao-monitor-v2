@@ -7,7 +7,7 @@ on:
         required: true
         default: ibge
         type: choice
-        options: [ibge, icmbio, inpe]
+        options: [ibge, icmbio, inpe, ana]
 permissions:
   contents: write
   pull-requests: write
@@ -28,6 +28,9 @@ jobs:
       - name: Captar e validar INPE
         if: inputs.fonte == 'inpe'
         run: node scripts/captar-inpe.mjs
+      - name: Captar e validar ANA
+        if: inputs.fonte == 'ana'
+        run: node scripts/captar-ana.mjs
       - name: Abrir PR com o dado captado
         env:
           GH_TOKEN: ${{ github.token }}

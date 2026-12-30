@@ -13,6 +13,9 @@ const CAPTAR_ICMBIO_URL = pathToFileURL(
 const CAPTAR_INPE_URL = pathToFileURL(
   path.join(REPO_ROOT, 'scripts', 'captar-inpe.mjs'),
 ).href;
+const CAPTAR_ANA_URL = pathToFileURL(
+  path.join(REPO_ROOT, 'scripts', 'captar-ana.mjs'),
+).href;
 
 // Dynamic import sem reescrita para require() pelo tsc (module: commonjs).
 const importEsm = new Function('u', 'return import(u)') as (u: string) => Promise<{
@@ -66,6 +69,56 @@ const importInpe = new Function('u', 'return import(u)') as (u: string) => Promi
   ) => { payload: AgregadoInpe; texto: string; bytes: number; linhasBrutasLidas: number };
 }>;
 
+type InventarioAna = {
+  fonte: string;
+  geradoEm: string;
+  validoAte: string;
+  ttlHoras: number;
+  coordenadasArredondadasCasas: number;
+  telemetria: { disponivel: boolean; motivo: string };
+  resumo: {
+    totalEstacoes: number;
+    porMunicipio: Record<string, number>;
+    porTipo: { fluviometrica: number; pluviometrica: number; telemetrica: number };
+    operando: { sim: number; nao: number; desconhecido: number };
+  };
+  estacoes: Array<{
+    codigo: string;
+    nome: string;
+    tipo: 'fluviometrica' | 'pluviometrica';
+    telemetrica: boolean;
+    municipio: { ibge: string; nome: string; uf: string };
+    rio: string | null;
+    bacia: string | null;
+    operando: boolean | null;
+    situacao: 'operando' | 'inativa' | 'desconhecida';
+    coordenadaAproximada: { lat: number; lon: number; precisaoCasas: number };
+  }>;
+};
+
+const importAna = new Function('u', 'return import(u)') as (u: string) => Promise<{
+  URL_SERVICO_ANA: string;
+  TTL_HORAS: number;
+  CASAS_COORDENADA: number;
+  MUNICIPIOS_JALAPAO: ReadonlyArray<{ ibge: string; nome: string; uf: string }>;
+  montarUrlConsultaAna: () => string;
+  validarInventarioAna: (
+    payload: unknown,
+    opts?: { maxBytes?: number },
+  ) => { payload: InventarioAna; texto: string; bytes: number };
+  processarEstacoesAna: (
+    respostaArcgis: unknown,
+    opts?: { referencia?: Date; ttlHoras?: number; maxBytes?: number },
+  ) => {
+    payload: InventarioAna;
+    texto: string;
+    bytes: number;
+    registrosBrutosLidos: number;
+    descartadasOutroMunicipio: number;
+    descartadasForaBbox: number;
+  };
+}>;
+
 const quadradoJalapao = [
   [-46.8, -10.6],
   [-46.4, -10.6],
@@ -74,7 +127,7 @@ const quadradoJalapao = [
   [-46.8, -10.6],
 ];
 
-describe('registro de fontes do mapa (T13/T15/T16)', () => {
+describe('registro de fontes do mapa (T13/T15/T16/T17)', () => {
   it('todas as fontes nascem desligadas por padrao', () => {
     assert.ok(FONTES_MAPA.length >= 4);
     for (const fonte of FONTES_MAPA) {
@@ -100,11 +153,13 @@ describe('registro de fontes do mapa (T13/T15/T16)', () => {
     assert.equal(inpe.arquivoLocal, '/geo/inpe-queimadas-jalapao.json');
   });
 
-  it('ana-rios permanece planejada (fora de escopo T16)', () => {
-    const ana = FONTES_MAPA.find((f) => f.id === 'ana-rios');
+  it('ana-estacoes esta em preview, sensivel (gestao), desligada e aponta para /geo/ana-estacoes-jalapao.json', () => {
+    const ana = FONTES_MAPA.find((f) => f.id === 'ana-estacoes');
     assert.ok(ana);
-    assert.equal(ana.estado, 'planejada');
-    assert.equal(ana.arquivoLocal, null);
+    assert.equal(ana.estado, 'preview');
+    assert.equal(ana.sensivel, true);
+    assert.equal(ana.ligadaPorPadrao, false);
+    assert.equal(ana.arquivoLocal, '/geo/ana-estacoes-jalapao.json');
   });
 });
 
@@ -416,5 +471,215 @@ describe('captacao INPE agregada (T16): janela, agregacao municipal/diaria, priv
 
     // 6) Acima do teto de tamanho
     assert.throws(() => mod.validarAgregadoInpe(base, { maxBytes: 100 }), /arquivo acima de 100 bytes/);
+  });
+});
+
+describe('captacao ANA (T17): inventario publico SNIRH, recorte Jalapao, privacidade e validacao', () => {
+  it('usa servico oficial publico SNIRH/ANA em HTTPS sem credencial e os 3 municipios do Jalapao', async () => {
+    const mod = await importAna(CAPTAR_ANA_URL);
+    assert.match(mod.URL_SERVICO_ANA, /^https:\/\/portal1\.snirh\.gov\.br\/server\/rest\/services\//);
+    const url = mod.montarUrlConsultaAna();
+    assert.match(url, /f=json/);
+    assert.match(url, /returnGeometry=false/);
+    assert.match(url, /inSR=4326/);
+    assert.deepEqual(
+      mod.MUNICIPIOS_JALAPAO.map((m) => m.ibge),
+      ['1712702', '1717909', '1720150'],
+    );
+  });
+
+  it('filtra estacoes no recorte Jalapao, descarta outro municipio e erro cadastral fora do bbox, arredonda coordenadas e aplica allowlist', async () => {
+    const mod = await importAna(CAPTAR_ANA_URL);
+    const ref = new Date('2026-12-30T17:00:00.000Z');
+    const resposta = {
+      features: [
+        {
+          attributes: {
+            Codigo: 22670000,
+            Nome: 'RIO NOVO',
+            TipoEstacao: 'Fluviométrica',
+            TipoEstacaoCodigo: 1,
+            Operando: 'Sim',
+            Latitude: -10.548612,
+            Longitude: -46.758944,
+            Bacia: 'RIO TOCANTINS',
+            Rio: 'RIO NOVO',
+            UF: 'TOCANTINS',
+            Municipio: 'MATEIROS',
+            EstacaoTelemetrica: 'Sim',
+            OperadoraSigla: 'SEMARH-TO',
+            OperadoraRoteiro: 99,
+            CodigoAdicional: 'INTERNO',
+          },
+        },
+        {
+          attributes: {
+            Codigo: 1046007,
+            Nome: 'POVOADO PRATA',
+            TipoEstacao: 'Pluviométrica',
+            TipoEstacaoCodigo: 2,
+            Operando: 'Não',
+            Latitude: -10.1314,
+            Longitude: -46.4892,
+            Bacia: 'RIO SÃO FRANCISCO',
+            Rio: '',
+            UF: 'TOCANTINS',
+            Municipio: 'SÃO FÉLIX DO TOCANTINS',
+            EstacaoTelemetrica: 'Não',
+          },
+        },
+        {
+          attributes: {
+            Codigo: 22735056,
+            Nome: 'PONTE ALTA',
+            TipoEstacao: 'Fluviométrica',
+            TipoEstacaoCodigo: 1,
+            Operando: 'Sim',
+            Latitude: -10.7406,
+            Longitude: -47.5361,
+            Bacia: 'RIO TOCANTINS',
+            Rio: 'RIO PONTE ALTA',
+            UF: 'TOCANTINS',
+            Municipio: 'PONTE ALTA DO TOCANTINS',
+            EstacaoTelemetrica: 'Sim',
+          },
+        },
+        // Vizinho fora dos 3 municipios do Jalapao
+        {
+          attributes: {
+            Codigo: 1047001,
+            Nome: 'NOVO ACORDO',
+            TipoEstacao: 'Pluviométrica',
+            TipoEstacaoCodigo: 2,
+            Operando: 'Sim',
+            Latitude: -9.9606,
+            Longitude: -47.6747,
+            Bacia: 'RIO TOCANTINS',
+            Rio: '',
+            UF: 'TOCANTINS',
+            Municipio: 'NOVO ACORDO',
+            EstacaoTelemetrica: 'Não',
+          },
+        },
+        // Erro cadastral ANA: marcada como Sao Felix do Tocantins, mas em -13.53 (sul do TO)
+        {
+          attributes: {
+            Codigo: 1348002,
+            Nome: 'PCH ENGENHO NOVO SÃO FÉLIX',
+            TipoEstacao: 'Pluviométrica',
+            TipoEstacaoCodigo: 2,
+            Operando: 'Não',
+            Latitude: -13.5331,
+            Longitude: -48.1381,
+            Bacia: 'RIO TOCANTINS',
+            Rio: '',
+            UF: 'TOCANTINS',
+            Municipio: 'SÃO FÉLIX DO TOCANTINS',
+            EstacaoTelemetrica: 'Não',
+          },
+        },
+      ],
+    };
+
+    const res = mod.processarEstacoesAna(resposta, { referencia: ref, ttlHoras: 720 });
+    assert.equal(res.registrosBrutosLidos, 5);
+    assert.equal(res.descartadasOutroMunicipio, 1);
+    assert.equal(res.descartadasForaBbox, 1);
+    assert.equal(res.payload.resumo.totalEstacoes, 3);
+    assert.deepEqual(res.payload.resumo.porMunicipio, {
+      '1712702': 1,
+      '1717909': 1,
+      '1720150': 1,
+    });
+    assert.deepEqual(res.payload.resumo.porTipo, {
+      fluviometrica: 2,
+      pluviometrica: 1,
+      telemetrica: 2,
+    });
+    assert.deepEqual(res.payload.resumo.operando, { sim: 2, nao: 1, desconhecido: 0 });
+    assert.equal(res.payload.telemetria.disponivel, false);
+    assert.match(res.payload.telemetria.motivo, /HidroWebService/);
+
+    const rioNovo = res.payload.estacoes.find((e) => e.codigo === '22670000');
+    assert.ok(rioNovo);
+    assert.equal(rioNovo.coordenadaAproximada.lat, -10.549);
+    assert.equal(rioNovo.coordenadaAproximada.lon, -46.759);
+    assert.equal(rioNovo.coordenadaAproximada.precisaoCasas, 3);
+
+    // Garantia estrita de allowlist: campos operacionais nao vazam
+    for (const proibido of ['OperadoraSigla', 'OperadoraRoteiro', 'CodigoAdicional', 'SEMARH-TO', 'INTERNO']) {
+      assert.equal(res.texto.includes(proibido), false, `saida nao pode conter ${proibido}`);
+    }
+  });
+
+  it('rejeita erro ArcGIS, resposta truncada, codigo duplicado, tipo implausivel, vazio, campo proibido e teto de tamanho', async () => {
+    const mod = await importAna(CAPTAR_ANA_URL);
+    const ref = new Date('2026-12-30T17:00:00.000Z');
+    const estacaoBase = {
+      attributes: {
+        Codigo: 22670000,
+        Nome: 'RIO NOVO',
+        TipoEstacao: 'Fluviométrica',
+        TipoEstacaoCodigo: 1,
+        Operando: 'Sim',
+        Latitude: -10.5486,
+        Longitude: -46.7589,
+        Bacia: 'RIO TOCANTINS',
+        Rio: 'RIO NOVO',
+        UF: 'TOCANTINS',
+        Municipio: 'MATEIROS',
+        EstacaoTelemetrica: 'Sim',
+      },
+    };
+
+    // 1) Erro retornado pelo ArcGIS
+    assert.throws(
+      () => mod.processarEstacoesAna({ error: { code: 500, message: 'Service unavailable' } }, { referencia: ref }),
+      /erro retornado pelo servico ANA\/SNIRH/,
+    );
+
+    // 2) Resposta truncada
+    assert.throws(
+      () => mod.processarEstacoesAna({ exceededTransferLimit: true, features: [estacaoBase] }, { referencia: ref }),
+      /truncada/,
+    );
+
+    // 3) Codigo duplicado
+    assert.throws(
+      () => mod.processarEstacoesAna({ features: [estacaoBase, estacaoBase] }, { referencia: ref }),
+      /codigo de estacao ANA duplicado/,
+    );
+
+    // 4) Tipo implausivel
+    assert.throws(
+      () =>
+        mod.processarEstacoesAna(
+          {
+            features: [
+              {
+                attributes: { ...estacaoBase.attributes, TipoEstacao: 'Desconhecida', TipoEstacaoCodigo: 99 },
+              },
+            ],
+          },
+          { referencia: ref },
+        ),
+      /tipo de estacao ANA implausivel/,
+    );
+
+    // 5) Lista vazia apos filtragem
+    assert.throws(
+      () => mod.processarEstacoesAna({ features: [] }, { referencia: ref }),
+      /sem estacoes no recorte Jalapao/,
+    );
+
+    const valido = mod.processarEstacoesAna({ features: [estacaoBase] }, { referencia: ref }).payload;
+
+    // 6) Campo proibido injetado
+    const comSegredo = structuredClone(valido) as unknown as Record<string, unknown>;
+    comSegredo.token = 'nao-permitido';
+    assert.throws(() => mod.validarInventarioAna(comSegredo), /campo proibido/);
+
+    // 7) Acima do teto de tamanho
+    assert.throws(() => mod.validarInventarioAna(valido, { maxBytes: 100 }), /arquivo acima de 100 bytes/);
   });
 });
