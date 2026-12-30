@@ -22,11 +22,31 @@ import { pathToFileURL } from 'node:url';
 export const URL_SERVICO_ANA =
   'https://portal1.snirh.gov.br/server/rest/services/Esta%C3%A7%C3%B5es_Hidrometeorol%C3%B3gicas/MapServer/0/query';
 
+// Endpoints oficiais documentados no manual publico da ANA HidroWebService
+// (https://www.gov.br/ana/pt-br/assuntos/monitoramento-e-eventos-criticos/monitoramento-hidrologico/orientacoes-manuais/manuais/manual-hidrowebservice_publica.pdf).
+export const URL_HIDROWEB_BASE =
+  'https://www.ana.gov.br/hidrowebservice/EstacoesTelemetricas';
+export const URL_HIDROWEB_OAUTH = `${URL_HIDROWEB_BASE}/OAUth/v1`;
+export const URL_HIDROWEB_TELEMETRIA = `${URL_HIDROWEB_BASE}/HidroinfoanaSerieTelemetricaAdotada/v1`;
+
+export const ENV_ANA_IDENTIFICADOR = 'ANA_HIDROWEB_IDENTIFICADOR';
+export const ENV_ANA_SENHA = 'ANA_HIDROWEB_SENHA';
+
 export const TTL_HORAS = 720; // 30 dias (inventario cadastral muda raramente)
+export const TELEMETRIA_TTL_HORAS = 48; // 48h (resumo telemetrico agregado)
+export const TELEMETRIA_JANELA_HORAS = 72; // janela recente (24h/72h em UTC)
+export const TELEMETRIA_RANGE_ANA = 'DIAS_7';
+export const TELEMETRIA_CONCORRENCIA = 2;
+export const TELEMETRIA_MAX_BYTES = 32_768;
+
 export const CASAS_COORDENADA = 3; // ~110 m de precisao
 export const MAX_BYTES = 32_768; // 32 KB (inventario Jalapao ~ 6 KB)
 export const ARQUIVO_SAIDA = 'hub/public/geo/ana-estacoes-jalapao.json';
 export const ARQUIVO_MANIFESTO = 'hub/public/geo/manifest-ana.json';
+// Artefato telemetrico fica FORA de hub/public/: lido somente no servidor
+// autenticado (/painel/fontes), nunca servido estaticamente sem login.
+export const ARQUIVO_TELEMETRIA_SAIDA = 'hub/data/geo/ana-telemetria-jalapao.json';
+export const ARQUIVO_TELEMETRIA_MANIFESTO = 'hub/data/geo/manifest-ana-telemetria.json';
 
 // Codigos IBGE oficiais dos 3 municipios do recorte Jalapao.
 export const MUNICIPIOS_JALAPAO = Object.freeze([
@@ -50,13 +70,18 @@ export const TIPOS_ESTACAO_VALIDOS = Object.freeze(['fluviometrica', 'pluviometr
 
 const IBGE_SET = new Set(MUNICIPIOS_JALAPAO.map((m) => m.ibge));
 
-const CHAVES_PROIBIDAS = new Set([
+export const CHAVES_PROIBIDAS = new Set([
   'token',
+  'tokenautenticacao',
+  'identificador',
   'senha',
   'password',
   'secret',
   'apikey',
   'authorization',
+  'bearer',
+  'jwt',
+  'cookie',
   'operadora',
   'operadorasigla',
   'operadoracodigo',
@@ -463,6 +488,642 @@ export function processarEstacoesAna(
   };
 }
 
+const REGEX_JWT = /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g;
+const REGEX_BEARER = /\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi;
+
+function arredondar2(valor) {
+  return Math.round(valor * 100) / 100;
+}
+
+/**
+ * Le credenciais oficiais da ANA HidroWebService exclusivamente do ambiente
+ * (GitHub Actions Secrets injetados no step ANA). Retorna null se ausentes.
+ */
+export function lerCredenciaisHidroweb(env = process.env) {
+  const identificador =
+    typeof env?.[ENV_ANA_IDENTIFICADOR] === 'string'
+      ? env[ENV_ANA_IDENTIFICADOR].trim()
+      : '';
+  const senha =
+    typeof env?.[ENV_ANA_SENHA] === 'string' ? env[ENV_ANA_SENHA].trim() : '';
+  if (!identificador || !senha) return null;
+  return { identificador, senha };
+}
+
+/**
+ * Remove segredos conhecidos, padroes Bearer e JWT de qualquer mensagem de erro
+ * ou log antes de expor ao stdout/stderr.
+ */
+export function sanitizarTextoSeguro(texto, segredos = []) {
+  let limpo = String(texto ?? '');
+  for (const seg of segredos) {
+    if (typeof seg === 'string' && seg.length >= 4) {
+      limpo = limpo.split(seg).join('[REDACTED]');
+    }
+  }
+  limpo = limpo.replace(REGEX_BEARER, 'Bearer [REDACTED]');
+  limpo = limpo.replace(REGEX_JWT, '[REDACTED_JWT]');
+  return limpo;
+}
+
+/**
+ * Falha estritamente se um artefato serializado contiver JWT, Bearer ou
+ * qualquer segredo conhecido da execucao.
+ */
+export function verificarSemVazamentoSegredo(texto, segredos = []) {
+  const s = String(texto ?? '');
+  REGEX_JWT.lastIndex = 0;
+  if (REGEX_JWT.test(s)) {
+    throw new Error('vazamento bloqueado: padrao JWT detectado na saida');
+  }
+  REGEX_BEARER.lastIndex = 0;
+  if (REGEX_BEARER.test(s)) {
+    throw new Error('vazamento bloqueado: padrao Bearer detectado na saida');
+  }
+  for (const seg of segredos) {
+    if (typeof seg === 'string' && seg.length >= 4 && s.includes(seg)) {
+      throw new Error('vazamento bloqueado: credencial detectada na saida');
+    }
+  }
+}
+
+/**
+ * Monta a URL oficial HidroinfoanaSerieTelemetricaAdotada/v1 sem jamais incluir
+ * credencial ou token em querystring.
+ */
+export function montarUrlTelemetriaEstacao(
+  codigoEstacao,
+  { range = TELEMETRIA_RANGE_ANA } = {},
+) {
+  const codigo = String(codigoEstacao ?? '').trim();
+  if (!/^\d{5,12}$/.test(codigo)) {
+    throw new Error(`codigo de estacao ANA invalido para telemetria: ${codigo}`);
+  }
+  const params = new URLSearchParams({
+    CodigoDaEstacao: codigo,
+    TipoFiltroData: 'DATA_LEITURA',
+    RangeIntervaloDeBusca: range,
+  });
+  return `${URL_HIDROWEB_TELEMETRIA}?${params.toString()}`;
+}
+
+/**
+ * Seleciona apenas estacoes telemetricas em operacao do inventario (ignora
+ * convencionais e inativas para evitar falsas falhas e desperdicio de cota).
+ */
+export function selecionarEstacoesTelemetricasOperando(estacoes) {
+  const selecionadas = [];
+  let ignoradasConvencionais = 0;
+  let ignoradasInativas = 0;
+  for (const est of estacoes ?? []) {
+    if (!est?.telemetrica) {
+      ignoradasConvencionais++;
+      continue;
+    }
+    if (est.operando !== true) {
+      ignoradasInativas++;
+      continue;
+    }
+    selecionadas.push(est);
+  }
+  return { selecionadas, ignoradasConvencionais, ignoradasInativas };
+}
+
+/**
+ * Obtem bearer token em memoria via GET /EstacoesTelemetricas/OAUth/v1 com
+ * headers oficiais Identificador e Senha. Reutilizado em toda a execucao
+ * (validade oficial: 60 min; evita bloqueio de IP por auth repetida).
+ */
+export async function obterTokenHidroweb({
+  identificador,
+  senha,
+  fetchFn = fetch,
+  timeoutMs = 30_000,
+}) {
+  const segredos = [identificador, senha];
+  let res;
+  try {
+    res = await fetchFn(URL_HIDROWEB_OAUTH, {
+      method: 'GET',
+      headers: {
+        Accept: 'application/json',
+        Identificador: identificador,
+        Senha: senha,
+      },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch (err) {
+    throw new Error(
+      sanitizarTextoSeguro(
+        `falha de rede no OAuth HidroWebService: ${err?.message ?? 'erro desconhecido'}`,
+        segredos,
+      ),
+    );
+  }
+
+  if (res.status === 401 || res.status === 403) {
+    throw new Error(
+      `HidroWebService OAuth recusado (HTTP ${res.status}): verifique os secrets ${ENV_ANA_IDENTIFICADOR} e ${ENV_ANA_SENHA}`,
+    );
+  }
+  if (res.status === 429) {
+    throw new Error('HidroWebService OAuth bloqueado por limite de taxa (HTTP 429)');
+  }
+  if (!res.ok) {
+    throw new Error(`HidroWebService OAuth falhou com HTTP ${res.status}`);
+  }
+
+  let corpo;
+  try {
+    corpo = JSON.parse(await res.text());
+  } catch {
+    throw new Error('resposta OAuth HidroWebService nao e JSON valido');
+  }
+
+  const token =
+    typeof corpo?.items?.tokenautenticacao === 'string'
+      ? corpo.items.tokenautenticacao.trim()
+      : '';
+  if (!token) {
+    throw new Error('HidroWebService OAuth retornou sem tokenautenticacao');
+  }
+  return token;
+}
+
+const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Consulta a serie telemetrica adotada de uma estacao usando Authorization: Bearer.
+ * Retenta em 429/5xx com backoff curto; falha imediata em 401 (token invalido).
+ */
+export async function consultarSerieTelemetricaEstacao({
+  codigoEstacao,
+  token,
+  fetchFn = fetch,
+  sleepFn = defaultSleep,
+  maxRetries = 2,
+  range = TELEMETRIA_RANGE_ANA,
+  timeoutMs = 30_000,
+  segredos = [],
+}) {
+  const url = montarUrlTelemetriaEstacao(codigoEstacao, { range });
+  const todosSegredos = [token, ...segredos];
+
+  for (let tentativa = 0; tentativa <= maxRetries; tentativa++) {
+    let res;
+    try {
+      res = await fetchFn(url, {
+        method: 'GET',
+        headers: {
+          Accept: 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (err) {
+      if (tentativa < maxRetries) {
+        await sleepFn(250 * (tentativa + 1));
+        continue;
+      }
+      return {
+        ok: false,
+        status: 'erro_rede',
+        httpStatus: null,
+        items: [],
+        detalhe: sanitizarTextoSeguro(err?.message ?? 'falha de rede', todosSegredos),
+      };
+    }
+
+    if (res.status === 401 || res.status === 403) {
+      throw new Error(
+        `HidroWebService recusou token na estacao ${codigoEstacao} (HTTP ${res.status})`,
+      );
+    }
+
+    if (res.status === 429 || res.status >= 500) {
+      if (tentativa < maxRetries) {
+        await sleepFn(300 * (tentativa + 1));
+        continue;
+      }
+      return {
+        ok: false,
+        status: res.status === 429 ? 'rate_limited' : 'erro_http',
+        httpStatus: res.status,
+        items: [],
+      };
+    }
+
+    if (!res.ok) {
+      return {
+        ok: false,
+        status: 'erro_http',
+        httpStatus: res.status,
+        items: [],
+      };
+    }
+
+    let corpo;
+    try {
+      corpo = JSON.parse(await res.text());
+    } catch {
+      return {
+        ok: false,
+        status: 'erro_json',
+        httpStatus: res.status,
+        items: [],
+      };
+    }
+
+    const items = Array.isArray(corpo?.items) ? corpo.items : [];
+    return {
+      ok: true,
+      status: items.length > 0 ? 'ok' : 'sem_dados',
+      httpStatus: res.status,
+      items,
+    };
+  }
+
+  return { ok: false, status: 'erro_http', httpStatus: null, items: [] };
+}
+
+/**
+ * Converte Data_Hora_Medicao da ANA ("YYYY-MM-DD HH:mm:ss.S" em BRT/-03:00 ou
+ * ISO com offset/Z) para Date UTC valido, ou null se invalido.
+ */
+export function parsearDataHoraMedicaoAna(raw) {
+  if (typeof raw !== 'string') return null;
+  const limpo = raw.trim();
+  if (!limpo) return null;
+  // ISO ja com Z ou offset explicito
+  if (/[zZ]$|[+-]\d{2}:\d{2}$/.test(limpo)) {
+    const d = new Date(limpo);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+  // Formato padrao HidroWebService: "2024-01-01 23:15:00.0" (horario de Brasilia, -03:00)
+  const m = limpo.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})(?:\.(\d+))?$/);
+  if (!m) return null;
+  const frac = m[3] ? `.${m[3].slice(0, 3).padEnd(3, '0')}` : '';
+  const d = new Date(`${m[1]}T${m[2]}${frac}-03:00`);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+function parsearNumeroValido(raw, qcStatus, { permitirNegativo = false } = {}) {
+  // QC oficial ANA: 0 = ok, 1 = suspeito, 2 = ruim (descartado).
+  if (qcStatus !== undefined && qcStatus !== null && String(qcStatus).trim() === '2') {
+    return null;
+  }
+  if (raw === null || raw === undefined || String(raw).trim() === '') return null;
+  const n = Number(String(raw).trim().replace(',', '.'));
+  if (!Number.isFinite(n)) return null;
+  if (!permitirNegativo && n < 0) return null;
+  return n;
+}
+
+/**
+ * Agrega as medicoes recentes (janela 72h/24h UTC) de uma estacao telemetrica
+ * em resumo numerico enxuto (sem serie bruta de 15 em 15 min).
+ */
+export function agregarTelemetriaEstacao(
+  estacao,
+  items,
+  { referencia = new Date(), janelaHoras = TELEMETRIA_JANELA_HORAS } = {},
+) {
+  const refMs = referencia.getTime();
+  const inicioJanelaMs = refMs - janelaHoras * 3_600_000;
+  const inicio24hMs = refMs - 24 * 3_600_000;
+
+  let totalMedicoesJanela = 0;
+  let ultimaMedicaoMs = -Infinity;
+  let chuva24hSoma = 0;
+  let temChuva24h = false;
+  let chuva72hSoma = 0;
+  let temChuva72h = false;
+  let ultimaCotaCm = null;
+  let ultimaCotaMs = -Infinity;
+  let ultimaVazaoM3s = null;
+  let ultimaVazaoMs = -Infinity;
+
+  for (const item of Array.isArray(items) ? items : []) {
+    if (!item || typeof item !== 'object') continue;
+    const dt = parsearDataHoraMedicaoAna(item.Data_Hora_Medicao);
+    if (!dt) continue;
+    const ms = dt.getTime();
+    if (ms < inicioJanelaMs || ms > refMs + 15 * 60_000) continue;
+
+    totalMedicoesJanela++;
+    if (ms > ultimaMedicaoMs) ultimaMedicaoMs = ms;
+
+    const chuva = parsearNumeroValido(item.Chuva_Adotada, item.Chuva_Adotada_Status);
+    if (chuva !== null) {
+      chuva72hSoma += chuva;
+      temChuva72h = true;
+      if (ms >= inicio24hMs) {
+        chuva24hSoma += chuva;
+        temChuva24h = true;
+      }
+    }
+
+    const cota = parsearNumeroValido(item.Cota_Adotada, item.Cota_Adotada_Status, {
+      permitirNegativo: true,
+    });
+    if (cota !== null && ms >= ultimaCotaMs) {
+      ultimaCotaMs = ms;
+      ultimaCotaCm = arredondar2(cota);
+    }
+
+    const vazao = parsearNumeroValido(item.Vazao_Adotada, item.Vazao_Adotada_Status);
+    if (vazao !== null && ms >= ultimaVazaoMs) {
+      ultimaVazaoMs = ms;
+      ultimaVazaoM3s = arredondar2(vazao);
+    }
+  }
+
+  return {
+    codigo: estacao.codigo,
+    nome: estacao.nome,
+    tipo: estacao.tipo,
+    municipio: {
+      ibge: estacao.municipio.ibge,
+      nome: estacao.municipio.nome,
+      uf: estacao.municipio.uf,
+    },
+    rio: estacao.rio ?? null,
+    status: totalMedicoesJanela > 0 ? 'ok' : 'sem_dados',
+    totalMedicoesJanela,
+    ultimaMedicaoUtc: Number.isFinite(ultimaMedicaoMs)
+      ? new Date(ultimaMedicaoMs).toISOString()
+      : null,
+    chuva24hMm: temChuva24h ? arredondar2(chuva24hSoma) : null,
+    chuva72hMm: temChuva72h ? arredondar2(chuva72hSoma) : null,
+    ultimaCotaCm,
+    ultimaVazaoM3s,
+  };
+}
+
+/**
+ * Valida estritamente o artefato agregado de telemetria ANA (somente servidor
+ * autenticado) antes de gravar em disco, incluindo guarda anti-vazamento.
+ */
+export function validarTelemetriaAna(
+  payload,
+  { maxBytes = TELEMETRIA_MAX_BYTES, segredos = [] } = {},
+) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new Error('payload de telemetria ANA invalido');
+  }
+
+  verificarSemChavesProibidas(payload);
+
+  if (payload.fonte !== 'ana-telemetria') {
+    throw new Error(`fonte de telemetria invalida: ${String(payload.fonte)}`);
+  }
+  if (payload.acesso !== 'gestao_servidor') {
+    throw new Error(`escopo de acesso de telemetria invalido: ${String(payload.acesso)}`);
+  }
+
+  const geradoMs = Date.parse(payload.geradoEm);
+  const validoMs = Date.parse(payload.validoAte);
+  if (!Number.isFinite(geradoMs) || !Number.isFinite(validoMs) || validoMs <= geradoMs) {
+    throw new Error('geradoEm/validoAte de telemetria invalidos');
+  }
+
+  if (!Array.isArray(payload.estacoes)) {
+    throw new Error('payload de telemetria sem lista de estacoes');
+  }
+
+  const codigosVistos = new Set();
+  let comDados = 0;
+  let semDados = 0;
+  let comFalha = 0;
+
+  for (const est of payload.estacoes) {
+    if (!est || typeof est !== 'object') {
+      throw new Error('item de estacao telemetrica invalido');
+    }
+    if (typeof est.codigo !== 'string' || !/^\d{5,12}$/.test(est.codigo)) {
+      throw new Error(`codigo de estacao telemetrica invalido: ${String(est.codigo)}`);
+    }
+    if (codigosVistos.has(est.codigo)) {
+      throw new Error(`codigo de estacao telemetrica duplicado: ${est.codigo}`);
+    }
+    codigosVistos.add(est.codigo);
+
+    if (!est.municipio || !IBGE_SET.has(est.municipio.ibge)) {
+      throw new Error(`estacao telemetrica ${est.codigo} fora do recorte Jalapao`);
+    }
+
+    if (est.status === 'ok') comDados++;
+    else if (est.status === 'sem_dados') semDados++;
+    else comFalha++;
+  }
+
+  const r = payload.resumo;
+  if (
+    !r ||
+    r.estacoesConsultadas !== payload.estacoes.length ||
+    r.estacoesComDados !== comDados ||
+    r.estacoesSemDados !== semDados ||
+    r.estacoesComFalha !== comFalha
+  ) {
+    throw new Error('resumo de telemetria ANA inconsistente');
+  }
+
+  const texto = JSON.stringify(payload, null, 2);
+  verificarSemVazamentoSegredo(texto, segredos);
+  const bytes = Buffer.byteLength(texto, 'utf8');
+  if (bytes > maxBytes) {
+    throw new Error(`arquivo de telemetria ANA acima de ${maxBytes} bytes: ${bytes}`);
+  }
+
+  return { payload, texto, bytes };
+}
+
+/**
+ * Orquestra a captacao de telemetria ANA HidroWebService:
+ * - Sem credenciais em env: degrada explicitamente (disponivel=false) sem gravar parcial.
+ * - Com credenciais: autentica uma vez via OAUth/v1, consulta apenas estacoes
+ *   telemetricas operando com concorrencia limitada, agrega por estacao e municipio
+ *   e valida anti-vazamento antes de retornar os artefatos de hub/data/geo/.
+ */
+export async function captarTelemetriaAna({
+  inventario,
+  env = process.env,
+  fetchFn = fetch,
+  sleepFn = defaultSleep,
+  referencia = new Date(),
+  ttlHoras = TELEMETRIA_TTL_HORAS,
+  janelaHoras = TELEMETRIA_JANELA_HORAS,
+  maxBytes = TELEMETRIA_MAX_BYTES,
+  concorrencia = TELEMETRIA_CONCORRENCIA,
+} = {}) {
+  const credenciais = lerCredenciaisHidroweb(env);
+  if (!credenciais) {
+    return {
+      disponivel: false,
+      motivo: NOTA_TELEMETRIA_BLOQUEADA,
+    };
+  }
+
+  const segredos = [credenciais.identificador, credenciais.senha];
+  const { selecionadas, ignoradasConvencionais, ignoradasInativas } =
+    selecionarEstacoesTelemetricasOperando(inventario?.estacoes ?? []);
+
+  if (selecionadas.length === 0) {
+    return {
+      disponivel: false,
+      motivo: 'Nenhuma estacao telemetrica em operacao encontrada no inventario do Jalapao.',
+    };
+  }
+
+  const token = await obterTokenHidroweb({
+    identificador: credenciais.identificador,
+    senha: credenciais.senha,
+    fetchFn,
+  });
+  segredos.push(token);
+
+  const resultados = new Array(selecionadas.length);
+  let cursor = 0;
+  const workers = Array.from(
+    { length: Math.min(Math.max(1, concorrencia), selecionadas.length) },
+    async () => {
+      while (cursor < selecionadas.length) {
+        const idx = cursor++;
+        const est = selecionadas[idx];
+        const consulta = await consultarSerieTelemetricaEstacao({
+          codigoEstacao: est.codigo,
+          token,
+          fetchFn,
+          sleepFn,
+          segredos,
+        });
+        if (!consulta.ok) {
+          resultados[idx] = {
+            codigo: est.codigo,
+            nome: est.nome,
+            tipo: est.tipo,
+            municipio: { ...est.municipio },
+            rio: est.rio ?? null,
+            status: consulta.status,
+            httpStatus: consulta.httpStatus,
+            totalMedicoesJanela: 0,
+            ultimaMedicaoUtc: null,
+            chuva24hMm: null,
+            chuva72hMm: null,
+            ultimaCotaCm: null,
+            ultimaVazaoM3s: null,
+          };
+        } else {
+          resultados[idx] = agregarTelemetriaEstacao(est, consulta.items, {
+            referencia,
+            janelaHoras,
+          });
+        }
+      }
+    },
+  );
+  await Promise.all(workers);
+
+  const falhasTotais = resultados.filter(
+    (r) => r.status !== 'ok' && r.status !== 'sem_dados',
+  ).length;
+  if (falhasTotais === resultados.length) {
+    const statuses = [...new Set(resultados.map((r) => `${r.status}(${r.httpStatus ?? 'net'})`))];
+    throw new Error(
+      `HidroWebService falhou em todas as ${resultados.length} estacoes telemetricas: ${statuses.join(', ')}`,
+    );
+  }
+
+  // Agregado por municipio do recorte Jalapao
+  const porMunicipio = {};
+  for (const mun of MUNICIPIOS_JALAPAO) {
+    const doMun = resultados.filter((r) => r.municipio.ibge === mun.ibge);
+    const chuvas24h = doMun
+      .map((r) => r.chuva24hMm)
+      .filter((v) => typeof v === 'number' && Number.isFinite(v));
+    const ultimasDatas = doMun
+      .map((r) => (r.ultimaMedicaoUtc ? Date.parse(r.ultimaMedicaoUtc) : Number.NaN))
+      .filter((ms) => Number.isFinite(ms));
+
+    porMunicipio[mun.ibge] = {
+      nome: mun.nome,
+      estacoesConsultadas: doMun.length,
+      estacoesComDados: doMun.filter((r) => r.status === 'ok').length,
+      chuvaMedia24hMm:
+        chuvas24h.length > 0
+          ? arredondar2(chuvas24h.reduce((a, b) => a + b, 0) / chuvas24h.length)
+          : null,
+      chuvaMax24hMm: chuvas24h.length > 0 ? arredondar2(Math.max(...chuvas24h)) : null,
+      ultimaMedicaoUtc:
+        ultimasDatas.length > 0
+          ? new Date(Math.max(...ultimasDatas)).toISOString()
+          : null,
+    };
+  }
+
+  const ultimasGlobais = resultados
+    .map((r) => (r.ultimaMedicaoUtc ? Date.parse(r.ultimaMedicaoUtc) : Number.NaN))
+    .filter((ms) => Number.isFinite(ms));
+
+  const geradoEm = referencia.toISOString();
+  const validoAte = new Date(referencia.getTime() + ttlHoras * 3_600_000).toISOString();
+
+  const payload = {
+    fonte: 'ana-telemetria',
+    orgao: 'ANA - Agencia Nacional de Aguas e Saneamento Basico (HidroWebService)',
+    atribuicao: 'ANA - HidroWebService (resumo telemetrico agregado, uso restrito a gestao)',
+    acesso: 'gestao_servidor',
+    janelaHoras,
+    geradoEm,
+    validoAte,
+    ttlHoras,
+    resumo: {
+      estacoesConsultadas: resultados.length,
+      estacoesComDados: resultados.filter((r) => r.status === 'ok').length,
+      estacoesSemDados: resultados.filter((r) => r.status === 'sem_dados').length,
+      estacoesComFalha: falhasTotais,
+      ignoradasConvencionais,
+      ignoradasInativas,
+      ultimaMedicaoUtc:
+        ultimasGlobais.length > 0
+          ? new Date(Math.max(...ultimasGlobais)).toISOString()
+          : null,
+      porMunicipio,
+    },
+    estacoes: resultados,
+  };
+
+  const validado = validarTelemetriaAna(payload, { maxBytes, segredos });
+
+  const manifest = {
+    fonte: 'ana-telemetria',
+    orgao: payload.orgao,
+    acesso: payload.acesso,
+    arquivoServidor: ARQUIVO_TELEMETRIA_SAIDA,
+    urlBase: URL_HIDROWEB_TELEMETRIA,
+    geradoEm: payload.geradoEm,
+    validoAte: payload.validoAte,
+    ttlHoras: payload.ttlHoras,
+    janelaHoras: payload.janelaHoras,
+    resumo: payload.resumo,
+    bytes: validado.bytes,
+    sha256: createHash('sha256').update(validado.texto).digest('hex'),
+    atribuicao: payload.atribuicao,
+    nota: 'Resumo telemetrico agregado (chuva/cota/vazao) apenas das estacoes telemetricas operando no recorte Jalapao; armazenado fora de hub/public para leitura exclusiva no servidor autenticado.',
+  };
+
+  verificarSemChavesProibidas(manifest);
+  const manifestTexto = JSON.stringify(manifest, null, 2);
+  verificarSemVazamentoSegredo(manifestTexto, segredos);
+
+  return {
+    disponivel: true,
+    ...validado,
+    manifest,
+    manifestTexto,
+  };
+}
+
 async function consultarSnirh(url) {
   const res = await fetch(url, {
     headers: { Accept: 'application/json' },
@@ -484,7 +1145,7 @@ async function main() {
   const urlConsultada = montarUrlConsultaAna();
   const resposta = await consultarSnirh(urlConsultada);
 
-  const {
+  let {
     payload,
     texto,
     bytes,
@@ -496,6 +1157,32 @@ async function main() {
     ttlHoras: TTL_HORAS,
     maxBytes: MAX_BYTES,
   });
+
+  const telemetriaRes = await captarTelemetriaAna({
+    inventario: payload,
+    env: process.env,
+    referencia: agora,
+  });
+
+  if (telemetriaRes.disponivel) {
+    payload = {
+      ...payload,
+      telemetria: {
+        disponivel: true,
+        escopo: 'gestao_servidor',
+        ttlHoras: telemetriaRes.payload.ttlHoras,
+        janelaHoras: telemetriaRes.payload.janelaHoras,
+        estacoesConsultadas: telemetriaRes.payload.resumo.estacoesConsultadas,
+        estacoesComDados: telemetriaRes.payload.resumo.estacoesComDados,
+        geradoEm: telemetriaRes.payload.geradoEm,
+        validoAte: telemetriaRes.payload.validoAte,
+      },
+    };
+    const revalidado = validarInventarioAna(payload, { maxBytes: MAX_BYTES });
+    payload = revalidado.payload;
+    texto = revalidado.texto;
+    bytes = revalidado.bytes;
+  }
 
   const manifest = {
     fonte: 'ana-estacoes',
@@ -519,14 +1206,28 @@ async function main() {
     bytes,
     sha256: createHash('sha256').update(texto).digest('hex'),
     atribuicao: payload.atribuicao,
-    nota: 'Inventario oficial publico ANA/SNIRH no recorte Jalapao com coordenadas arredondadas (3 casas decimais) e sem dados operacionais sensiveis; leituras telemetricas bloqueadas por exigencia de credencial HidroWebService.',
+    nota: telemetriaRes.disponivel
+      ? 'Inventario oficial publico ANA/SNIRH no recorte Jalapao com coordenadas arredondadas (3 casas decimais); resumo telemetrico agregado gravado fora de hub/public para leitura exclusiva na gestao autenticada.'
+      : 'Inventario oficial publico ANA/SNIRH no recorte Jalapao com coordenadas arredondadas (3 casas decimais) e sem dados operacionais sensiveis; leituras telemetricas bloqueadas por exigencia de credencial HidroWebService.',
   };
 
   // Gravacao ocorre somente apos toda validacao passar (evita arquivos parciais).
   mkdirSync('hub/public/geo', { recursive: true });
   writeFileSync(ARQUIVO_SAIDA, texto);
   writeFileSync(ARQUIVO_MANIFESTO, JSON.stringify(manifest, null, 2));
-  console.log(JSON.stringify(manifest));
+
+  if (telemetriaRes.disponivel) {
+    mkdirSync('hub/data/geo', { recursive: true });
+    writeFileSync(ARQUIVO_TELEMETRIA_SAIDA, telemetriaRes.texto);
+    writeFileSync(ARQUIVO_TELEMETRIA_MANIFESTO, telemetriaRes.manifestTexto);
+  }
+
+  console.log(
+    JSON.stringify({
+      inventario: manifest,
+      telemetria: telemetriaRes.disponivel ? telemetriaRes.manifest : telemetriaRes,
+    }),
+  );
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

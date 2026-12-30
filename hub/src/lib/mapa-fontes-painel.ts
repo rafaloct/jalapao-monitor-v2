@@ -21,12 +21,38 @@ export interface ContagemMunicipio {
   valor: number;
 }
 
+export interface TelemetriaMunicipioResumo {
+  ibge: string;
+  nome: string;
+  estacoesConsultadas: number;
+  estacoesComDados: number;
+  chuvaMedia24hMm: number | null;
+  chuvaMax24hMm: number | null;
+  ultimaMedicaoUtc: string | null;
+}
+
+export interface TelemetriaPainelResumo {
+  disponivel: true;
+  frescor: FrescorAvaliacao;
+  janelaHoras: number | null;
+  estacoesConsultadas: number;
+  estacoesComDados: number;
+  estacoesSemDados: number;
+  estacoesComFalha: number;
+  ultimaMedicaoUtc: string | null;
+  porMunicipio: TelemetriaMunicipioResumo[];
+  sha256Curto: string | null;
+  bytes: number | null;
+  arquivoServidor: string;
+}
+
 export interface ResumoContagens {
   principal: string;
   detalhes: string[];
   porMunicipio?: ContagemMunicipio[];
   ucs?: string[];
   telemetriaIndisponivel?: string;
+  telemetriaResumo?: TelemetriaPainelResumo;
   nota?: string;
 }
 
@@ -324,13 +350,106 @@ export function resolveGeoDir(explicitDir?: string): string {
   return candidatos[0];
 }
 
+/**
+ * Diretorio server-only (fora de hub/public/) para artefatos restritos a gestao
+ * autenticada (ex.: telemetria agregada ANA HidroWebService).
+ */
+export function resolveServerGeoDir(explicitDir?: string): string {
+  if (explicitDir) return explicitDir;
+  const candidatos = [
+    path.join(process.cwd(), 'data', 'geo'),
+    path.join(process.cwd(), 'hub', 'data', 'geo'),
+  ];
+  for (const dir of candidatos) {
+    if (fs.existsSync(dir)) return dir;
+  }
+  return candidatos[0];
+}
+
+export function lerTelemetriaAnaServidor(opts: {
+  serverGeoDir: string;
+  agora: Date;
+}): TelemetriaPainelResumo | undefined {
+  const manifestoPath = path.join(opts.serverGeoDir, 'manifest-ana-telemetria.json');
+  let raw: Record<string, unknown> | null = null;
+  try {
+    if (fs.existsSync(manifestoPath)) {
+      const parsed = JSON.parse(fs.readFileSync(manifestoPath, 'utf-8')) as unknown;
+      raw = asRecord(parsed);
+    }
+  } catch {
+    return undefined;
+  }
+  if (!raw || raw.fonte !== 'ana-telemetria' || raw.acesso !== 'gestao_servidor') {
+    return undefined;
+  }
+
+  const resumo = asRecord(raw.resumo);
+  const estacoesConsultadas = asNumber(resumo?.estacoesConsultadas);
+  const estacoesComDados = asNumber(resumo?.estacoesComDados);
+  if (estacoesConsultadas === null || estacoesComDados === null) {
+    return undefined;
+  }
+
+  const frescor = avaliarFrescor({
+    geradoEm: typeof raw.geradoEm === 'string' ? raw.geradoEm : null,
+    validoAte: typeof raw.validoAte === 'string' ? raw.validoAte : null,
+    ttlHoras: asNumber(raw.ttlHoras),
+    ttlReferenciaHoras: 48,
+    agora: opts.agora,
+  });
+
+  const porMunRaw = asRecord(resumo?.porMunicipio);
+  const porMunicipio: TelemetriaMunicipioResumo[] = [];
+  if (porMunRaw) {
+    for (const [ibge, entry] of Object.entries(porMunRaw)) {
+      const rec = asRecord(entry);
+      if (!rec) continue;
+      porMunicipio.push({
+        ibge,
+        nome:
+          typeof rec.nome === 'string' && rec.nome.trim()
+            ? rec.nome.trim()
+            : MUNICIPIOS_JALAPAO_NOMES[ibge] ?? `IBGE ${ibge}`,
+        estacoesConsultadas: asNumber(rec.estacoesConsultadas) ?? 0,
+        estacoesComDados: asNumber(rec.estacoesComDados) ?? 0,
+        chuvaMedia24hMm: asNumber(rec.chuvaMedia24hMm),
+        chuvaMax24hMm: asNumber(rec.chuvaMax24hMm),
+        ultimaMedicaoUtc:
+          typeof rec.ultimaMedicaoUtc === 'string' ? rec.ultimaMedicaoUtc : null,
+      });
+    }
+  }
+
+  return {
+    disponivel: true,
+    frescor,
+    janelaHoras: asNumber(raw.janelaHoras),
+    estacoesConsultadas,
+    estacoesComDados,
+    estacoesSemDados: asNumber(resumo?.estacoesSemDados) ?? 0,
+    estacoesComFalha: asNumber(resumo?.estacoesComFalha) ?? 0,
+    ultimaMedicaoUtc:
+      typeof resumo?.ultimaMedicaoUtc === 'string' ? resumo.ultimaMedicaoUtc : null,
+    porMunicipio,
+    sha256Curto: sha256Curto(typeof raw.sha256 === 'string' ? raw.sha256 : null),
+    bytes: asNumber(raw.bytes),
+    arquivoServidor:
+      typeof raw.arquivoServidor === 'string' && raw.arquivoServidor.trim()
+        ? raw.arquivoServidor.trim()
+        : 'hub/data/geo/ana-telemetria-jalapao.json',
+  };
+}
+
 export function lerFontesPainel(opts?: {
   geoDir?: string;
+  serverGeoDir?: string;
   agora?: Date;
   fontes?: readonly FonteMapa[];
 }): PainelFontesSnapshot {
   const agora = opts?.agora ?? new Date();
   const geoDir = resolveGeoDir(opts?.geoDir);
+  const serverGeoDir = resolveServerGeoDir(opts?.serverGeoDir);
   const lista = opts?.fontes ?? FONTES_MAPA;
 
   const fontes: FontePainelResumo[] = lista.map((fonte) => {
@@ -370,6 +489,15 @@ export function lerFontesPainel(opts?: {
       agora,
     });
 
+    const contagens = extrairResumoManifesto(fonte.id, raw);
+    if (fonte.id === 'ana-estacoes') {
+      const telemetriaResumo = lerTelemetriaAnaServidor({ serverGeoDir, agora });
+      if (telemetriaResumo) {
+        contagens.telemetriaResumo = telemetriaResumo;
+        contagens.telemetriaIndisponivel = undefined;
+      }
+    }
+
     return {
       fonte,
       workflowFonte: cfg.workflowFonte,
@@ -380,7 +508,7 @@ export function lerFontesPainel(opts?: {
       sha256,
       sha256Curto: sha256Curto(sha256),
       frescor,
-      contagens: extrairResumoManifesto(fonte.id, raw),
+      contagens,
     };
   });
 

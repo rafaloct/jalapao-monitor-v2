@@ -234,8 +234,11 @@ describe('T18 garantia de isolamento — fonte sensivel fora da superficie publi
     const padroesProibidos = [
       /inpe-queimadas/i,
       /ana-estacoes/i,
+      /ana-telemetria/i,
       /manifest-inpe/i,
       /manifest-ana/i,
+      /hub\/data\/geo/i,
+      /ANA_HIDROWEB/i,
       /\/painel\/fontes/,
       /mapa-fontes-painel/,
     ];
@@ -263,5 +266,70 @@ describe('T18 garantia de isolamento — fonte sensivel fora da superficie publi
     );
     assert.match(pageSrc, /painelAccess/);
     assert.match(pageSrc, /redirect\(/);
+  });
+});
+
+describe('Lote B painel de fontes — telemetria ANA server-only (hub/data/geo)', () => {
+  it('exibe resumo e frescor (TTL 48h) quando manifest-ana-telemetria.json existe fora de hub/public', () => {
+    const tmpDir = fs.mkdtempSync(path.join(HUB_ROOT, '.next', 'ana-telem-test-'));
+    try {
+      const manifest = {
+        fonte: 'ana-telemetria',
+        acesso: 'gestao_servidor',
+        arquivoServidor: 'hub/data/geo/ana-telemetria-jalapao.json',
+        geradoEm: '2026-12-30T18:00:00.000Z',
+        validoAte: '2027-01-01T18:00:00.000Z',
+        ttlHoras: 48,
+        janelaHoras: 72,
+        bytes: 2048,
+        sha256: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+        resumo: {
+          estacoesConsultadas: 7,
+          estacoesComDados: 5,
+          estacoesSemDados: 2,
+          estacoesComFalha: 0,
+          ultimaMedicaoUtc: '2026-12-30T17:45:00.000Z',
+          porMunicipio: {
+            '1712702': {
+              nome: 'Mateiros',
+              estacoesConsultadas: 3,
+              estacoesComDados: 2,
+              chuvaMedia24hMm: 12.4,
+              chuvaMax24hMm: 18.2,
+              ultimaMedicaoUtc: '2026-12-30T17:45:00.000Z',
+            },
+          },
+        },
+      };
+      fs.writeFileSync(
+        path.join(tmpDir, 'manifest-ana-telemetria.json'),
+        JSON.stringify(manifest, null, 2),
+      );
+
+      const vigenteSnap = lerFontesPainel({
+        geoDir: GEO_DIR,
+        serverGeoDir: tmpDir,
+        agora: new Date('2026-12-31T18:00:00.000Z'),
+      });
+      const anaVigente = vigenteSnap.fontes.find((f) => f.fonte.id === 'ana-estacoes');
+      assert.ok(anaVigente?.contagens.telemetriaResumo);
+      assert.equal(anaVigente.contagens.telemetriaIndisponivel, undefined);
+      assert.equal(anaVigente.contagens.telemetriaResumo.frescor.status, 'vigente');
+      assert.equal(anaVigente.contagens.telemetriaResumo.frescor.ttlHoras, 48);
+      assert.equal(anaVigente.contagens.telemetriaResumo.estacoesConsultadas, 7);
+      assert.equal(anaVigente.contagens.telemetriaResumo.estacoesComDados, 5);
+      assert.equal(anaVigente.contagens.telemetriaResumo.sha256Curto, '0123456789ab');
+      assert.equal(anaVigente.contagens.telemetriaResumo.porMunicipio.length, 1);
+
+      const expiradoSnap = lerFontesPainel({
+        geoDir: GEO_DIR,
+        serverGeoDir: tmpDir,
+        agora: new Date('2027-01-02T00:00:00.000Z'),
+      });
+      const anaExpirado = expiradoSnap.fontes.find((f) => f.fonte.id === 'ana-estacoes');
+      assert.equal(anaExpirado?.contagens.telemetriaResumo?.frescor.status, 'expirado');
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });
