@@ -4,10 +4,11 @@ import { resolveCanonicalRoadSlug } from '@/lib/jalapao-roads';
 import { RegiaoMapa } from '@/components/atrativos/RegiaoMapa';
 import { GpsSheet } from '@/components/atrativos/GpsSheet';
 
-import { cache } from 'react';
+import { cache, type CSSProperties } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { TRIOVIA } from '@/lib/triovia-palette';
 import { AttractionMedia } from '@/components/atrativos/AttractionMedia';
 import {
   LastActivityShort,
@@ -47,6 +48,12 @@ import { publicContribSiteKey } from '@/lib/contrib/config';
 import { listApproved } from '@/lib/contrib/store';
 
 export const dynamic = 'force-dynamic';
+
+const TRIOVIA_VARS = {
+  '--triovia-mineral': TRIOVIA.mineral,
+  '--triovia-paper': TRIOVIA.paper,
+  '--triovia-quartz': TRIOVIA.quartz,
+} as CSSProperties;
 
 /** Uma carga por requisição, compartilhada entre metadata e página. */
 const loadSnapshot = cache(loadPublicAttractionsSnapshot);
@@ -395,13 +402,13 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
               <div className="mt-3">
                 <RegiaoMapa markers={regionMarkers} anchorSlug={anchorSlug} />
               </div>
-              <ul className="mt-4 grid gap-4 sm:grid-cols-2">
+              <ul className="mt-4 grid gap-4 sm:grid-cols-2" style={TRIOVIA_VARS}>
                 {nearby.map((n) => {
                   const np = snap.places.find((p) => p.id === n.placeId);
                   const link = np ? mapLinkFor(np) : null;
                   const ratio = n.straightKm ? n.roadDistanceKm / n.straightKm : 0;
                   return (
-                    <li key={n.placeId} className="border-2 border-[#161D22] bg-[#FFFDF8] p-4 shadow-[4px_4px_0_#161D22]">
+                    <li key={n.placeId} className="border-2 border-[color:var(--triovia-mineral)] bg-[color:var(--triovia-paper)] p-4 shadow-[4px_4px_0_var(--triovia-mineral)]">
                       <div className="flex items-start justify-between gap-3">
                         <Link
                           href={`/atrativos/${n.placeId}`}
@@ -432,7 +439,7 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
                         </li>
                         {n.roadReliable && (
                           <li className="flex items-center gap-2 text-jalapao-textMuted">
-                            <span aria-hidden="true" className="w-4 text-center font-bold tracking-tighter text-[#D99B26]">
+                            <span aria-hidden="true" className="w-4 text-center font-bold tracking-tighter text-[color:var(--triovia-quartz)]">
                               ···
                             </span>
                             {surfaceLabel[n.surface]}
@@ -447,7 +454,7 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
                           name={attractionTitle({ id: n.placeId, name: n.name })}
                           url={link.url}
                           exact={link.exact}
-                          className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 border-2 border-[#161D22] bg-[#FFFDF8] font-mono text-xs font-extrabold uppercase tracking-wider text-[#161D22] shadow-[3px_3px_0_#161D22] hover:translate-x-[1px] hover:translate-y-[1px]"
+                          className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 border-2 border-[color:var(--triovia-mineral)] bg-[color:var(--triovia-paper)] font-mono text-xs font-extrabold uppercase tracking-wider text-[color:var(--triovia-mineral)] shadow-[3px_3px_0_var(--triovia-mineral)] hover:translate-x-[1px] hover:translate-y-[1px]"
                         />
                       )}
                     </li>
