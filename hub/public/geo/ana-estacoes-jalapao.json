@@ -1,0 +1,400 @@
+{
+  "fonte": "ana-estacoes",
+  "orgao": "ANA - Agencia Nacional de Aguas e Saneamento Basico (SNIRH)",
+  "atribuicao": "ANA - HidroWeb/SNIRH (inventario publico de estacoes)",
+  "escopo": "inventario_estacoes_hidrometeorologicas_jalapao",
+  "recorteBbox": {
+    "minLon": -47.9,
+    "minLat": -11.3,
+    "maxLon": -45.65,
+    "maxLat": -9.8
+  },
+  "coordenadasArredondadasCasas": 3,
+  "telemetria": {
+    "disponivel": false,
+    "motivo": "Leituras telemetricas (chuva/nivel/vazao) nao coletadas: a API oficial vigente HidroWebService exige credencial/token OAuth (HTTP 401 sem autenticacao); o endpoint SOAP legado opera apenas em HTTP sem TLS."
+  },
+  "geradoEm": "2026-12-30T17:19:26.415Z",
+  "validoAte": "2027-01-29T17:19:26.415Z",
+  "ttlHoras": 720,
+  "resumo": {
+    "totalEstacoes": 18,
+    "porMunicipio": {
+      "1712702": 8,
+      "1717909": 7,
+      "1720150": 3
+    },
+    "porTipo": {
+      "fluviometrica": 10,
+      "pluviometrica": 8,
+      "telemetrica": 7
+    },
+    "operando": {
+      "sim": 17,
+      "nao": 1,
+      "desconhecido": 0
+    }
+  },
+  "estacoes": [
+    {
+      "codigo": "1046001",
+      "nome": "MATEIROS",
+      "tipo": "pluviometrica",
+      "telemetrica": false,
+      "municipio": {
+        "ibge": "1712702",
+        "nome": "Mateiros",
+        "uf": "TO"
+      },
+      "rio": null,
+      "bacia": "RIO TOCANTINS",
+      "operando": true,
+      "situacao": "operando",
+      "coordenadaAproximada": {
+        "lat": -10.546,
+        "lon": -46.419,
+        "precisaoCasas": 3
+      }
+    },
+    {
+      "codigo": "1046003",
+      "nome": "RIO NOVO",
+      "tipo": "pluviometrica",
+      "telemetrica": true,
+      "municipio": {
+        "ibge": "1712702",
+        "nome": "Mateiros",
+        "uf": "TO"
+      },
+      "rio": null,
+      "bacia": "RIO TOCANTINS",
+      "operando": true,
+      "situacao": "operando",
+      "coordenadaAproximada": {
+        "lat": -10.549,
+        "lon": -46.759,
+        "precisaoCasas": 3
+      }
+    },
+    {
+      "codigo": "1046005",
+      "nome": "CAMPING DO RIO NOVO",
+      "tipo": "pluviometrica",
+      "telemetrica": false,
+      "municipio": {
+        "ibge": "1712702",
+        "nome": "Mateiros",
+        "uf": "TO"
+      },
+      "rio": null,
+      "bacia": "RIO TOCANTINS",
+      "operando": true,
+      "situacao": "operando",
+      "coordenadaAproximada": {
+        "lat": -10.452,
+        "lon": -46.877,
+        "precisaoCasas": 3
+      }
+    },
+    {
+      "codigo": "1046006",
+      "nome": "ENTRADA DAS DUNAS",
+      "tipo": "pluviometrica",
+      "telemetrica": false,
+      "municipio": {
+        "ibge": "1712702",
+        "nome": "Mateiros",
+        "uf": "TO"
+      },
+      "rio": null,
+      "bacia": "RIO TOCANTINS",
+      "operando": true,
+      "situacao": "operando",
+      "coordenadaAproximada": {
+        "lat": -10.603,
+        "lon": -46.661,
+        "precisaoCasas": 3
+      }
+    },
+    {
+      "codigo": "22510050",
+      "nome": "MATEIROS",
+      "tipo": "fluviometrica",
+      "telemetrica": false,
+      "municipio": {
+        "ibge": "1712702",
+        "nome": "Mateiros",
+        "uf": "TO"
+      },
+      "rio": "RIO PRETO",
+      "bacia": "RIO TOCANTINS",
+      "operando": true,
+      "situacao": "operando",
+      "coordenadaAproximada": {
+        "lat": -10.647,
+        "lon": -46.626,
+        "precisaoCasas": 3
+      }
+    },
+    {
+      "codigo": "22660000",
+      "nome": "MATEIROS",
+      "tipo": "fluviometrica",
+      "telemetrica": false,
+      "municipio": {
+        "ibge": "1712702",
+        "nome": "Mateiros",
+        "uf": "TO"
+      },
+      "rio": "RIO NOVO",
+      "bacia": "RIO TOCANTINS",
+      "operando": true,
+      "situacao": "operando",
+      "coordenadaAproximada": {
+        "lat": -10.549,
+        "lon": -46.759,
+        "precisaoCasas": 3
+      }
+    },
+    {
+      "codigo": "22665000",
+      "nome": "CHÁCARA RIO PRETO",
+      "tipo": "fluviometrica",
+      "telemetrica": false,
+      "municipio": {
+        "ibge": "1712702",
+        "nome": "Mateiros",
+        "uf": "TO"
+      },
+      "rio": "RIO NEGRO",
+      "bacia": "RIO TOCANTINS",
+      "operando": true,
+      "situacao": "operando",
+      "coordenadaAproximada": {
+        "lat": -10.588,
+        "lon": -46.414,
+        "precisaoCasas": 3
+      }
+    },
+    {
+      "codigo": "22670000",
+      "nome": "RIO NOVO",
+      "tipo": "fluviometrica",
+      "telemetrica": true,
+      "municipio": {
+        "ibge": "1712702",
+        "nome": "Mateiros",
+        "uf": "TO"
+      },
+      "rio": "RIO NOVO",
+      "bacia": "RIO TOCANTINS",
+      "operando": true,
+      "situacao": "operando",
+      "coordenadaAproximada": {
+        "lat": -10.549,
+        "lon": -46.759,
+        "precisaoCasas": 3
+      }
+    },
+    {
+      "codigo": "1047004",
+      "nome": "PONTE ALTA DO TOCANTINS",
+      "tipo": "pluviometrica",
+      "telemetrica": false,
+      "municipio": {
+        "ibge": "1717909",
+        "nome": "Ponte Alta do Tocantins",
+        "uf": "TO"
+      },
+      "rio": null,
+      "bacia": "RIO TOCANTINS",
+      "operando": true,
+      "situacao": "operando",
+      "coordenadaAproximada": {
+        "lat": -10.751,
+        "lon": -47.536,
+        "precisaoCasas": 3
+      }
+    },
+    {
+      "codigo": "1047009",
+      "nome": "UHE ESTREITO RIO PONTE ALTA",
+      "tipo": "pluviometrica",
+      "telemetrica": true,
+      "municipio": {
+        "ibge": "1717909",
+        "nome": "Ponte Alta do Tocantins",
+        "uf": "TO"
+      },
+      "rio": null,
+      "bacia": "RIO TOCANTINS",
+      "operando": true,
+      "situacao": "operando",
+      "coordenadaAproximada": {
+        "lat": -10.746,
+        "lon": -47.537,
+        "precisaoCasas": 3
+      }
+    },
+    {
+      "codigo": "1047011",
+      "nome": "PONTE ALTA",
+      "tipo": "pluviometrica",
+      "telemetrica": true,
+      "municipio": {
+        "ibge": "1717909",
+        "nome": "Ponte Alta do Tocantins",
+        "uf": "TO"
+      },
+      "rio": null,
+      "bacia": "RIO TOCANTINS",
+      "operando": true,
+      "situacao": "operando",
+      "coordenadaAproximada": {
+        "lat": -10.741,
+        "lon": -47.536,
+        "precisaoCasas": 3
+      }
+    },
+    {
+      "codigo": "22735056",
+      "nome": "PONTE ALTA",
+      "tipo": "fluviometrica",
+      "telemetrica": true,
+      "municipio": {
+        "ibge": "1717909",
+        "nome": "Ponte Alta do Tocantins",
+        "uf": "TO"
+      },
+      "rio": "RIO PONTE ALTA",
+      "bacia": "RIO TOCANTINS",
+      "operando": true,
+      "situacao": "operando",
+      "coordenadaAproximada": {
+        "lat": -10.741,
+        "lon": -47.536,
+        "precisaoCasas": 3
+      }
+    },
+    {
+      "codigo": "22735070",
+      "nome": "PCH ISAMU IKEDA BARRAMENTO",
+      "tipo": "fluviometrica",
+      "telemetrica": true,
+      "municipio": {
+        "ibge": "1717909",
+        "nome": "Ponte Alta do Tocantins",
+        "uf": "TO"
+      },
+      "rio": "RIO DAS BALSAS",
+      "bacia": "RIO TOCANTINS",
+      "operando": true,
+      "situacao": "operando",
+      "coordenadaAproximada": {
+        "lat": -10.699,
+        "lon": -47.795,
+        "precisaoCasas": 3
+      }
+    },
+    {
+      "codigo": "22735080",
+      "nome": "PCH ISAMU IKEDA JUSANTE",
+      "tipo": "fluviometrica",
+      "telemetrica": true,
+      "municipio": {
+        "ibge": "1717909",
+        "nome": "Ponte Alta do Tocantins",
+        "uf": "TO"
+      },
+      "rio": "RIO DAS BALSAS",
+      "bacia": "RIO TOCANTINS",
+      "operando": true,
+      "situacao": "operando",
+      "coordenadaAproximada": {
+        "lat": -10.694,
+        "lon": -47.792,
+        "precisaoCasas": 3
+      }
+    },
+    {
+      "codigo": "22735090",
+      "nome": "PONTE ALTA DO TOCANTINS",
+      "tipo": "fluviometrica",
+      "telemetrica": false,
+      "municipio": {
+        "ibge": "1717909",
+        "nome": "Ponte Alta do Tocantins",
+        "uf": "TO"
+      },
+      "rio": "RIO DAS BALSAS",
+      "bacia": "RIO TOCANTINS",
+      "operando": true,
+      "situacao": "operando",
+      "coordenadaAproximada": {
+        "lat": -10.694,
+        "lon": -47.792,
+        "precisaoCasas": 3
+      }
+    },
+    {
+      "codigo": "1046007",
+      "nome": "POVOADO PRATA",
+      "tipo": "pluviometrica",
+      "telemetrica": false,
+      "municipio": {
+        "ibge": "1720150",
+        "nome": "São Félix do Tocantins",
+        "uf": "TO"
+      },
+      "rio": null,
+      "bacia": "RIO SÃO FRANCISCO",
+      "operando": true,
+      "situacao": "operando",
+      "coordenadaAproximada": {
+        "lat": -10.131,
+        "lon": -46.489,
+        "precisaoCasas": 3
+      }
+    },
+    {
+      "codigo": "22560000",
+      "nome": "CHÁCARA ALECRIM",
+      "tipo": "fluviometrica",
+      "telemetrica": false,
+      "municipio": {
+        "ibge": "1720150",
+        "nome": "São Félix do Tocantins",
+        "uf": "TO"
+      },
+      "rio": "RIO SONINHO",
+      "bacia": "RIO TOCANTINS",
+      "operando": true,
+      "situacao": "operando",
+      "coordenadaAproximada": {
+        "lat": -10.182,
+        "lon": -46.667,
+        "precisaoCasas": 3
+      }
+    },
+    {
+      "codigo": "22662000",
+      "nome": "SÃO FÉLIX DO TOCANTINS",
+      "tipo": "fluviometrica",
+      "telemetrica": false,
+      "municipio": {
+        "ibge": "1720150",
+        "nome": "São Félix do Tocantins",
+        "uf": "TO"
+      },
+      "rio": "RIO DO SONO",
+      "bacia": "RIO TOCANTINS",
+      "operando": false,
+      "situacao": "inativa",
+      "coordenadaAproximada": {
+        "lat": -10.1,
+        "lon": -47.052,
+        "precisaoCasas": 3
+      }
+    }
+  ]
+}
