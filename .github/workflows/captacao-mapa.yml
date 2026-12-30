@@ -7,7 +7,7 @@ on:
         required: true
         default: ibge
         type: choice
-        options: [ibge]
+        options: [ibge, icmbio]
 permissions:
   contents: write
   pull-requests: write
@@ -22,6 +22,9 @@ jobs:
       - name: Captar e validar IBGE
         if: inputs.fonte == 'ibge'
         run: node scripts/captar-ibge.mjs
+      - name: Captar e validar ICMBio
+        if: inputs.fonte == 'icmbio'
+        run: node scripts/captar-icmbio.mjs
       - name: Abrir PR com o dado captado
         env:
           GH_TOKEN: ${{ github.token }}
@@ -34,4 +37,4 @@ jobs:
           git diff --cached --quiet && echo 'sem mudanca' && exit 0
           git commit -m "data(hub): captacao ${{ inputs.fonte }} validada"
           git push origin "$BRANCH"
-          gh pr create --title "data(hub): captacao ${{ inputs.fonte }} (T14)" --body "Captação real via workflow captacao-mapa. Validacao no script (features, codarea, tamanho, sha256 no manifest). Camada desligada por padrao." --base main --head "$BRANCH"
+          gh pr create --title "data(hub): captacao ${{ inputs.fonte }} validada" --body "Captação real via workflow captacao-mapa (fonte=${{ inputs.fonte }}). Validação executada no script (geometria, recorte, atributos, teto de tamanho e sha256 no manifest). Camada desligada por padrão." --base main --head "$BRANCH"
