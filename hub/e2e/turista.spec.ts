@@ -597,3 +597,87 @@ test.describe('busca: dados fiéis ao que a página mostra', () => {
     expect(robots).toMatch(/Sitemap: .*\/sitemap\.xml/);
   });
 });
+
+test.describe('mapa público: camadas opcionais IBGE e ICMBio sob demanda', () => {
+  const geoMock = (nome: string) =>
+    JSON.stringify({
+      type: 'FeatureCollection',
+      features: [
+        {
+          type: 'Feature',
+          properties: { nome },
+          geometry: {
+            type: 'Polygon',
+            coordinates: [
+              [
+                [-46.8, -10.6],
+                [-46.4, -10.6],
+                [-46.4, -10.2],
+                [-46.8, -10.2],
+                [-46.8, -10.6],
+              ],
+            ],
+          },
+        },
+      ],
+    });
+
+  test('toggles nascem desligados sem fetch prévio, carregam sob demanda ao ligar e removem ao desligar', async ({ page }) => {
+    const geoRequests: string[] = [];
+    await page.route('**/geo/ibge-municipios-to.geojson', async (route) => {
+      geoRequests.push('ibge');
+      await route.fulfill({ status: 200, contentType: 'application/geo+json', body: geoMock('Mateiros') });
+    });
+    await page.route('**/geo/icmbio-uc-jalapao.geojson', async (route) => {
+      geoRequests.push('icmbio');
+      await route.fulfill({ status: 200, contentType: 'application/geo+json', body: geoMock('ESEC Serra Geral') });
+    });
+
+    await page.goto('/atrativos');
+    const botaoCamadas = page.getByRole('button', { name: /camadas/i });
+    await expect(botaoCamadas).toBeVisible();
+
+    // Nenhuma camada opcional foi buscada ao abrir o mapa.
+    expect(geoRequests).toEqual([]);
+    await expect(page.getByTestId('public-geo-attribution')).toHaveCount(0);
+
+    await botaoCamadas.click();
+    const toggleIbge = page.getByLabel('Malha municipal (IBGE)');
+    const toggleIcmbio = page.getByLabel('Unidades de Conservação federais (ICMBio)');
+    await expect(toggleIbge).not.toBeChecked();
+    await expect(toggleIcmbio).not.toBeChecked();
+    expect(geoRequests).toEqual([]);
+
+    // Ligar IBGE dispara fetch sob demanda e exibe atribuição oficial.
+    await toggleIbge.check();
+    await expect(page.getByTestId('public-geo-attribution')).toContainText('IBGE - Malha Municipal');
+    expect(geoRequests).toEqual(['ibge']);
+
+    // Ligar ICMBio dispara fetch sob demanda e soma atribuição oficial.
+    await toggleIcmbio.check();
+    await expect(page.getByTestId('public-geo-attribution')).toContainText('ICMBio - Limites das UCs Federais');
+    expect(geoRequests).toEqual(['ibge', 'icmbio']);
+
+    // Desligar ambas remove a atribuição sem novos fetches.
+    await toggleIbge.uncheck();
+    await expect(page.getByTestId('public-geo-attribution')).not.toContainText('IBGE - Malha Municipal');
+    await expect(page.getByTestId('public-geo-attribution')).toContainText('ICMBio - Limites das UCs Federais');
+    await toggleIcmbio.uncheck();
+    await expect(page.getByTestId('public-geo-attribution')).toHaveCount(0);
+    expect(geoRequests).toEqual(['ibge', 'icmbio']);
+  });
+
+  test('erro de fetch em camada opcional exibe aviso sem quebrar o mapa', async ({ page }) => {
+    await page.route('**/geo/icmbio-uc-jalapao.geojson', async (route) => {
+      await route.fulfill({ status: 500, body: 'erro simulado' });
+    });
+
+    await page.goto('/atrativos');
+    await page.getByRole('button', { name: /camadas/i }).click();
+    await page.getByLabel('Unidades de Conservação federais (ICMBio)').check();
+    await expect(
+      page.getByText('Não foi possível carregar Unidades de Conservação federais (ICMBio).'),
+    ).toBeVisible();
+    await expect(page.locator('.leaflet-container')).toBeVisible();
+  });
+});
