@@ -617,9 +617,28 @@
         }
       ],
       "links_visiveis": [
-        "Contribuições"
+        "Contribuições",
+        "Fontes do mapa"
       ],
       "desde": "este PR"
+    },
+    {
+      "id": "hub.painel-fontes",
+      "superficie": "hub",
+      "nome": "Painel de fontes do mapa (estado, sensibilidade, frescor/TTL, contagens e re-sincronização)",
+      "rota": "/painel/fontes",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/app/painel/fontes/page.tsx",
+          "contem": "PainelFontesPage"
+        },
+        {
+          "arquivo": "hub/src/components/TopBar.tsx",
+          "contem": "/painel/fontes"
+        }
+      ],
+      "desde": "T18"
     },
     {
       "id": "hub.moderacao",

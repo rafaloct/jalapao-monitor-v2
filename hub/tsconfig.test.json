@@ -59,6 +59,7 @@
     "src/lib/whatsapp-operator-bridge.ts",
     "src/lib/whatsapp-operator-config.ts",
     "src/lib/mapa-fontes.ts",
+    "src/lib/mapa-fontes-painel.ts",
     "tests/**/*.ts"
   ],
   "exclude": ["node_modules", ".next"]
