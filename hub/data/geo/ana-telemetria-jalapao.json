@@ -1,0 +1,173 @@
+{
+  "fonte": "ana-telemetria",
+  "orgao": "ANA - Agencia Nacional de Aguas e Saneamento Basico (HidroWebService)",
+  "atribuicao": "ANA - HidroWebService (resumo telemetrico agregado, uso restrito a gestao)",
+  "acesso": "gestao_servidor",
+  "janelaHoras": 72,
+  "geradoEm": "2026-12-30T22:16:09.252Z",
+  "validoAte": "2027-01-01T22:16:09.252Z",
+  "ttlHoras": 48,
+  "resumo": {
+    "estacoesConsultadas": 7,
+    "estacoesComDados": 7,
+    "estacoesSemDados": 0,
+    "estacoesComFalha": 0,
+    "ignoradasConvencionais": 11,
+    "ignoradasInativas": 0,
+    "ultimaMedicaoUtc": "2026-12-30T21:45:00.000Z",
+    "porMunicipio": {
+      "1712702": {
+        "nome": "Mateiros",
+        "estacoesConsultadas": 2,
+        "estacoesComDados": 2,
+        "chuvaMedia24hMm": 0,
+        "chuvaMax24hMm": 0,
+        "ultimaMedicaoUtc": "2026-12-30T21:30:00.000Z"
+      },
+      "1717909": {
+        "nome": "Ponte Alta do Tocantins",
+        "estacoesConsultadas": 5,
+        "estacoesComDados": 5,
+        "chuvaMedia24hMm": 0,
+        "chuvaMax24hMm": 0,
+        "ultimaMedicaoUtc": "2026-12-30T21:45:00.000Z"
+      },
+      "1720150": {
+        "nome": "São Félix do Tocantins",
+        "estacoesConsultadas": 0,
+        "estacoesComDados": 0,
+        "chuvaMedia24hMm": null,
+        "chuvaMax24hMm": null,
+        "ultimaMedicaoUtc": null
+      }
+    }
+  },
+  "estacoes": [
+    {
+      "codigo": "1046003",
+      "nome": "RIO NOVO",
+      "tipo": "pluviometrica",
+      "municipio": {
+        "ibge": "1712702",
+        "nome": "Mateiros",
+        "uf": "TO"
+      },
+      "rio": null,
+      "status": "ok",
+      "totalMedicoesJanela": 281,
+      "ultimaMedicaoUtc": "2026-12-30T21:30:00.000Z",
+      "chuva24hMm": 0,
+      "chuva72hMm": 4,
+      "ultimaCotaCm": 232,
+      "ultimaVazaoM3s": 39.23
+    },
+    {
+      "codigo": "22670000",
+      "nome": "RIO NOVO",
+      "tipo": "fluviometrica",
+      "municipio": {
+        "ibge": "1712702",
+        "nome": "Mateiros",
+        "uf": "TO"
+      },
+      "rio": "RIO NOVO",
+      "status": "ok",
+      "totalMedicoesJanela": 281,
+      "ultimaMedicaoUtc": "2026-12-30T21:30:00.000Z",
+      "chuva24hMm": 0,
+      "chuva72hMm": 4,
+      "ultimaCotaCm": 232,
+      "ultimaVazaoM3s": 39.23
+    },
+    {
+      "codigo": "1047009",
+      "nome": "UHE ESTREITO RIO PONTE ALTA",
+      "tipo": "pluviometrica",
+      "municipio": {
+        "ibge": "1717909",
+        "nome": "Ponte Alta do Tocantins",
+        "uf": "TO"
+      },
+      "rio": null,
+      "status": "ok",
+      "totalMedicoesJanela": 285,
+      "ultimaMedicaoUtc": "2026-12-30T21:30:00.000Z",
+      "chuva24hMm": 0,
+      "chuva72hMm": 0,
+      "ultimaCotaCm": null,
+      "ultimaVazaoM3s": null
+    },
+    {
+      "codigo": "1047011",
+      "nome": "PONTE ALTA",
+      "tipo": "pluviometrica",
+      "municipio": {
+        "ibge": "1717909",
+        "nome": "Ponte Alta do Tocantins",
+        "uf": "TO"
+      },
+      "rio": null,
+      "status": "ok",
+      "totalMedicoesJanela": 274,
+      "ultimaMedicaoUtc": "2026-12-30T21:45:00.000Z",
+      "chuva24hMm": 0,
+      "chuva72hMm": 0,
+      "ultimaCotaCm": 244,
+      "ultimaVazaoM3s": null
+    },
+    {
+      "codigo": "22735056",
+      "nome": "PONTE ALTA",
+      "tipo": "fluviometrica",
+      "municipio": {
+        "ibge": "1717909",
+        "nome": "Ponte Alta do Tocantins",
+        "uf": "TO"
+      },
+      "rio": "RIO PONTE ALTA",
+      "status": "ok",
+      "totalMedicoesJanela": 274,
+      "ultimaMedicaoUtc": "2026-12-30T21:45:00.000Z",
+      "chuva24hMm": 0,
+      "chuva72hMm": 0,
+      "ultimaCotaCm": 244,
+      "ultimaVazaoM3s": null
+    },
+    {
+      "codigo": "22735070",
+      "nome": "PCH ISAMU IKEDA BARRAMENTO",
+      "tipo": "fluviometrica",
+      "municipio": {
+        "ibge": "1717909",
+        "nome": "Ponte Alta do Tocantins",
+        "uf": "TO"
+      },
+      "rio": "RIO DAS BALSAS",
+      "status": "ok",
+      "totalMedicoesJanela": 71,
+      "ultimaMedicaoUtc": "2026-12-30T21:00:00.000Z",
+      "chuva24hMm": null,
+      "chuva72hMm": null,
+      "ultimaCotaCm": 26759,
+      "ultimaVazaoM3s": null
+    },
+    {
+      "codigo": "22735080",
+      "nome": "PCH ISAMU IKEDA JUSANTE",
+      "tipo": "fluviometrica",
+      "municipio": {
+        "ibge": "1717909",
+        "nome": "Ponte Alta do Tocantins",
+        "uf": "TO"
+      },
+      "rio": "RIO DAS BALSAS",
+      "status": "ok",
+      "totalMedicoesJanela": 71,
+      "ultimaMedicaoUtc": "2026-12-30T21:00:00.000Z",
+      "chuva24hMm": 0,
+      "chuva72hMm": 1.8,
+      "ultimaCotaCm": 417,
+      "ultimaVazaoM3s": 119.54
+    }
+  ]
+}

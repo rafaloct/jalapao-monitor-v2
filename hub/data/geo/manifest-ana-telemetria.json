@@ -1,0 +1,50 @@
+{
+  "fonte": "ana-telemetria",
+  "orgao": "ANA - Agencia Nacional de Aguas e Saneamento Basico (HidroWebService)",
+  "acesso": "gestao_servidor",
+  "arquivoServidor": "hub/data/geo/ana-telemetria-jalapao.json",
+  "urlBase": "https://www.ana.gov.br/hidrowebservice/EstacoesTelemetricas/HidroinfoanaSerieTelemetricaAdotada/v1",
+  "geradoEm": "2026-12-30T22:16:09.252Z",
+  "validoAte": "2027-01-01T22:16:09.252Z",
+  "ttlHoras": 48,
+  "janelaHoras": 72,
+  "resumo": {
+    "estacoesConsultadas": 7,
+    "estacoesComDados": 7,
+    "estacoesSemDados": 0,
+    "estacoesComFalha": 0,
+    "ignoradasConvencionais": 11,
+    "ignoradasInativas": 0,
+    "ultimaMedicaoUtc": "2026-12-30T21:45:00.000Z",
+    "porMunicipio": {
+      "1712702": {
+        "nome": "Mateiros",
+        "estacoesConsultadas": 2,
+        "estacoesComDados": 2,
+        "chuvaMedia24hMm": 0,
+        "chuvaMax24hMm": 0,
+        "ultimaMedicaoUtc": "2026-12-30T21:30:00.000Z"
+      },
+      "1717909": {
+        "nome": "Ponte Alta do Tocantins",
+        "estacoesConsultadas": 5,
+        "estacoesComDados": 5,
+        "chuvaMedia24hMm": 0,
+        "chuvaMax24hMm": 0,
+        "ultimaMedicaoUtc": "2026-12-30T21:45:00.000Z"
+      },
+      "1720150": {
+        "nome": "São Félix do Tocantins",
+        "estacoesConsultadas": 0,
+        "estacoesComDados": 0,
+        "chuvaMedia24hMm": null,
+        "chuvaMax24hMm": null,
+        "ultimaMedicaoUtc": null
+      }
+    }
+  },
+  "bytes": 4586,
+  "sha256": "cb92bd84859254fdfbc219a3a133b9f1ea56ecc0429d25ee46be1b7aa604b689",
+  "atribuicao": "ANA - HidroWebService (resumo telemetrico agregado, uso restrito a gestao)",
+  "nota": "Resumo telemetrico agregado (chuva/cota/vazao) apenas das estacoes telemetricas operando no recorte Jalapao; armazenado fora de hub/public para leitura exclusiva no servidor autenticado."
+}

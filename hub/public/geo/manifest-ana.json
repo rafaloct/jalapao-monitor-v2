@@ -5,8 +5,8 @@
   "urlsConsultadas": [
     "https://portal1.snirh.gov.br/server/rest/services/Esta%C3%A7%C3%B5es_Hidrometeorol%C3%B3gicas/MapServer/0/query?where=UF%3D%27TOCANTINS%27&geometry=-47.9%2C-11.3%2C-45.65%2C-9.8&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=Codigo%2CNome%2CTipoEstacao%2CTipoEstacaoCodigo%2COperando%2CLatitude%2CLongitude%2CBacia%2CRio%2CUF%2CMunicipio%2CEstacaoTelemetrica&returnGeometry=false&f=json"
   ],
-  "geradoEm": "2026-12-30T17:19:26.415Z",
-  "validoAte": "2027-01-29T17:19:26.415Z",
+  "geradoEm": "2026-12-30T22:16:09.252Z",
+  "validoAte": "2027-01-29T22:16:09.252Z",
   "ttlHoras": 720,
   "contagens": {
     "totalEstacoes": 18,
@@ -30,12 +30,18 @@
     "descartadasForaBbox": 0
   },
   "telemetria": {
-    "disponivel": false,
-    "motivo": "Leituras telemetricas (chuva/nivel/vazao) nao coletadas: a API oficial vigente HidroWebService exige credencial/token OAuth (HTTP 401 sem autenticacao); o endpoint SOAP legado opera apenas em HTTP sem TLS."
+    "disponivel": true,
+    "escopo": "gestao_servidor",
+    "ttlHoras": 48,
+    "janelaHoras": 72,
+    "estacoesConsultadas": 7,
+    "estacoesComDados": 7,
+    "geradoEm": "2026-12-30T22:16:09.252Z",
+    "validoAte": "2027-01-01T22:16:09.252Z"
   },
   "coordenadasArredondadasCasas": 3,
-  "bytes": 9568,
-  "sha256": "31ac3819d0550f1071f8717b6031ca7b633e059e2d419df69d62c06e4ea2c929",
+  "bytes": 9566,
+  "sha256": "550b55dc8995c812065cb683c38fcf801d35784f18bb08781c489e040c583343",
   "atribuicao": "ANA - HidroWeb/SNIRH (inventario publico de estacoes)",
-  "nota": "Inventario oficial publico ANA/SNIRH no recorte Jalapao com coordenadas arredondadas (3 casas decimais) e sem dados operacionais sensiveis; leituras telemetricas bloqueadas por exigencia de credencial HidroWebService."
+  "nota": "Inventario oficial publico ANA/SNIRH no recorte Jalapao com coordenadas arredondadas (3 casas decimais); resumo telemetrico agregado gravado fora de hub/public para leitura exclusiva na gestao autenticada."
 }

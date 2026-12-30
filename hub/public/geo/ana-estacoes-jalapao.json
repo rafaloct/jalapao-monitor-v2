@@ -11,11 +11,17 @@
   },
   "coordenadasArredondadasCasas": 3,
   "telemetria": {
-    "disponivel": false,
-    "motivo": "Leituras telemetricas (chuva/nivel/vazao) nao coletadas: a API oficial vigente HidroWebService exige credencial/token OAuth (HTTP 401 sem autenticacao); o endpoint SOAP legado opera apenas em HTTP sem TLS."
+    "disponivel": true,
+    "escopo": "gestao_servidor",
+    "ttlHoras": 48,
+    "janelaHoras": 72,
+    "estacoesConsultadas": 7,
+    "estacoesComDados": 7,
+    "geradoEm": "2026-12-30T22:16:09.252Z",
+    "validoAte": "2027-01-01T22:16:09.252Z"
   },
-  "geradoEm": "2026-12-30T17:19:26.415Z",
-  "validoAte": "2027-01-29T17:19:26.415Z",
+  "geradoEm": "2026-12-30T22:16:09.252Z",
+  "validoAte": "2027-01-29T22:16:09.252Z",
   "ttlHoras": 720,
   "resumo": {
     "totalEstacoes": 18,
