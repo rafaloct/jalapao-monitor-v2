@@ -1,0 +1,37 @@
+name: captacao-mapa
+on:
+  workflow_dispatch:
+    inputs:
+      fonte:
+        description: Fonte a captar
+        required: true
+        default: ibge
+        type: choice
+        options: [ibge]
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  captar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Captar e validar IBGE
+        if: inputs.fonte == 'ibge'
+        run: node scripts/captar-ibge.mjs
+      - name: Abrir PR com o dado captado
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          BRANCH="data/captacao-${{ inputs.fonte }}-${{ github.run_id }}"
+          git checkout -b "$BRANCH"
+          git add hub/public/geo
+          git diff --cached --quiet && echo 'sem mudanca' && exit 0
+          git commit -m "data(hub): captacao ${{ inputs.fonte }} validada"
+          git push origin "$BRANCH"
+          gh pr create --title "data(hub): captacao ${{ inputs.fonte }} (T14)" --body "Captação real via workflow captacao-mapa. Validacao no script (features, codarea, tamanho, sha256 no manifest). Camada desligada por padrao." --base main --head "$BRANCH"
