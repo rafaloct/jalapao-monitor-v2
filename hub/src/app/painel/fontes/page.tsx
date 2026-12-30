@@ -157,7 +157,59 @@ function FonteCard({ item }: { item: FontePainelResumo }) {
             </div>
           )}
 
-          {item.contagens.telemetriaIndisponivel && (
+          {item.contagens.telemetriaResumo && (
+            <div className="rounded-lg border border-jalapao-border bg-jalapao-surface p-3 space-y-2 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-semibold text-jalapao-text">
+                  Telemetria ANA (HidroWebService · somente servidor autenticado)
+                </p>
+                <Badge tone={frescorBadge(item.contagens.telemetriaResumo.frescor.status).tone}>
+                  {frescorBadge(item.contagens.telemetriaResumo.frescor.status).label} · TTL{' '}
+                  {formatTtl(
+                    item.contagens.telemetriaResumo.frescor.ttlHoras,
+                    item.contagens.telemetriaResumo.frescor.ttlOrigem,
+                  )}
+                </Badge>
+              </div>
+              <p className="text-jalapao-textMuted">
+                <strong className="text-jalapao-text">
+                  {item.contagens.telemetriaResumo.estacoesComDados}/
+                  {item.contagens.telemetriaResumo.estacoesConsultadas}
+                </strong>{' '}
+                estações telemétricas com dados recentes
+                {item.contagens.telemetriaResumo.janelaHoras
+                  ? ` (janela ${item.contagens.telemetriaResumo.janelaHoras}h)`
+                  : ''}
+                {' · '}última medição:{' '}
+                <span className="text-jalapao-text">
+                  {formatIsoBRT(item.contagens.telemetriaResumo.ultimaMedicaoUtc)}
+                </span>
+              </p>
+              {item.contagens.telemetriaResumo.porMunicipio.length > 0 && (
+                <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  {item.contagens.telemetriaResumo.porMunicipio.map((m) => (
+                    <li
+                      key={m.ibge}
+                      className="rounded-md border border-jalapao-border bg-jalapao-terraSoft px-2 py-1.5"
+                    >
+                      <span className="block text-jalapao-textMuted truncate">{m.nome}</span>
+                      <span className="block font-semibold text-jalapao-text">
+                        {m.estacoesComDados}/{m.estacoesConsultadas} est. · chuva 24h:{' '}
+                        {m.chuvaMax24hMm !== null ? `${m.chuvaMax24hMm} mm` : '—'}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="text-[11px] text-jalapao-textMuted font-mono">
+                {item.contagens.telemetriaResumo.arquivoServidor} · sha256{' '}
+                {item.contagens.telemetriaResumo.sha256Curto ?? '—'} (
+                {formatBytes(item.contagens.telemetriaResumo.bytes)})
+              </p>
+            </div>
+          )}
+
+          {item.contagens.telemetriaIndisponivel && !item.contagens.telemetriaResumo && (
             <p className="rounded-lg bg-jalapao-warnBg px-3 py-2 text-xs text-jalapao-warn">
               <strong>Telemetria indisponível:</strong> {item.contagens.telemetriaIndisponivel}
             </p>

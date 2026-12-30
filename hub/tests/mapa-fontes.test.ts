@@ -98,14 +98,41 @@ type InventarioAna = {
 
 const importAna = new Function('u', 'return import(u)') as (u: string) => Promise<{
   URL_SERVICO_ANA: string;
+  URL_HIDROWEB_BASE: string;
+  URL_HIDROWEB_OAUTH: string;
+  URL_HIDROWEB_TELEMETRIA: string;
+  ENV_ANA_IDENTIFICADOR: string;
+  ENV_ANA_SENHA: string;
   TTL_HORAS: number;
+  TELEMETRIA_TTL_HORAS: number;
+  ARQUIVO_TELEMETRIA_SAIDA: string;
+  ARQUIVO_TELEMETRIA_MANIFESTO: string;
   CASAS_COORDENADA: number;
+  CHAVES_PROIBIDAS: Set<string>;
   MUNICIPIOS_JALAPAO: ReadonlyArray<{ ibge: string; nome: string; uf: string }>;
   montarUrlConsultaAna: () => string;
+  montarUrlTelemetriaEstacao: (codigo: string, opts?: { range?: string }) => string;
+  lerCredenciaisHidroweb: (env?: Record<string, string | undefined>) => { identificador: string; senha: string } | null;
+  sanitizarTextoSeguro: (texto: string, segredos?: string[]) => string;
+  verificarSemVazamentoSegredo: (texto: string, segredos?: string[]) => void;
+  selecionarEstacoesTelemetricasOperando: (estacoes: InventarioAna['estacoes']) => {
+    selecionadas: InventarioAna['estacoes'];
+    ignoradasConvencionais: number;
+    ignoradasInativas: number;
+  };
+  obterTokenHidroweb: (opts: {
+    identificador: string;
+    senha: string;
+    fetchFn?: (url: string, init?: RequestInit) => Promise<{ ok: boolean; status: number; text: () => Promise<string> }>;
+  }) => Promise<string>;
   validarInventarioAna: (
     payload: unknown,
     opts?: { maxBytes?: number },
   ) => { payload: InventarioAna; texto: string; bytes: number };
+  validarTelemetriaAna: (
+    payload: unknown,
+    opts?: { maxBytes?: number; segredos?: string[] },
+  ) => { payload: Record<string, unknown>; texto: string; bytes: number };
   processarEstacoesAna: (
     respostaArcgis: unknown,
     opts?: { referencia?: Date; ttlHoras?: number; maxBytes?: number },
@@ -117,6 +144,62 @@ const importAna = new Function('u', 'return import(u)') as (u: string) => Promis
     descartadasOutroMunicipio: number;
     descartadasForaBbox: number;
   };
+  captarTelemetriaAna: (opts: {
+    inventario: Pick<InventarioAna, 'estacoes'>;
+    env?: Record<string, string | undefined>;
+    fetchFn?: (url: string, init?: RequestInit) => Promise<{ ok: boolean; status: number; text: () => Promise<string> }>;
+    sleepFn?: (ms: number) => Promise<void>;
+    referencia?: Date;
+    ttlHoras?: number;
+    janelaHoras?: number;
+    maxBytes?: number;
+    concorrencia?: number;
+  }) => Promise<{
+    disponivel: boolean;
+    motivo?: string;
+    payload?: {
+      fonte: string;
+      acesso: string;
+      ttlHoras: number;
+      janelaHoras: number;
+      geradoEm: string;
+      validoAte: string;
+      resumo: {
+        estacoesConsultadas: number;
+        estacoesComDados: number;
+        estacoesSemDados: number;
+        estacoesComFalha: number;
+        ignoradasConvencionais: number;
+        ignoradasInativas: number;
+        ultimaMedicaoUtc: string | null;
+        porMunicipio: Record<
+          string,
+          {
+            nome: string;
+            estacoesConsultadas: number;
+            estacoesComDados: number;
+            chuvaMedia24hMm: number | null;
+            chuvaMax24hMm: number | null;
+            ultimaMedicaoUtc: string | null;
+          }
+        >;
+      };
+      estacoes: Array<{
+        codigo: string;
+        status: string;
+        totalMedicoesJanela: number;
+        chuva24hMm: number | null;
+        chuva72hMm: number | null;
+        ultimaCotaCm: number | null;
+        ultimaVazaoM3s: number | null;
+        ultimaMedicaoUtc: string | null;
+      }>;
+    };
+    texto?: string;
+    bytes?: number;
+    manifest?: Record<string, unknown>;
+    manifestTexto?: string;
+  }>;
 }>;
 
 const quadradoJalapao = [
@@ -681,5 +764,326 @@ describe('captacao ANA (T17): inventario publico SNIRH, recorte Jalapao, privaci
 
     // 7) Acima do teto de tamanho
     assert.throws(() => mod.validarInventarioAna(valido, { maxBytes: 100 }), /arquivo acima de 100 bytes/);
+  });
+});
+
+describe('captacao ANA telemetria HidroWebService OAuth (Lote B): mocks e anti-vazamento', () => {
+  const estacoesMock: InventarioAna['estacoes'] = [
+    {
+      codigo: '1046003',
+      nome: 'RIO NOVO',
+      tipo: 'pluviometrica',
+      telemetrica: true,
+      municipio: { ibge: '1712702', nome: 'Mateiros', uf: 'TO' },
+      rio: null,
+      bacia: 'RIO TOCANTINS',
+      operando: true,
+      situacao: 'operando',
+      coordenadaAproximada: { lat: -10.549, lon: -46.759, precisaoCasas: 3 },
+    },
+    {
+      codigo: '22670000',
+      nome: 'PONTE ALTA',
+      tipo: 'fluviometrica',
+      telemetrica: true,
+      municipio: { ibge: '1717909', nome: 'Ponte Alta do Tocantins', uf: 'TO' },
+      rio: 'RIO PONTE ALTA',
+      bacia: 'RIO TOCANTINS',
+      operando: true,
+      situacao: 'operando',
+      coordenadaAproximada: { lat: -10.744, lon: -47.535, precisaoCasas: 3 },
+    },
+    {
+      codigo: '1046001',
+      nome: 'MATEIROS CONVENCIONAL',
+      tipo: 'pluviometrica',
+      telemetrica: false,
+      municipio: { ibge: '1712702', nome: 'Mateiros', uf: 'TO' },
+      rio: null,
+      bacia: 'RIO TOCANTINS',
+      operando: true,
+      situacao: 'operando',
+      coordenadaAproximada: { lat: -10.546, lon: -46.419, precisaoCasas: 3 },
+    },
+    {
+      codigo: '22510099',
+      nome: 'TELEMETRICA INATIVA',
+      tipo: 'fluviometrica',
+      telemetrica: true,
+      municipio: { ibge: '1720150', nome: 'São Félix do Tocantins', uf: 'TO' },
+      rio: 'RIO SONO',
+      bacia: 'RIO TOCANTINS',
+      operando: false,
+      situacao: 'inativa',
+      coordenadaAproximada: { lat: -10.165, lon: -46.658, precisaoCasas: 3 },
+    },
+  ];
+
+  // Montado dinamicamente para testar o detector de JWT sem literal estatico.
+  const tokenMock = [
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9',
+    'eyJzdWIiOiJ0ZXN0ZS1vZmZsaW5lLW1vY2sifQ',
+    'assinatura_ficticia_teste_offline_01',
+  ].join('.');
+
+  const noSleep = async () => {};
+
+  it('degrada explicitamente sem env (disponivel=false) e nao chama a rede', async () => {
+    const mod = await importAna(CAPTAR_ANA_URL);
+    let chamadas = 0;
+    const res = await mod.captarTelemetriaAna({
+      inventario: { estacoes: estacoesMock },
+      env: {},
+      fetchFn: async () => {
+        chamadas++;
+        throw new Error('nao deveria chamar rede sem credenciais');
+      },
+    });
+    assert.equal(res.disponivel, false);
+    assert.match(res.motivo ?? '', /HidroWebService/);
+    assert.equal(chamadas, 0);
+    assert.equal(mod.ARQUIVO_TELEMETRIA_SAIDA, 'hub/data/geo/ana-telemetria-jalapao.json');
+    assert.equal(mod.ARQUIVO_TELEMETRIA_MANIFESTO, 'hub/data/geo/manifest-ana-telemetria.json');
+    assert.equal(mod.TELEMETRIA_TTL_HORAS, 48);
+  });
+
+  it('autentica uma unica vez via header Identificador/Senha, consulta so telemetricas operando (ignora convencionais e inativas) e agrega 200 + vazio', async () => {
+    const mod = await importAna(CAPTAR_ANA_URL);
+    const ref = new Date('2026-12-30T18:00:00.000Z');
+    const idTeste = '00000000000191-mock';
+    const senhaTeste = 'segredo-mock-nao-vazar-99';
+    const chamadas: Array<{ url: string; headers: Record<string, string> }> = [];
+
+    const fetchMock = async (url: string, init?: RequestInit) => {
+      const headers = (init?.headers ?? {}) as Record<string, string>;
+      chamadas.push({ url, headers });
+      if (url === mod.URL_HIDROWEB_OAUTH) {
+        assert.equal(headers.Identificador, idTeste);
+        assert.equal(headers.Senha, senhaTeste);
+        return {
+          ok: true,
+          status: 200,
+          text: async () =>
+            JSON.stringify({
+              status: 'OK',
+              code: 200,
+              items: { tokenautenticacao: tokenMock },
+            }),
+        };
+      }
+      assert.equal(headers.Authorization, `Bearer ${tokenMock}`);
+      assert.equal(url.includes(tokenMock), false, 'token nunca pode ir em querystring');
+      assert.equal(url.includes(senhaTeste), false, 'senha nunca pode ir em querystring');
+
+      if (url.includes('CodigoDaEstacao=1046003')) {
+        return {
+          ok: true,
+          status: 200,
+          text: async () =>
+            JSON.stringify({
+              status: 'OK',
+              code: 200,
+              items: [
+                {
+                  codigoestacao: '1046003',
+                  Data_Hora_Medicao: '2026-12-30 14:00:00.0', // 17:00 UTC (dentro 24h)
+                  Chuva_Adotada: '12.40',
+                  Chuva_Adotada_Status: '0',
+                  Cota_Adotada: '145.50',
+                  Cota_Adotada_Status: '0',
+                  Vazao_Adotada: '42.10',
+                  Vazao_Adotada_Status: '0',
+                },
+                {
+                  codigoestacao: '1046003',
+                  Data_Hora_Medicao: '2026-12-30 13:00:00.0', // QC=2 (ruim -> descartado)
+                  Chuva_Adotada: '999.00',
+                  Chuva_Adotada_Status: '2',
+                  Cota_Adotada: '999.00',
+                  Cota_Adotada_Status: '2',
+                  Vazao_Adotada: '999.00',
+                  Vazao_Adotada_Status: '2',
+                },
+                {
+                  codigoestacao: '1046003',
+                  Data_Hora_Medicao: '2026-12-28 16:00:00.0', // 19:00 UTC (dentro 72h, fora 24h)
+                  Chuva_Adotada: '5.60',
+                  Chuva_Adotada_Status: '0',
+                  Cota_Adotada: '130.00',
+                  Cota_Adotada_Status: '0',
+                  Vazao_Adotada: '35.00',
+                  Vazao_Adotada_Status: '0',
+                },
+              ],
+            }),
+        };
+      }
+      // Estacao 22670000 retorna lista vazia
+      return {
+        ok: true,
+        status: 200,
+        text: async () => JSON.stringify({ status: 'OK', code: 200, items: [] }),
+      };
+    };
+
+    const res = await mod.captarTelemetriaAna({
+      inventario: { estacoes: estacoesMock },
+      env: {
+        ANA_HIDROWEB_IDENTIFICADOR: idTeste,
+        ANA_HIDROWEB_SENHA: senhaTeste,
+      },
+      fetchFn: fetchMock,
+      sleepFn: noSleep,
+      referencia: ref,
+    });
+
+    assert.equal(res.disponivel, true);
+    assert.ok(res.payload && res.texto && res.manifestTexto);
+
+    // 1 chamada OAuth + 2 telemetricas operando (convencional 1046001 e inativa 22510099 ignoradas)
+    assert.equal(chamadas.filter((c) => c.url === mod.URL_HIDROWEB_OAUTH).length, 1);
+    assert.equal(chamadas.length, 3);
+    assert.equal(chamadas.some((c) => c.url.includes('1046001')), false);
+    assert.equal(chamadas.some((c) => c.url.includes('22510099')), false);
+
+    assert.equal(res.payload.acesso, 'gestao_servidor');
+    assert.equal(res.payload.ttlHoras, 48);
+    assert.equal(res.payload.resumo.estacoesConsultadas, 2);
+    assert.equal(res.payload.resumo.estacoesComDados, 1);
+    assert.equal(res.payload.resumo.estacoesSemDados, 1);
+    assert.equal(res.payload.resumo.estacoesComFalha, 0);
+    assert.equal(res.payload.resumo.ignoradasConvencionais, 1);
+    assert.equal(res.payload.resumo.ignoradasInativas, 1);
+
+    const est1046003 = res.payload.estacoes.find((e) => e.codigo === '1046003');
+    assert.equal(est1046003?.status, 'ok');
+    assert.equal(est1046003?.chuva24hMm, 12.4);
+    assert.equal(est1046003?.chuva72hMm, 18);
+    assert.equal(est1046003?.ultimaCotaCm, 145.5);
+    assert.equal(est1046003?.ultimaVazaoM3s, 42.1);
+
+    const est22670000 = res.payload.estacoes.find((e) => e.codigo === '22670000');
+    assert.equal(est22670000?.status, 'sem_dados');
+    assert.equal(est22670000?.chuva24hMm, null);
+
+    // Anti-vazamento em saida e manifesto
+    for (const saida of [res.texto, res.manifestTexto]) {
+      assert.equal(saida.includes(tokenMock), false);
+      assert.equal(saida.includes(idTeste), false);
+      assert.equal(saida.includes(senhaTeste), false);
+      assert.equal(/Bearer\s+/i.test(saida), false);
+      assert.equal(/\beyJ[A-Za-z0-9_-]{8,}\./.test(saida), false);
+    }
+  });
+
+  it('falha estritamente em HTTP 401 no OAuth sem vazar credenciais na mensagem de erro', async () => {
+    const mod = await importAna(CAPTAR_ANA_URL);
+    const idTeste = '00000000000191-mock';
+    const senhaTeste = 'segredo-401-nao-vazar';
+
+    await assert.rejects(
+      () =>
+        mod.captarTelemetriaAna({
+          inventario: { estacoes: estacoesMock },
+          env: {
+            ANA_HIDROWEB_IDENTIFICADOR: idTeste,
+            ANA_HIDROWEB_SENHA: senhaTeste,
+          },
+          fetchFn: async () => ({ ok: false, status: 401, text: async () => 'Unauthorized' }),
+          sleepFn: noSleep,
+        }),
+      (err: Error) => {
+        assert.match(err.message, /HTTP 401/);
+        assert.equal(err.message.includes(idTeste), false);
+        assert.equal(err.message.includes(senhaTeste), false);
+        return true;
+      },
+    );
+  });
+
+  it('trata HTTP 429 parcial (1 estacao rate-limited, outra 200) e falha estritamente se todas derem 429', async () => {
+    const mod = await importAna(CAPTAR_ANA_URL);
+    const ref = new Date('2026-12-30T18:00:00.000Z');
+    const envMock = {
+      ANA_HIDROWEB_IDENTIFICADOR: 'id-429-mock',
+      ANA_HIDROWEB_SENHA: 'senha-429-mock',
+    };
+
+    // Parcial: 1046003 retorna 429 sempre, 22670000 retorna 200 vazio
+    const parcial = await mod.captarTelemetriaAna({
+      inventario: { estacoes: estacoesMock },
+      env: envMock,
+      sleepFn: noSleep,
+      referencia: ref,
+      fetchFn: async (url: string) => {
+        if (url === mod.URL_HIDROWEB_OAUTH) {
+          return {
+            ok: true,
+            status: 200,
+            text: async () => JSON.stringify({ items: { tokenautenticacao: tokenMock } }),
+          };
+        }
+        if (url.includes('1046003')) {
+          return { ok: false, status: 429, text: async () => 'Too Many Requests' };
+        }
+        return { ok: true, status: 200, text: async () => JSON.stringify({ items: [] }) };
+      },
+    });
+    assert.equal(parcial.disponivel, true);
+    assert.equal(parcial.payload?.resumo.estacoesComFalha, 1);
+    assert.equal(
+      parcial.payload?.estacoes.find((e) => e.codigo === '1046003')?.status,
+      'rate_limited',
+    );
+
+    // Total: todas as estacoes retornam 429 -> falha estrita sem gravar parcial
+    await assert.rejects(
+      () =>
+        mod.captarTelemetriaAna({
+          inventario: { estacoes: estacoesMock },
+          env: envMock,
+          sleepFn: noSleep,
+          referencia: ref,
+          fetchFn: async (url: string) => {
+            if (url === mod.URL_HIDROWEB_OAUTH) {
+              return {
+                ok: true,
+                status: 200,
+                text: async () => JSON.stringify({ items: { tokenautenticacao: tokenMock } }),
+              };
+            }
+            return { ok: false, status: 429, text: async () => 'Too Many Requests' };
+          },
+        }),
+      /falhou em todas as 2 estacoes telemetricas/,
+    );
+  });
+
+  it('bloqueia CHAVES_PROIBIDAS e vazamento de JWT/Bearer na validacao e sanitizacao', async () => {
+    const mod = await importAna(CAPTAR_ANA_URL);
+    const limpo = mod.sanitizarTextoSeguro(
+      `Erro Authorization: Bearer ${tokenMock} com segredo-abc`,
+      ['segredo-abc'],
+    );
+    assert.equal(limpo.includes(tokenMock), false);
+    assert.equal(limpo.includes('segredo-abc'), false);
+    assert.match(limpo, /\[REDACTED\]/);
+
+    assert.throws(
+      () => mod.verificarSemVazamentoSegredo(`{"x":"${tokenMock}"}`),
+      /padrao JWT/,
+    );
+    assert.throws(
+      () => mod.verificarSemVazamentoSegredo('{"x":"Bearer abcdefgh123456"}'),
+      /padrao Bearer/,
+    );
+    assert.throws(
+      () => mod.validarTelemetriaAna({ fonte: 'ana-telemetria', tokenautenticacao: 'x' }),
+      /campo proibido/,
+    );
+    assert.throws(
+      () => mod.validarTelemetriaAna({ fonte: 'ana-telemetria', leituras: [] }),
+      /campo proibido/,
+    );
   });
 });
