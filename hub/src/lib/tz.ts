@@ -50,6 +50,12 @@ export function dateBRTRange(dateBRT: string): [string, string] {
   ];
 }
 
+/** [início, fim] UTC do dia 1º do mês até o fim do dia de `now`, em BRT. */
+export function monthToDateBRTRange(now: Date = new Date()): [string, string] {
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: TZ }).format(now);
+  return [dateBRTRange(`${today.slice(0, 7)}-01`)[0], dateBRTRange(today)[1]];
+}
+
 /** Extrai a hora local BRT (0-23) de um Date. */
 export function hourBRT(d: Date): number {
   const s = new Intl.DateTimeFormat(LOCALE, {
@@ -103,6 +109,18 @@ export function fmtTimeBRT(d: Date | null | undefined): string {
     hour: '2-digit',
     minute: '2-digit',
   });
+}
+
+/**
+ * Selo de dado velho sem conexão (#268): "dados de 14:32 (sem conexão)".
+ * A hora é a da última atualização que deu certo, em BRT — nunca a de agora,
+ * para a cópia em cache não parecer medida ao vivo. null sem hora válida.
+ */
+export function offlineDataLabel(d: Date | string | null | undefined): string | null {
+  if (!d) return null;
+  const date = typeof d === 'string' ? new Date(d) : d;
+  if (Number.isNaN(date.getTime())) return null;
+  return `dados de ${fmtTimeBRT(date)} (sem conexão)`;
 }
 
 /** Formata data em BRT: "2026-03-20". */

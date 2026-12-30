@@ -13,15 +13,17 @@ from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .. import crypto, models, mp
+from .. import crypto, models, mp, settlement
 from ..config import get_settings
 from ..db import get_session
+from ..settlement import PAYOUT_TERM_BPS, platform_fee_cents
+from ..settlement import aware as _aware
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 log = logging.getLogger("payapi.orders")
 
 ALLOWED_MODULES = {"cardapio", "diaria", "ticket", "generico"}
-ALLOWED_METHODS = {"mp_link", "external"}
+ALLOWED_METHODS = {"mp_link", "external", "triovia_checkout"}
 TICKET_CATEGORIES = ("inteira", "meia", "isento", "pacote")
 MAX_ITEMS = 20
 
@@ -54,7 +56,8 @@ class OrderIn(BaseModel):
 
     place_id: str = Field(min_length=1, max_length=64)
     module: str = Field(pattern="^(cardapio|diaria|ticket|generico)$")
-    method: str = Field(pattern="^(mp_link|external)$", default="mp_link")
+    method: str = Field(pattern="^(mp_link|external|triovia_checkout)$", default="mp_link")
+    payout_term_days: int | None = Field(default=None)
     description: str = Field(default="", max_length=160)
     amount_cents: int | None = Field(default=None, gt=0)
     product: str = Field(default="entrada", max_length=80)
@@ -66,6 +69,11 @@ class OrderIn(BaseModel):
             raise ValueError("informe items ou amount_cents")
         if self.items is not None and not self.items:
             raise ValueError("items vazio")
+        if self.method == "triovia_checkout":
+            if self.payout_term_days not in PAYOUT_TERM_BPS:
+                raise ValueError("triovia_checkout exige payout_term_days 7, 15 ou 30")
+        elif self.payout_term_days is not None:
+            raise ValueError("payout_term_days so para triovia_checkout")
         return self
 
 
@@ -78,11 +86,6 @@ def summarize_items(items: list[OrderItemIn], limit: int = 80) -> str:
     """Resumo legivel e seguro para o payload do ticket: `2x Inteira + 1x Meia`."""
     text = " + ".join(f"{i.qty}x {_safe_label(i.product)}" for i in items)
     return text if len(text) <= limit else text[: limit - 3] + "..."
-
-
-def platform_fee_cents(amount_cents: int, bps: int) -> int:
-    """Taxa da plataforma em centavos — aritmetica inteira, half-up."""
-    return (amount_cents * bps + 5_000) // 10_000
 
 
 def _out(o: models.PaymentOrder) -> dict:
@@ -113,6 +116,12 @@ def _out(o: models.PaymentOrder) -> dict:
         "pix_qr_code": o.pix_qr_code,
         "pix_qr_base64": o.pix_qr_base64,
         "external_reference": o.external_reference,
+        "payout_term_days": o.payout_term_days or 0,
+        "payout_status": o.payout_status or "",
+        "payout_net_cents": (o.amount_cents - (o.platform_fee_cents or 0)) if o.method == "triovia_checkout" else None,
+        "paid_at": o.paid_at.isoformat() if o.paid_at else None,
+        "payout_due_at": o.payout_due_at.isoformat() if o.payout_due_at else None,
+        "payout_paid_at": o.payout_paid_at.isoformat() if o.payout_paid_at else None,
         "created_at": o.created_at.isoformat() if o.created_at else None,
         "updated_at": o.updated_at.isoformat() if o.updated_at else None,
     }
@@ -163,10 +172,16 @@ async def create_order(
     # Taxa da plataforma (PAYAPI_PLATFORM_FEE_BPS, 100 = 1%) so para quem usa
     # o checkout do app (mp_link), alem da taxa do proprio Mercado Pago.
     # `external` = dinheiro/PIX manual/maquininha do operador: taxa zero.
-    bps = s.platform_fee_bps if body.method == "mp_link" else 0
+    if body.method == "triovia_checkout":
+        bps = PAYOUT_TERM_BPS[body.payout_term_days]
+    elif body.method == "mp_link":
+        bps = s.platform_fee_bps
+    else:
+        bps = 0
     platform_fee = platform_fee_cents(amount, bps)
-    # Split na fonte (application_fee) so quando a conta integradora permite.
-    fee = platform_fee if s.mp_split_enabled else 0
+    # Split na fonte so mp_link; checkout acumulado cobra na conta TrioVia
+    # (sem application_fee) e repassa liquido no prazo.
+    fee = platform_fee if (s.mp_split_enabled and body.method == "mp_link") else 0
 
     order = models.PaymentOrder(
         order_ref=ref,
@@ -179,6 +194,7 @@ async def create_order(
         fee_cents=fee,
         platform_fee_bps=bps,
         platform_fee_cents=platform_fee,
+        payout_term_days=body.payout_term_days or 0,
         external_reference=ref,
         items=items,
     )
@@ -189,22 +205,26 @@ async def create_order(
         await session.commit()
         return _out(order)
 
-    acct = (
-        await session.execute(
-            select(models.PaymentAccount).where(
-                models.PaymentAccount.place_id == body.place_id,
-                models.PaymentAccount.status == "active",
+    if body.method == "triovia_checkout":
+        if not s.triovia_collector_token.strip():
+            raise HTTPException(503, "checkout acumulado TrioVia nao configurado (PAYAPI_TRIOVIA_COLLECTOR_TOKEN)")
+        seller_token = s.triovia_collector_token.strip()
+    else:
+        acct = (
+            await session.execute(
+                select(models.PaymentAccount).where(
+                    models.PaymentAccount.place_id == body.place_id,
+                    models.PaymentAccount.status == "active",
+                )
             )
-        )
-    ).scalar_one_or_none()
-    if not acct or not acct.access_token_enc:
-        raise HTTPException(
-            409,
-            "place sem conta MP conectada — use method=external ou conecte "
-            "via /oauth/connect",
-        )
-
-    seller_token = crypto.decrypt(s.fernet_key, acct.access_token_enc)
+        ).scalar_one_or_none()
+        if not acct or not acct.access_token_enc:
+            raise HTTPException(
+                409,
+                "place sem conta MP conectada — use method=triovia_checkout, "
+                "external ou conecte via /oauth/connect",
+            )
+        seller_token = crypto.decrypt(s.fernet_key, acct.access_token_enc)
     try:
         payment = await mp.create_pix_payment(
             seller_access_token=seller_token,
@@ -295,6 +315,7 @@ async def ledger(
     external_gross = 0
     fee_total = 0
     platform_fee_total = 0
+    platform_fee_pending = 0
     paid_count = 0
     ext_count = 0
     refunded_count = 0
@@ -310,6 +331,8 @@ async def ledger(
             mp_gross += o.amount_cents
             fee_total += o.fee_cents
             platform_fee_total += o.platform_fee_cents or 0
+            if o.method == "mp_link":
+                platform_fee_pending += max((o.platform_fee_cents or 0) - o.fee_cents, 0)
             bucket["count"] += 1
             bucket["gross_cents"] += o.amount_cents
             bucket["fee_cents"] += o.fee_cents
@@ -328,7 +351,33 @@ async def ledger(
                 cat["qty"] += it.qty
                 cat["gross_cents"] += it.subtotal_cents
 
+    now = dt.datetime.now(dt.UTC)
+    payout_by_term: dict[str, dict[str, int]] = {}
+    payout_pending_net = payout_due_net = payout_paid_out_net = payout_refunded = 0
+    for o in rows:
+        if o.method != "triovia_checkout":
+            continue
+        net = o.amount_cents - (o.platform_fee_cents or 0)
+        b = payout_by_term.setdefault(str(o.payout_term_days), {"count":0,"gross_cents":0,"fee_cents":0,"net_cents":0,"pending_net_cents":0,"due_net_cents":0,"paid_out_net_cents":0})
+        if o.status == "refunded":
+            payout_refunded += o.amount_cents
+            continue
+        if o.status != "paid":
+            continue
+        b["count"] += 1; b["gross_cents"] += o.amount_cents
+        b["fee_cents"] += o.platform_fee_cents or 0; b["net_cents"] += net
+        if o.payout_status == "paid_out":
+            b["paid_out_net_cents"] += net; payout_paid_out_net += net
+        elif o.payout_due_at and _aware(o.payout_due_at) <= now:
+            b["due_net_cents"] += net; payout_due_net += net
+        else:
+            b["pending_net_cents"] += net; payout_pending_net += net
     return {
+        "payout_by_term": payout_by_term,
+        "payout_pending_net_cents": payout_pending_net,
+        "payout_due_net_cents": payout_due_net,
+        "payout_paid_out_net_cents": payout_paid_out_net,
+        "payout_refunded_cents": payout_refunded,
         "place_id": place_id,
         "total_orders": len(rows),
         "paid_count": paid_count,
@@ -338,12 +387,63 @@ async def ledger(
         "external_gross_cents": external_gross,
         "total_gross_cents": mp_gross + external_gross,
         "fee_cents_total": fee_total,
-        # Taxa da plataforma devida (mp_link pago), com ou sem split na
-        # fonte; a diferenca para fee_cents_total e o que falta reconciliar.
+        # Taxa da plataforma devida, com ou sem split na fonte. A reconciliar
+        # so existe em mp_link sem split: no checkout acumulado a taxa ja sai
+        # do repasse e nao pode ser cobrada de novo.
         "platform_fee_cents_total": platform_fee_total,
-        "platform_fee_pending_cents": max(platform_fee_total - fee_total, 0),
+        "platform_fee_pending_cents": platform_fee_pending,
         "by_module": by_module,
         "by_category": by_category,
+    }
+
+
+@router.get("/statement")
+async def statement(
+    place_id: str = Query(min_length=1, max_length=64),
+    since: dt.datetime | None = Query(default=None),
+    until: dt.datetime | None = Query(default=None),
+    limit: int = Query(default=200, ge=1, le=500),
+    session: AsyncSession = Depends(get_session),
+):
+    """Extrato transparente do atrativo: bruto -> tarifas -> liquido -> repasse.
+
+    `totals` cobre o periodo inteiro mesmo quando `lines` e truncada;
+    `open_payouts` ignora o periodo e olha todo o historico.
+    """
+    P = models.PaymentOrder
+    base = select(P).where(P.place_id == place_id)
+    stmt = base.where(P.status.in_((*settlement.SETTLED, "refunded")))
+    if since:
+        stmt = stmt.where(P.created_at >= since)
+    if until:
+        stmt = stmt.where(P.created_at <= until)
+    now = dt.datetime.now(dt.UTC)
+    rows = (await session.execute(stmt.order_by(P.created_at.desc(), P.id.desc()))).scalars()
+    lines = [settlement.order_line(o, now) for o in rows]
+    open_rows = (
+        await session.execute(
+            base.where(
+                P.method == "triovia_checkout",
+                P.payout_status.in_(("pending", "refund_after_payout")),
+            )
+        )
+    ).scalars()
+    return {
+        "place_id": place_id,
+        "rules": {
+            "external_bps": 0,
+            "mp_link_bps": get_settings().platform_fee_bps,
+            "payout_term_bps": {str(k): v for k, v in PAYOUT_TERM_BPS.items()},
+            "fee_base": "gross",
+            "payout_starts_at": "payment_confirmed",
+            "payout_days": "calendar",
+        },
+        "totals": settlement.totals(lines),
+        "open_payouts": settlement.open_payouts(
+            [settlement.order_line(o, now) for o in open_rows]
+        ),
+        "lines": lines[:limit],
+        "truncated": len(lines) > limit,
     }
 
 
@@ -407,5 +507,31 @@ async def cancel_order(
     if o.status != "awaiting":
         raise HTTPException(409, f"order {o.status} nao pode ser cancelada")
     o.status = "cancelled"
+    await session.commit()
+    return _out(o)
+
+
+@router.post("/{order_ref}/mark-payout-paid")
+async def mark_payout_paid(order_ref: str, session: AsyncSession = Depends(get_session)):
+    """Registra repasse feito (transferencia externa/manual; nao move dinheiro)."""
+    o = (await session.execute(select(models.PaymentOrder).where(models.PaymentOrder.order_ref == order_ref))).scalar_one_or_none()
+    if not o:
+        raise HTTPException(404, "order nao encontrada")
+    if o.method != "triovia_checkout" or o.status != "paid":
+        raise HTTPException(409, "repasse so para triovia_checkout pago")
+    if o.payout_status == "paid_out":
+        raise HTTPException(409, "repasse ja registrado")
+    # Fail-closed (#160): so repassa quem esta `pending` com vencimento
+    # agendado. Linha legada sem payout_due_at ou com repasse cancelado por
+    # estorno (cancelled_refund/refund_after_payout) nunca vira paid_out.
+    if o.payout_status != "pending" or o.payout_due_at is None:
+        raise HTTPException(
+            409, f"repasse nao esta pendente agendado ({o.payout_status or 'sem status'})"
+        )
+    now = dt.datetime.now(dt.UTC)
+    if _aware(o.payout_due_at) > now:
+        raise HTTPException(409, f"repasse vence em {o.payout_due_at.isoformat()}")
+    o.payout_status = "paid_out"
+    o.payout_paid_at = now
     await session.commit()
     return _out(o)

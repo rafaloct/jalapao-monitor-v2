@@ -1,0 +1,17 @@
+appId: br.gov.to.jalapao.jalapao_monitor.staging
+name: Operador sintético — navegação retrato/paisagem (somente leitura)
+tags:
+  - smoke
+  - operator
+  - readonly
+---
+- launchApp
+- setOrientation: PORTRAIT
+- assertVisible:
+    text: ".*(Contas|SELECIONAR LOCAL DE MONITORAMENTO).*"
+- takeScreenshot: operator_portrait
+- setOrientation: LANDSCAPE_LEFT
+- assertVisible:
+    text: ".*(Contas|SELECIONAR LOCAL DE MONITORAMENTO).*"
+- takeScreenshot: operator_landscape
+- setOrientation: PORTRAIT

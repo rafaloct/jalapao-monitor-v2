@@ -1,9 +1,12 @@
 import 'dart:async';
-import 'dart:io';
+import 'dart:convert';
 
+import 'package:http/http.dart' as http;
 import 'package:pocketbase/pocketbase.dart';
 
 import '../db/outbox_store.dart';
+import 'auth_service.dart';
+import 'places/place_gallery.dart';
 
 /// Transporte indisponível (rede caiu, DNS, timeout, 5xx). O dreno da outbox
 /// aborta o lote inteiro — continuar só queimaria tentativas em cada op.
@@ -46,14 +49,31 @@ abstract class SyncSink {
 class PocketBaseSyncSink implements SyncSink {
   final PocketBase _pb;
 
+  /// Cliente da sessão do gestor (#323), quando logado. Cadastro de local
+  /// e galeria só são escritos pelo gestor nas regras do PocketBase; a
+  /// sessão do posto (operador) recebe 400/404 nessas ops. Sem gestor
+  /// logado, cai na sessão do posto e a op falha visível/retenta — nunca
+  /// some em silêncio.
+  final PocketBase? Function() _gestorClient;
+
   // Nota: `pb.autoCancellation(false)` é regra do Hub (JS SDK) — não existe
   // no SDK Dart 0.23.x, que não suporta cancelamento automático de requests.
-  PocketBaseSyncSink(this._pb);
+  PocketBaseSyncSink(this._pb, {PocketBase? Function()? gestorClient})
+    : _gestorClient = gestorClient ?? (() => AuthService.activeGestorClient);
+
+  PocketBase _clientFor(OutboxOp op) =>
+      (op.entityType == OutboxStore.entityPlace ||
+          op.entityType == OutboxStore.entityPlaceGallery)
+      ? (_gestorClient() ?? _pb)
+      : _pb;
 
   @override
   Future<DateTime?> apply(OutboxOp op) async {
+    if (op.entityType == OutboxStore.entityPlaceGallery) {
+      return _applyPlaceGallery(op, _clientFor(op));
+    }
     try {
-      final collection = _pb.collection(op.collection);
+      final collection = _clientFor(op).collection(op.collection);
       final body = op.payload;
       final headers = _envelopeHeaders(op);
       if (op.operation == OutboxStore.opCreate) {
@@ -64,6 +84,16 @@ class PocketBaseSyncSink implements SyncSink {
           if (_isDuplicate(e)) return null; // replay de op já confirmada
           rethrow;
         }
+      } else if (op.operation == OutboxStore.opUpdate) {
+        // PATCH parcial (#370): update puro. 404 aqui é falha da op
+        // (place inexistente/sem permissão do gerente), nunca create —
+        // criar registro só com o campo parcial seria fantasma.
+        final rec = await collection.update(
+          op.entityId,
+          body: body,
+          headers: headers,
+        );
+        return _serverReceivedAt(rec);
       } else {
         try {
           final rec = await collection.update(
@@ -89,7 +119,106 @@ class PocketBaseSyncSink implements SyncSink {
       rethrow;
     } on TimeoutException catch (e) {
       throw SyncUnavailableException(e);
-    } on SocketException catch (e) {
+    } on http.ClientException catch (e) {
+      throw SyncUnavailableException(e);
+    }
+  }
+
+  /// GAL-1 (#323): upload multipart da galeria para `places.gallery`
+  /// (append via campo `gallery+`). Idempotente em retry: foto cujo prefixo
+  /// `gal_<hash16>` já está na galeria remota não sobe de novo. Arquivo
+  /// local sumido é falha visível da op (markFailed + last_error), nunca
+  /// sucesso silencioso. Place ainda não sincronizado (404) também falha
+  /// e retenta no próximo ciclo, depois que a op P0 do cadastro drenar.
+  Future<DateTime?> _applyPlaceGallery(OutboxOp op, PocketBase pb) async {
+    try {
+      final placeId = op.payload['place_id'] as String? ?? op.entityId;
+      final queued = ((op.payload['files'] as List?) ?? const [])
+          .whereType<Map>()
+          .map(
+            (e) => PlaceGalleryPhoto.fromJson(
+              e.map((k, v) => MapEntry(k.toString(), v)),
+            ),
+          )
+          .toList();
+      if (queued.isEmpty) return null;
+
+      final current = await pb
+          .collection('places')
+          .getOne(placeId, fields: 'id,gallery,updated');
+      final remote = ((current.data['gallery'] as List?) ?? const [])
+          .whereType<String>()
+          .toList();
+      final pending = PlaceGallery.pendingUploads(
+        queued: queued,
+        remoteGalleryFileNames: remote,
+      );
+      if (pending.isEmpty) return _serverReceivedAt(current);
+      if (remote.length + pending.length > PlaceGallery.maxPhotos) {
+        throw ClientException(
+          statusCode: 400,
+          response: {
+            'message':
+                'Galeria já tem ${remote.length} foto(s); '
+                'máximo de ${PlaceGallery.maxPhotos} por local.',
+          },
+        );
+      }
+
+      // Multipart via package:http nas duas plataformas (dart:io não
+      // existe no navegador; os bytes vêm do arquivo nativo ou da box
+      // Hive web — ver place_gallery_*.dart).
+      final uri = Uri.parse(
+        '${pb.baseURL}/api/collections/places/records/$placeId',
+      );
+      final request = http.MultipartRequest('PATCH', uri);
+      if (pb.authStore.isValid) {
+        request.headers['Authorization'] = pb.authStore.token;
+      }
+      request.headers.addAll(_envelopeHeaders(op));
+      for (final photo in pending) {
+        final bytes = await PlaceGallery.readPhotoBytes(photo.path);
+        if (bytes == null) {
+          throw ClientException(
+            statusCode: 400,
+            response: {
+              'message':
+                  'Foto da galeria não encontrada no aparelho '
+                  '(${photo.uploadName}). Reabra o cadastro e escolha de novo.',
+            },
+          );
+        }
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            'gallery+',
+            bytes,
+            filename: photo.uploadName,
+          ),
+        );
+      }
+      final streamed = await request.send();
+      final text = await streamed.stream.bytesToString();
+      if (streamed.statusCode < 200 || streamed.statusCode >= 300) {
+        throw ClientException(
+          url: uri,
+          statusCode: streamed.statusCode,
+          response: {'message': text},
+        );
+      }
+      final decoded = jsonDecode(text);
+      if (decoded is Map<String, dynamic>) {
+        final updated = decoded['updated'];
+        if (updated is String) return DateTime.tryParse(updated)?.toUtc();
+      }
+      return null;
+    } on ClientException catch (e) {
+      if (e.statusCode == 0 || e.statusCode >= 500) {
+        throw SyncUnavailableException(e);
+      }
+      rethrow;
+    } on TimeoutException catch (e) {
+      throw SyncUnavailableException(e);
+    } on http.ClientException catch (e) {
       throw SyncUnavailableException(e);
     }
   }

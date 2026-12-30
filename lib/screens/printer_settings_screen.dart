@@ -315,7 +315,7 @@ class _PrinterSettingsScreenState extends State<PrinterSettingsScreen> {
                               : 'Saúde: ${s?.health.name ?? '-'}'),
                       style: const TextStyle(
                         color: JalapaoTheme.textMuted,
-                        fontSize: 13,
+                        fontSize: 14,
                       ),
                     ),
                   ],
@@ -434,7 +434,7 @@ class _PrinterSettingsScreenState extends State<PrinterSettingsScreen> {
                       title: Text(c.label),
                       subtitle: Text(
                         c.host ?? c.devicePath ?? c.macAddress ?? '',
-                        style: const TextStyle(fontSize: 12),
+                        style: const TextStyle(fontSize: 14),
                       ),
                       value: c,
                     ),
@@ -489,7 +489,7 @@ class _PrinterSettingsScreenState extends State<PrinterSettingsScreen> {
             title: const Text('Lê status do dispositivo'),
             subtitle: const Text(
               'Só ative se a impressora responder a sonda de status',
-              style: TextStyle(fontSize: 12),
+              style: TextStyle(fontSize: 14),
             ),
             value: _canQueryStatus,
             onChanged: (v) => setState(() => _canQueryStatus = v),
@@ -530,7 +530,7 @@ class _Card extends StatelessWidget {
             title,
             style: const TextStyle(
               color: JalapaoTheme.textMuted,
-              fontSize: 11,
+              fontSize: 14,
               fontWeight: FontWeight.w800,
               letterSpacing: 1,
             ),

@@ -8,16 +8,19 @@ payment (pending -> approved -> refunded) continuem sendo aplicadas.
 """
 import hashlib
 import hmac as hmac_mod
+import datetime as dt
+import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .. import crypto, models, mp, tickets as tlib
+from .. import crypto, models, mp, settlement, tickets as tlib
 from ..config import get_settings
 from ..db import get_session
 
 router = APIRouter(tags=["webhooks"])
+logger = logging.getLogger("jalapao_pay_api.webhooks")
 
 STATUS_MAP = {
     "approved": "paid",
@@ -30,12 +33,27 @@ STATUS_MAP = {
     "charged_back": "refunded",
 }
 
+# Transicoes monotonicas (#160): webhook fora de ordem nao regride nem
+# ressuscita order. `paid` so avanca p/ `refunded`; `refunded` e terminal
+# (um `approved` tardio nao pode reabrir repasse ja cancelado por estorno).
+# `cancelled` local ainda aceita liquidacao tardia (`paid`/`refunded`): o
+# dinheiro que entrou de verdade tem de aparecer no ledger.
+ALLOWED_TRANSITIONS = {
+    "awaiting": {"paid", "cancelled", "refunded"},
+    "paid": {"refunded"},
+    "cancelled": {"paid", "refunded"},
+    "refunded": set(),
+    "external_confirmed": set(),
+}
+
 
 def _valid_signature(request: Request, data_id: str) -> bool:
     """x-signature: ts=<ts>,v1=<hmac-sha256 do manifest> — doc MP webhooks."""
     s = get_settings()
-    if not s.mp_webhook_secret:
-        return True  # secret ausente (#manual) — valida so via fetch-by-id
+    if not s.mp_webhook_secret.strip():
+        # So chega aqui na transicao explicita (handler recusa 503 antes,
+        # salvo PAYAPI_ALLOW_EMPTY_WEBHOOK_SECRET=true): valida via fetch-by-id.
+        return True
     sig = request.headers.get("x-signature", "")
     parts = dict(p.split("=", 1) for p in sig.split(",") if "=" in p)
     ts, v1 = parts.get("ts"), parts.get("v1")
@@ -44,13 +62,28 @@ def _valid_signature(request: Request, data_id: str) -> bool:
     req_id = request.headers.get("x-request-id", "")
     manifest = f"id:{data_id.lower()};request-id:{req_id};ts:{ts};"
     digest = hmac_mod.new(
-        s.mp_webhook_secret.encode(), manifest.encode(), hashlib.sha256
+        s.mp_webhook_secret.strip().encode(), manifest.encode(), hashlib.sha256
     ).hexdigest()
     return hmac_mod.compare_digest(digest, v1)
 
 
 @router.post("/webhooks/mp")
 async def mp_webhook(request: Request, session: AsyncSession = Depends(get_session)):
+    # Fail-closed: sem secret nao da para validar x-signature; recusar 503
+    # (MP reentrega) em vez de aceitar webhook nao assinado. Transicao so
+    # com PAYAPI_ALLOW_EMPTY_WEBHOOK_SECRET=true explicito (default false).
+    settings = get_settings()
+    if not settings.mp_webhook_secret.strip():
+        if not settings.allow_empty_webhook_secret:
+            logger.error(
+                "PAYAPI_MP_WEBHOOK_SECRET vazia: webhook recusado (fail-closed 503)"
+            )
+            raise HTTPException(503, "PAYAPI_MP_WEBHOOK_SECRET não configurada")
+        logger.warning(
+            "PAYAPI_MP_WEBHOOK_SECRET vazia e "
+            "PAYAPI_ALLOW_EMPTY_WEBHOOK_SECRET=true: webhook sem assinatura "
+            "(transição explícita)"
+        )
     raw_body = await request.body()
     body_json: dict = {}
     if raw_body:
@@ -123,7 +156,7 @@ async def mp_webhook(request: Request, session: AsyncSession = Depends(get_sessi
         await session.commit()
         return {"status": "orphan"}
 
-    # Fonte da verdade: fetch do payment com token do seller
+    # Fonte da verdade: fetch com token do seller ou coletor TrioVia (#160)
     s = get_settings()
     acct = (
         await session.execute(
@@ -132,7 +165,40 @@ async def mp_webhook(request: Request, session: AsyncSession = Depends(get_sessi
             )
         )
     ).scalar_one_or_none()
-    if not acct or not acct.access_token_enc:
+    if order.method == "triovia_checkout":
+        if not s.triovia_collector_token.strip():
+            session.add(models.PaymentEvent(topic=topic, mp_id=data_id, event_key=event_key, order_id=order.id, raw_hmac_sha256=body_sha))
+            await session.commit()
+            return {"status": "no_collector_token"}
+        seller_token = s.triovia_collector_token.strip()
+    elif not acct or not acct.access_token_enc:
+        session.add(models.PaymentEvent(topic=topic, mp_id=data_id, event_key=event_key, order_id=order.id, raw_hmac_sha256=body_sha))
+        await session.commit()
+        return {"status": "no_seller_token"}
+    else:
+        seller_token = crypto.decrypt(s.fernet_key, acct.access_token_enc)
+
+    try:
+        payment = await mp.get_payment(seller_token, str(data_id))
+    except mp.MpError:
+        return {"status": "fetch_failed"}
+
+    mp_fee = settlement.mp_fee_from_payment(payment)
+    if mp_fee is not None:
+        order.mp_fee_cents = mp_fee
+
+    new_status = STATUS_MAP.get(payment.get("status", ""), order.status)
+    if new_status != order.status and new_status not in ALLOWED_TRANSITIONS.get(
+        order.status, set()
+    ):
+        logger.warning(
+            "webhook MP %s: transicao %s -> %s recusada (fora de ordem); "
+            "order %s mantida",
+            data_id,
+            order.status,
+            new_status,
+            order.order_ref,
+        )
         session.add(
             models.PaymentEvent(
                 topic=topic,
@@ -143,20 +209,20 @@ async def mp_webhook(request: Request, session: AsyncSession = Depends(get_sessi
             )
         )
         await session.commit()
-        return {"status": "no_seller_token"}
-
-    seller_token = crypto.decrypt(s.fernet_key, acct.access_token_enc)
-    try:
-        payment = await mp.get_payment(seller_token, str(data_id))
-    except mp.MpError:
-        return {"status": "fetch_failed"}
-
-    new_status = STATUS_MAP.get(payment.get("status", ""), order.status)
+        return {"status": "ignored_transition", "order_status": order.status}
     if new_status != order.status:
         order.status = new_status
+        now = dt.datetime.now(dt.UTC)
+        if new_status == "paid" and order.paid_at is None:
+            order.paid_at = now
+            if order.method == "triovia_checkout":
+                order.payout_status = "pending"
+                order.payout_due_at = now + dt.timedelta(days=order.payout_term_days or 30)
+        if new_status == "refunded" and order.method == "triovia_checkout":
+            order.payout_status = "refund_after_payout" if order.payout_status == "paid_out" else "cancelled_refund"
 
     issued_ticket_id: str | None = None
-    if order.status == "paid" and order.module == "ticket" and acct.ticket_priv_enc:
+    if order.status == "paid" and order.module == "ticket" and acct and acct.ticket_priv_enc:
         existing_ticket = (
             await session.execute(
                 select(models.Ticket).where(models.Ticket.order_id == order.id)

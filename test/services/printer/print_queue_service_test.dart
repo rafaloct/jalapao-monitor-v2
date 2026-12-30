@@ -254,6 +254,29 @@ void main() {
     );
   });
 
+  test('drain imprime além do lote de 50 sem novo gatilho (#6)', () async {
+    final manager = managerFor(PrinterTransport.lan);
+    final fake = manager.adapter as FakePrinterAdapter;
+    // 51 jobs pending acumulados offline (ex.: dia sem impressora): o
+    // pendingBatch devolve 50 por vez, mas um único recoverAndDrain no
+    // boot tem de esvaziar a fila — o 51º não pode esperar outro enqueue.
+    for (var i = 0; i < 51; i++) {
+      await jobs.enqueue(
+        PendingPrintJob(
+          jobRef: 'prj_lote_$i',
+          documentKind: 'queue_ticket',
+          linkedRef: 'rcp_lote_$i',
+          payload: Uint8List.fromList('X'.codeUnits),
+        ),
+      );
+    }
+    final queue = PrintQueueService(jobs, manager, outbox);
+    addTearDown(queue.dispose);
+    await queue.recoverAndDrain();
+    expect(fake.printed, hasLength(51));
+    expect(await queue.pendingCount, 0);
+  });
+
   test('payload do evento print_jobs não vaza endereço físico', () async {
     final manager = managerFor(PrinterTransport.lan);
     final queue = PrintQueueService(jobs, manager, outbox);
@@ -271,4 +294,50 @@ void main() {
       expect(json, isNot(contains('/dev/')));
     }
   });
+
+  test('Fake nextResult ok registra printed e volta a ready', () async {
+    final fake = FakePrinterAdapter();
+    addTearDown(fake.dispose);
+    await fake.connect();
+    fake.nextResult = const PrintResult.ok();
+    final r = await fake.printDocument(
+      PrintDocument(jobRef: 'prj_fake_ok', payload: Uint8List.fromList([65])),
+    );
+    expect(r.ok, isTrue);
+    expect(fake.printed, hasLength(1));
+    expect((await fake.queryStatus()).state, PrinterAdapterState.ready);
+    // Replay do fake: assinante tardio recebe ready.
+    expect((await fake.statusStream.first).state, PrinterAdapterState.ready);
+  });
+
+  test(
+    'PrintQueue criada com adapter já ready drena pendente (replay)',
+    () async {
+      final manager = managerFor(PrinterTransport.lan);
+      final fake = manager.adapter as FakePrinterAdapter;
+      await fake.connect();
+      // Manager já observou ready; job pendente entra direto na store.
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(
+        (await manager.statusStream.first).state,
+        PrinterAdapterState.ready,
+      );
+      await jobs.enqueue(
+        PendingPrintJob(
+          jobRef: 'prj_replay_ready',
+          documentKind: 'queue_ticket',
+          linkedRef: 'rcp_replay',
+          payload: Uint8List.fromList('X'.codeUnits),
+        ),
+      );
+      final queue = PrintQueueService(jobs, manager, outbox);
+      addTearDown(queue.dispose);
+      // Sem enqueue/connect novo: só o replay ready dispara o dreno.
+      for (var i = 0; i < 50 && fake.printed.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(fake.printed, hasLength(1));
+      expect(await queue.pendingCount, 0);
+    },
+  );
 }

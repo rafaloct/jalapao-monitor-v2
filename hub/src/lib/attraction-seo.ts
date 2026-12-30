@@ -32,6 +32,12 @@ import {
 } from './public-attractions';
 import { isoTimeBRT } from './tz';
 import type { PlaceWithStats } from './types';
+import {
+  LEGACY_PRIVACY_PATH,
+  LEGACY_TERMS_PATH,
+  PRIVACY_PATH,
+  TERMS_PATH,
+} from './legal-identity';
 
 // ── Horário de funcionamento ───────────────────────────────────────────────
 
@@ -153,6 +159,9 @@ export function buildAtrativosSitemap(
     .sort();
   return [
     { url: `${siteUrl}/atrativos`, changeFrequency: 'hourly', priority: 1 },
+    // Privacidade/termos canônicos (#268): URL pública exigida pela Play Store.
+    { url: `${siteUrl}${PRIVACY_PATH}`, changeFrequency: 'monthly', priority: 0.3 },
+    { url: `${siteUrl}${TERMS_PATH}`, changeFrequency: 'monthly', priority: 0.3 },
     ...ids.map((id) => ({
       url: `${siteUrl}/atrativos/${encodeURIComponent(id)}`,
       changeFrequency: 'hourly' as const,
@@ -177,10 +186,13 @@ export function buildAtrativosRobots(siteUrl: string | null): MetadataRoute.Robo
           '/_next/image',
           '/api/atrativos/',
           '/favicon.ico',
-          // Digital Asset Links da TWA do turista (#268) e a política exigida pela Play.
+          // Digital Asset Links da TWA do turista (#268) e a política exigida pela Play:
+          // canônicas em /atrativos/... e legadas na raiz (redirect permanente).
           '/.well-known/',
-          '/privacidade',
-          '/termos',
+          PRIVACY_PATH,
+          TERMS_PATH,
+          LEGACY_PRIVACY_PATH,
+          LEGACY_TERMS_PATH,
         ],
         disallow: '/',
       },

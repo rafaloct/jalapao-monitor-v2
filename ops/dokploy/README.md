@@ -1,6 +1,6 @@
 # Deploy no Dokploy — Jalapão Monitor (PocketBase + Hub)
 
-Deploy versionado para o host **ipex** (`46.202.150.132`), projeto Dokploy
+Deploy versionado para o host **ipex**, projeto Dokploy
 `jalapao-monitor`, isolado do Desenvolve TO. Contexto:
 `docs/operations/CLOUDFLARE_BACKEND.md` e `docs/operations/ENVIRONMENTS.md`.
 
@@ -23,7 +23,7 @@ Deploy versionado para o host **ipex** (`46.202.150.132`), projeto Dokploy
 | production | `https://pb-jalapao.ipexdesenvolvimento.cloud` | `https://jalapao.ipexdesenvolvimento.cloud` |
 
 DNS: records A proxied na zona Cloudflare `ipexdesenvolvimento.cloud`
-apontando para `46.202.150.132`; TLS terminado pelo Traefik/Dokploy
+apontando para o host ipex; TLS terminado pelo Traefik/Dokploy
 (Let's Encrypt).
 
 ## Passo a passo no Dokploy

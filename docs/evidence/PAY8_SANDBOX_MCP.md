@@ -85,4 +85,61 @@ Blocos **aprovados (`complete`)**:
 1. **Escopo técnico de sandbox (`PAY-8`) validado fim-a-fim:**
    - Código do `pay-api` (`POST /v1/payments` PIX + `statement_descriptor` + `GET /v1/payments/{id}` + HMAC normalizado) testado ao vivo com token `TEST-` (`1357283849`) + QR PIX real + entrega real de webhook HTTP 200 no `pay-staging` (`1355827679697230`).
 2. **Medição formal de qualidade (`quality_evaluation`) em Payments API (`developers/pt/support/38022`):**
-   - Aguarda o primeiro `payment_id` com **credenciais de produção** após abertura do CNPJ TrioVia e liberação do gate `D6 / PAY-CNPJ` (`PAYAPI_MP_CLIENT_ID`, `PAYAPI_MP_CLIENT_SECRET`, `PAYAPI_MP_WEBHOOK_SECRET` no Dokploy).
+   - Aguarda o primeiro `payment_id` com **credenciais de produção** da
+     aplicação PJ no `pay-api` (resíduo do gate `D6 / PAY-CNPJ` abaixo).
+3. **Atualização 2026-12-18 — sub-gate CNPJ/conta/aplicação/webhook:**
+   - CNPJ ativo `70.750.195/0001-72` (ANTRANPOTECH SOLUCOES E PROJETOS
+     TRIO VIA LTDA, fantasia TRIOVIA, ME, Palmas/TO, ATIVA desde
+     07/12/2026); conta Mercado Pago PJ (`adm@triovia.org`) criada;
+     aplicação de produção "Jalapao Monitor" (Checkout Pro) ativada; MCP
+     oficial conectado; webhook de produção configurado para
+     `https://jalapao-pay.ipexdesenvolvimento.cloud/webhooks/mp`
+     (tópicos `payment`/`order`).
+   - **Não aplicado/validado:** o trio `PAYAPI_MP_CLIENT_ID` /
+     `PAYAPI_MP_CLIENT_SECRET` / `PAYAPI_MP_WEBHOOK_SECRET` ainda não foi
+     aplicado ao `pay-api` — troca conjunta com backup, re-OAuth do seller
+     sob a aplicação PJ e pagamento real + estorno/conciliação seguem
+     pendentes. Split segue `false`/não validado; as evidências sandbox
+     acima (mock/teste) ≠ Mercado Pago real, e `#168` não fecha por esta
+     atualização.
+
+---
+
+## 7. Atualização 2026-12-19 — ticket Ed25519 e `quality_evaluation` (sem novo dinheiro real)
+
+Sem repetir Pix teste, sem alterar produção/preço/split/credenciais/seller:
+
+- **Prova PJ já registrada na issue:** OAuth seller `triovia-teste-168`, Pix
+  real R$ 1,00 `paid` via webhook, ledger conciliado, estorno `refunded`,
+  ledger zerado, split desligado. Isso supera o resíduo do §6.3 (trio
+  aplicado e prova executada), mas não fecha seller/atrativo real, split
+  comercial, NF, LGPD nem go-live em campo.
+- **Ticket `JLPAY1:` Ed25519 (sintético):** código em
+  `ops/pay-api/app/tickets.py` (emissão/parse/verify com expiração e
+  assinatura por place) coberto por `tests/test_tickets.py` (roundtrip,
+  namespace estrangeiro, chave errada/adulteração e — corrigido neste PR —
+  expiração de fato rejeitada), `tests/test_tickets_api.py` (emissão
+  idempotente, pubkey, verify) e `tests/test_orders_webhooks.py`
+  (auto-emissão no `paid`, rejeição após `refunded`). Evidência in-process
+  anterior: `verified=True` (§3).
+- **`quality_evaluation` na aplicação PJ (somente leitura, 2026-12-19):**
+  `application_list` via MCP oficial retornou 1 app — `Jalapao Monitor`
+  (`5285079629607119`, Checkout Pro / integrated API `orders`,
+  `Homologated (payments scope): yes`). Porém `quality_checklist` falhou
+  com `OAuth ownership validation failed` (credencial atual do conector é
+  API key, não OAuth do dono) e `list_test_orders` retornou
+  `The application does not have a test seller configured yet.`
+  Logo `quality_evaluation` **não** foi executado na PJ: pela descrição
+  atual da ferramenta ele exige pagamento/order com credenciais TEST dos
+  últimos 7 dias (`order_id` p/ Orders API, `payment_id` p/ Payments API),
+  sem exigir credenciais de produção.
+- **O que falta exatamente para fechar o escopo original:** (1) conectar o
+  MCP Mercado Pago via OAuth da conta PJ dona do app `5285079629607119`;
+  (2) configurar test seller/sandbox nessa aplicação e gerar order/payment
+  TEST sintético (sem dinheiro real); (3) rodar `quality_evaluation` e
+  atingir o mínimo, tratando os itens pendentes — no app Orders anterior
+  eram `107` (`statement_descriptor`, peso 36; em Orders PIX o campo é
+  rejeitado, depende de "Nome para extratos" na conta) e `998`
+  (notificações/webhook `order`, peso 28), score 36/73 (§5);
+  (4) fora do sandbox: seller/atrativo real, decisão de split, NF, LGPD e
+  go-live em campo (gates de Rafael). Até lá `#168` permanece aberta.

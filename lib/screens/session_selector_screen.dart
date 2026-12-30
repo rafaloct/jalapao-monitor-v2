@@ -323,7 +323,7 @@ class _PlaceCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: color,
-                        fontSize: 11,
+                        fontSize: 14,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.6,
                       ),
@@ -381,7 +381,7 @@ class _PlaceCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: JalapaoTheme.textMuted,
-                              fontSize: 12,
+                              fontSize: 14,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -409,7 +409,7 @@ class _PlaceCard extends StatelessWidget {
                       : 'Sem limite físico definido',
                   style: const TextStyle(
                     color: JalapaoTheme.textMuted,
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

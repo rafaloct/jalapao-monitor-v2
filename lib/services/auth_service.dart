@@ -44,6 +44,15 @@ class AuthService extends ChangeNotifier {
   );
 
   bool _isLoggedIn = false;
+
+  /// Cliente PocketBase da sessão do gestor logado (#323): o cadastro de
+  /// local só existe no Painel do Gestor, mas a outbox drena com a sessão
+  /// do posto (operador), que as regras do PocketBase não deixam criar
+  /// `places` nem escrever `places.gallery` (400/404 em campo, 20603).
+  /// O sink de sync usa este cliente — quando há gestor logado — só para
+  /// as ops de place/galeria; o restante segue na sessão do posto.
+  static PocketBase? _activeGestorClient;
+  static PocketBase? get activeGestorClient => _activeGestorClient;
   String? _gestorName;
 
   /// Futuro da inicialização (purge de PIN legado + restauração de sessão).
@@ -104,6 +113,7 @@ class AuthService extends ChangeNotifier {
       }
       await _ss.write(key: _tokenKey, value: pb.authStore.token);
       _isLoggedIn = true;
+      _activeGestorClient = pb;
       _gestorName = _configBox.get(_nameKey) as String?;
       notifyListeners();
     } on ClientException catch (e) {
@@ -156,6 +166,7 @@ class AuthService extends ChangeNotifier {
       await _ss.write(key: _tokenKey, value: pb.authStore.token);
       await _configBox.put(_nameKey, email); // nome não é sensível
       _isLoggedIn = true;
+      _activeGestorClient = pb;
       _gestorName = email;
       notifyListeners();
       return null;
@@ -176,6 +187,7 @@ class AuthService extends ChangeNotifier {
 
   /// Logout do gestor — limpa token do secure storage
   Future<void> logout() async {
+    if (identical(_activeGestorClient, pb)) _activeGestorClient = null;
     pb.authStore.clear();
     await _ss.delete(key: _tokenKey);
     await _configBox.delete(_nameKey);
@@ -201,10 +213,23 @@ class AuthService extends ChangeNotifier {
           );
       return true;
     } on ClientException catch (e) {
-      if (e.statusCode == 401 || e.statusCode == 403 || e.statusCode == 404) {
+      // 404 aqui não é falta de login: o PocketBase responde 404 quando a
+      // updateRule de `places` nega a transição (ex.: CLPI pendente/veto —
+      // APR-1, migration 1798700000) ou o registro não existe. Logar
+      // "requires auth" com a gestora logada mandou o diagnóstico para o
+      // lugar errado no fechamento da #323.
+      if (e.statusCode == 401 || e.statusCode == 403) {
         debugPrint(
-          '[AuthService] Approve requires PocketBase auth. '
-          'Configure usuário gestor em ${AppConfig.pbUrl}/_/',
+          '[AuthService] Approve recusado por autenticação '
+          '(${e.statusCode}). Sessão do gestor inválida ou expirada.',
+        );
+        return false;
+      }
+      if (e.statusCode == 404) {
+        debugPrint(
+          '[AuthService] Approve negado pela regra do servidor (404): '
+          'place inexistente ou transição para active barrada '
+          '(CLPI pendente/veto/visibilidade restrita).',
         );
         return false;
       }
@@ -225,10 +250,10 @@ class AuthService extends ChangeNotifier {
           .update(placeId, body: {'status': 'rejected'});
       return true;
     } on ClientException catch (e) {
-      if (e.statusCode == 401 || e.statusCode == 403 || e.statusCode == 404) {
-        debugPrint('[AuthService] Reject requires PocketBase auth.');
-        return false;
-      }
+      // Idem approvePlace: 404 é regra/inexistência, não falta de login.
+      debugPrint(
+        '[AuthService] Reject recusado pelo servidor (${e.statusCode}).',
+      );
       return false;
     } catch (e) {
       debugPrint('[AuthService] Reject place error: $e');

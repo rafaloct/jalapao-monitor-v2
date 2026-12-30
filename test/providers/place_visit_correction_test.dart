@@ -130,6 +130,29 @@ void main() {
       expect(mutation.payload['status'], 'cancelled');
     });
 
+    test('#322 desfaz cancelamento dentro de 30 s com trilha', () async {
+      seedVisit(notes: 'nota original');
+      await provider.cancelVisit('pv_1', 'erro');
+      expect(provider.canUndoCancel('pv_1'), isTrue);
+
+      final ok = await provider.undoCancelVisit(
+        'pv_1',
+        actorId: 'operador:TAB-CORR',
+      );
+
+      expect(ok, isTrue);
+      final v = placeVisitsBox.get('pv_1')!;
+      expect(v.status, 'visiting');
+      expect(v.notes, contains('nota original'));
+      expect(v.notes, contains('cancelamento desfeito'));
+      expect(provider.getCurrentOccupancy('place_1'), 4);
+      // Segunda chamada: janela consumida, não desfaz de novo.
+      expect(
+        await provider.undoCancelVisit('pv_1', actorId: 'operador:TAB-CORR'),
+        isFalse,
+      );
+    });
+
     test('visita inexistente e no-op silencioso', () async {
       await provider.cancelVisit('pv_inexistente', 'erro');
       expect(placeVisitsBox.get('pv_inexistente'), isNull);

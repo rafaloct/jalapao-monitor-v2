@@ -284,7 +284,7 @@ class _TicketVerifyScreenState extends State<TicketVerifyScreen> {
                     ? 'Verificado no servidor (online)'
                     : 'Verificado offline neste tablet',
                 style: const TextStyle(
-                  fontSize: 13,
+                  fontSize: 14,
                   color: JalapaoTheme.textMuted,
                 ),
               ),
@@ -353,7 +353,7 @@ class _TicketVerifyScreenState extends State<TicketVerifyScreen> {
               'A verificação registra a conferência e nunca bloqueia o '
               'acesso do visitante.',
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 14,
                 height: 1.35,
                 color: JalapaoTheme.textMuted,
               ),

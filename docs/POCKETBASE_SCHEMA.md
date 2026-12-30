@@ -27,7 +27,19 @@ RES-01: `reservations.table_label`/`channel` + collections `receipts`,
 `1797400000_ofr1_place_offers.js` (`place_offers` para avisos/ofertas
 espontâneos do dia — OFR-01) e
 `1797300000_mgr1_place_merge_events.js` (trilha append-only de consolidação de
-cadastros duplicados pelo gestor — MGR-1).
+cadastros duplicados pelo gestor — MGR-1) e
+`1798000000_fol1_folio_foundation.js` (fundação do folio — FOL-01
+Incremento 1: `guest_folio`, `folio_charge`, `meal_order`, spec
+`docs/contracts/folio.md`) e
+`1798300000_fol5_conta_servico_sec3.js` (escrita mínima da conta de
+serviço do Hub em `meal_order` para o `/conta/<token>` — FOL-01
+Incremento 5, sem promover o papel `pesquisador`),
+`1798500000_gal1_places_gallery.js` (galeria de fotos `places.gallery` —
+GAL-1, #323) e
+`1798600000_bath1_places_bath_cycle.js` (ciclo de banho configurável
+`places.bath_cycle_minutes` 10–120 + log append-only
+`place_bath_cycle_events` + escrita escopada do `gerente` — BATH-1, #370,
+ADR 0004).
 Última auditoria de drift: `docs/operations/POCKETBASE_MIGRATION_AUDIT.md`
 (2026-11-17) — este documento reflete o schema **observado** nas migrations.
 
@@ -52,11 +64,13 @@ Cadastro de atrativos. Escrito pelo app (GestorScreen) e lido por todos.
 | `operating_hours` | string | não | Ex: "08:00-18:00" |
 | `photo_ids` | json | não | IDs de fotos no PocketBase |
 | `image` | file | não | Foto principal (IMG-1, `1796700000`). Miniaturas liberadas (IMG-2, `1797200000`): `120x120`, `160x160`, `480x480`, `600x400`, `800x0`. Qualquer outro `?thumb=` devolve a original inteira. |
+| `gallery` | file (até 5) | não | Galeria do cadastro do local (GAL-1, `1798500000`, #323): até 5 arquivos de 5 MiB, `image/jpeg\|png\|webp`, mesmos thumbs do IMG-2. Sobe do tablet pela outbox P1 (multipart `gallery+`, nome `gal_<hash16>` p/ retry idempotente); Hub usa a 1ª foto quando não há `image`. Aplicação em produção é gate humano. |
+| `bath_cycle_minutes` | number (inteiro) | não | Ciclo de banho configurado do fervedouro em minutos (BATH-1, `1798600000`, #370, ADR 0004): `onlyInt`, faixa **10–120** validada no servidor; vazio = sem referência configurada. Atenção à semântica do PocketBase: campo number vazio volta como **`0`** (não `null`) — Hub/app tratam `0`/ausente como não configurado e resolvem pela precedência mediana real (≥3 amostras) > este campo > fallback 20. Só faz sentido para `type = fervedouro`; nos demais tipos permanece vazio. Buffer de foto não entra no servidor (emenda 3 da ADR). Escrita: coordenador/admin (território), gestor/liderança (escrita geral existente) ou `gerente` **somente** no próprio place (`users.place_id = id`), somente fervedouro e somente este campo no body (PATCH parcial); toda alteração deve gerar evento em `place_bath_cycle_events`. |
 | `created_by_tablet_id` | string | não | Existe no schema; app não envia |
 | `created_at_v2` | datetime | sim | Timestamp de criação preenchido pelo app; distinto dos autodates de escrita do servidor |
 | `approved_by_user_id` | string | não | ID do gestor que aprovou |
 | `approved_at` | datetime | não | Preenchido pelo gestor ao aprovar |
-| `requires_community_approval` | boolean | não | Flag CLPI (AUD-5): exige deliberação de associação comunitária |
+| `requires_community_approval` | boolean | não | Flag CLPI (AUD-5): exige deliberação de associação comunitária. Sem a flag (e sem associação vinculada, `type != praia_fluvial`, sem veto/pendência e sem visibilidade restrita), gestor/coordenador/admin/liderança aprovam `pending → active` direto (APR-1, `1798700000`); com a flag, `active` exige CLPI aprovado completo. Aplicação em produção é gate humano |
 | `community_approval_status` | select | não | `not_required \| pending \| approved \| rejected` (AUD-5) |
 | `community_association_id` | string | não | Slug da associação comunitária (`ascofagaita`, `povoado_do_prata`, etc.) |
 | `community_approval_record_id` | string | não | Referência lógica ao registro imutável em `community_approvals` |
@@ -435,6 +449,37 @@ operação preserva os registros de visita, altera apenas as referências de
 
 ---
 
+## Collection: `place_bath_cycle_events` (BATH-1 — append-only)
+
+Log de alteração de `places.bath_cycle_minutes` (ADR 0004, emenda 2;
+migration `1798600000_bath1_places_bath_cycle.js`, #370). Quem altera o
+campo (Hub #371 / app #372) grava o evento com valor anterior/novo na mesma
+operação do cliente, no padrão de `place_merge_events`/`manual_adjustment_events`:
+não há `pb_hooks` versionado no repo (diretório é volume nos composes), então
+o servidor não gera o evento sozinho — escrita direta via API sem evento
+continua possível para quem já tem escrita no campo.
+
+> **Imutabilidade:** `updateRule` e `deleteRule` são nulos.
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `place_id` | string | sim | ID do local em `places` |
+| `previous_value` | number (inteiro) | não | Ciclo anterior em minutos; `0`/vazio = não configurado |
+| `new_value` | number (inteiro) | não | Ciclo novo em minutos; `0`/vazio = limpo (volta ao fallback) |
+| `actor_id` | string | sim | E-mail da conta autenticada — amarrado na regra (`= @request.auth.email`) |
+| `actor_role` | select | sim | `gerente \| gestor \| coordenador \| admin \| lideranca_comunitaria` — amarrado na regra (`= @request.auth.role`) |
+| `source` | select | sim | `app_tablet \| hub \| api` |
+| `reason` | string | não | Motivo operacional curto (máx. 500) |
+| `occurred_at` | datetime | sim | Instante da alteração — **UTC** |
+| `created` / `updated` | autodate | não | Escrita no servidor |
+
+Regras: create para quem pode alterar o campo (gestor/coordenador/admin/
+liderança, ou `gerente` com `users.place_id = place_id`), sempre com ator
+amarrado à conta; list/view idem (gerente só vê o log do próprio place);
+update/delete `null`. Índice `(place_id, occurred_at)`.
+
+---
+
 ## Collection: `print_jobs` (PRN-01 — append-only)
 
 Trilha imutável do ciclo de vida dos jobs de impressão térmica do tablet
@@ -637,13 +682,159 @@ Regras propostas:
 
 ---
 
+## Collections do folio (FOL-01 · Incrementos 1–5 — `1798000000`, `1798200000`, `1798300000`)
+
+Fundação de dados da conta unificada de estadia (`docs/contracts/folio.md`
+§2–§4). Incremento 2 adiciona os comandos `folio.open/close/transfer/
+correct` e `charge.post/void/correct` no tablet
+(`lib/services/folio/folio_commands.dart`), offline-first pela outbox
+SYNC-01: o `id` do record é o ref do cliente (`fol_*`/`chg_*`, ≤15
+chars) e a elegibilidade/conflitos da §6 são validados localmente antes
+do dreno. Sem UI de lançamento ainda; nenhuma collection existente é
+alterada e nenhuma migration nova foi necessária.
+Saldo **não** é persistido: derivado de charges `posted` atualmente
+atribuídos ao folio menos payments settled (§1.3). Zero PII de hóspede:
+`room_label`/`subfolios` são rótulos gerados pelo sistema.
+Incremento 5 (`/conta/<token>`, §9) roda no Hub com a conta de serviço
+(`hub-servico@jalapao-monitor.invalid`, papel `pesquisador`, sem
+`users.place_id`): a leitura que ele faz (`guest_folio`, `folio_charge`,
+`payments`, `meal_order`, `reservations`, `menu_items`) já passa via
+`CONTA_COM_PAPEL` + escopo, e a única escrita — `order.place`/
+`order.cancel` em `meal_order` — é liberada à conta exata por e-mail na
+migration `1798300000`, restrita a criar `source=tourist_qr`/`placed`
+com preço positivo e a cancelar `placed|confirmed -> cancelled` sem
+tocar nos demais campos. O papel da conta **não** é promovido a
+operação de campo. `places` mantém a trava CLPI/AUD-5: place restrito
+não expõe `meal_cutoff_local` ao serviço e o Hub usa o default da spec
+(16:00 BRT).
+
+### `guest_folio`
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `folio_ref` | string | sim | Ref opaca do cliente (`fol_*`), índice único |
+| `place_id` | string | sim | Empreendimento dono da conta (escopo de acesso) |
+| `kind` | select | sim | `stay` (1:1 com `res_*`) \| `agency` (lote por período) |
+| `reservation_ref` | string | condicional | Obrigatório em `stay`; índice único parcial: um folio `open` por estadia |
+| `agency_ref` / `period` | string | condicional | Obrigatórios em `agency` (`period` = `YYYY-MM`); índice único parcial `(agency_ref, period)` com `state=open` |
+| `room_label` | string | condicional | Obrigatório em `stay`; gerado pelo sistema, nunca nome |
+| `subfolios` | json | não | Rótulos `H-1…H-n` (§2.1) |
+| `credit_limit_cents` | number | não | Teto de lançamentos; vazio = sem teto |
+| `account_token_verifier` | string | condicional | **Hash** do `account_token` (nunca o token em claro); obrigatório em `stay`, vazio em `agency` |
+| `account_token_expires_at` | datetime | não | TTL/revogação da projeção `/conta/<token>` (§9) |
+| `session_id` | string | sim | Sessão que abriu a conta |
+| `state` | select | sim | `open \| settled \| closed_unpaid \| transferred` |
+| `opened_at` / `settled_at` / `closed_at` | datetime | sim/não | UTC; exibição BRT |
+| `created` / `updated` | autodate | não | Escrita no servidor (SYNC-02) |
+
+### `folio_charge`
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `charge_ref` | string | sim | Ref opaca do cliente (`chg_*`), índice único |
+| `folio_ref` / `place_id` / `session_id` | string | sim | Folio atualmente atribuído (muda via `charge.transferred`) |
+| `kind` | select | sim | `dinner \| lunch \| breakfast \| lodging \| service \| product \| fee` |
+| `label` | string | sim | ≤80, item do extrato; proibido nome de hóspede |
+| `qty` / `unit_amount_cents` / `amount_cents` | number | sim | `amount_cents` derivado (`qty × unit`), nunca digitado |
+| `subfolio_ref` | string | não | Subconta `H-n`; vazio = conta principal |
+| `service_date` | string | sim | Dia civil BRT `YYYY-MM-DD` |
+| `source` | select | sim | `app_tablet \| kitchen` (`tourist_qr` reservado, fora do enum v1) |
+| `order_ref` | string | não | Lastro quando nasce de `order.fulfill` |
+| `state` | select | sim | `posted \| voided` (nada se apaga) |
+| `voided_at` / `void_reason` / `voided_by` | datetime/string | não | Preenchidos no estorno |
+| `posted_at` | datetime | sim | UTC |
+| `created` / `updated` | autodate | não | Escrita no servidor |
+
+### `meal_order`
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `order_ref` | string | sim | Ref opaca do cliente (`ord_*`), índice único |
+| `folio_ref` / `place_id` | string | sim | Estadia que encomenda |
+| `session_id` | string | condicional | Vazio quando `source=tourist_qr` (D4) |
+| `service` / `service_date` | select/string | sim | `dinner \| lunch \| breakfast`; dia civil BRT |
+| `covers` | number | sim | Pratos a preparar — o dado da cozinha |
+| `item_label` / `unit_amount_cents` | string/number | não | Menu do dia e preço do cover |
+| `cutoff_at` | datetime | sim | Derivado do cutoff do place (default 16:00 BRT → UTC) |
+| `notes` | string | não | ≤200, `pii`-adjacente; vai à cozinha |
+| `source` | select | sim | `app_tablet \| tourist_qr` |
+| `state` | select | sim | `placed \| confirmed \| cancelled \| fulfilled` |
+| `placed_at` / `confirmed_at` / `cancelled_at` / `fulfilled_at` | datetime | sim/não | UTC |
+| `created` / `updated` | autodate | não | Escrita no servidor |
+
+### `payments` (FOL-01 inc. 4 — `1798200000`)
+
+| Campo | Tipo | Obrig. | Notas |
+|---|---|---|---|
+| `payment_ref` | string | sim | Ref opaca do cliente (`pay_*`), índice único |
+| `place_id` / `session_id` | string | sim | Empreendimento e sessão que registrou |
+| `linked_ref` | string | sim | Transação de origem; no settlement do folio é `fol_*` (§5) |
+| `method_ref` | string | sim | `pm_*` do catálogo (`pm_conta_agencia` = `agency_invoice` deferred) |
+| `amount_cents` / `refunded_amount_cents` | number | sim/não | Parcela ≥1; estornos acumulados (parcial mantém `settled`) |
+| `currency` | string | não | Fixo `BRL` |
+| `channel` | select | sim | `walk_in \| agency \| online` (lote de agência: `agency`) |
+| `state` | select | sim | `authorized \| settled \| refunded \| voided` |
+| `authorized_at` / `settled_at` / `refunded_at` / `voided_at` | datetime | sim/não | UTC; exibição BRT |
+| `created` / `updated` | autodate | não | Escrita no servidor |
+
+## Collections da operação por WhatsApp (WA-1 — `1799400000_wa1_whatsapp_operator`)
+
+Ponte Chatwoot → Hub (`POST /api/whatsapp/operador`): o operador escreve no
+WhatsApp oficial, a ponte entende a intenção num schema fechado, pede SIM e só
+então grava. Código em `hub/src/lib/whatsapp-operator*.ts`. Operação (ligar, pausar, vincular, trocar segredo, reverter):
+[`operations/WHATSAPP_OPERADOR.md`](operations/WHATSAPP_OPERADOR.md).
+
+### `whatsapp_operator_links`
+
+Vínculo número de WhatsApp → place. É credencial operacional: só a gestão
+cria ou troca; nada se apaga (desativar com `active=false`).
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| `user_id` | text | Conta do operador/gerente (`users.id`) |
+| `place_id` | text | Place que o número opera |
+| `whatsapp` | text | Só dígitos com DDI 55 (`^55[0-9]{10,11}$`); um único vínculo **ativo** por número (`idx_wa_links_active_whatsapp`, parcial) |
+| `role` | select | `operador \| gerente` |
+| `active` | bool | `false` = vínculo encerrado |
+| `linked_by` | text | Quem vinculou (gestão) |
+
+### `whatsapp_operator_events` (append-only)
+
+Auditoria de cada passo da ponte. `updateRule = null`, `deleteRule = null`.
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| `idempotency_key` | text | Único (`idx_wa_events_idempotency`): uma mensagem do Chatwoot gera no máximo um evento; reentrega do webhook não duplica |
+| `kind` | select | `proposto \| confirmado \| gravado \| recusado \| erro \| leitura \| nao_habilitado \| esclarecimento \| ajuda \| humano` |
+| `intent` | select | Intenções do schema fechado + `desconhecida` |
+| `place_id`, `user_id` | text | Do vínculo |
+| `phone_masked` | text | Só `5563*****1234` (`^[0-9*]*$`); nunca o número inteiro |
+| `chatwoot_conversation_id`, `chatwoot_message_id` | text | Ids externos |
+| `payload` | json (≤ 2000 B) | Intenção estruturada (ex.: `{pax, adults, children, origin}`), nunca texto livre executável |
+| `ref_key` | text | Proposta a que um SIM/NÃO/gravação se refere |
+| `record_collection`, `record_id` | text | Registro gravado (ex.: `visits`) |
+| `text_excerpt` | text (≤ 160) | Trecho normalizado da mensagem do próprio operador, para disputa |
+| `occurred_at` | date | **UTC** |
+
+### Regra nova em `visits.createRule`
+
+Além de `OPERACAO_CAMPO` (inalterado), a conta de serviço do Hub cria **só**
+chegada na fila vinda do WhatsApp: `status = "fila"`, `tablet_id = "WHATSAPP-9"`,
+`place_id` preenchido, `pax_qty` 1–60, sem `entry_time`/`exit_time`. O id da
+visita é determinístico a partir da proposta (SIM repetido não duplica) e o
+código de grupo usa a faixa `G-9001…` (slot 9, sem colidir com tablets 1–8).
+O tablet do local recebe o grupo pelo pull de `visits` por `atrativo`.
+
+---
+
 ## Regras de autenticação (observadas e alvo SEC-3)
 
 Estado após `1797800000_sec3_fechar_acesso_anonimo.js` (aplicar em produção **somente após** integrar o `#283` e confirmar 100% dos tablets vinculados a contas `posto-NN` com papel `operador` na aba Tablets; até lá, as collections de campo ainda estão na transição anônima):
 
 | Collection | create | list/view | update | delete |
 |---|---|---|---|---|
-| `places` | `gestor \| gerente \| coordenador \| admin \| lideranca_comunitaria` + CLPI/AUD-5 (`pending` ou `active` com aprovação comunitária) | `CONTA_COM_PAPEL` (`users` com `role != ""`) + oculta `blocked_private_residence` e `restricted_community` fora de `lideranca_comunitaria \| coordenador \| admin` | `gestor \| gerente \| coordenador \| admin \| lideranca_comunitaria` + CLPI/AUD-5 (`pending -> active` exige registro CLPI sem veto/residência privada) | coordenador/admin (SEC-2, `1797500000`; arquivar por status é o caminho normal) |
+| `places` | `gestor \| coordenador \| admin \| lideranca_comunitaria` + CLPI/AUD-5 (`pending` ou `active` com aprovação comunitária) — `gerente` fora desde BATH-1 (`1798600000`, #370) | `CONTA_COM_PAPEL` (`users` com `role != ""`) + oculta `blocked_private_residence` e `restricted_community` fora de `lideranca_comunitaria \| coordenador \| admin` | escrita geral `gestor \| coordenador \| admin \| lideranca_comunitaria` + CLPI/AUD-5 (`pending -> active` exige registro CLPI sem veto/residência privada); `gerente` somente PATCH parcial de `bath_cycle_minutes` no próprio place fervedouro (`users.place_id = id`, demais campos `:isset = false`, BATH-1) | coordenador/admin (SEC-2, `1797500000`; arquivar por status é o caminho normal) |
+| `place_bath_cycle_events` (BATH-1, `1798600000`) | quem altera `bath_cycle_minutes` (gestor/coordenador/admin/liderança; gerente só do próprio `place_id`), ator amarrado (`actor_id`/`actor_role` = conta) (append-only) | idem create (gerente só o próprio place) | `null` (imutável) | `null` (imutável) |
 | `normative_capacities` | gestor/coord/admin | `CONTA_COM_PAPEL` (`users` com `role != ""`) | gestor/coord/admin | `null` (só superuser) |
 | `manual_adjustment_events` | `OPERACAO_CAMPO` (`operador \| gestor \| gerente \| coordenador \| admin`) (append-only) | `CONTA_COM_PAPEL` | `null` (imutável) | `null` (imutável) |
 | `place_offers` | `OPERACAO_CAMPO` (tablet, outbox) | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` (revogar/ajustar) | `null` (não apagar) |
@@ -655,7 +846,9 @@ Estado após `1797800000_sec3_fechar_acesso_anonimo.js` (aplicar em produção *
 | `community_vault_manifest` | lideranca/coord/admin (`public_export_allowed = false`) | lideranca/coord/admin (**ZERO acesso público**) | `null` (WORM) | `null` (WORM) |
 | `place_media` (CTB-1, `1797600000`) | só conta de serviço do Hub (e-mail) | serviço; coord/admin; gestor/gerente do próprio `place_id` — público só pela projeção do Hub | igual a list | `null` |
 | `place_daily_media` *(proposta — ADR 0002)* | `null` (só superuser de automação) | público só `aprovada` e não expirada; gestor/coord/admin veem `pendente` | gestor/coord/admin: `pendente -> aprovada \| rejeitada` | `null` |
-| `visits` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` | `null` (só superuser — SEC-2, `1797500000`; correção = status `removido`) |
+| `visits` | `OPERACAO_CAMPO`; **ou** conta de serviço do Hub só com chegada do WhatsApp (`status=fila`, `tablet_id=WHATSAPP-9`, 1–60 pessoas — WA-1, `1799400000`) | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` | `null` (só superuser — SEC-2, `1797500000`; correção = status `removido`) |
+| `whatsapp_operator_links` (WA-1, `1799400000`) | gestor/coord/admin | gestor/coord/admin + conta de serviço do Hub | gestor/coord/admin (desativar com `active=false`) | `null` |
+| `whatsapp_operator_events` (WA-1, `1799400000`) | só conta de serviço do Hub (append-only) | gestor/coord/admin + conta de serviço do Hub | `null` (imutável) | `null` (imutável) |
 | `place_visits` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` | `null` (só superuser) |
 | `reservations` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` | `null` (só superuser — SEC-2, `1797500000`; correção = status `cancelada`) |
 | `receipts` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` (void/reprint são update de estado) | `null` (nada se apaga) |
@@ -664,6 +857,8 @@ Estado após `1797800000_sec3_fechar_acesso_anonimo.js` (aplicar em produção *
 | `tickets` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` | `null` |
 | `ticket_uses` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` | `null` |
 | `menu_orders` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` | `null` |
+| `guest_folio`, `folio_charge`, `payments` (FOL-01, `1798000000`/`1798200000`) | `OPERACAO_CAMPO` + escopo `users.place_id` quando vinculado | `CONTA_COM_PAPEL` + escopo `users.place_id` quando vinculado (coordenador/admin: território) | `OPERACAO_CAMPO` + escopo `users.place_id` quando vinculado | `null` (nada se apaga) |
+| `meal_order` (FOL-01, `1798000000` + `1798300000`) | `OPERACAO_CAMPO` + escopo `users.place_id` quando vinculado; **ou** conta de serviço do Hub (e-mail exato `hub-servico@jalapao-monitor.invalid`) só com `source=tourist_qr`, `state=placed`, `session_id=""` e `unit_amount_cents > 0` (`order.place` do `/conta`) | `CONTA_COM_PAPEL` + escopo `users.place_id` quando vinculado (coordenador/admin: território) | `OPERACAO_CAMPO` + escopo `users.place_id` quando vinculado; **ou** conta de serviço do Hub só na transição `placed\|confirmed -> cancelled`, demais campos imutáveis (`order.cancel` do `/conta`) | `null` (nada se apaga) |
 | `place_events` | `OPERACAO_CAMPO` | `CONTA_COM_PAPEL` | `OPERACAO_CAMPO` | `null` |
 | `users` | role guard | `id = @request.auth.id` | self + role guard | `id = @request.auth.id` |
 | `ticket_products`, `menu_items` | gestor/coord/admin (SEC-1, `1797050000`) | `CONTA_COM_PAPEL` (SEC-3; leitura pública via rotas do Hub) | gestor/coord/admin | `null` (desativar com `active=false`) |
@@ -673,7 +868,7 @@ rotas de pedidos, emissão/verificação de ingresso, chaves e estado OAuth
 (`ops/pay-api/app/auth.py`); tablets recebem a chave por `--dart-define=PAY_DEVICE_KEY`
 e o Hub por `PAY_API_DEVICE_KEY` (server-side). Vazia = transição, sem checagem.
 
-O fechamento do acesso anônimo foi implementado em camadas: exclusões bloqueadas em SEC-2 (`1797500000_sec2_bloquear_exclusao_anonima.js`), catálogos em SEC-1 (`1797050000_sec1_catalogo_so_gestor.js`), contas `posto-NN` nos tablets (`DeviceSession`), conta de serviço no servidor do Hub e SEC-3 (`1797800000_sec3_fechar_acesso_anonimo.js`) para as 18 collections operacionais. Restrição de escopo por `users.place_id` para `operador`/`gerente` fica para etapa posterior.
+O fechamento do acesso anônimo foi implementado em camadas: exclusões bloqueadas em SEC-2 (`1797500000_sec2_bloquear_exclusao_anonima.js`), catálogos em SEC-1 (`1797050000_sec1_catalogo_so_gestor.js`), contas `posto-NN` nos tablets (`DeviceSession`), conta de serviço no servidor do Hub e SEC-3 (`1797800000_sec3_fechar_acesso_anonimo.js`) para as 18 collections operacionais. Restrição de escopo por `users.place_id` para `operador` fica para etapa posterior; para `gerente` em `places` ela entrou na BATH-1 (`1798600000`, #370): gerente saiu da escrita geral e só atualiza `bath_cycle_minutes` do próprio fervedouro, com log em `place_bath_cycle_events`.
 
 ## Collections legadas/órfãs no snapshot
 
@@ -744,3 +939,35 @@ Regras:
 - Venda nunca condiciona entrada (Dec. 099/2026 art. 11 §2). Locais de gestão
   `pej_naturatins` (tabela normativa) não recebem oferta de venda mesmo com
   `payments_mode` ligado.
+
+## Collections do push da fila (PUSH-01 · #324 — `1798400000_push01_queue_push`)
+
+Inscrições de Web Push do turista e claims de envio idempotente. Escrita e
+leitura **somente** pela conta de serviço do Hub (`hub-servico@…`, papel
+`pesquisador`); o turista fala com as rotas `/api/fila/push` do Hub, nunca
+direto com o PocketBase. Operação das chaves VAPID:
+`docs/operations/PUSH_FILA_VAPID.md` (sem valores).
+
+### `queue_push_subscriptions`
+
+| Campo | Tipo | Obrigatório | Notas |
+|---|---|---|---|
+| `endpoint` | text (máx 2048) | sim | Endpoint do serviço de push do navegador |
+| `endpoint_hash` | text (64, hex) | sim | SHA-256 do endpoint; índice único (upsert/desativação) |
+| `p256dh` | text (máx 256) | sim | Chave pública do navegador (base64url) |
+| `auth` | text (máx 128) | sim | Segredo de autenticação da inscrição (base64url) |
+| `queue_token_hash` | text (64, hex) | sim | SHA-256 do `queue_token` — o token em claro nunca é gravado aqui |
+| `lang` | select | sim | `pt` \| `en` \| `es` (idioma do texto do push) |
+
+Sem nome, código do grupo ou atrativo. Inscrição expirada/revogada
+(404/410 no envio) e resíduo de dias anteriores são apagados pelo Hub.
+
+### `queue_push_deliveries`
+
+| Campo | Tipo | Obrigatório | Notas |
+|---|---|---|---|
+| `event_key` | text (64, hex) | sim | SHA-256 de inscrição + token hasheado + tipo + dia BRT; índice único = idempotência |
+| `subscription_id` | text (máx 64) | sim | Id da inscrição em `queue_push_subscriptions` |
+| `kind` | select | sim | `approaching` \| `next` \| `called` |
+
+Retenção curta: o Hub poda registros com mais de 2 dias a cada varredura.

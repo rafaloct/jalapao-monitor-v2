@@ -9,6 +9,8 @@ import '../models/place.dart';
 import '../models/reservation.dart';
 import '../services/enterprise/daily_close_service.dart';
 import '../services/enterprise/receipt_issuer.dart';
+import '../services/folio/folio_commands.dart' show KeyValueFolioStore;
+import '../services/folio/folio_statement.dart';
 import '../services/printer/print_queue_service.dart';
 import 'place_provider.dart';
 
@@ -65,6 +67,14 @@ class EnterpriseProvider extends ChangeNotifier {
              closesBox: closesBox,
              outbox: outbox,
              printJobs: printJobs,
+             // Mesma projeção local do folio (chaves `folio:*` da
+             // config box) que o PlaceProvider escreve — o fechamento
+             // deriva totals.folios/findings sem rede (inc. 4, §11).
+             folioStore: KeyValueFolioStore(
+               read: (key) => configBox.get(key),
+               write: (key, value) => configBox.put(key, value),
+               keys: () => configBox.keys.map((k) => k.toString()),
+             ),
            );
 
   // ── Recibos ──────────────────────────────────────────
@@ -104,6 +114,41 @@ class EnterpriseProvider extends ChangeNotifier {
     );
     notifyListeners();
     return receipt;
+  }
+
+  /// Extrato da conta do folio (`document_kind=folio_statement`,
+  /// folio.md §10) — checkout e pré-fechamento; série `F` própria.
+  Future<EnterpriseReceipt> issueFolioStatement({
+    required String placeId,
+    required String placeName,
+    required FolioStatement statement,
+    String? idempotencyKey,
+    String? sessionId,
+    String? deviceId,
+  }) async {
+    final receipt = await _issuer.issueFolioStatement(
+      placeId: placeId,
+      placeName: placeName,
+      statement: statement,
+      idempotencyKey: idempotencyKey,
+      sessionId: sessionId,
+      deviceId: deviceId,
+    );
+    notifyListeners();
+    return receipt;
+  }
+
+  /// Reimpressão auditada do extrato (snapshot original, §10).
+  Future<EnterpriseReceipt> reprintFolioStatement(
+    String receiptId, {
+    required String placeName,
+  }) async {
+    final updated = await _issuer.reprintFolioStatement(
+      receiptId,
+      placeName: placeName,
+    );
+    notifyListeners();
+    return updated;
   }
 
   /// Recibo de consumo da comanda (PAY-5): vendas de balcao do
@@ -252,6 +297,7 @@ class EnterpriseProvider extends ChangeNotifier {
     String? linkedRef,
     required String note,
     String? recordedBy,
+    String? actorRole,
   }) async {
     final close = await _closeService.diverge(
       closeRef: closeRef,
@@ -261,6 +307,7 @@ class EnterpriseProvider extends ChangeNotifier {
       linkedRef: linkedRef,
       note: note,
       recordedBy: recordedBy,
+      actorRole: actorRole,
     );
     notifyListeners();
     return close;

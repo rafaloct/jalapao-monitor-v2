@@ -1,7 +1,4 @@
-import 'dart:io';
-
 import 'package:drift/drift.dart';
-import 'package:drift/native.dart';
 
 /// Banco SQLite da outbox transacional (SYNC-01).
 ///
@@ -115,11 +112,9 @@ class AppDatabase extends GeneratedDatabase {
     }
   }
 
-  /// Conexão com o arquivo em isolate dedicado (WAL permite leitores
-  /// concorrentes e `busy_timeout` serializa escritores).
-  static DatabaseConnection backgroundConnection(File file) {
-    return NativeDatabase.createBackgroundConnection(file, setup: applyPragmas);
-  }
+  /// A abertura por plataforma vive em `db_connection.dart` (nativo:
+  /// arquivo+isolate; web: Drift Wasm). Este arquivo é compartilhado e não
+  /// importa `dart:io`/`drift/native.dart`, senão o build web quebra.
 
   /// Pragmas do SYNC-01 — top-level/static porque `setup` é enviado ao
   /// isolate e não pode capturar estado.

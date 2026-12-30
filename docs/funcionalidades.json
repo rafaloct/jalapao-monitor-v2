@@ -42,6 +42,20 @@
       "desde": "#267"
     },
     {
+      "id": "app.ativacao-chave",
+      "superficie": "app",
+      "nome": "Ativar período de teste com chave (trial/demo sem MDM)",
+      "onde": "Primeiro uso e Conta do posto → Ativar com chave",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "lib/screens/activation_screen.dart",
+          "contem": "ActivationScreen"
+        }
+      ],
+      "desde": "ACT-1 (#430)"
+    },
+    {
       "id": "app.impressora",
       "superficie": "app",
       "nome": "Configurar impressora térmica",
@@ -170,6 +184,20 @@
           "contem": "MenuComandaScreen("
         }
       ]
+    },
+    {
+      "id": "app.folio-contas",
+      "superficie": "app",
+      "nome": "Contas da estadia (folio), acerto, extrato e cozinha",
+      "onde": "Reservas (pousadas e restaurantes) → Contas (fechar conta com acerto total/parcial/misto, imprimir extrato)",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "lib/screens/place_reservation_screen.dart",
+          "contem": "FolioScreen("
+        }
+      ],
+      "desde": "FOL-01 UI"
     },
     {
       "id": "app.cobrancas-do-dia",
@@ -494,6 +522,23 @@
       ]
     },
     {
+      "id": "hub.conta",
+      "superficie": "hub",
+      "nome": "Conta da estadia do hóspede (folio)",
+      "rota": "/conta/[token]",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/app/conta/[token]/page.tsx",
+          "contem": "export default"
+        },
+        {
+          "arquivo": "hub/src/app/api/conta/route.ts",
+          "contem": "resolveConta"
+        }
+      ]
+    },
+    {
       "id": "hub.guia",
       "superficie": "hub",
       "nome": "Visão do guia",
@@ -638,11 +683,11 @@
       "id": "hub.privacidade",
       "superficie": "hub",
       "nome": "Política de privacidade",
-      "rota": "/privacidade",
+      "rota": "/atrativos/privacidade",
       "status": "ativa",
       "ancoras": [
         {
-          "arquivo": "hub/src/app/privacidade/page.tsx",
+          "arquivo": "hub/src/app/atrativos/privacidade/page.tsx",
           "contem": "export default"
         }
       ]
@@ -651,11 +696,11 @@
       "id": "hub.termos",
       "superficie": "hub",
       "nome": "Termos de uso",
-      "rota": "/termos",
+      "rota": "/atrativos/termos",
       "status": "ativa",
       "ancoras": [
         {
-          "arquivo": "hub/src/app/termos/page.tsx",
+          "arquivo": "hub/src/app/atrativos/termos/page.tsx",
           "contem": "export default"
         }
       ],
@@ -674,6 +719,52 @@
         }
       ],
       "desde": "#268"
+    },
+    {
+      "id": "hub.ativacao-chave",
+      "superficie": "hub",
+      "nome": "Ativação trial/demo por chave (sem MDM manual)",
+      "rota": "/api/ativacao",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/app/api/ativacao/route.ts",
+          "contem": "evaluateRedemption"
+        },
+        {
+          "arquivo": "hub/src/lib/activation-key.ts",
+          "contem": "generateActivationKey"
+        }
+      ],
+      "desde": "ACT-1"
+    },
+    {
+      "id": "hub.autocadastro-atrativo",
+      "superficie": "hub",
+      "nome": "Autocadastro do atrativo (Google/e-mail, reivindicar ou criar perfil)",
+      "onde": "/cadastro-atrativo",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/app/cadastro-atrativo/page.tsx",
+          "contem": "CadastroAtrativoPage"
+        }
+      ],
+      "desde": "AUT-1"
+    },
+    {
+      "id": "hub.whatsapp-operador",
+      "superficie": "hub",
+      "nome": "Operação do atrativo por WhatsApp (chegada na fila com confirmação, consulta da fila, fallback humano)",
+      "onde": "POST /api/whatsapp/operador (Agent Bot do Chatwoot)",
+      "status": "ativa",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/app/api/whatsapp/operador/route.ts",
+          "contem": "handleOperatorMessage"
+        }
+      ],
+      "desde": "WA-1"
     }
   ]
 }

@@ -21,6 +21,7 @@ import TerritoryMap from '@/components/mapa/TerritoryMap';
 import type { HospitalityMarker, MapMarkerProjection } from '@/lib/map-projection';
 import { atrativosLocale, formatAtrativosKm, interpolate } from '@/lib/atrativos-i18n';
 import { TRIOVIA } from '@/lib/triovia-palette';
+import { territoryMapLabels } from '@/lib/fila-i18n';
 import { SituationGlyph } from './LiveSituation';
 import { useLiveSituations } from './LiveSituation';
 import { useAtrativosLang } from './AtrativosLang';
@@ -139,6 +140,7 @@ export function AtrativosMapa({ markers, total, hospitality = [] }: Props) {
           legend
           layerControl
           clusterBelowZoom={10.5}
+          labels={territoryMapLabels(lang)}
           onMarkerClick={setSelected}
         />
       </div>

@@ -24,7 +24,7 @@ export default function AtrativosError({ reset }: { error: Error; reset: () => v
           {t.error.retry}
         </button>
         <Link
-          href="/fila"
+          href="/atrativos"
           className="inline-flex min-h-[44px] items-center rounded-full border border-jalapao-border px-5 font-semibold text-jalapao-text"
         >
           {t.error.queue}

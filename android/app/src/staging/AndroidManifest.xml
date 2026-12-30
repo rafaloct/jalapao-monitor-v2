@@ -1,5 +1,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Flavor staging: permite cleartext somente para 10.0.2.2 (host do
          emulador → PocketBase efêmero local). Ver res/xml/network_security_config.xml. -->
-    <application android:networkSecurityConfig="@xml/network_security_config" />
+    <!-- Mock GPS de teste de campo (MockLocationReceiver): só existe neste
+         flavor. Produção/e2e não declaram a permissão nem o receiver. -->
+    <uses-permission android:name="android.permission.ACCESS_MOCK_LOCATION"
+        tools:ignore="MockLocation,ProtectedPermissions"
+        xmlns:tools="http://schemas.android.com/tools" />
+    <application android:networkSecurityConfig="@xml/network_security_config">
+        <receiver
+            android:name=".MockLocationReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="br.gov.to.jalapao.jalapao_monitor.SIMULAR_GPS_CAMPO" />
+            </intent-filter>
+        </receiver>
+    </application>
 </manifest>

@@ -2,6 +2,8 @@
 
 # Backlog — Melhorias Pós-Teste de Campo
 
+> Auditoria vs `main` `b612645` (2026-12-18): [audit/CHECKLIST-215-BACKLOG-2026-12-18.md](audit/CHECKLIST-215-BACKLOG-2026-12-18.md) — checkboxes abaixo só marcados onde o código comprova; ativação em produção/campo é gate humano.
+
 Este arquivo documenta melhorias identificadas antes e durante o desenvolvimento.
 Após o teste de campo (25/03/2026), novas observações devem ser adicionadas aqui.
 
@@ -9,14 +11,14 @@ Após o teste de campo (25/03/2026), novas observações devem ser adicionadas a
 
 ### APP
 
-- [ ] **Proteção de duplicata multi-tablet:** Implementar lock otimista no PocketBase ou reduzir intervalo de sync para ~5s quando 2 tablets operam no mesmo local. Atualmente há janela cega de 30s.
-- [ ] **Remoção de grupo por engano:** Não há como desfazer um registro sem acesso gestor. Adicionar opção "Desfazer" com janela de 30s.
-- [ ] **Indicador de sync mais claro:** O banner laranja de "sem internet" some quando o sync funciona, mas o usuário não sabe se o dado foi confirmado pelo PocketBase. Adicionar timestamp "último sync bem-sucedido".
-- [ ] **Foto na sessão:** PlaceFormScreen aceita até 5 fotos mas o upload para PocketBase não está implementado (paths locais). Implementar upload de arquivo.
+- [ ] **Proteção de duplicata multi-tablet:** folio tem sync-down/convergência (#320); lock otimista genérico de `visits` não comprovado — ver auditoria acima.
+- [x] **Remoção de grupo por engano:** "Desfazer" com janela de 30s implementado (#322; evidência em [audit/CHECKLIST-215-BACKLOG-2026-12-18.md](audit/CHECKLIST-215-BACKLOG-2026-12-18.md)).
+- [x] **Indicador de sync mais claro:** timestamp "Sincronizado às HH:MM" implementado (#321; evidência na auditoria acima).
+- [ ] **Foto na sessão:** upload implementado no código (galeria até 5 fotos, #341/#323); resta aplicar a migration `1798500000` e validar tablet→Hub (gate humano).
 
 ### HUB
 
-- [ ] **Autenticação por usuário:** Atualmente a senha é compartilhada. Implementar auth por email/senha via PocketBase Users para auditoria de acesso.
+- [x] **Autenticação por usuário:** login email/senha via PocketBase `users` implementado no Hub (provisionamento de contas é operação; evidência na auditoria acima).
 - [ ] **Alertas em tempo real:** Notificar coordenador quando capacidade de um fervedouro atingir 80% ou 100%.
 - [ ] **Dashboard mobile:** Hub é otimizado para desktop. Criar visualização responsiva para smartphone do coordenador.
 - [ ] **Relatório PDF:** Além do CSV, gerar relatório formatado por dia com estatísticas resumidas.
@@ -24,9 +26,9 @@ Após o teste de campo (25/03/2026), novas observações devem ser adicionadas a
 ## Prioridade Média
 
 - [ ] **Histórico de capacidade:** Registrar quando a capacidade de um local foi alterada pelo gestor, para análise histórica correta.
-- [ ] **Modo offline do Hub:** Cache de dados no browser para visualização mesmo sem internet no VPS.
+- [ ] **Modo offline do Hub:** service workers só nas páginas públicas (`/atrativos`, fila); painel do coordenador offline segue pendente.
 - [ ] **Configuração de ciclo de banho por fervedouro:** Atualmente hardcoded em 20min. Tornar configurável por local via GestorScreen.
-- [ ] **Internacionalização:** Sistema em PT-BR. Se houver turistas internacionais operando tablets, adicionar EN.
+- [ ] **Internacionalização:** Hub público pt/en/es (`/atrativos`, fila); EN para operador de tablet segue pendente.
 
 ## Prioridade Baixa / Fase 3
 

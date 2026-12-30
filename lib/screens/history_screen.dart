@@ -150,7 +150,7 @@ class HistoryScreen extends StatelessWidget {
                               'AJUSTES MANUAIS AUDITADOS HOJE (IMUTÁVEIS · DEC. 099/2026)',
                               style: TextStyle(
                                 color: JalapaoTheme.secondaryDeep,
-                                fontSize: 12,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 0.9,
                               ),
@@ -263,7 +263,7 @@ class HistoryScreen extends StatelessWidget {
                   'Origem: ${visit.originCity!}',
                   style: const TextStyle(
                     color: JalapaoTheme.textMuted,
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -271,7 +271,7 @@ class HistoryScreen extends StatelessWidget {
                 visit.isSynced ? 'Sync: OK' : 'Sync: Pendente no tablet',
                 style: TextStyle(
                   color: visit.isSynced ? JalapaoTheme.ok : JalapaoTheme.warn,
-                  fontSize: 13,
+                  fontSize: 14,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -280,8 +280,13 @@ class HistoryScreen extends StatelessWidget {
         ),
         childrenPadding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          // Wrap (não Row): com o mínimo de 14 sp do A04 (#215) os cinco
+          // detalhes não cabem numa linha em retrato estreito; quebram para
+          // a linha seguinte em vez de estourar o card.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 16,
+            runSpacing: 8,
             children: [
               _buildDetail('Chegada', brtHm(visit.arrivalTime)),
               _buildDetail(
@@ -355,7 +360,7 @@ class HistoryScreen extends StatelessWidget {
               'Motivo (${ManualAdjustmentReasonCategory.label(adj.reasonCategory)}): ${adj.reason}',
               style: const TextStyle(
                 color: JalapaoTheme.textPrimary,
-                fontSize: 13,
+                fontSize: 14,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -364,7 +369,7 @@ class HistoryScreen extends StatelessWidget {
               '${brtHm(adj.occurredAt)} · Ator: ${adj.actorId} · Dispositivo: ${adj.deviceId}${adj.targetGroupCode != null ? ' · Grupo ${adj.targetGroupCode}' : ''}',
               style: const TextStyle(
                 color: JalapaoTheme.textMuted,
-                fontSize: 12,
+                fontSize: 14,
                 fontWeight: FontWeight.w600,
                 fontFeatures: JalapaoTheme.tabularFigures,
               ),
@@ -383,7 +388,7 @@ class HistoryScreen extends StatelessWidget {
           label.toUpperCase(),
           style: const TextStyle(
             color: JalapaoTheme.textMuted,
-            fontSize: 11,
+            fontSize: 14,
             fontWeight: FontWeight.w700,
             letterSpacing: 0.6,
           ),

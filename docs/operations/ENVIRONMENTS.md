@@ -25,12 +25,14 @@ o build carrega apenas URLs; credenciais são emitidas pelo servidor e revogáve
 
 ### 1.1 Domínios reais — mapa staging/produção
 
-Produção do PocketBase e do pay-api: **VM GCP `jalapao-prod`** (`southamerica-east1-a`),
-compose em `ops/gcp/vm/docker-compose.yml` (corte de 2026-12-11, ver
-[`ops/gcp/vm/CUTOVER.md`](../../ops/gcp/vm/CUTOVER.md)). Staging e o Hub (staging e
-produção): **Dokploy** no host ipex (`46.202.150.132`), projeto
+Produção do PocketBase e do pay-api: **Dokploy**, serviço
+`jalapao-restore-migracao`, desde 2026-12-25 (ver
+[DOKPLOY_RUNBOOK.md §2.5](DOKPLOY_RUNBOOK.md)). A VM GCP `jalapao-prod`, usada de
+2026-12-11 até então, não recebe mais tráfego. Staging e o Hub (staging e
+produção): também **Dokploy**, no host ipex, projeto
 `jalapao-monitor`, compose versionado em `ops/dokploy/docker-compose.yml`.
-DNS: records A proxied na zona Cloudflare `ipexdesenvolvimento.cloud`;
+DNS: records A na zona Cloudflare `ipexdesenvolvimento.cloud` (`pb-jalapao` e
+`jalapao-pay` de produção sem proxy, conferido em 2026-12-25);
 TLS terminado pelo Traefik/Dokploy (Let's Encrypt). Fonte:
 [`ops/dokploy/README.md`](../../ops/dokploy/README.md).
 
@@ -46,10 +48,9 @@ TLS terminado pelo Traefik/Dokploy (Let's Encrypt). Fonte:
   PocketBase **do mesmo ambiente** (§4) — build-time, exige rebuild ao trocar.
 - Branch por ambiente no Dokploy (conforme comentário do compose): staging
   ← `develop`, production ← `main` — confirmar no painel antes de deploy.
-- `*.neruds.org` aparece em `CLOUDFLARE_BACKEND.md`, `DEVELOPMENT.md`
-  (§Firebase) e `ops/firebase/app_test_cases.yaml`: é a implantação anterior
-  via Cloudflare Tunnel no VPS srv1011336 e backends **sintéticos** de teste
-  — não faz parte do mapa canônico app-facing acima.
+- `*.neruds.org` resta só como histórico em `CLOUDFLARE_BACKEND.md` (e
+  boletins NERUDS): é a implantação anterior via Cloudflare Tunnel no VPS
+  srv1011336 — não faz parte do mapa canônico app-facing acima (#46).
 
 ## 2. Arquivos de ambiente do app
 
@@ -130,7 +131,9 @@ token.
 - [ ] `PB_URL`/`NEXT_PUBLIC_PB_URL` de produção usam os domínios HTTPS do mapa §1.1 — TLS via Traefik/Dokploy com DNS proxied no Cloudflare ([ops/dokploy/README.md](../../ops/dokploy/README.md)); caminho alternativo tunnel: [CLOUDFLARE_BACKEND.md](CLOUDFLARE_BACKEND.md)
 - [ ] Contas PocketBase de produção criadas como **individuais** (matriz §5.5)
       — staging usa contas sintéticas separadas, nunca as mesmas
-- [ ] Cleartext Android removido após cutover confirmado (CLOUDFLARE_BACKEND §5)
+- [x] Cleartext Android removido do manifesto principal (PR #48, #46;
+      exceções só staging/emulador e e2e/loopback, travadas por
+      `test/architecture/cleartext_guard_test.dart`)
 - [ ] Sem valor de segredo em `git grep` no diff de promoção
 
 ## 6. Rotação de credenciais — o que NÃO exige rebuild

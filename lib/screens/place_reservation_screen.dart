@@ -26,7 +26,9 @@ import '../widgets/field_status_widgets.dart';
 import '../widgets/pax_selector.dart';
 import '../widgets/pix_qr_dialog.dart';
 import '../widgets/screen_header.dart';
+import '../services/folio/folio_operator.dart';
 import 'daily_close_history_screen.dart';
+import 'folio_screen.dart';
 import 'gestor_login_screen.dart';
 import 'menu_comanda_screen.dart';
 import '../widgets/sales_actions.dart';
@@ -274,7 +276,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
     if (_selectedPlace == null) return;
 
     // Valores via onChanged; TextField gerencia os controllers internamente.
-    // guestName é limpo na troca do toggle Anônimo (key recria o campo).
+    // Nome opcional; Anônimo explícito grava só o código G-####.
     String guestName = '';
     String phone = '';
     String notes = '';
@@ -284,7 +286,9 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
     );
     String tableLabel = '';
     int paxCount = 1;
-    bool isAnonymous = true;
+    // Anônimo é escolha explícita do operador (tribunal 2026-12-18):
+    // nasce desligado e nunca desativa o Nome em silêncio.
+    bool isAnonymous = false;
     DateTime scheduledDate = _selectedDate;
     TimeOfDay scheduledTime = TimeOfDay.now();
     final isRestaurant = _selectedPlace!.type == 'restaurante';
@@ -402,56 +406,85 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                     children: [
                       Expanded(
                         child: TextField(
-                          key: ValueKey('guest_$isAnonymous'),
-                          enabled: !isAnonymous,
                           decoration: const InputDecoration(
-                            labelText: 'Nome do responsável',
+                            labelText: 'Nome do responsável (opcional)',
+                            hintText: 'Vazio = código G-#### na reserva',
                             prefixIcon: Icon(Icons.person_outline),
                           ),
-                          onChanged: (v) => setDialogState(() => guestName = v),
+                          onChanged: (v) => setDialogState(() {
+                            guestName = v;
+                            // Digitar nome desfaz o Anônimo às claras.
+                            if (v.trim().isNotEmpty) isAnonymous = false;
+                          }),
                         ),
                       ),
                       const SizedBox(width: 10),
                       SizedBox(
                         height: 56,
-                        child: ElevatedButton(
-                          onPressed: () {
-                            setDialogState(() {
-                              isAnonymous = !isAnonymous;
-                              if (isAnonymous) {
-                                guestName = '';
-                              }
-                            });
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: isAnonymous
-                                ? JalapaoTheme.primaryDeep
-                                : JalapaoTheme.surface,
-                            foregroundColor: isAnonymous
-                                ? JalapaoTheme.onPrimary
-                                : JalapaoTheme.primaryDeep,
-                            side: const BorderSide(
-                              color: JalapaoTheme.primaryDeep,
-                              width: 1.5,
+                        child: Semantics(
+                          button: true,
+                          selected: isAnonymous,
+                          label: isAnonymous
+                              ? 'Reserva anônima ativada: identificada por '
+                                    'código, sem nome. Toque para desativar.'
+                              : 'Ativar reserva anônima: identificada por '
+                                    'código, sem nome.',
+                          child: ElevatedButton(
+                            onPressed: () => setDialogState(
+                              () => isAnonymous = !isAnonymous,
                             ),
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                          ),
-                          child: const Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.person, size: 20),
-                              Text(
-                                'Anônimo',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: isAnonymous
+                                  ? JalapaoTheme.primaryDeep
+                                  : JalapaoTheme.surface,
+                              foregroundColor: isAnonymous
+                                  ? JalapaoTheme.onPrimary
+                                  : JalapaoTheme.primaryDeep,
+                              side: const BorderSide(
+                                color: JalapaoTheme.primaryDeep,
+                                width: 1.5,
                               ),
-                            ],
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  isAnonymous
+                                      ? Icons.check_circle
+                                      : Icons.person_outline,
+                                  size: 20,
+                                ),
+                                const Text(
+                                  'Anônimo',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    isAnonymous
+                        ? 'Reserva anônima: será identificada por código '
+                              'G-#### e o nome não será gravado. Digitar um '
+                              'nome desativa o Anônimo.'
+                        : 'Sem nome, a reserva é identificada por código '
+                              'G-####. Toque em Anônimo para deixar isso '
+                              'explícito.',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: JalapaoTheme.textMuted,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   TextField(
@@ -703,7 +736,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
           module: 'diaria',
           amountCents: totalCents,
           product: 'diaria',
-          description: 'Diaria ${r.guestName} ($nights noite(s))',
+          description: 'Diária ${r.guestName} ($nights noite(s))',
         );
         payRef = res.order.orderRef;
         payMethod = res.order.method;
@@ -1121,7 +1154,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            'FECHAMENTO — ${place.name.toUpperCase()}',
+                            'FECHAMENTO DO DIA — ${place.name.toUpperCase()}',
                             style: Theme.of(context).textTheme.titleLarge
                                 ?.copyWith(
                                   color: JalapaoTheme.primaryDeep,
@@ -1132,7 +1165,12 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                         if (close != null)
                           StatusPill(
                             label:
-                                'rev${close!.revision} ${close!.state.toUpperCase()}',
+                                'revisão ${close!.revision} · '
+                                '${close!.state == 'attested'
+                                    ? 'atestado'
+                                    : close!.state == 'computed'
+                                    ? 'calculado'
+                                    : close!.state}',
                             color: close!.state == 'attested'
                                 ? JalapaoTheme.ok
                                 : JalapaoTheme.warn,
@@ -1202,8 +1240,8 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                               ),
                               label: Text(
                                 busyOp == 'compute'
-                                    ? 'COMPUTANDO...'
-                                    : 'COMPUTAR',
+                                    ? 'CALCULANDO…'
+                                    : 'CALCULAR FECHAMENTO',
                               ),
                             ),
                           ),
@@ -1761,6 +1799,7 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                           child: _buildReservationsColumn(
                             provider,
                             reservations,
+                            onSiteCount: onSite.length,
                           ),
                         ),
                       ),
@@ -1852,92 +1891,123 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
             ),
           ),
           const SizedBox(width: 8),
+          // Chip de ocupação FORA da área rolável (campo 20607): dentro
+          // dela, rolar para revelar Bilhete/Menu/Contas cortava o chip
+          // à esquerda ("…/20 hóspedes") e o operador perdia a contagem
+          // glanceable justamente ao abrir as ações. Estado não rola;
+          // só ações rolam. O seletor de local (Flexible) cede a largura.
+          if (_selectedPlace != null) ...[
+            OccupancyGaugePill(
+              key: const Key('header_occupancy_pill'),
+              occupancy: occupancy,
+              capacity: capacity,
+              // Retrato/estreito: sem a unidade ("hóspedes") o chip fixo
+              // cabe ao lado de Local/seletor/Hoje sem overflow; a
+              // contagem + LIVRE/ATENÇÃO/LOTADO seguem inteiros e o
+              // rótulo semântico mantém "Ocupação X de Y".
+              unitLabel: MediaQuery.sizeOf(context).width < 900
+                  ? null
+                  : _unitLabel(_selectedPlace!.type).toLowerCase(),
+            ),
+            const SizedBox(width: 4),
+          ],
           Expanded(
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (_selectedPlace != null) ...[
-                      OccupancyGaugePill(
-                        occupancy: occupancy,
-                        capacity: capacity,
-                        unitLabel: _unitLabel(_selectedPlace!.type)
-                            .toLowerCase(),
-                      ),
-                      const SizedBox(width: 4),
-                      // Venda avulsa de bilhete em qualquer local (2026-12-14).
-                      SalesActionButtons(
-                        place: _selectedPlace!,
-                        showComanda: false,
-                      ),
-                      // GRAFO-PAY5: aresta de consumo — o operador de
-                      // restaurante/pousada vende pelo catálogo (menu_items)
-                      // sem sair do fluxo de reservas.
-                      HeaderActionButton(
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => MenuComandaScreen(
-                              placeId: _selectedPlace!.id,
-                              placeName: _selectedPlace!.name,
-                            ),
-                          ),
+            // Gestor/Sync fixos fora da rolagem: o operador nunca deve
+            // concluir que sumiram (campo 2026-12-18). As demais ações
+            // rolam com indicador visual quando transbordam.
+            child: HeaderActionsBar(
+              scrollableActions: [
+                if (_selectedPlace != null) ...[
+                  // Venda avulsa de bilhete em qualquer local (2026-12-14).
+                  SalesActionButtons(
+                    place: _selectedPlace!,
+                    showComanda: false,
+                  ),
+                  // GRAFO-PAY5: aresta de consumo — o operador de
+                  // restaurante/pousada vende pelo catálogo (menu_items)
+                  // sem sair do fluxo de reservas.
+                  HeaderActionButton(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => MenuComandaScreen(
+                          placeId: _selectedPlace!.id,
+                          placeName: _selectedPlace!.name,
                         ),
-                        icon: Icons.restaurant_menu,
-                        label: 'Menu',
-                        color: JalapaoTheme.secondaryDeep,
-                        tooltip: 'Comanda / consumo',
-                      ),
-                      const SizedBox(width: 4),
-                      // RES-01: fechamento diário + conciliação
-                      HeaderActionButton(
-                        onPressed: () => _showDailyCloseDialog(provider),
-                        icon: Icons.point_of_sale,
-                        label: 'Caixa',
-                        color: JalapaoTheme.primaryDeep,
-                        tooltip: 'Fechamento diário',
-                      ),
-                      // Histórico de fechamentos: ver, imprimir e compartilhar.
-                      HeaderActionButton(
-                        onPressed: () {
-                          final place = _selectedPlace;
-                          if (place == null) return;
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) =>
-                                  DailyCloseHistoryScreen(place: place),
-                            ),
-                          );
-                        },
-                        icon: Icons.history_edu,
-                        label: 'Hist.',
-                        color: JalapaoTheme.primaryDeep,
-                        tooltip: 'Histórico de fechamentos',
-                      ),
-                    ],
-                    const SizedBox(width: 6),
-                    Consumer<AuthService>(
-                      builder: (context, authService, _) => HeaderActionButton(
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const GestorLoginScreen(),
-                          ),
-                        ),
-                        icon: Icons.admin_panel_settings,
-                        label: 'Gestor',
-                        color: authService.isLoggedIn
-                            ? JalapaoTheme.ok
-                            : JalapaoTheme.textMuted,
-                        tooltip: 'Gestor',
                       ),
                     ),
-                    const SizedBox(width: 4),
-                    const PlaceSyncBadge(),
-                  ],
+                    icon: Icons.restaurant_menu,
+                    label: 'Menu',
+                    color: JalapaoTheme.secondaryDeep,
+                    tooltip: 'Comanda / consumo',
+                  ),
+                  const SizedBox(width: 4),
+                  // FOL-01: conta unificada da estadia (folio) +
+                  // cozinha — lançamento/extrato offline por seleção.
+                  HeaderActionButton(
+                    key: const Key('folio_open_screen'),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (routeContext) => FolioScreen(
+                          operator: FolioOperator.fromContext(
+                            routeContext,
+                            placeId: _selectedPlace!.id,
+                          ),
+                          placeId: _selectedPlace!.id,
+                          placeName: _selectedPlace!.name,
+                        ),
+                      ),
+                    ),
+                    icon: Icons.account_balance_wallet_outlined,
+                    label: 'Contas',
+                    color: JalapaoTheme.primaryDeep,
+                    tooltip: 'Contas da estadia e cozinha',
+                  ),
+                  const SizedBox(width: 4),
+                  // RES-01: fechamento diário + conciliação
+                  HeaderActionButton(
+                    onPressed: () => _showDailyCloseDialog(provider),
+                    icon: Icons.point_of_sale,
+                    label: 'Caixa',
+                    color: JalapaoTheme.primaryDeep,
+                    tooltip: 'Fechamento diário',
+                  ),
+                  // Histórico de fechamentos: ver, imprimir e compartilhar.
+                  HeaderActionButton(
+                    onPressed: () {
+                      final place = _selectedPlace;
+                      if (place == null) return;
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => DailyCloseHistoryScreen(place: place),
+                        ),
+                      );
+                    },
+                    icon: Icons.history_edu,
+                    label: 'Hist.',
+                    color: JalapaoTheme.primaryDeep,
+                    tooltip: 'Histórico de fechamentos',
+                  ),
+                ],
+              ],
+              pinnedActions: [
+                Consumer<AuthService>(
+                  builder: (context, authService, _) => HeaderActionButton(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const GestorLoginScreen(),
+                      ),
+                    ),
+                    icon: Icons.admin_panel_settings,
+                    label: 'Gestor',
+                    color: authService.isLoggedIn
+                        ? JalapaoTheme.ok
+                        : JalapaoTheme.textMuted,
+                    tooltip: 'Gestor',
+                  ),
                 ),
-              ),
+                const SizedBox(width: 4),
+                const PlaceSyncBadge(),
+              ],
             ),
           ),
         ],
@@ -1981,8 +2051,9 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
 
   Widget _buildReservationsColumn(
     PlaceProvider provider,
-    List<Reservation> reservations,
-  ) {
+    List<Reservation> reservations, {
+    int onSiteCount = 0,
+  }) {
     return Column(
       children: [
         Padding(
@@ -1995,29 +2066,43 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
                 size: 20,
               ),
               const SizedBox(width: 8),
-              const Text(
-                'RESERVAS',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: JalapaoTheme.primaryDeep,
-                  letterSpacing: 1.0,
+              // Título flexível: em retrato a coluna tem ~358dp e
+              // título+data+pill transbordavam 78px (pré-existente,
+              // achado pelo teste do chip 20607). Ellipsis no título,
+              // pill de contagem sempre inteiro.
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      const TextSpan(
+                        text: 'RESERVAS',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: JalapaoTheme.primaryDeep,
+                          letterSpacing: 1.0,
+                        ),
+                      ),
+                      TextSpan(
+                        text:
+                            ' ${isBrtToday(_selectedDate) ? '(Hoje)' : DateFormat('dd/MM').format(_selectedDate)}',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: JalapaoTheme.textMuted,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               const SizedBox(width: 6),
-              Text(
-                isBrtToday(_selectedDate)
-                    ? '(Hoje)'
-                    : DateFormat('dd/MM').format(_selectedDate),
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: JalapaoTheme.textMuted,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const Spacer(),
               StatusPill(
-                label: '${reservations.length} agendadas',
+                label: reservations.length == 1
+                    ? '1 agendada'
+                    : '${reservations.length} agendadas',
                 color: JalapaoTheme.primaryDeep,
               ),
             ],
@@ -2026,10 +2111,14 @@ class _PlaceReservationScreenState extends State<PlaceReservationScreen> {
 
         Expanded(
           child: reservations.isEmpty
-              ? const FieldEmptyState(
+              ? FieldEmptyState(
                   icon: Icons.event_available,
-                  title: 'Sem Reservas',
-                  subtitle: 'Nenhuma reserva agendada para este dia.',
+                  title: 'Sem reservas agendadas',
+                  subtitle: onSiteCount == 0
+                      ? 'Nenhuma reserva agendada para este dia.'
+                      : 'Nenhuma reserva agendada para este dia. '
+                            '${onSiteCount == 1 ? '1 grupo está' : '$onSiteCount grupos estão'} '
+                            'no local — veja a coluna "No local".',
                   color: JalapaoTheme.primaryDeep,
                 )
               : ValueListenableBuilder<DateTime>(
@@ -2278,14 +2367,18 @@ class _ReservationCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      reservation.guestName,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: JalapaoTheme.textPrimary,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        reservation.guestName,
+                        softWrap: false,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: JalapaoTheme.textPrimary,
+                        ),
                       ),
-                      overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -2439,14 +2532,18 @@ class _OnSiteCard extends StatelessWidget {
                         Row(
                           children: [
                             Flexible(
-                              child: Text(
-                                reservation.guestName,
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
-                                  color: JalapaoTheme.textPrimary,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  reservation.guestName,
+                                  softWrap: false,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    color: JalapaoTheme.textPrimary,
+                                  ),
                                 ),
-                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                             if (isLongStay) ...[

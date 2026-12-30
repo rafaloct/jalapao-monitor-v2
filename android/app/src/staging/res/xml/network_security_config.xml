@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Cleartext APENAS para o emulador Android (10.0.2.2 = host loopback visto
      pelo AVD). O flavor production não tem este arquivo — lá todo tráfego é
-     TLS (https://pb.neruds.org via Cloudflare Tunnel). -->
+     TLS (https://pb-jalapao.ipexdesenvolvimento.cloud, mapa em
+     docs/operations/ENVIRONMENTS.md §1.1). Guard: test/architecture/
+     cleartext_guard_test.dart (#46). -->
 <network-security-config>
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="false">10.0.2.2</domain>

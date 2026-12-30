@@ -88,7 +88,7 @@ class _PlaceVisitsScreenState extends State<PlaceVisitsScreen> {
                               'SELECIONE O LOCAL',
                               style: TextStyle(
                                 fontWeight: FontWeight.w700,
-                                fontSize: 12,
+                                fontSize: 14,
                                 letterSpacing: 1.1,
                                 color: JalapaoTheme.primaryDeep,
                               ),
@@ -178,7 +178,7 @@ class _PlaceVisitsScreenState extends State<PlaceVisitsScreen> {
                             'VISITANTES ATIVOS (${activeVisits.length})',
                             style: const TextStyle(
                               fontWeight: FontWeight.w700,
-                              fontSize: 13,
+                              fontSize: 14,
                               letterSpacing: 1.1,
                               color: JalapaoTheme.secondaryDeep,
                             ),
@@ -318,7 +318,7 @@ class _VisitCard extends StatelessWidget {
                   '${visit.paxQty} visitante${visit.paxQty > 1 ? 's' : ''} · $minutes min no local',
                   style: const TextStyle(
                     color: JalapaoTheme.textMuted,
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                     fontFeatures: JalapaoTheme.tabularFigures,
                   ),

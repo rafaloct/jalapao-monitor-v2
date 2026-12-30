@@ -21,6 +21,7 @@ class _CountingApi extends PayApiClient {
     String product = 'entrada',
     String description = '',
     List<Map<String, dynamic>>? items,
+    int? payoutTermDays,
   }) async {
     createCalls++;
     throw const PayApiUnavailable('offline no teste');
@@ -43,8 +44,12 @@ const _isento = TicketProduct(
 );
 
 void main() {
-  Future<_CountingApi> pumpSheet(WidgetTester tester, {int pax = 2}) async {
-    tester.view.physicalSize = const Size(1200, 1600);
+  Future<_CountingApi> pumpSheet(
+    WidgetTester tester, {
+    int pax = 2,
+    Size size = const Size(1200, 1600),
+  }) async {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -101,5 +106,20 @@ void main() {
     await tester.pump();
     expect(find.textContaining('Nenhum pedido foi criado'), findsOneWidget);
     expect(api.createCalls, 0);
+  });
+
+  // A04 (#215): textos de apoio em 14 sp não podem estourar a folha em
+  // retrato estreito (tablet em pé / janela dividida).
+  testWidgets('retrato estreito sem overflow com textos em 14 sp', (
+    tester,
+  ) async {
+    await pumpSheet(tester, pax: 2, size: const Size(480, 800));
+    await tester.tap(find.byKey(const Key('entrance_inc_i')));
+    await tester.tap(find.byKey(const Key('entrance_inc_i')));
+    await tester.pump();
+
+    final limite = tester.widget<Text>(find.text('Limite do grupo atingido.'));
+    expect(limite.style?.fontSize, 14);
+    expect(tester.takeException(), isNull);
   });
 }

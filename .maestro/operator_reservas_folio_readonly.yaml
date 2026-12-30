@@ -1,0 +1,16 @@
+appId: br.gov.to.jalapao.jalapao_monitor.staging
+name: Operador sintético — reservas e folio leitura
+tags:
+  - smoke
+  - operator
+  - readonly
+---
+- launchApp
+- tapOn:
+    text: "Contas"
+    optional: true
+- assertVisible:
+    text: ".*(Contas da estadia|Contas abertas|SELECIONAR LOCAL DE MONITORAMENTO).*"
+- takeScreenshot: operator_folio_readonly
+- back:
+    optional: true

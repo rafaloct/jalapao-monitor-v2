@@ -9,6 +9,8 @@ import '../../models/daily_close.dart';
 import '../../models/enterprise_receipt.dart';
 import '../../models/reservation.dart';
 import '../../utils/brt.dart';
+import '../folio/folio_commands.dart' show FolioLocalStore;
+import '../folio/folio_daily_close.dart';
 import 'daily_close_report.dart';
 import '../../utils/secure_id.dart';
 
@@ -33,17 +35,25 @@ class DailyCloseService {
   final OutboxStore? _outbox;
   final PrintJobStore? _printJobs;
 
+  /// Projeção local do folio (FOL-01 inc. 4): quando presente, o compute
+  /// deriva o bloco `totals.folios`, soma os settlements do folio em
+  /// `totals.payments` e emite `open_folio`/`folio_unpaid_exit`
+  /// (folio.md §11). Ausente = fechamento legado sem folio.
+  final FolioLocalStore? _folioStore;
+
   DailyCloseService({
     required Box<Reservation> reservationsBox,
     required Box<EnterpriseReceipt> receiptsBox,
     required Box<DailyClose> closesBox,
     OutboxStore? outbox,
     PrintJobStore? printJobs,
+    FolioLocalStore? folioStore,
   }) : _reservationsBox = reservationsBox,
        _receiptsBox = receiptsBox,
        _closesBox = closesBox,
        _outbox = outbox,
-       _printJobs = printJobs;
+       _printJobs = printJobs,
+       _folioStore = folioStore;
 
   static const String specVersion = '0.1.0';
 
@@ -69,6 +79,10 @@ class DailyCloseService {
     'offline_gap',
     'late_arrival_ack',
     'other',
+    // FOL-01 inc. 4 (folio.md §11): consumo real não lançado e saldo
+    // de folio baixado sem cobrança (autoridade de gerente).
+    'unrecorded_charge',
+    'folio_writeoff',
   };
 
   static const reopenTriggers = {
@@ -222,6 +236,41 @@ class DailyCloseService {
       printPending = counts['pending'] ?? 0;
     }
 
+    // ── Fonte: folio (FOL-01 inc. 4, folio.md §11) ────────────────────
+    // Settlements do folio entram em totals.payments por method_ref
+    // (payment.settle na janela); bloco folios e findings próprios.
+    FolioDailyCloseSection? folioSection;
+    final folioStore = _folioStore;
+    if (folioStore != null) {
+      folioSection = computeFolioDailyClose(
+        placeId: placeId,
+        windowStart: windowStart,
+        windowEnd: windowEnd,
+        folios: folioStore.folios(),
+        charges: folioStore.charges(),
+        payments: folioStore.payments(),
+        stays: [
+          for (final r in res)
+            FolioCloseStay(
+              reservationRef: r.id,
+              status: r.status,
+              exitTime: r.exitTime,
+            ),
+        ],
+      );
+      folioSection.settledByMethod.forEach((method, contribution) {
+        final bucket = payments.putIfAbsent(
+          method,
+          () => {'count': 0, 'cents': 0},
+        );
+        bucket['count'] =
+            (bucket['count'] as int) + (contribution['count'] ?? 0);
+        bucket['cents'] =
+            (bucket['cents'] as int) + (contribution['cents'] ?? 0);
+      });
+      settledCents += folioSection.settledCents;
+    }
+
     final totals = <String, dynamic>{
       'visits': {
         'checkins': checkins.length,
@@ -245,7 +294,12 @@ class DailyCloseService {
         'courtesy_count': courtesy.length,
         'unpaid_checkouts': unpaid.length,
         'diaria_count': diariaCount,
+        if (folioSection != null)
+          'folio_settled_cents': folioSection.settledCents,
+        if (folioSection != null)
+          'folio_settled_count': folioSection.settledCount,
       },
+      if (folioSection != null) 'folios': folioSection.foliosTotals,
       'print': {
         'requested': printRequested,
         'completed': printCompleted,
@@ -324,6 +378,7 @@ class DailyCloseService {
         ),
       );
     }
+    if (folioSection != null) findings.addAll(folioSection.findings);
     if (checkins.isEmpty && checkouts.isEmpty && receipts.isEmpty) {
       findings.add(
         _finding('empty_day', 'info', 'Janela sem operação registrada.'),
@@ -338,6 +393,11 @@ class DailyCloseService {
           .toIso8601String(),
       'reservations_scanned': res.length,
       'receipts_scanned': placeReceipts.length,
+      if (folioStore != null)
+        'folios_scanned': folioStore
+            .folios()
+            .where((f) => f.placeId == placeId)
+            .length,
     };
 
     final previousReopens = _closesBox.values
@@ -385,6 +445,7 @@ class DailyCloseService {
     String? linkedRef,
     required String note,
     String? recordedBy,
+    String? actorRole,
   }) async {
     final close = _closesBox.get(closeRef);
     if (close == null) throw StateError('CLOSE_NOT_FOUND');
@@ -395,11 +456,24 @@ class DailyCloseService {
     if (note.trim().isEmpty) {
       throw ArgumentError.value(note, 'note', 'nota obrigatória');
     }
+    // Baixa de saldo de folio sem cobrança é decisão de crédito:
+    // autoridade de gerente (folio.md §11), nunca do operador.
+    if (kind == 'folio_writeoff' &&
+        !const {
+          'gerente',
+          'gestor',
+          'coordenador',
+          'admin',
+        }.contains(actorRole)) {
+      throw StateError('FOLIO_WRITEOFF_FORBIDDEN_ROLE');
+    }
     final needsObserved = {
       'cash_total',
       'pax_total',
       'unrecorded_sale',
       'unrecorded_entry',
+      'unrecorded_charge',
+      'folio_writeoff',
     };
     if (needsObserved.contains(kind) &&
         observedQty == null &&
@@ -417,6 +491,8 @@ class DailyCloseService {
             (totals['payments'] as Map?)?['total_settled_cents'] as int?;
       case 'pax_total':
         expectedQty = (totals['visits'] as Map?)?['pax_entered'] as int?;
+      case 'folio_writeoff':
+        expectedCents = (totals['folios'] as Map?)?['unpaid_cents'] as int?;
     }
 
     final divergence = <String, dynamic>{

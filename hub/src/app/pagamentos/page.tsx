@@ -1,7 +1,9 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 
+import { ExtratoRepasse } from '../../components/ExtratoRepasse';
 import { AUTH_COOKIE } from '../../lib/auth';
+import { parseStatement } from '../../lib/extrato-repasse';
 import {
   PAY_API_TIMEOUT_MS,
   buildLedgerQuery,
@@ -16,7 +18,7 @@ import {
 import type { OrderItem } from '../../lib/pay-api';
 import { canAccessPlace, hasFullAccess } from '../../lib/payments-rbac';
 import { fetchWithTimeout, verifySessionWithPB } from '../../lib/payments-proxy';
-import { todayBRTRange } from '../../lib/tz';
+import { monthToDateBRTRange, todayBRTRange } from '../../lib/tz';
 
 export const dynamic = 'force-dynamic';
 
@@ -108,13 +110,17 @@ export default async function PagamentosPage({
   }
 
   const [since, until] = todayBRTRange();
+  const [monthSince, monthUntil] = monthToDateBRTRange();
   const base = payApiBaseUrl(process.env as Record<string, string | undefined>);
 
-  const [oauthRaw, ordersRaw, ticketsRaw, ledgerRaw] = await Promise.all([
+  const [oauthRaw, ordersRaw, ticketsRaw, ledgerRaw, statementRaw] = await Promise.all([
     fetchJson(`${base}/oauth/status/${encodeURIComponent(place)}`),
     fetchJson(`${base}/orders${buildOrdersQuery({ place, limit: 50 })}`),
     fetchJson(`${base}/tickets${buildTicketsQuery({ place, limit: 50 })}`),
     fetchJson(`${base}/orders/ledger${buildLedgerQuery({ place, since, until })}`),
+    fetchJson(
+      `${base}/orders/statement${buildLedgerQuery({ place, since: monthSince, until: monthUntil })}`,
+    ),
   ]);
 
   const oauth = (oauthRaw ?? {}) as OauthStatus;
@@ -205,7 +211,7 @@ export default async function PagamentosPage({
             <p className="text-[11px] font-bold uppercase tracking-wide text-stone-500">Taxa gestão</p>
             <p className="mt-1 text-lg font-bold">{brl(totals.fee_cents ?? 0)}</p>
             <p className="text-xs text-stone-500">
-              split MP no dia (1% só no checkout do app)
+              só o split retido pelo MP hoje; taxa completa no extrato
               {platformFeePending > 0 && <> · a reconciliar {brl(platformFeePending)}</>}
             </p>
           </div>
@@ -215,6 +221,8 @@ export default async function PagamentosPage({
             <p className="text-xs text-stone-500">com código de verificação</p>
           </div>
         </section>
+
+        <ExtratoRepasse statement={parseStatement(statementRaw)} />
 
         {Object.keys(byModule).length > 0 && (
           <section className="rounded-xl border-2 border-stone-900 bg-white p-4">

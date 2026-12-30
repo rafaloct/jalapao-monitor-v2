@@ -1,9 +1,10 @@
-# Plano de piloto (draft) — recorte, gates e métricas
+# Plano de piloto — recorte, gates e métricas aprovados
 
-- **Status:** `DRAFT` — recorte proposto **sujeito à aprovação do
-  mantenedor** (aceite da #113). Nenhuma etapa avança sem go/no-go humano
-  explícito (§3) e nada neste documento autoriza coleta em campo,
-  produção ou uso de dados reais.
+- **Status:** decisões PILOTO-1 a PILOTO-5 **aprovadas por Rafael em
+  2026-12-19 15:33** (issue #15). Nenhuma etapa avança sem go/no-go humano
+  explícito (§3) e nada neste documento, sozinho, autoriza coleta em campo,
+  produção, cobrança ou uso de dados reais: isso exige atrativo real,
+  contrato/termo assinado e checklist PILOTO-5 cumprido.
 - **Tarefa:** [issue #113](https://github.com/rafaloct/jalapao-monitor-v2/issues/113)
   (tarefa 15.1 do epic [#15](https://github.com/rafaloct/jalapao-monitor-v2/issues/15),
   decomposição em [`docs/proposals/EPIC_DECOMPOSITION.md`](../proposals/EPIC_DECOMPOSITION.md)
@@ -34,7 +35,7 @@
 |---|---|
 | Teste de campo inicial executado em 2026-03-25: 2 tablets, 2 monitores, ~10 locais, app legado Flutter+Hive→PocketBase | `CLAUDE.md` (histórico de versões); [`../BACKLOG.md`](../BACKLOG.md) |
 | Observações estruturadas do teste **nunca foram registradas** — seção "Observações do Teste de Campo" do BACKLOG permanece `TODO` | [`../BACKLOG.md`](../BACKLOG.md) |
-| Staging via Dokploy (`pb-jalapao-staging`, `jalapao-staging`); produção: PocketBase e pay-api na VM GCP `jalapao-prod` (`pb-jalapao`, `jalapao-pay`), Hub de produção (`jalapao`) no Dokploy, `.ipexdesenvolvimento.cloud` | [ENVIRONMENTS.md](ENVIRONMENTS.md) §1.1 |
+| Staging via Dokploy (`pb-jalapao-staging`, `jalapao-staging`); produção: PocketBase e pay-api (`pb-jalapao`, `jalapao-pay`) e Hub (`jalapao`) no Dokploy desde 2026-12-25, `.ipexdesenvolvimento.cloud` | [ENVIRONMENTS.md](ENVIRONMENTS.md) §1.1 |
 | Staging contém dados migrados (5 places); produção estava vazia na verificação J-8 | evidências `docs/evidence/` (J-3/J-8) |
 | **API v1 de eventos canônicos não existe** — scaffold é a issue #116 (pendente na fila) | decomposição §14.3 |
 | Métricas sobre o app atual operam em `input_mode=legacy` — subconjunto degradado, sem envelope/`server_timestamp` | `data-quality.md` §7 |
@@ -52,20 +53,30 @@ Duas consequências obrigatórias para o desenho do piloto:
    deixou observações estruturadas; cada etapa abaixo exige instrumento de
    registro antes de começar (§5).
 
-## 2. Recorte proposto — sujeito à aprovação do mantenedor
+## 2. Recorte aprovado em 2026-12-19
 
-> **Este recorte é uma proposta.** A aprovação do recorte é decisão do
-> mantenedor (aceite da #113: "aprovação do recorte é humana"). Os valores
-> de janela e limiares marcados *(proposta)* são defaults a calibrar.
+> **Decisões aprovadas:** 1 atrativo fervedouro primeiro (segundo só após o
+> go do shadow do primeiro); piloto pago desde o dia 1, sem piloto
+> gratuito/eterno; mensalidade de **R$ 600/mês por atrativo** (definida por Rafael em
+> 2026-12-20); implantação opcional de R$ 3.000; tablet e impressora por
+> conta do atrativo, com especificação mínima da TrioVia; como alternativa,
+> a TrioVia oferece **aluguel de tablet a R$ 250/mês por unidade**;
+> saída explícita ao fim do prazo ou com aviso de `[PREENCHER]` dias, dados
+> exportados/entregues e acessos revogados, sem renovação automática
+> silenciosa; shadow ≥14 dias operáveis e depois piloto como canal primário
+> por `[PREENCHER]` semanas (sugestão aprovada: 4) com fallback manual;
+> limiares M1–M17 deste plano como go/no-go escritos no contrato; dado real
+> só após checklist PILOTO-5. Associação comercial é etapa seguinte, não a
+> porta de entrada.
 
 | Dimensão | Proposta | Razão |
 |---|---|---|
-| Atrativos | **2**: um fervedouro (fluxo fila `fila→agua→concluido`) + um atrativo contador (`CounterScreen`: cachoeira/cultural/loja/fazenda/chácaras) | Cobre os dois fluxos do app atual com a mínima superfície real |
+| Atrativos | **1 fervedouro primeiro** (fluxo fila `fila→agua→concluido`); segundo atrativo contador só após o go do shadow do primeiro | Um dono real pagando e operando antes de dobrar suporte/LGPD/hardware |
 | Dispositivos | **1 tablet por atrativo** + acesso do coordenador ao Hub | Regra multi-tablet (AGENTS.md, BACKLOG): dois tablets no mesmo atrativo não são presumidos seguros enquanto não houver lock otimista |
 | Operadores | 1 monitor por atrativo + coordenador | Mesma forma do teste 2026-03-25 |
 | Backend | Staging nas etapas E0–E2; **produção somente a partir do shadow (E3)** | Dados reais de campo nunca entram em staging |
 | Janela do shadow | ≥14 dias operáveis *(proposta)* | Suficiente para `place_period` com denominadores mínimos (`min_n`) |
-| Janela do piloto | 2–4 semanas de operação regular *(proposta — fixar na aprovação do recorte)* | Permite `territory_period` e tendência |
+| Janela do piloto | `[PREENCHER]` semanas de operação regular (sugestão aprovada: 4) | Permite `territory_period` e tendência |
 | Escopo funcional | Fila e visita (`queue.*`/`visit.*` legados: `visits`, `place_visits`), sync offline-first, leitura no Hub | O que existe, é usado e tem baseline |
 | **Fora do recorte** | Pagamento/impressão (epic #6 — não implementado), voucher/QR (#7 — GAP), `media_snapshot` (#10 — `BLOCKED` por protocolo/D3), `agency_arrival` (GAP da #5), reservas de pousada/restaurante, IA/recomendação (#12), cartografia/DRP | Não existe, está bloqueado ou exige decisão humana própria |
 
@@ -230,3 +241,66 @@ perdem. Cada etapa arquiva em `docs/evidence/<etapa>-<data>/`:
 3. Consistência cruzada: `metric_key` citadas existem em
    `data-quality.md` §3; eventos citados existem na taxonomia §2; janelas
    civis seguem TIMEZONE_POLICY; nada altera código, schema ou ambiente.
+
+## PILOTO-5 — checklist de entrada do dado real (aprovado em 2026-12-19)
+
+Sem item, sem dado real:
+
+- [ ] Contrato/termo do piloto assinado: preço (mensalidade de R$ 600/mês por atrativo;
+      aluguel opcional de tablet da TrioVia a R$ 250/mês por unidade, se contratado),
+      prazo, saída explícita, papéis LGPD por finalidade, canal de direitos
+      e procedimento de incidente.
+- [ ] Decisões LGPD-2/4/6/7 registradas e matriz de responsabilidades anexa.
+- [ ] Backup + restore testado no ambiente do piloto e rollback ensaiado.
+- [ ] Responsável operacional nomeado dos dois lados; canal de suporte e
+      horário `[PREENCHER]`.
+- [ ] Fallback manual impresso no balcão.
+- [ ] Seller real/split/NF decididos antes de qualquer cobrança; split segue
+      desligado até decisão expressa.
+
+## 7. Onboarding genérico de atrativo — decisão Rafael 2026-12-20 (#15)
+
+Decisão: deixar o caminho pronto para **qualquer atrativo** ser o primeiro
+interlocutor real; a entrada de um atrativo específico deve ser apenas uma
+**questão cadastral**, sem redesenho por local. Mensalidade de
+**R$ 600/mês por atrativo** (definida por Rafael em 2026-12-20);
+implantação opcional de R$ 3.000; tablet e impressora por conta do
+atrativo, com alternativa de **aluguel de tablet da TrioVia a
+R$ 250/mês por unidade**, conforme §2.
+
+Checklist cadastral de entrada (na ordem; cada item com responsável e
+evidência antes do dado real):
+
+- [ ] **Cadastro do place**: nome, município, tipo de atrativo, capacidade,
+      ciclo de banho quando fervedouro (faixa 10–120, fallback 20 — ADR
+      0004), horários, foto principal/galeria, status inicial `pending`
+      até aprovação do gestor.
+- [ ] **Conta do posto/operador**: usuário do atrativo criado e vinculado
+      ao `place_id`; papéis (operador/gerente) definidos; senha entregue
+      fora de canal público e trocada no primeiro acesso.
+- [ ] **Chave de ativação trial**: gerar 1 chave por atrativo (plano
+      `demo`/trial, expiração e teto de aparelhos definidos), entregar ao
+      atrativo para ativar pelo app da Play sem MDM manual; servidor guarda
+      só o hash (ver `ATIVACAO_CHAVE_TRIAL.md`). Conversão para piloto pago
+      é ato comercial separado — a chave não cobra.
+- [ ] **Caminho de cobrança escolhido no cadastro**: seller Mercado Pago
+      próprio conectado via OAuth **ou** checkout acumulado TrioVia para
+      atrativo sem conta MP, com prazo de transferência escolhido
+      (7/15/30 dias) — taxas e ressalvas em
+      `docs/payments/PLANO-PAGAMENTOS-SPLIT.md` §7. Split segue desligado
+      até decisão expressa de go-live.
+- [ ] **Hardware**: tablet e impressora por conta do atrativo, conferidos
+      contra a especificação mínima da TrioVia, **ou** tablet alugado da
+      TrioVia a R$ 250/mês por unidade registrado no contrato;
+      conectividade do local registrada (online/offline esperado).
+- [ ] **Shadow ≥14 dias operáveis** com fallback manual declarado, antes
+      de virar canal primário (§3, E3–E4); limiares M1–M17 no contrato.
+- [ ] **Saída explícita**: prazo ou aviso de `[PREENCHER]` dias, dados
+      exportados/entregues, acessos e chave revogados, sem renovação
+      automática silenciosa; sem piloto gratuito/eterno.
+- [ ] Checklist PILOTO-5 (dado real) cumprido e go/no-go humano registrado
+      antes de qualquer dado real, produção ou cobrança.
+
+Nada nesta seção autoriza, sozinho, coleta em campo, produção, cobrança ou
+uso de dados reais: continua exigindo atrativo real, contrato/termo assinado
+e os gates do §3.

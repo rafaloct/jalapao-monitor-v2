@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "dart": {
+      "args": [
+        "mcp-server"
+      ],
+      "command": "dart"
+    },
+    "maestro": {
+      "command": "maestro",
+      "args": [
+        "mcp"
+      ]
+    }
+  }
+}

@@ -1,11 +1,10 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:drift/drift.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../utils/secure_id.dart';
 import 'app_database.dart';
+import 'db_connection.dart';
 
 /// Mutação de domínio a registrar na outbox transacional (SYNC-01).
 ///
@@ -39,6 +38,16 @@ class SyncMutation {
     Map<String, dynamic> payload, {
     int priority = OutboxStore.priorityMetadata,
   }) : this._(entityType, entityId, OutboxStore.opCreate, payload, priority);
+
+  /// PATCH parcial de registro existente: `update` puro, sem create em
+  /// 404 — é o único caminho do gerente para `bath_cycle_minutes` (#370);
+  /// criar um place só com o ciclo seria registro fantasma.
+  const SyncMutation.update(
+    String entityType,
+    String entityId,
+    Map<String, dynamic> payload, {
+    int priority = OutboxStore.priorityMetadata,
+  }) : this._(entityType, entityId, OutboxStore.opUpdate, payload, priority);
 }
 
 /// Operação pendente lida da tabela `outbox`, em ordem causal (`seq`).
@@ -141,9 +150,24 @@ class OutboxStore {
   static const String entityTicketUse = 'ticket_use';
   static const String entityMenuOrder = 'menu_order';
   static const String entityPlaceOffer = 'place_offer';
+  // FOL-01: folio e charges drenam para as collections do Incremento 1;
+  // meal_order entra no Incremento 3, o mapa já nasce completo.
+  static const String entityGuestFolio = 'guest_folio';
+  static const String entityFolioCharge = 'folio_charge';
+  static const String entityMealOrder = 'meal_order';
+  // FOL-01 inc. 4: settlement é o `payment` existente (linked_ref=fol_*).
+  static const String entityPayment = 'payment';
+  // GAL-1 (#323): upload multipart da galeria do local (P1/mídia). O payload
+  // referencia arquivos locais já copiados; o destino é o próprio `places`.
+  static const String entityPlaceGallery = 'place_gallery';
+  // #372/#370: PATCH parcial só de `bath_cycle_minutes` em `places` +
+  // evento append-only de auditoria da alteração.
+  static const String entityPlaceBathCycle = 'place_bath_cycle';
+  static const String entityPlaceBathCycleEvent = 'place_bath_cycle_event';
 
   static const String opUpsert = 'upsert';
   static const String opCreate = 'create';
+  static const String opUpdate = 'update';
 
   static String collectionFor(String entityType) {
     switch (entityType) {
@@ -171,6 +195,20 @@ class OutboxStore {
         return 'menu_orders';
       case entityPlaceOffer:
         return 'place_offers';
+      case entityGuestFolio:
+        return 'guest_folio';
+      case entityFolioCharge:
+        return 'folio_charge';
+      case entityMealOrder:
+        return 'meal_order';
+      case entityPayment:
+        return 'payments';
+      case entityPlaceGallery:
+        return 'places';
+      case entityPlaceBathCycle:
+        return 'places';
+      case entityPlaceBathCycleEvent:
+        return 'place_bath_cycle_events';
     }
     throw ArgumentError.value(entityType, 'entityType', 'Tipo desconhecido');
   }
@@ -183,12 +221,11 @@ class OutboxStore {
   /// transacional diretamente.
   AppDatabase get database => _db;
 
-  /// Abre o banco de produção (`jalapao_sync.db` nos documentos do app) em
-  /// isolate dedicado com os pragmas WAL/FULL/busy_timeout.
+  /// Abre o banco de produção. Nativo: `jalapao_sync.db` nos documentos do
+  /// app, isolate dedicado, WAL/FULL/busy_timeout. Web: Drift Wasm
+  /// (OPFS/IndexedDB) — ver `db_connection_web.dart`.
   static Future<OutboxStore> open({String fileName = 'jalapao_sync.db'}) async {
-    final dir = await getApplicationDocumentsDirectory();
-    final file = File('${dir.path}${Platform.pathSeparator}$fileName');
-    final db = AppDatabase.connect(AppDatabase.backgroundConnection(file));
+    final db = AppDatabase.connect(await openAppDatabaseConnection(fileName));
     // Força open + schema antes de devolver o store.
     await db.customSelect('SELECT 1').get();
     return OutboxStore(db);

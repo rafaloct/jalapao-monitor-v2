@@ -72,12 +72,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
       }
     });
     // Seed atrativo + poolCapacity do place ativo (quando selecionado via SessionSelector)
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       final pp = context.read<PlaceProvider>();
       final place = pp.getPlace(pp.activeSessionPlaceId ?? '');
       if (place != null) {
         final vp = context.read<VisitProvider>();
+        // Ciclo configurado do local inicializa o ritmo do turno uma vez
+        // por sessão (#372); ajuste rápido do operador segue local.
+        await vp.initializeBathCycleForPlace(place);
+        if (!mounted) return;
         final effectiveLimit = pp.effectiveInstantaneousCapacity(place);
         if (place.name != vp.atrativo || effectiveLimit != vp.poolCapacity) {
           vp.saveConfig(
@@ -1171,27 +1175,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
           tooltip: 'Rastreio de Visitantes',
         ),
         HeaderActionButton(
-          onPressed: () {
-            if (authService.isLoggedIn) {
-              Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const GestorScreen()));
-            } else {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const GestorLoginScreen()),
-              );
-            }
-          },
-          icon: Icons.admin_panel_settings,
-          label: 'Gestor',
-          color: authService.isLoggedIn
-              ? JalapaoTheme.ok
-              : JalapaoTheme.textMuted,
-          tooltip: authService.isLoggedIn
-              ? 'Painel do Gestor (${authService.gestorName})'
-              : 'Acesso do Gestor',
-        ),
-        HeaderActionButton(
           onPressed: () => Navigator.of(context)
               .push(MaterialPageRoute(builder: (_) => const HistoryScreen())),
           icon: Icons.history,
@@ -1221,16 +1204,43 @@ class _DashboardScreenState extends State<DashboardScreen> {
           color: JalapaoTheme.textMuted,
           tooltip: 'Trocar local de monitoramento',
         ),
+      ],
+      // Gestor/Sync fixos fora da rolagem, como nas demais telas do
+      // operador (#374): em retrato a barra estreita vira rolagem única
+      // com chevron, sem ação sumida sem indicação.
+      pinnedActions: [
+        HeaderActionButton(
+          onPressed: () {
+            if (authService.isLoggedIn) {
+              Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const GestorScreen()));
+            } else {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const GestorLoginScreen()),
+              );
+            }
+          },
+          icon: Icons.admin_panel_settings,
+          label: 'Gestor',
+          color: authService.isLoggedIn
+              ? JalapaoTheme.ok
+              : JalapaoTheme.textMuted,
+          tooltip: authService.isLoggedIn
+              ? 'Painel do Gestor (${authService.gestorName})'
+              : 'Acesso do Gestor',
+        ),
         const SizedBox(width: 4),
         SyncBadge(
           pending: provider.pendingOutboxCount,
           hasError: hasSyncError,
           noPlaces: placeProvider.approvedPlaces.isEmpty,
-          onTap: () {
+          lastSyncAt: provider.lastSyncAt,
+          onTap: () async {
             HapticFeedback.selectionClick();
-            provider.forceSync();
+            await provider.forceSync();
             if (placeProvider.approvedPlaces.isEmpty) {
-              placeProvider.forceSync();
+              await placeProvider.forceSync();
             }
           },
           tooltip: hasSyncError
@@ -1238,8 +1248,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     placeProvider.lastSyncError ??
                     'Erro de sync')
               : (provider.pendingOutboxCount > 0
-                    ? formatPendingOutboxLabel(provider.pendingOutboxCount)
-                    : 'Sincronizar'),
+                    ? '${formatPendingOutboxLabel(provider.pendingOutboxCount)}'
+                          ' · ${formatLastSyncLabel(provider.lastSyncAt)}'
+                    : '${formatLastSyncLabel(provider.lastSyncAt)}'
+                          ' · tocar para sincronizar'),
         ),
       ],
     );
@@ -1405,7 +1417,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('Remoção de $code registrada em trilha auditável.'),
-        duration: const Duration(seconds: 3),
+        duration: const Duration(seconds: 30),
+        action: SnackBarAction(
+          label: 'DESFAZER',
+          onPressed: () async {
+            final ok = await provider.undoRemovalAudited(
+              actorId: actor.actorId,
+              actorRole: actor.actorRole,
+              placeId: placeId,
+            );
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    ok
+                        ? '$code restaurado na fila.'
+                        : 'Janela de 30 s encerrada; remoção mantida.',
+                  ),
+                ),
+              );
+            }
+          },
+        ),
       ),
     );
   }

@@ -6,6 +6,9 @@
  * Apoio: o Edital nº 02/2024 FAPT/SEPLAN (item 15.8 e Anexo V) obriga a
  * citar FAPT/SEPLAN/Governo do Tocantins em todo meio de divulgação do
  * projeto. A logo da FAPT vai em `public/brand/fapt.png` (fonte: barra.to.gov.br).
+ * A logo TrioVia é o asset oficial de triovia.org/identidade-visual
+ * (`assets/brand/triovia-logo-horizontal.svg`), copiado sem redesenho para
+ * `public/brand/triovia-horizontal.svg`.
  */
 
 export const TV_CREDITS_H = 72;

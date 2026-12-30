@@ -112,7 +112,15 @@ class FakePrinterAdapter implements PrinterAdapter {
   );
 
   @override
-  Stream<PrinterStatus> get statusStream => _statusCtrl.stream;
+  Stream<PrinterStatus> get statusStream => Stream.multi((controller) {
+    controller.add(_current); // replay do corrente (spec §8)
+    final sub = _statusCtrl.stream.listen(
+      controller.add,
+      onError: controller.addError,
+      onDone: controller.close,
+    );
+    controller.onCancel = sub.cancel;
+  });
 
   @override
   Future<void> connect() async {
@@ -140,7 +148,12 @@ class FakePrinterAdapter implements PrinterAdapter {
     final forced = nextResult;
     nextResult = null;
     if (forced != null) {
-      _state = PrinterAdapterState.fault;
+      if (forced.ok) {
+        printed.add(document);
+        _state = PrinterAdapterState.ready;
+      } else {
+        _state = PrinterAdapterState.fault;
+      }
       if (!_statusCtrl.isClosed) _statusCtrl.add(_current);
       return forced;
     }

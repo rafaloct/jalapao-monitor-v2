@@ -57,7 +57,7 @@ Android; o arquivo do flavor serve de documentação e para plugins nativos.
 |---|---|
 | `tooling/e2e-chain/pb-local.sh` | `up <cenário>` apaga, migra, cria superuser sintético, sobe e semeia; `seed`, `pausar`/`retomar` (servidor fora do ar sem perder dados), `status`, `down`. |
 | `tooling/e2e-chain/seed.mjs` | Cenários `base`, `tablet`, `situacao` (horários relativos a "agora", gravados em UTC). |
-| `tooling/e2e-chain/fixtures.mjs` | Ids, nomes e contas sintéticas — fonte única para seed, check e Playwright. |
+| `tooling/e2e-chain/fixtures.mjs` | Ids, nomes e contas sintéticas — fonte única para seed, check e Playwright. Senha do gestor via env `E2E_MANAGER_PASSWORD` (efêmera local), nunca literal. |
 | `tooling/e2e-chain/check.mjs` | Retrato do PB (somente leitura): `resumo`, `registros` (horários em BRT), `eventos` (auditoria), `json`. |
 | `tooling/e2e-chain/tablet.sh` | `build`, `instalar`, `conectar` (adb reverse), `rede-off`/`rede-on`, `abrir`, `limpar`, `hora`, `estado`. |
 | `tooling/e2e-chain/app-e2e.json` | `--dart-define-from-file` do APK e2e (sem segredos). |
@@ -80,6 +80,11 @@ bash e2e/run-cadeia.sh              # PB local + seed "situacao" + build + Playw
 
 A suíte do mock (`npm run e2e`) continua separada: o `playwright.config.ts`
 só inclui `cadeia.spec.ts` com `E2E_CHAIN=1` (definido pelo `run-cadeia.sh`).
+A senha do gestor sintético local é efêmera: o `run-cadeia.sh` gera um valor
+e o exporta (`E2E_MANAGER_PASSWORD`) para seed e Playwright usarem o mesmo;
+exporte antes só se quiser um valor conhecido. Nunca use aqui a senha de
+staging (secret `E2E_MANAGER_PASSWORD` do CI) — ver
+`docs/security/CREDENTIAL_TRANSITION.md` §6.
 
 ### 4.2 Cadeia completa com tablet físico
 
@@ -110,8 +115,9 @@ O `adb reverse` some ao desconectar o cabo ou reiniciar o `adb`: rode
 
 No app: selecionar o local em **SELECIONAR LOCAL DE MONITORAMENTO** (os
 atrativos sintéticos chegam pelo sync de `places` em até 60 s). A conta
-`gestor-e2e@example.invalid` (papel `coordenador`, senha em `fixtures.mjs`)
-serve para as telas de Gestor.
+`gestor-e2e@example.invalid` (papel `coordenador`; senha efêmera impressa
+pelo `pb-local.sh up`/`seed` quando `E2E_MANAGER_PASSWORD` não está
+exportada — vale só neste PB local) serve para as telas de Gestor.
 
 Ao terminar: `tablet.sh limpar <serial>` (opcional) e `pb-local.sh down`.
 

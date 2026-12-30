@@ -41,4 +41,40 @@ void main() {
           'new Field para col.fields.add em collections existentes',
     );
   });
+
+  // APR-1 (fechamento #323): a regra AUD-5 exigia CLPI completo de todo
+  // pending -> active e o Aprovar do Painel do Gestor retornava 404 mesmo
+  // logado. A migration 1798700000 abre o caminho sem CLPI somente para
+  // quem não requer deliberação comunitária, preservando as travas.
+  test('APR-1: aprovar sem CLPI só quando CLPI não é requerido', () {
+    final file = File(
+      'ops/pocketbase/pb_migrations/'
+      '1798700000_apr1_places_aprovar_sem_clpi.js',
+    );
+    expect(file.existsSync(), isTrue, reason: 'migration APR-1 ausente');
+    final src = file.readAsStringSync();
+
+    // Caminho sem CLPI existe no create e no update.
+    expect(src, contains('SEM_CLPI_CREATE_CLAUSE'));
+    expect(src, contains('SEM_CLPI_UPDATE_CLAUSE'));
+    // Guardas: flag, associação, praia_fluvial, pendente/veto, visibilidade.
+    for (final guard in [
+      'requires_community_approval != true',
+      'community_association_id = ""',
+      'type != "praia_fluvial"',
+      'community_approval_status != "pending"',
+      'community_approval_status != "rejected"',
+      'public_layer_visibility != "blocked_private_residence"',
+      'public_layer_visibility != "restricted_community"',
+    ]) {
+      expect(src, contains(guard), reason: 'guarda APR-1 ausente: $guard');
+    }
+    // Caminho CLPI e escopo do gerente (BATH-1) preservados; down restaura.
+    expect(src, contains('BODY_HAS_CLPI_APPROVAL_EXPR'));
+    expect(src, contains('RECORD_HAS_CLPI_APPROVAL_EXPR'));
+    expect(src, contains('GERENTE_ESCOPADO'));
+    expect(src, contains('AUD5_PLACES_UPDATE_ANTERIOR'));
+    // Operador nunca entra na escrita de places.
+    expect(src, isNot(contains('role = "operador"')));
+  });
 }

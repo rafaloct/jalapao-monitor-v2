@@ -31,10 +31,13 @@ def test_rejects_wrong_key_and_tamper():
 
 def test_expired_rejected():
     priv, pub = crypto.generate_place_keypair()
-    t = tickets.issue("p", "e", priv, valid_hours=1)
+    # valid_hours negativo emite ticket ja expirado (assinatura valida, exp no passado)
+    t = tickets.issue("p", "e", priv, valid_hours=-1)
     parsed = tickets.parse_payload(t["payload"])
     assert parsed is not None
-    assert parsed["exp"] > dt.datetime.now(dt.UTC)
+    assert parsed["exp"] < dt.datetime.now(dt.UTC)
+    ok, reason = tickets.verify(t["payload"], t["signature"], pub)
+    assert not ok and reason == "expired"
 
 
 def test_fernet_roundtrip():

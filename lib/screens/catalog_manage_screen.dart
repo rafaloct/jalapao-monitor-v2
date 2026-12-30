@@ -215,7 +215,7 @@ class _CatalogManageScreenState extends State<CatalogManageScreen>
             ),
             Text(
               widget.placeName,
-              style: const TextStyle(fontSize: 12),
+              style: const TextStyle(fontSize: 14),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -445,7 +445,7 @@ class _CatalogCard extends StatelessWidget {
                 Text(
                   subtitle,
                   style: const TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 14,
                     color: JalapaoTheme.textMuted,
                   ),
                 ),
@@ -455,7 +455,7 @@ class _CatalogCard extends StatelessWidget {
                     child: Text(
                       inactiveLabel,
                       style: const TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 14,
                         fontWeight: FontWeight.w700,
                         color: JalapaoTheme.warn,
                       ),
@@ -536,7 +536,7 @@ class _EmptyCatalog extends StatelessWidget {
               subtitle,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 13,
+                fontSize: 14,
                 height: 1.4,
                 color: JalapaoTheme.textMuted,
               ),
@@ -576,7 +576,7 @@ class _NaturatinsNotice extends StatelessWidget {
               'bilheteria e NÃO oferece venda de ingresso aqui, mesmo com '
               'modo de pagamento ligado. Produtos cadastrados ficam só '
               'como referência.',
-              style: TextStyle(fontSize: 13),
+              style: TextStyle(fontSize: 14),
             ),
           ),
         ],

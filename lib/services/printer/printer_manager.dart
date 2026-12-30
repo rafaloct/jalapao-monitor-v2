@@ -8,7 +8,6 @@
 library;
 
 import 'dart:async';
-import 'dart:io' show Socket;
 
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
@@ -19,6 +18,7 @@ import 'printer_adapter.dart';
 import 'printer_config.dart';
 import 'transports/bluetooth_printer_channel.dart';
 import 'transports/lan_printer_channel.dart';
+import 'transports/lan_probe.dart';
 import 'transports/usb_printer_channel.dart';
 
 /// Candidato de pareamento devolvido por [PrinterManager.discover].
@@ -67,6 +67,7 @@ class PrinterManager extends ChangeNotifier {
   StreamSubscription<BoxEvent>? _sessionSub;
   final StreamController<PrinterStatus> _statusCtrl =
       StreamController<PrinterStatus>.broadcast();
+  PrinterStatus? _lastStatus;
 
   /// Manager sobre a `config` box — observa `activeSessionPlaceId` para
   /// trocar o vínculo quando o turno muda de empreendimento.
@@ -90,11 +91,13 @@ class PrinterManager extends ChangeNotifier {
     _listenAdapter();
   }
 
-  static Future<Socket> _defaultLanFactory(
+  // Nativo: Socket.connect via lan_probe_io; web: lança (sem TCP cru) e a
+  // descoberta LAN devolve vazio — fallback PDF/tablet.
+  static Future<Object> _defaultLanFactory(
     String host,
     int port,
     Duration timeout,
-  ) => Socket.connect(host, port, timeout: timeout);
+  ) => connectLanSocket(host, port, timeout);
 
   /// Adapter vigente — `NoPrinterAdapter` enquanto não houver vínculo.
   PrinterAdapter get adapter => _adapter;
@@ -106,7 +109,29 @@ class PrinterManager extends ChangeNotifier {
   }
 
   /// Stream unificado de status — alimenta UX e heartbeat mediado (spec §6).
-  Stream<PrinterStatus> get statusStream => _statusCtrl.stream;
+  Stream<PrinterStatus> get statusStream => Stream.multi((controller) {
+    // Replay do corrente (spec §8): assinante tardio (ex.: PrintQueue
+    // criada com adapter já ready) recebe o estado sem esperar transição.
+    final last = _lastStatus;
+    if (last != null) {
+      controller.add(last);
+    } else {
+      unawaited(
+        _adapter.queryStatus().then((s) {
+          if (!controller.isClosed && _lastStatus == null) {
+            _lastStatus = s;
+            controller.add(s);
+          }
+        }),
+      );
+    }
+    final sub = _statusCtrl.stream.listen(
+      controller.add,
+      onError: controller.addError,
+      onDone: controller.close,
+    );
+    controller.onCancel = sub.cancel;
+  });
 
   /// Status atual do adapter vigente.
   Future<PrinterStatus> get status => _adapter.queryStatus();
@@ -146,7 +171,10 @@ class PrinterManager extends ChangeNotifier {
   }
 
   void _listenAdapter() {
-    _adapterSub = _adapter.statusStream.listen((s) {
+    final adapter = _adapter;
+    _adapterSub = adapter.statusStream.listen((s) {
+      if (!identical(_adapter, adapter)) return; // evento de vínculo antigo
+      _lastStatus = s;
       if (!_statusCtrl.isClosed) _statusCtrl.add(s);
       notifyListeners();
     });
@@ -193,7 +221,7 @@ class PrinterManager extends ChangeNotifier {
             p,
             const Duration(seconds: 2),
           );
-          socket.destroy();
+          destroyLanSocket(socket);
           return [
             PrinterCandidate(
               transport: transport,

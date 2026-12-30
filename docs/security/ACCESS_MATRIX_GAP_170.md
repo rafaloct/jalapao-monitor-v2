@@ -21,7 +21,28 @@ Verificado em `main`: **já implementado no código e coberto por testes**.
 | `place_media` (CTB-1) | Mídia sob política e sem exposição de PII | `1797600000_ctb1_place_media.js`: fechada para anônimos; escrita só `hub-servico@`; leitura/moderação por `coordenador`/`admin` ou `gestor`/`gerente` do próprio `place` | Alinhado |
 | Pagamentos (`/pagamentos`, `pay-api`) | Fora da matriz original; RBAC por empreendimento | `PAY-7c` (`payments-rbac.ts`): `agente_arrecadador` restrito a `users.place_id`; `gestor`/`admin` veem tudo; `/pagamentos` e `/api/payments/*` enviam `X-Device-Key` (#285) | Documentar `agente_arrecadador` na `ACCESS_MATRIX.md` |
 
-## 3. Próxima sequência recomendada (pós-SEC-3)
+## 3. Decisão #170 registrada (2026-12-18)
+
+O mantenedor Rafael escolheu a **opção 1** da #170: emendar
+`ACCESS_MATRIX.md` concedendo escrita territorial a `coordenador` e `admin`
+nos recursos de governança operacional (`maintenance.*`, `incident.*`,
+`decision.*`, `workflow.*`), com escopo, negativos N11/N12 e testes T11/T12
+na matriz §3/§4/§7 e notas de governança nos três contratos. Base:
+`main @ 6aab905`. Isto fechou a divergência **documental** matriz ×
+contratos. A imposição em código veio depois, no PR #345 (merge
+`e8a7076`, governança T11/T12) e no PR #350 (merge `022eb47`,
+operacional T1/T2/T5 e leitura da confirmação): `api/app/auth.py` impõe
+papel/escopo em todo `POST /v1/commands`, com testes em
+`api/tests/test_commands_auth.py` e
+`api/tests/test_commands_auth_operational.py`, executados no CI pelo
+job `ci/api`; o que é imposto e o que segue aberto está em
+`ACCESS_MATRIX.md` §3.1 (registro de tokens por env é scaffold
+fail-closed, não o provisionamento §5; `device_id` segue sem conferência
+contra credencial de dispositivo). Os gaps de papéis novos (`gestor`,
+`lideranca_comunitaria`, `agente_arrecadador` na §1) e de escopo por
+`place_id` no PocketBase seguem como tarefas próprias abaixo.
+
+## 4. Próxima sequência recomendada (pós-SEC-3)
 
 1. Expandir vinculação `posto-NN` para novos aparelhos da frota que entrarem em campo (via aba **Tablets** do `/painel`).
 2. Abrir tarefa específica para escopo por `users.place_id` em `gerente`/`operador` e trava de `status`/`approved_at` em `places` para `gerente`.

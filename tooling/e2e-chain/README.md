@@ -19,3 +19,6 @@ tooling/e2e-chain/tablet.sh conectar <serial>
 
 Tudo aqui é sintético e local (`127.0.0.1`). Os scripts recusam qualquer
 outro host. `.cache/` (binário do PocketBase, dados, logs) não é versionado.
+A senha do gestor sintético local é efêmera (`E2E_MANAGER_PASSWORD` do
+ambiente; `run-cadeia.sh`/`pb-local.sh` geram quando ausente) — nunca
+literal versionado nem a senha de staging.

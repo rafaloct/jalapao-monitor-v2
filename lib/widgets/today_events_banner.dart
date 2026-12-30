@@ -127,7 +127,9 @@ class _TodayEventsBannerState extends State<TodayEventsBanner> {
           ActionChip(
             avatar: const Icon(Icons.campaign, size: 16),
             label: Text(
-              offerCount == 0 ? 'Avisar hoje' : 'Avisos do dia ($offerCount)',
+              offerCount == 0
+                  ? 'Publicar aviso de hoje'
+                  : 'Avisos de hoje ($offerCount)',
             ),
             onPressed: () => showPlaceOffersDialog(context, place),
           ),

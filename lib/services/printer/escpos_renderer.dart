@@ -21,6 +21,10 @@ enum PrintDocumentKind {
 
   /// Recibo de consumo com pagamento confirmado.
   receipt,
+
+  /// Extrato/conferência da conta do folio (folio.md §10) — itens,
+  /// subcontas, payments aplicados e saldo; não-fiscal.
+  folioStatement,
 }
 
 /// Dados já resolvidos da transação para compor o papel — o renderer não
@@ -79,6 +83,10 @@ class ReceiptPrintData {
   /// `REIMPRESSÃO #n` (`receipt.md` §4.2).
   final int reprintCount;
 
+  /// Linhas itemizadas do extrato (`folio_statement`): lançamentos,
+  /// subcontas, payments e saldo, já formatadas pelo domínio.
+  final List<String> statementLines;
+
   /// Dados do documento a compor.
   const ReceiptPrintData({
     required this.kind,
@@ -96,6 +104,7 @@ class ReceiptPrintData {
     this.paymentMethodLabel,
     this.paymentAmountCents,
     this.reprintCount = 0,
+    this.statementLines = const [],
   });
 }
 
@@ -155,6 +164,11 @@ class EscPosRenderer {
         if (doc.ticketLabel != null) {
           _line(out, doc.ticketLabel!, cols, bold: true, big: true);
         }
+      case PrintDocumentKind.folioStatement:
+        _line(out, 'EXTRATO DA CONTA', cols, bold: true);
+        if (doc.ticketLabel != null) {
+          _line(out, doc.ticketLabel!, cols, bold: true, big: true);
+        }
     }
 
     if (doc.reprintCount > 0) {
@@ -162,7 +176,9 @@ class EscPosRenderer {
     }
 
     _rule(out, cols);
-    _line(out, 'Pessoas: ${doc.paxQty}', cols);
+    if (doc.kind != PrintDocumentKind.folioStatement) {
+      _line(out, 'Pessoas: ${doc.paxQty}', cols);
+    }
     final channel = doc.channel;
     if (channel != null && channel.isNotEmpty) {
       _line(out, 'Canal: ${_channelLabel(channel)}', cols);
@@ -176,6 +192,12 @@ class EscPosRenderer {
     if (utc != null && utc.isNotEmpty) _line(out, 'UTC: $utc', cols);
     final brt = doc.issuedAtBrt;
     if (brt != null && brt.isNotEmpty) _line(out, 'BRT: $brt', cols);
+
+    if (doc.kind == PrintDocumentKind.folioStatement) {
+      for (final line in doc.statementLines) {
+        _lineLeft(out, line, cols, bold: line.startsWith('SALDO:'));
+      }
+    }
 
     final amount = doc.paymentAmountCents;
     if (doc.kind == PrintDocumentKind.receipt && amount != null) {
@@ -222,6 +244,23 @@ class EscPosRenderer {
     );
   }
 
+  /// Linha alinhada à esquerda (itens do extrato — leitura de tabela,
+  /// não de senha). Quebra por palavras como [_line].
+  static void _lineLeft(
+    BytesBuilder out,
+    String text,
+    int cols, {
+    bool bold = false,
+  }) {
+    out.add(_alignLeft);
+    if (bold) out.add(_boldOn);
+    for (final line in _wrap(_sanitize(text), cols)) {
+      out.add(latin1.encode(line));
+      out.add(const [_lf]);
+    }
+    if (bold) out.add(_boldOff);
+  }
+
   static void _rule(BytesBuilder out, int cols) {
     _line(out, '-' * cols, cols);
   }
@@ -236,12 +275,49 @@ class EscPosRenderer {
     out.add(_alignCenter);
     if (big) out.add(_sizeDouble);
     if (bold) out.add(_boldOn);
-    for (final line in _wrap(text, big ? cols ~/ 2 : cols)) {
+    for (final line in _wrap(_sanitize(text), big ? cols ~/ 2 : cols)) {
       out.add(latin1.encode(line));
       out.add(const [_lf]);
     }
     if (bold) out.add(_boldOff);
     if (big) out.add(_sizeNormal);
+  }
+
+  /// Saneia texto livre antes do `latin1.encode`: pontuação tipográfica
+  /// comum vira equivalente imprimível, qualquer outro caractere fora do
+  /// Latin-1 vira `?` e controles C0/C1/DEL (incl. ESC/GS) são removidos —
+  /// texto de domínio nunca injeta comando ESC/POS nem quebra a emissão.
+  static String _sanitize(String text) {
+    const mapped = <int, String>{
+      0x2014: '-', // —
+      0x2013: '-', // –
+      0x2212: '-', // −
+      0x2018: "'",
+      0x2019: "'",
+      0x201C: '"',
+      0x201D: '"',
+      0x20AC: 'EUR', // €
+      0x2026: '...', // …
+      0x2022: '-', // •
+      0x00A0: ' ', // NBSP
+      0x2192: '->', // →
+    };
+    final out = StringBuffer();
+    for (final rune in text.runes) {
+      final replacement = mapped[rune];
+      if (replacement != null) {
+        out.write(replacement);
+      } else if (rune == 0x09 || rune == 0x0A || rune == 0x0D) {
+        out.write(' ');
+      } else if (rune < 0x20 || (rune >= 0x7F && rune <= 0x9F)) {
+        // Controle removido: ESC/GS/FS etc. não chegam ao papel.
+      } else if (rune <= 0xFF) {
+        out.writeCharCode(rune);
+      } else {
+        out.write('?');
+      }
+    }
+    return out.toString();
   }
 
   /// Quebra simples por palavras na largura útil — sem cortar acento

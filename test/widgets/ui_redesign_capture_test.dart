@@ -98,6 +98,9 @@ class _VisitProviderStub extends ChangeNotifier implements VisitProvider {
   int get localCycleMinutes => bathTimeMinutes;
 
   @override
+  Future<void> initializeBathCycleForPlace(Place? place) async {}
+
+  @override
   int waitEstimateMinutes(int queuePosition) =>
       queuePosition <= 1 ? 0 : (queuePosition - 1) * localCycleMinutes;
 
@@ -112,6 +115,8 @@ class _VisitProviderStub extends ChangeNotifier implements VisitProvider {
 
   @override
   String? get lastSyncError => null;
+  @override
+  DateTime? get lastSyncAt => null;
 
   final List<Visit> visits;
 
@@ -198,6 +203,8 @@ class _PlaceProviderStub extends ChangeNotifier implements PlaceProvider {
 
   @override
   String? get lastSyncError => null;
+  @override
+  DateTime? get lastSyncAt => null;
 
   @override
   String get tabletId => 'TAB-01';

@@ -141,12 +141,12 @@ export function InstitutionalFooter({
               NERUDS/UFT · FAPT · SEPLAN · Governo do Tocantins · TrioVia
             </span>
           </div>
+          {/* v1 TWA (#268): rodapé completo só aparece em /atrativos; manter
+              apenas links dentro do escopo do app do turista. */}
           <nav aria-label="Links institucionais" style={{ display: "flex", gap: "16px", flexWrap: "wrap", fontSize: "0.85rem" }}>
             <a href="/atrativos" style={{ color: "#FBF9F5", textDecoration: "underline" }}>Atrativos agora</a>
-            <a href="/fila" style={{ color: "#FBF9F5", textDecoration: "underline" }}>Minha fila</a>
-            <a href="/tv" style={{ color: "#FBF9F5", textDecoration: "underline" }}>Telão</a>
-            <a href="https://triovia.org/jalapao/status/" style={{ color: "#FBF9F5", textDecoration: "underline" }}>Status</a>
-            <a href="https://neruds.org/boletins" style={{ color: "#D99B26", textDecoration: "underline" }}>Boletins NERUDS</a>
+            <a href="/atrativos/privacidade" style={{ color: "#FBF9F5", textDecoration: "underline" }}>Privacidade</a>
+            <a href="/atrativos/termos" style={{ color: "#D99B26", textDecoration: "underline" }}>Termos</a>
           </nav>
         </div>
 

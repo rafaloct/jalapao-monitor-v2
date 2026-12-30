@@ -293,4 +293,31 @@ void main() {
       expect(find.text('Diária padrão'), findsNothing);
     });
   });
+
+  // A04 (#215): subtítulo/rótulo de desativado em 14 sp não podem estourar
+  // o card em retrato estreito; o texto quebra dentro do Expanded.
+  testWidgets('retrato estreito sem overflow com textos em 14 sp', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(480, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    gw.store['ticket_products']!.add({
+      'id': 'pb0001',
+      'place_id': 'p1',
+      'name': 'Entrada adulto com nome bem comprido do atrativo',
+      'price_cents': 2000,
+      'active': false,
+    });
+
+    await tester.pumpWidget(buildScreen());
+    await tester.pumpAndSettle();
+
+    final desativado = tester.widget<Text>(
+      find.text('DESATIVADO — não aparece na cobrança de entrada'),
+    );
+    expect(desativado.style?.fontSize, 14);
+    expect(tester.takeException(), isNull);
+  });
 }

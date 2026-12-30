@@ -13,6 +13,7 @@ import '../models/place.dart';
 import '../models/place_offer.dart';
 import '../models/place_visit.dart';
 import '../models/reservation.dart';
+import 'folio/folio_record_id.dart';
 import 'sync_sink.dart';
 import 'device_heartbeat.dart';
 import 'device_session.dart';
@@ -146,11 +147,18 @@ class SyncService {
   StreamSubscription<bool>? _reconnectSub;
   bool _started = false;
   int _backoffStreak = 0;
-  int _pendingCount = 0;
+
+  /// Estado visível do sync é do APARELHO, não da instância (#374): os
+  /// dois providers criam instâncias próprias sobre a mesma outbox e o
+  /// tribunal viu home "Sincronizado" x Contas "Ainda não sincronizou".
+  /// Pendências, último sync confirmado e ciclo em voo são compartilhados
+  /// (mesmo motivo do mutex single-flight); contadores de falha/envio
+  /// seguem por instância para o painel/backoff.
+  static int _sharedPendingCount = 0;
   int _consecutiveFailures = 0;
   int _totalFailures = 0;
   int _totalSent = 0;
-  DateTime? _lastSyncAt;
+  static DateTime? _sharedLastSyncAt;
   DateTime? _lastFailureAt;
   String? _lastError;
 
@@ -160,7 +168,7 @@ class SyncService {
   static SyncErrorKind _reportErrorKind = SyncErrorKind.nenhum;
   static DateTime? _reportLastCleanAt;
   Duration? _lastFreshness;
-  bool _isSyncing = false;
+  static bool _sharedIsSyncing = false;
 
   /// Constructor com suporte opcional a Places e eventos de auditoria (AUD-3)
   /// + outbox transacional SQLite (SYNC-01).
@@ -217,14 +225,14 @@ class SyncService {
 
   /// Estado observável atual (contador de falhas visível — SYNC-01).
   SyncStats get stats => SyncStats(
-    pendingCount: _pendingCount,
+    pendingCount: _sharedPendingCount,
     consecutiveFailures: _consecutiveFailures,
     totalFailures: _totalFailures,
     totalSent: _totalSent,
-    lastSyncAt: _lastSyncAt,
+    lastSyncAt: _sharedLastSyncAt,
     lastFailureAt: _lastFailureAt,
     lastError: _lastError,
-    isRunning: _isSyncing,
+    isRunning: _sharedIsSyncing,
     lastFreshness: _lastFreshness,
   );
 
@@ -274,8 +282,8 @@ class SyncService {
   Future<void> recordMutations(Iterable<SyncMutation> mutations) async {
     final outbox = _outbox;
     if (outbox == null) return;
-    await outbox.recordMutations(mutations);
-    _pendingCount = await outbox.pendingCount();
+    await outbox.recordMutations(mutations.map(_translateFolioMutation));
+    _sharedPendingCount = await outbox.pendingCount();
     _emitStats();
     kick();
   }
@@ -286,13 +294,86 @@ class SyncService {
   /// Descarta operações pendentes de uma entidade removida localmente antes
   /// de qualquer envio (não ressuscita no servidor o que foi apagado).
   Future<void> discardPending(String entityType, String entityId) async {
-    await _outbox?.discardPending(entityType, entityId);
+    final outbox = _outbox;
+    if (outbox == null) return;
+    await outbox.discardPending(entityType, entityId);
+    // Op antiga do folio pode estar gravada com o ref como entity_id
+    // (formato pré-#320, inválido como id PocketBase): descarta as
+    // duas formas para a convergência não deixar resíduo pendente.
+    if (_isFolioEntity(entityType)) {
+      final recordId = folioRecordId(entityId);
+      if (recordId != entityId) {
+        await outbox.discardPending(entityType, recordId);
+      }
+    }
+  }
+
+  /// Entidades do folio cujo ref (`fol_*`/`chg_*`/`ord_*`) não é um
+  /// `id` PocketBase válido — ver `folio_record_id.dart`.
+  static bool _isFolioEntity(String entityType) =>
+      entityType == OutboxStore.entityGuestFolio ||
+      entityType == OutboxStore.entityFolioCharge ||
+      entityType == OutboxStore.entityMealOrder;
+
+  static String? _folioRefOf(String entityType, Map<String, dynamic> payload) {
+    final key = switch (entityType) {
+      OutboxStore.entityGuestFolio => 'folio_ref',
+      OutboxStore.entityFolioCharge => 'charge_ref',
+      OutboxStore.entityMealOrder => 'order_ref',
+      _ => null,
+    };
+    final ref = key == null ? null : payload[key];
+    return ref is String && ref.isNotEmpty ? ref : null;
+  }
+
+  /// Traduz mutação do folio para a outbox: `entity_id` e `payload.id`
+  /// viram o id PocketBase derivado; o ref do domínio permanece nos
+  /// campos `folio_ref`/`charge_ref`/`order_ref`. Demais entidades
+  /// passam intactas (sem regressão em visits/place_visits/reservations).
+  static SyncMutation _translateFolioMutation(SyncMutation mutation) {
+    if (!_isFolioEntity(mutation.entityType)) return mutation;
+    final ref =
+        _folioRefOf(mutation.entityType, mutation.payload) ?? mutation.entityId;
+    final recordId = folioRecordId(ref);
+    if (recordId == mutation.entityId && mutation.payload['id'] == recordId) {
+      return mutation;
+    }
+    final payload = {...mutation.payload, 'id': recordId};
+    return mutation.operation == OutboxStore.opCreate
+        ? SyncMutation.create(
+            mutation.entityType,
+            recordId,
+            payload,
+            priority: mutation.priority,
+          )
+        : SyncMutation.upsert(
+            mutation.entityType,
+            recordId,
+            payload,
+            priority: mutation.priority,
+          );
+  }
+
+  /// Ids de entidades com op ainda pendente na outbox, restrito a
+  /// [entityTypes]. O sync-down do folio (#320) usa para não sobrescrever
+  /// mutação local ainda não enviada com o remoto do mesmo estágio.
+  /// Sem outbox configurada devolve vazio (nada pendente conhecido).
+  Future<Set<String>> pendingEntityIds(Set<String> entityTypes) async {
+    final outbox = _outbox;
+    if (outbox == null || entityTypes.isEmpty) return const {};
+    final batch = await outbox.pendingBatch(limit: 10000);
+    return {
+      for (final op in batch)
+        if (entityTypes.contains(op.entityType))
+          // Fora da outbox fala-se em ref do domínio, não em id do record.
+          _folioRefOf(op.entityType, op.payload) ?? op.entityId,
+    };
   }
 
   // ── Ciclo de drenagem + agendamento adaptativo ─────────────────────────
 
   Future<void> _cycle() async {
-    _isSyncing = true;
+    _sharedIsSyncing = true;
     _emitStats();
     _Outcome outcome;
     try {
@@ -304,15 +385,15 @@ class SyncService {
       _registerFailure('Falha geral de sincronização', e);
       outcome = _Outcome.error;
     }
-    _isSyncing = false;
+    _sharedIsSyncing = false;
 
     switch (outcome) {
       case _Outcome.clean:
         _consecutiveFailures = 0;
         _backoffStreak = 0;
-        _lastSyncAt = DateTime.now();
+        _sharedLastSyncAt = DateTime.now();
         _reportErrorKind = SyncErrorKind.nenhum;
-        _reportLastCleanAt = _lastSyncAt;
+        _reportLastCleanAt = _sharedLastSyncAt;
         // Varredura idle no teto: sem tráfego ocioso de 30s — mutações
         // disparam `kick()` e reconexão tem jitter próprio.
         if (_started) _schedule(backoffCap);
@@ -337,6 +418,9 @@ class SyncService {
   static void resetStatusReportState() {
     _reportErrorKind = SyncErrorKind.nenhum;
     _reportLastCleanAt = null;
+    _sharedPendingCount = 0;
+    _sharedLastSyncAt = null;
+    _sharedIsSyncing = false;
   }
 
   /// Manda ao painel o estado deste tablet (#277). Nunca lança.
@@ -360,7 +444,7 @@ class SyncService {
       final recordId = await DeviceHeartbeat.recordIdFor(config, tabletId);
       final report = DeviceStatusReport.current(
         tabletId: tabletId,
-        pendingCount: _pendingCount,
+        pendingCount: _sharedPendingCount,
         oldestPendingAt: await outbox.oldestPendingCreatedAt(),
         lastSyncOkAt: _reportLastCleanAt,
         lastErrorKind: _reportErrorKind,
@@ -424,8 +508,8 @@ class SyncService {
       if (!batchClean) break;
     }
 
-    _pendingCount = await outbox.pendingCount();
-    return _pendingCount > 0 ? _Outcome.backlog : _Outcome.clean;
+    _sharedPendingCount = await outbox.pendingCount();
+    return _sharedPendingCount > 0 ? _Outcome.backlog : _Outcome.clean;
   }
 
   /// Momento real do evento de campo representado pelo payload. Cair para
@@ -454,6 +538,7 @@ class SyncService {
   /// **migração do outbox legado acontece** no primeiro dreno; a escrita é
   /// idempotente (`recordMutations` deduplica/atualiza por entidade).
   Future<void> _reconcileSweep() async {
+    await _migrateLegacyFolioOps();
     final mutations = <SyncMutation>[];
 
     final visits = _visitsBox;
@@ -514,6 +599,27 @@ class SyncService {
     }
 
     await _outbox!.recordMutations(mutations);
+  }
+
+  /// Ops do folio gravadas antes do #320 têm o ref (`fol_*`) como
+  /// `entity_id`/`payload.id` — formato que o PocketBase rejeita como
+  /// id de record, então elas falhariam para sempre. Regrava cada uma
+  /// traduzida (o payload pendente é o estado mais recente da
+  /// entidade) e descarta a forma antiga, sem perder o lançamento.
+  Future<void> _migrateLegacyFolioOps() async {
+    final outbox = _outbox!;
+    final pending = await outbox.pendingBatch(limit: 10000);
+    for (final op in pending) {
+      if (!_isFolioEntity(op.entityType)) continue;
+      final ref = _folioRefOf(op.entityType, op.payload) ?? op.entityId;
+      if (folioRecordId(ref) == op.entityId) continue;
+      await outbox.recordMutations([
+        _translateFolioMutation(
+          SyncMutation.upsert(op.entityType, op.entityId, op.payload),
+        ),
+      ]);
+      await outbox.discardPending(op.entityType, op.entityId);
+    }
   }
 
   /// Marca `isSynced` no read-model Hive após o ACK do servidor — a UI
@@ -633,6 +739,10 @@ class SyncService {
         return 'Visita não sincronizada — sem conexão com servidor';
       case OutboxStore.entityPlace:
         return 'Local não sincronizado — verifique conexão';
+      case OutboxStore.entityPlaceBathCycle:
+        return 'Ciclo de banho não sincronizado — verifique conexão';
+      case OutboxStore.entityPlaceBathCycleEvent:
+        return 'Auditoria do ciclo de banho não sincronizada — verifique conexão';
       case OutboxStore.entityPlaceVisit:
         return 'Registro de visita não sincronizado — verifique conexão';
       case OutboxStore.entityReservation:
@@ -641,6 +751,10 @@ class SyncService {
         return 'Evento de auditoria não sincronizado — verifique conexão';
       case OutboxStore.entityPlaceOffer:
         return 'Aviso do dia não sincronizado — verifique conexão';
+      case OutboxStore.entityGuestFolio:
+        return 'Conta da estadia não sincronizada — verifique conexão';
+      case OutboxStore.entityFolioCharge:
+        return 'Lançamento da conta não sincronizado — verifique conexão';
     }
     return 'Registro não sincronizado — verifique conexão';
   }

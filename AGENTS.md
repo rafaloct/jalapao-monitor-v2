@@ -7,7 +7,7 @@ Leia a issue completa e as decisões vinculadas antes de editar qualquer arquivo
 ## Limites imediatos
 
 - Uma execução atende uma única tarefa: uma branch/worktree isolada e um draft PR.
-- `MERGE_ALLOWED=NO` e `PRODUCTION_ALLOWED=NO` para o agente, com exceção restrita de docs/dados definida na seção de PR (ver `MERGE_ALLOWED=DOCS_DATA`).
+- `MERGE_ALLOWED=NO` e `PRODUCTION_ALLOWED=NO` para o agente, com as exceções da seção de PR (`MERGE_ALLOWED=DOCS_DATA` e, para o Claude, `MERGE_ALLOWED=SAFE`).
 - Não fazer push direto em `main`, force-push, auto-merge ou bypass de proteção.
 - Não alterar rulesets, permissões, secrets, assinatura, infraestrutura ou ambiente operacional para destravar uma tarefa. A preparação administrativa #16 foi uma solicitação específica, não uma autorização permanente.
 - Não executar migrações, integração em dados reais ou ações em tablets de campo sem autorização específica.
@@ -102,11 +102,76 @@ Para documentação, validar links locais, YAML/JSON, campos dos templates e aus
 - `agent:merge-candidate` não permite merge. A integração continua sob decisão humana de Rafael.
 - Exceção `MERGE_ALLOWED=DOCS_DATA` (issue #69): o agente pode integrar o próprio PR quando **todas** as condições forem atendidas — diff 100% dentro de `docs/**` e `data/**` (nada em `lib/`, `hub/`, `tooling/`, `ops/`, `.github/`, `android/`, dependências ou workflows), todos os checks exigidos do CI verdes, e a issue da tarefa declarando `MERGE_ALLOWED=DOCS_DATA` explicitamente (padrão continua `NO`). O merge só acontece quando a proteção de branch permitir legitimamente: proibido `--admin`, bypass de requisito, force-push ou alteração de rulesets/permissões. Se a proteção exigir aprovação que a conta do agente não pode dar, a integração segue humana. Código, infraestrutura e schema operacional permanecem sempre com merge humano.
 
+### Merge pelo Claude quando for seguro — `MERGE_ALLOWED=SAFE`
+
+Autorização permanente do mantenedor (Rafael, 2026-12-25) para o Claude, nas
+sessões abertas por ele. Prevalece sobre `MERGE_ALLOWED=NO` somente nos PRs do
+próprio Claude. O agente mescla sem perguntar quando **todas** valem:
+
+- todos os checks verdes no HEAD atual, sem conflito com a `main`;
+- nenhuma revisão pedindo mudança nem conversa aberta;
+- riscos do PR verificados de verdade, sem `NOT_RUN` que afete produção;
+- efeito do merge conhecido (o que o Dokploy publica) e reversível por revert.
+
+**Pergunta antes**, mesmo com tudo verde, se o PR:
+
+- altera banco com dados reais: exige backup confirmado;
+- muda preço, taxa, repasse, ou outra decisão de produto ou contrato;
+- toca autenticação, permissões, segredos, assinatura, infraestrutura, ou
+  estas regras;
+- coincide com congelamento, migração de servidor ou saída a campo.
+
+Depois do merge, conferir a saúde do que foi publicado e avisar o mantenedor;
+se quebrou, abrir o revert. Continuam proibidos `--admin`, bypass de proteção,
+force-push, push direto em `main` e deploy manual de produção.
+
 ## Segurança e identidade do executor
 
 Usar acesso mínimo ao repositório, sem credenciais de produção. Nunca copiar tokens do usuário, publicar PINs, dados pessoais ou imagens de campo em logs/artefatos públicos.
 
 O agente não usa a exceção administrativa de revisão. Se o PR for criado pela conta de Rafael, ele não pode aprovar o próprio PR; o procedimento do mantenedor está em [configuração GitHub](docs/operations/GITHUB_SETUP.md). Devin deve preferir abrir PR como Devin. Compartilhar uma credencial administrativa não permite ao GitHub distinguir humano de agente.
+
+## Tablets físicos, ADB e teste de campo (Muse e subagentes)
+
+Vale quando houver autorização específica para hardware de campo (ver
+"Limites imediatos"). Detalhes e roteiro: [harness de campo](docs/operations/FIELD_HARNESS.md).
+
+- **Dono único do ADB.** A conexão com cada tablet pertence a um único
+  host/daemon (na VM Muse: `~/workspace/adb-owner`, forwarder fixo
+  `127.0.0.1:15551..15554` → IP tailnet do aparelho na porta fixa 5555,
+  watchdog de reconexão). Subagente **nunca** executa `adb kill-server`,
+  `adb start-server`, `adb connect`, `adb disconnect`, `adb tcpip` nem
+  `adb pair` — quem reconecta é o watchdog do dono. Porta dinâmica de
+  depuração sem fio é só para o primeiro pareamento; depois o dono fixa
+  `adb tcpip 5555` uma única vez (persiste até reiniciar o aparelho).
+- **Um dono por aparelho, com lock.** Cada tablet (A Galaxy Tab S4 posto1,
+  B Redmi Pad 2 posto2, C Redmi Pad 2 posto3, D Redmi Note 12 Pro turista)
+  tem um único agente dono durante o roteiro. Toda ação passa pelo lock
+  daquele aparelho (`flock` por device); aparelhos diferentes podem rodar
+  em paralelo, o mesmo aparelho nunca. Dois agentes tocando o mesmo tablet
+  já embaralharam campos e invalidaram evidência.
+- **Wrapper obrigatório.** Deploy, teste de integração e simulação de campo
+  em tablet real só via `bash scripts/run_field_test.sh --device A|B|C|D`
+  (lock de sessão, mock GPS, corte/restauração de rede, screenshot + árvore
+  antes/depois). Comando avulso autorizado usa o wrapper do dono
+  (`~/workspace/adb-owner/tablet <DEV> -- <args>`), que também serializa.
+- **Observar → agir por rótulo → verificar.** Antes de tocar: frame ao vivo
+  (scrcpy) + árvore de acessibilidade (`uiautomator dump`). Toque pelo
+  rótulo/identificador visível, centro calculado dos bounds — nunca
+  coordenada chutada de memória. Uma ação por vez, re-observar e confirmar
+  a mudança (texto, tela, versão ou registro no servidor). Screenshot
+  antes/depois de cada passo que muda estado; reportar evidência, não
+  atividade. Tela bloqueada, diálogo inesperado ou rótulo duplicado = parar.
+- **Mock GPS só staging.** Coordenada simulada entra pelo
+  `MockLocationReceiver` do flavor staging (broadcast explícito, ver
+  FIELD_HARNESS.md) ou pelo wrapper (`--lat/--lon`, `--clear-gps`). Produção
+  não contém o receiver; o wrapper recusa pacote que não termine em
+  `.staging`. Dados de campo simulado são sempre sintéticos.
+- **Rede e estado.** Corte de rede (`--offline`) restaura wifi/dados no fim
+  mesmo em falha. Não apagar dados do app, não desinstalar para "resolver"
+  assinatura, não expor ADB/stream de tela fora de localhost/tailnet.
+  Registrar modelo, Android, bateria, versão do pacote e rota antes do
+  primeiro passo; carregar B/C/D antes do roteiro.
 
 ## Modo LOOP autônomo — `AUTONOMY_ALLOWED=LOOP` (emenda do mantenedor)
 

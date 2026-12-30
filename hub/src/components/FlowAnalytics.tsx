@@ -8,6 +8,7 @@ import type {
 } from '@/lib/places-service';
 import type { PlaceType, PlaceWithStats } from '@/lib/types';
 import { PLACE_TYPE_CONFIG } from '@/lib/types';
+import { pessoasLabel, pessoasPorHoraLabel } from '@/lib/glossario';
 
 interface FlowAnalyticsProps {
   chartData: HourlyFlowPoint[];
@@ -147,7 +148,7 @@ export function FlowAnalytics({
                   {activePoint.hour}:{' '}
                 </span>
                 <strong className="text-jalapao-primaryDeep">
-                  {activePoint.pax} pax
+                  {pessoasLabel(activePoint.pax)}
                 </strong>
                 <span className="text-jalapao-textMuted">
                   {' '}({activePoint.visits} {activePoint.visits === 1 ? 'registro' : 'registros'})
@@ -232,7 +233,7 @@ export function FlowAnalytics({
               Origem dos visitantes
             </h3>
             <p className="text-xs text-jalapao-textMuted mt-0.5">
-              Cidades declaradas nos registros de hoje ({totalOriginPax} pax com origem informada).
+              Cidades declaradas nos registros de hoje ({pessoasLabel(totalOriginPax)} com origem informada).
             </p>
           </div>
 
@@ -250,7 +251,7 @@ export function FlowAnalytics({
                     <div className="flex items-baseline justify-between gap-2 text-sm tabular-nums">
                       <span className="font-medium text-jalapao-text truncate">{item.city}</span>
                       <span className="shrink-0 text-xs font-semibold text-jalapao-textMuted">
-                        <strong className="text-jalapao-text">{item.pax}</strong> pax · {sharePct}%
+                        <strong className="text-jalapao-text">{pessoasLabel(item.pax)}</strong> · {sharePct}%
                       </span>
                     </div>
                     <div className="w-full h-2 rounded-full bg-jalapao-terra overflow-hidden">
@@ -291,10 +292,10 @@ export function FlowAnalytics({
                         ? `rgba(183, 28, 28, ${0.22 + ratio * 0.72})`
                         : `rgba(156, 74, 30, ${0.14 + ratio * 0.72})`,
                   }}
-                  title={`${Math.round(ratio * heatmap.maxPax)} pax/h`}
+                  title={pessoasPorHoraLabel(Math.round(ratio * heatmap.maxPax))}
                 />
               ))}
-              <span>Pico ({heatmap.maxPax} pax/h)</span>
+              <span>Pico ({pessoasPorHoraLabel(heatmap.maxPax)})</span>
             </div>
           )}
         </div>

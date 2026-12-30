@@ -35,13 +35,14 @@ class PlaceAdapter extends TypeAdapter<Place> {
       operatingHours: fields[15] as String?,
       paymentsMode: fields[16] as String?,
       ticketPubkey: fields[17] as String?,
+      bathCycleMinutes: fields[18] as int?,
     );
   }
 
   @override
   void write(BinaryWriter writer, Place obj) {
     writer
-      ..writeByte(18)
+      ..writeByte(19)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -77,7 +78,9 @@ class PlaceAdapter extends TypeAdapter<Place> {
       ..writeByte(16)
       ..write(obj.paymentsMode)
       ..writeByte(17)
-      ..write(obj.ticketPubkey);
+      ..write(obj.ticketPubkey)
+      ..writeByte(18)
+      ..write(obj.bathCycleMinutes);
   }
 
   @override

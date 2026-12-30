@@ -241,16 +241,20 @@ void main() {
     test(
       'mediana dos ciclos entry→exit recentes alimenta a estimativa',
       () async {
+        // Âncora no meio-dia de hoje: seed relativo a DateTime.now()
+        // cruzava a meia-noite e caía fora do histórico do dia (flake
+        // 00:00–01:20, CI vermelho na main).
         final now = DateTime.now();
+        final exit = DateTime(now.year, now.month, now.day, 12);
         Future<void> seedConcluded(String id, int minutes) => visitsBox.put(
           id,
           Visit(
             id: id,
             paxQty: 4,
             status: 'concluido',
-            arrivalTime: now.subtract(Duration(minutes: minutes + 40)),
-            entryTime: now.subtract(Duration(minutes: minutes + 20)),
-            exitTime: now.subtract(const Duration(minutes: 20)),
+            arrivalTime: exit.subtract(Duration(minutes: minutes + 20)),
+            entryTime: exit.subtract(Duration(minutes: minutes)),
+            exitTime: exit,
             atrativo: 'Fervedouro Teste',
             tabletId: 'TAB-DYN',
             groupId: id,

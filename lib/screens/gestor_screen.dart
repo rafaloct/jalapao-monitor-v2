@@ -184,7 +184,7 @@ class _GestorScreenState extends State<GestorScreen>
             if ((authService.gestorName ?? '').isNotEmpty)
               Text(
                 authService.gestorName!,
-                style: const TextStyle(fontSize: 12),
+                style: const TextStyle(fontSize: 14),
               ),
           ],
         ),
@@ -638,7 +638,7 @@ class _PendingPlaceCard extends StatelessWidget {
         Text(
           text,
           style: const TextStyle(
-            fontSize: 13,
+            fontSize: 14,
             color: JalapaoTheme.textMuted,
             fontWeight: FontWeight.w600,
           ),
@@ -830,7 +830,7 @@ class _StatChip extends StatelessWidget {
           Text(
             label,
             style: const TextStyle(
-              fontSize: 12,
+              fontSize: 14,
               color: JalapaoTheme.textPrimary,
               fontWeight: FontWeight.w600,
               fontFeatures: JalapaoTheme.tabularFigures,
@@ -878,7 +878,7 @@ class _SummaryCard extends StatelessWidget {
                   label,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.7,
                     color: JalapaoTheme.textMuted,
@@ -901,7 +901,7 @@ class _SummaryCard extends StatelessWidget {
           Text(
             detail,
             style: const TextStyle(
-              fontSize: 12,
+              fontSize: 14,
               color: JalapaoTheme.textMuted,
               fontWeight: FontWeight.w600,
             ),

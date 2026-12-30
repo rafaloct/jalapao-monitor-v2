@@ -14,6 +14,9 @@ async def client(monkeypatch):
     monkeypatch.setenv("PAYAPI_MP_CLIENT_ID", "client_test_123")
     monkeypatch.setenv("PAYAPI_MP_CLIENT_SECRET", "secret_test_456")
     monkeypatch.setenv("PAYAPI_MP_WEBHOOK_SECRET", "wh_secret_789")
+    monkeypatch.setenv("PAYAPI_DEVICE_KEY", "device-key-sintetica-de-teste")
+    monkeypatch.setenv("PAYAPI_ALLOW_EMPTY_DEVICE_KEY", "false")
+    monkeypatch.setenv("PAYAPI_ALLOW_EMPTY_WEBHOOK_SECRET", "false")
     monkeypatch.setenv("PAYAPI_PLATFORM_FEE_BPS", "100")
     get_settings.cache_clear()
 
@@ -22,7 +25,11 @@ async def client(monkeypatch):
         await conn.run_sync(models.Base.metadata.create_all)
 
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as ac:
+    async with AsyncClient(
+        transport=transport,
+        base_url="http://test",
+        headers={"X-Device-Key": "device-key-sintetica-de-teste"},
+    ) as ac:
         yield ac
 
     await eng.dispose()

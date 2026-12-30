@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../providers/visit_provider.dart';
 import '../theme/jalapao_theme.dart';
+import 'activation_screen.dart';
 import '../widgets/field_status_widgets.dart';
 
 /// Tela de configuração inicial — identifica o tablet com um ID único.
@@ -120,7 +121,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       child: Text(
                         'ID DO TABLET',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: JalapaoTheme.primaryDeep,
                           letterSpacing: 1.2,
@@ -158,7 +159,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             child: Text(
                               'Operação offline garantida: registros ficam salvos localmente e sincronizam quando houver sinal. Locais são cadastrados pelo gestor.',
                               style: TextStyle(
-                                fontSize: 13,
+                                fontSize: 14,
                                 color: JalapaoTheme.textMuted,
                                 height: 1.35,
                               ),
@@ -187,6 +188,28 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 0.6,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: OutlinedButton.icon(
+                        key: const Key('onboarding_activation'),
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const ActivationScreen(),
+                          ),
+                        ),
+                        icon: const Icon(Icons.vpn_key_outlined),
+                        label: const Text(
+                          'TENHO CHAVE DE ATIVAÇÃO',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.4,
                           ),
                         ),
                       ),

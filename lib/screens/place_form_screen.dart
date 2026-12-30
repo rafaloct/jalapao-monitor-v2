@@ -1,5 +1,4 @@
-import 'dart:io';
-
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../models/place.dart';
 import '../providers/place_provider.dart';
+import '../services/places/place_gallery.dart';
 import '../theme/jalapao_theme.dart';
 import '../theme/place_type_style.dart';
 
@@ -31,7 +31,47 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
   String _selectedType = 'fervedouro';
   double? _latitude;
   bool _locatingGPS = false;
-  final List<String> _photoPaths = [];
+  List<String> _photoPaths = [];
+  PlaceGalleryDraftStore? _draftStore;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _restorePhotoDraft();
+  }
+
+  /// #323: fotos escolhidas persistem em rascunho local — fechar e reabrir
+  /// o formulário (ou o app) não perde a galeria em montagem.
+  Future<void> _restorePhotoDraft() async {
+    final store = await PlaceGalleryDraftStore.open();
+    final paths = await store.load();
+    if (!mounted) return;
+    setState(() {
+      _draftStore = store;
+      _photoPaths = paths;
+    });
+  }
+
+  Future<void> _addPhoto(String sourcePath) async {
+    try {
+      final store = _draftStore ?? await PlaceGalleryDraftStore.open();
+      final paths = await store.add(sourcePath);
+      if (!mounted) return;
+      setState(() {
+        _draftStore = store;
+        _photoPaths = paths;
+      });
+    } on PlaceGalleryException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.message),
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    }
+  }
 
   static const List<String> placeTypes = Place.validTypes;
 
@@ -78,10 +118,14 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
             content: const Text(
               'Localização bloqueada nas configurações do app.',
             ),
-            action: SnackBarAction(
-              label: 'Configurações',
-              onPressed: () => Geolocator.openAppSettings(),
-            ),
+            // Web: permissão de GPS é do navegador (cadeado da barra de
+            // endereço), não há tela de configurações do app.
+            action: kIsWeb
+                ? null
+                : SnackBarAction(
+                    label: 'Configurações',
+                    onPressed: () => Geolocator.openAppSettings(),
+                  ),
             duration: const Duration(seconds: 5),
           ),
         );
@@ -159,7 +203,7 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
                   maxWidth: 1920,
                 );
                 if (image != null && mounted) {
-                  setState(() => _photoPaths.add(image.path));
+                  await _addPhoto(image.path);
                 }
               },
             ),
@@ -174,7 +218,7 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
                   maxWidth: 1920,
                 );
                 if (image != null && mounted) {
-                  setState(() => _photoPaths.add(image.path));
+                  await _addPhoto(image.path);
                 }
               },
             ),
@@ -184,8 +228,15 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
     );
   }
 
-  void _removePhoto(int index) {
-    setState(() => _photoPaths.removeAt(index));
+  Future<void> _removePhoto(int index) async {
+    final store = _draftStore;
+    if (store == null) {
+      setState(() => _photoPaths.removeAt(index));
+      return;
+    }
+    final paths = await store.removeAt(index);
+    if (!mounted) return;
+    setState(() => _photoPaths = paths);
   }
 
   Future<void> _savePlace() async {
@@ -234,16 +285,49 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
       photoIds: const [],
     );
 
-    if (!mounted) return;
-    await context.read<PlaceProvider>().addPlace(place);
+    if (_saving) return;
+    setState(() => _saving = true);
+    try {
+      if (!mounted) return;
+      await context.read<PlaceProvider>().addPlace(
+        place,
+        photoPaths: _photoPaths,
+      );
+      // Galeria enfileirada na outbox: o rascunho do formulário acabou
+      // (as cópias ficam como arquivos da fila de upload).
+      await _draftStore?.clear();
+    } on PlaceGalleryException catch (e) {
+      // Falha visível e formulário intacto para corrigir e tentar de novo.
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Foto não aceita: ${e.message}'),
+          duration: const Duration(seconds: 5),
+        ),
+      );
+      return;
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Não foi possível salvar agora: $e'),
+          duration: const Duration(seconds: 5),
+        ),
+      );
+      return;
+    }
 
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         content: Text(
-          'Local cadastrado com sucesso! Será sincronizado em breve.',
+          _photoPaths.isEmpty
+              ? 'Local cadastrado com sucesso! Será sincronizado em breve.'
+              : 'Local cadastrado! As fotos sobem quando houver sinal.',
         ),
-        duration: Duration(seconds: 3),
+        duration: const Duration(seconds: 3),
       ),
     );
 
@@ -476,9 +560,8 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
                                     children: [
                                       ClipRRect(
                                         borderRadius: BorderRadius.circular(10),
-                                        child: Image.file(
-                                          File(entry.value),
-                                          fit: BoxFit.cover,
+                                        child: _GalleryPhotoPreview(
+                                          path: entry.value,
                                         ),
                                       ),
                                       Positioned(
@@ -519,7 +602,7 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
                   SizedBox(
                     height: 56,
                     child: ElevatedButton.icon(
-                      onPressed: _savePlace,
+                      onPressed: _saving ? null : _savePlace,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: JalapaoTheme.primaryDeep,
                         foregroundColor: JalapaoTheme.onPrimary,
@@ -562,7 +645,7 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
           Text(
             title,
             style: const TextStyle(
-              fontSize: 12,
+              fontSize: 14,
               fontWeight: FontWeight.w700,
               letterSpacing: 1.1,
               color: JalapaoTheme.primaryDeep,
@@ -586,5 +669,30 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
     _latTEC.dispose();
     _lonTEC.dispose();
     super.dispose();
+  }
+}
+
+/// Prévia da foto da galeria nas duas plataformas: lê os bytes pela API da
+/// galeria (arquivo nativo ou box Hive web) em vez de `Image.file`, que não
+/// existe no navegador.
+class _GalleryPhotoPreview extends StatelessWidget {
+  final String path;
+  const _GalleryPhotoPreview({required this.path});
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder(
+      future: PlaceGallery.readPhotoBytes(path),
+      builder: (context, snapshot) {
+        final bytes = snapshot.data;
+        if (bytes == null) {
+          return const ColoredBox(
+            color: JalapaoTheme.surfaceMuted,
+            child: Icon(Icons.image_outlined),
+          );
+        }
+        return Image.memory(bytes, fit: BoxFit.cover);
+      },
+    );
   }
 }

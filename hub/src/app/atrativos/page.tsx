@@ -78,7 +78,8 @@ export default async function AtrativosIndexPage({
   searchParams: Record<string, string | string[] | undefined>;
 }) {
   const snap = await loadPublicAttractionsSnapshot();
-  const t = ATRATIVOS_I18N[currentAtrativosLang()];
+  const lang = currentAtrativosLang();
+  const t = ATRATIVOS_I18N[lang];
   const aba = parseAtrativosTab(searchParams.aba);
   const hospitality = buildHospitalityIndex(snap.places);
   const all = buildAttractionIndex(snap.places, snap.todayVisits, undefined, snap.todayReservations);
@@ -105,6 +106,11 @@ export default async function AtrativosIndexPage({
           <p className="mt-3 max-w-2xl text-base text-jalapao-textMuted sm:text-lg">
             {t.index.heroBody}
           </p>
+          {lang !== 'pt' && (
+            <p className="mt-2 text-sm font-medium text-jalapao-textMuted">
+              {t.detail.contentInPortuguese}
+            </p>
+          )}
         </div>
       </section>
 

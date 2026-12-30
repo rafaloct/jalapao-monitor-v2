@@ -12,6 +12,7 @@ import { AttractionMedia } from '@/components/atrativos/AttractionMedia';
 import {
   LastActivityShort,
   LiveSituationProvider,
+  OfflineDataSeal,
   SituationBadge,
   SituationPanel,
 } from '@/components/atrativos/LiveSituation';
@@ -181,10 +182,12 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
                 {/* "Dá para ir agora?" responde na primeira tela, sem rolar a foto (W03). */}
                 <a
                   href="#situacao"
-                  className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  className="mt-3 inline-flex min-h-[44px] flex-wrap items-center gap-2 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
                   <SituationBadge id={place.id} fallback={situation} />
                   <LastActivityShort id={place.id} fallback={situation} />
+                  {/* Dado de cache sem rede se denuncia já na primeira tela. */}
+                  <OfflineDataSeal onDark />
                 </a>
               </div>
             </div>
@@ -212,6 +215,11 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
             <h2 id="sobre" className="font-display text-2xl font-bold text-jalapao-text sm:text-3xl">
               {copy?.chamada ?? t.detail.aboutFallback}
             </h2>
+            {lang !== 'pt' && (copy || description) && (
+              <p className="text-sm font-medium text-jalapao-textMuted">
+                {t.detail.contentInPortuguese}
+              </p>
+            )}
             {copy ? (
               <>
                 <p className="text-lg leading-relaxed text-jalapao-text">{copy.proposta_valor}</p>
@@ -234,6 +242,43 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
               </>
             ) : (
               description && <p className="text-lg leading-relaxed text-jalapao-text">{description}</p>
+            )}
+          </section>
+
+          {/* Guia primeiro (#268): como visitar com responsabilidade e
+              Planeje/Abrir no mapa acima da situação — o guia vale mesmo
+              sem medição hoje; o número ao vivo vem depois. */}
+          {/* Visita responsável */}
+          <section aria-labelledby="responsavel" className="rounded-2xl border border-jalapao-border bg-jalapao-surface p-5 sm:p-6">
+            <h2 id="responsavel" className="font-display text-xl font-bold text-jalapao-text">
+              {t.detail.responsibleTitle}
+            </h2>
+            <ul className="mt-3 space-y-2">
+              {tips.map((tip) => (
+                <li key={tip} className="flex gap-3 text-base text-jalapao-text">
+                  <span aria-hidden="true" className="mt-2 h-2 w-2 shrink-0 rounded-full bg-jalapao-primary" />
+                  <span>{tip}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {/* Convite + mapa */}
+          <section aria-labelledby="convite" className="rounded-2xl bg-jalapao-primaryDeep p-6 text-white sm:p-8">
+            <h2 id="convite" className="font-display text-2xl font-bold">
+              {t.detail.inviteTitle}
+            </h2>
+            {copy && <p className="mt-2 text-lg text-white/95">{copy.convite}</p>}
+            <GpsSheet
+              name={title}
+              url={map.url}
+              exact={map.exact}
+              className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-white px-5 py-2.5 font-semibold text-jalapao-primaryDeep hover:bg-jalapao-terraSoft"
+            />
+            {!map.exact && (
+              <p className="mt-2 text-sm text-white/90">
+                {t.detail.gpsUnexact}
+              </p>
             )}
           </section>
 
@@ -322,40 +367,6 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
             </section>
           )}
 
-          {/* Visita responsável */}
-          <section aria-labelledby="responsavel" className="rounded-2xl border border-jalapao-border bg-jalapao-surface p-5 sm:p-6">
-            <h2 id="responsavel" className="font-display text-xl font-bold text-jalapao-text">
-              {t.detail.responsibleTitle}
-            </h2>
-            <ul className="mt-3 space-y-2">
-              {tips.map((tip) => (
-                <li key={tip} className="flex gap-3 text-base text-jalapao-text">
-                  <span aria-hidden="true" className="mt-2 h-2 w-2 shrink-0 rounded-full bg-jalapao-primary" />
-                  <span>{tip}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          {/* Convite + mapa */}
-          <section aria-labelledby="convite" className="rounded-2xl bg-jalapao-primaryDeep p-6 text-white sm:p-8">
-            <h2 id="convite" className="font-display text-2xl font-bold">
-              {t.detail.inviteTitle}
-            </h2>
-            {copy && <p className="mt-2 text-lg text-white/95">{copy.convite}</p>}
-            <GpsSheet
-              name={title}
-              url={map.url}
-              exact={map.exact}
-              className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-white px-5 py-2.5 font-semibold text-jalapao-primaryDeep hover:bg-jalapao-terraSoft"
-            />
-            {!map.exact && (
-              <p className="mt-2 text-sm text-white/90">
-                {t.detail.gpsUnexact}
-              </p>
-            )}
-          </section>
-
           {/* Perto daqui */}
           {nearby.length === 0 && (
             <section aria-labelledby="perto" className="rounded-2xl border border-jalapao-border bg-jalapao-surface p-5">
@@ -389,8 +400,6 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
                   const np = snap.places.find((p) => p.id === n.placeId);
                   const link = np ? mapLinkFor(np) : null;
                   const ratio = n.straightKm ? n.roadDistanceKm / n.straightKm : 0;
-                  const matrizEmRevisao =
-                    !n.roadReliable && n.routeSource === 'curated_matrix' && n.straightKm !== null;
                   return (
                     <li key={n.placeId} className="border-2 border-[#161D22] bg-[#FFFDF8] p-4 shadow-[4px_4px_0_#161D22]">
                       <div className="flex items-start justify-between gap-3">
@@ -419,7 +428,7 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
                           </svg>
                           {n.roadReliable
                             ? interpolate(t.detail.roadKm, { km: fmtKm(n.roadDistanceKm), minutes: n.travelTimeMin })
-                            : t.detail.roadUnavailable}
+                            : t.detail.sandRoadWarn}
                         </li>
                         {n.roadReliable && (
                           <li className="flex items-center gap-2 text-jalapao-textMuted">
@@ -432,11 +441,6 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
                       </ul>
                       {n.roadReliable && ratio >= 1.6 && (
                         <p className="mt-2 text-sm text-jalapao-warn">{t.detail.ratioWarn}</p>
-                      )}
-                      {matrizEmRevisao && (
-                        <p className="mt-2 text-sm text-jalapao-warn">
-                          {t.detail.matrixWarn}
-                        </p>
                       )}
                       {link && (
                         <GpsSheet

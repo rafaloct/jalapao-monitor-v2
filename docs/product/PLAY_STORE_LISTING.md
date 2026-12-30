@@ -1,6 +1,6 @@
 # Ficha da Play Store — app do turista (TWA de `/atrativos`)
 
-> **Status:** rascunho para revisão. **Nada foi publicado** no Play Console.
+> **Status:** ficha aprovada por Rafael em 2026-12-19 (PLAY-1 a PLAY-5); código da TWA mesclado. Publicação, faixas de teste e questionários no Play Console são atos do mantenedor e não foram submetidos por agente. Checklist: [`PLAY_TESTE_FECHADO_CHECKLIST.md`](./PLAY_TESTE_FECHADO_CHECKLIST.md).
 > Preparado em 12/12/2026 a partir do `main` em `a0409a2` (páginas públicas
 > criadas no commit `8cb808b`, de 12/12/2026).
 
@@ -24,9 +24,9 @@ de campo, o painel operacional (`/`), a TV (`/tv`), `/login` ou `/pagamentos`.
 | Situação ao vivo (atualiza a cada 60 s) | Existe | `hub/src/components/atrativos/LiveSituation.tsx`, `hub/src/app/api/atrativos/situacao/route.ts` |
 | `sitemap.xml`, `robots.txt`, JSON-LD | **Em desenvolvimento** (outra frente, item B) | — |
 | Web App Manifest e ícones | Feito na #268 (14/12/2026): `/atrativos/manifest.webmanifest`, ligado só no layout de `/atrativos`; ícones já existiam em `hub/public/` | `hub/src/lib/tourist-twa.ts`, `hub/src/app/atrativos/manifest.webmanifest/route.ts` |
-| `/.well-known/assetlinks.json` | Feito na #268; lê `TWA_PACKAGE` e `TWA_SHA256_FINGERPRINTS` do ambiente e devolve `[]` sem elas. **Variáveis ainda não definidas** | `hub/src/app/.well-known/assetlinks.json/route.ts` |
+| `/.well-known/assetlinks.json` | Feito na #268; lê `TWA_PACKAGE` e `TWA_SHA256_FINGERPRINTS` do ambiente e devolve `[]` sem elas. Valores padrão públicos (pacote e impressões digitais) versionados em `ops/dokploy/docker-compose.yml`; o env do Dokploy só é necessário para trocá-los — confirmar o deploy ao vivo | `hub/src/app/.well-known/assetlinks.json/route.ts` |
 | Projeto Android da TWA (Bubblewrap) | `twa-manifest.json` com placeholders na #268; projeto Gradle gerado fora do git; **sem keystore** | `apps/tourist-twa/` |
-| Página de política de privacidade | Feita na #268 em `/privacidade`; contato vem de `PRIVACY_CONTACT_EMAIL` | `hub/src/app/privacidade/page.tsx` |
+| Página de política de privacidade | Feita na #268 em `/atrativos/privacidade` (legada `/privacidade` redireciona); contato vem de `PRIVACY_CONTACT_EMAIL` | `hub/src/app/atrativos/privacidade/page.tsx` |
 | Posição na fila `/fila/<token>` | Existe, mas fica **fora** desta primeira versão (ver §9) | `docs/contracts/queue-notification.md` |
 
 ## 1. Título (máx. 30 caracteres)
@@ -79,7 +79,7 @@ PLANEJE E COMBINE O ROTEIRO
 • Veja outros atrativos perto dali, com o tempo estimado por estrada e a situação de cada um.
 
 DE ONDE VÊM OS DADOS
-A situação é registrada pelos monitores de campo do Jalapão Monitor, pesquisa de extensão da UFT, FAPT e SEPLAN sobre o fluxo turístico e o Plano de Manejo do território. É uma estimativa operacional, não uma reserva: o app não vende ingresso nem garante vaga.
+A situação é registrada pelos monitores de campo do Jalapão Monitor, plataforma da TrioVia (ANTRANPOTECH SOLUCOES E PROJETOS TRIO VIA LTDA) sobre o fluxo turístico e o Plano de Manejo do território. É uma estimativa operacional, não uma reserva: o app não vende ingresso nem garante vaga.
 
 SEM CADASTRO
 Não é preciso criar conta nem fazer login para usar o app. É preciso estar conectado à internet para ver a situação de agora.
@@ -114,7 +114,7 @@ textos acima e nas próprias páginas:
 - **Tags sugeridas no Console:** guia de viagem, natureza, turismo (escolher as disponíveis no Console no dia).
 - **Classificação indicativa:** responder o questionário IARC. O conteúdo não tem violência, linguagem imprópria, compras nem interação entre usuários; a expectativa é classificação Livre, a confirmar pelo próprio questionário.
 - **Anúncios:** não contém. **Compras no app:** não. **Público-alvo:** adultos e famílias; não é um app voltado a crianças.
-- **Contato do desenvolvedor:** `<EMAIL_INSTITUCIONAL>` e site `<SITE_DO_PROJETO>` — **a definir** pelo mantenedor; não usar e-mail pessoal.
+- **Contato do desenvolvedor:** `adm@triovia.org` (decidido em 2026-12-19); site `https://guia.triovia.org/atrativos`; não usar e-mail pessoal.
 
 ## 6. Roteiro das 6 capturas de tela
 
@@ -187,12 +187,12 @@ Vision (análise de conteúdo e rostos) e Cloudflare Turnstile (anti-robô)
 são prestadores de serviço do projeto. A foto aprovada é **publicada** na
 página do atrativo com licença CC BY 4.0 (D2), e isso é dito no envio.
 Exclusão: pedido pelo contato da política (`PRIVACY_CONTACT_EMAIL`, hoje
-`adm@triovia.org` em `/privacidade` e `/termos`), informando a data e o
+`adm@triovia.org` em `/atrativos/privacidade` e `/atrativos/termos`), informando a data e o
 atrativo (não há conta).
 
 Enviado na Play Console em 15/12/2026: coleta = Sim; criptografia em trânsito
 = Sim; criação de conta = "não permite"; exclusão de dados sem conta = Sim
-(`https://guia.triovia.org/privacidade`); os quatro tipos acima, nenhum
+(`https://guia.triovia.org/atrativos/privacidade`; a legada `/privacidade` redireciona permanentemente); os quatro tipos acima, nenhum
 compartilhado, todos opcionais, localização efêmera.
 
 Respostas propostas (antes das contribuições):
@@ -200,7 +200,7 @@ Respostas propostas (antes das contribuições):
 1. **O app coleta ou compartilha algum dos tipos de dados exigidos?** Não. A localização usada por "Perto de mim" é processada só no aparelho e não sai dele, o que a Play não conta como coleta; mesmo assim a política de privacidade explica o uso, porque o Chrome mostra o pedido de permissão dentro do app.
 2. **Os dados são criptografados em trânsito?** Sim (HTTPS é obrigatório para a TWA verificar o domínio).
 3. **Há como pedir exclusão de dados?** Não se aplica: não há conta nem dados do usuário guardados pelo app.
-4. **Política de privacidade:** URL obrigatória: `https://guia.triovia.org/privacidade` (criada na #268; falta confirmar retenção dos registros do servidor e o e-mail de contato). Precisa dizer que o app não pede cadastro, não usa análise, quais registros técnicos o servidor guarda e por quanto tempo, e quem é o responsável (UFT/FAPT/SEPLAN, a confirmar).
+4. **Política de privacidade:** URL obrigatória: `https://guia.triovia.org/atrativos/privacidade` (legada `/privacidade` → redirect permanente). Responsável decidido: TrioVia (CNPJ 70.750.195/0001-72), contato `adm@triovia.org`, encarregado Rafael. Falta verificar logs/IP reais e retenção (sugerido 30 dias) antes de (re)enviar questionários — PLAY-3.
 
 Pontos a confirmar antes de enviar (podem mudar a resposta 1):
 
@@ -217,13 +217,13 @@ Pontos a confirmar antes de enviar (podem mudar a resposta 1):
 - [x] **Origem pública:** `guia.triovia.org` (decidido em 14/12/2026; a raiz desse host redireciona para `/atrativos`, ver `hub/next.config.mjs`). A TWA verifica a origem inteira, não um caminho. Hoje a raiz `/` do hub é o painel operacional e `/tv`, `/login` e `/pagamentos` estão no mesmo domínio. Recomendação: servir as páginas públicas em uma origem própria do turista (subdomínio só com `/atrativos`, `/api/atrativos/situacao` e os arquivos públicos) ou redirecionar `/` para `/atrativos` nessa origem. Não colocar o domínio do painel nesta ficha.
 - [x] **Nome do pacote** `org.triovia.jalapao.atrativos` (decidido em 14/12/2026): diferente de `br.gov.to.jalapao.jalapao_monitor`; usar um domínio que o projeto controle; ele não pode ser trocado depois de publicado.
 - [x] **Conta de desenvolvedor** na Play: conta do mantenedor (decidido em 14/12/2026). Abrir conta e aceitar termos é passo dele.
-- [ ] **Escopo da 1ª versão:** só `/atrativos`. `/fila/<token>` fica para depois, porque o turista chega nela por QR no navegador, a notificação com a aba fechada depende de backend VAPID que ainda não existe (`queue-notification.md`), e ela mudaria o formulário de dados.
+- [x] **Escopo da 1ª versão (PLAY-2, 2026-12-19):** só `/atrativos` (+ contribuições de foto se já ligadas em produção e declaradas). `/fila` e `/conta` ficam para versão posterior, com formulário de dados revisado.
 
 ### Site (repositório `hub/`)
 
 - [x] Criar o manifesto (feito na #268 em `/atrativos/manifest.webmanifest`) com `name: "Atrativos do Jalapão"`, `short_name: "Jalapão"`, `start_url: "/atrativos"`, `scope: "/atrativos"`, `display: "standalone"`, `theme_color: "#9C4A1E"` (mesmo do `viewport` atual), `background_color: "#FAF6F3"` (cor `jalapao-ground` de `hub/tailwind.config.ts`), `lang: "pt-BR"`, ícones 192 e 512 px, inclusive `purpose: "maskable"`.
 - [x] Ligar o manifesto só no layout de `/atrativos`, sem afetar `/fila`, `/tv` e o painel.
-- [x] Publicar `/.well-known/assetlinks.json` (rota pronta na #268; falta definir `TWA_PACKAGE` e `TWA_SHA256_FINGERPRINTS` no serviço) na raiz da origem escolhida, com `Content-Type: application/json`, HTTP 200, sem redirecionamento:
+- [x] Publicar `/.well-known/assetlinks.json` (rota pronta na #268; `TWA_PACKAGE`/`TWA_SHA256_FINGERPRINTS` têm padrão público no compose do Dokploy — confirmar a resposta ao vivo na origem) na raiz da origem escolhida, com `Content-Type: application/json`, HTTP 200, sem redirecionamento:
 
 ```json
 [{
@@ -236,23 +236,23 @@ Pontos a confirmar antes de enviar (podem mudar a resposta 1):
 }]
 ```
 
-- [ ] Usar a impressão digital da **chave de assinatura do app gerenciada pela Play** (Play Console → Integridade do app), e incluir também a da chave de upload se for testar o APK assinado localmente. Nenhuma chave privada entra no repositório.
+- [x] Usar a impressão digital da **chave de assinatura do app gerenciada pela Play** e a da chave de upload, ambas públicas e versionadas como padrão no compose/README da TWA (confirmar no assetlinks ao vivo). Origem do requisito: (Play Console → Integridade do app), e incluir também a da chave de upload se for testar o APK assinado localmente. Nenhuma chave privada entra no repositório.
 - [x] Página de erro sem rede no escopo da TWA (#268: `/atrativos/offline`, servida pelo `hub/public/sw-atrativos.js` quando a navegação falha) (hoje, sem rede, a página mantém o último dado e o horário dele; a abertura do app sem rede ainda mostraria o erro do Chrome).
 - [x] Coordenar com o item B: `robots.txt` não pode bloquear `/.well-known/` (liberado na #268, junto com `/privacidade`).
 
 ### Projeto Android (Bubblewrap)
 
 - [x] Projeto em `apps/tourist-twa/` (#268), fora do projeto Flutter, com `twa-manifest.json` apontando para `https://guia.triovia.org/atrativos/manifest.webmanifest`. Comandos no README da pasta.
-- [ ] Conferir (depois das decisões) `packageId`, `host`, `startUrl=/atrativos`, `themeColor`, `navigationColor`, ícones e `fallbackType` (custom tabs).
-- [ ] `targetSdkVersion` no mínimo exigido pela Play na data do envio.
-- [ ] Gerar AAB; chave de upload guardada fora do repositório e fora de qualquer documento.
+- [x] Conferir (depois das decisões) `packageId`, `host`, `startUrl=/atrativos`, `themeColor`, `navigationColor`, ícones e `fallbackType` (custom tabs) — conferido em `apps/tourist-twa/twa-manifest.json` na main `6bd1a2e`: `org.triovia.jalapao.atrativos`, `guia.triovia.org`, `/atrativos`, `#9C4A1E`/`#FAF6F3`, custom tabs.
+- [x] `targetSdkVersion` no mínimo exigido pela Play na data do envio — aceito no envio da 1.0.3/10003, aprovada na faixa fechada Alpha em 2026-12-20 (estado em `docs/operations/ESTADO_E_RETOMADA.md`). Revalidar a cada novo envio.
+- [x] Gerar AAB; chave de upload guardada fora do repositório e fora de qualquer documento — AAB da 1.0.3/10003 gerado e aprovado na faixa fechada Alpha em 2026-12-20; nenhuma chave no repositório.
 
 ### Verificação
 
-- [ ] Ferramenta oficial do Google: `https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://guia.triovia.org&relation=delegate_permission/common.handle_all_urls` deve listar o pacote.
-- [ ] Instalar o AAB de teste interno e confirmar que **não aparece barra de endereço**. Se aparecer, o Asset Links falhou.
+- [x] Ferramenta oficial do Google: `https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://guia.triovia.org&relation=delegate_permission/common.handle_all_urls` deve listar o pacote — confirmado em 2026-12-19/20: assetlinks ao vivo com 3 fingerprints e Google DAL API confirmando o pacote (comentário de evidência na #268).
+- [x] Instalar o AAB de teste interno e confirmar que **não aparece barra de endereço**. Se aparecer, o Asset Links falhou — provado no tablet B em 2026-12-19: após corrigir o fingerprint da assinatura Play no assetlinks e reinstalar pela Play Store (1.0.1/10001), o app reabriu sem barra (comentário de evidência na #268). Ressalva: modo avião presencial/USB segue pendente.
 - [ ] Testar em aparelho com e sem Chrome atualizado; testar link externo do Google Maps abrindo fora da TWA.
-- [ ] Faixa de teste interno → teste fechado → produção. Nenhuma publicação sem o "sim" do mantenedor.
+- [ ] Faixa de teste fechado → produção conforme PLAY-1 e [`PLAY_TESTE_FECHADO_CHECKLIST.md`](./PLAY_TESTE_FECHADO_CHECKLIST.md): confirmar sujeição aos 12 testadores/14 dias, recrutar 15–18 testadores reais e só então pedir produção. Nenhuma publicação/submissão por agente.
 
 ## 10. Plano mensal de retroalimentação
 

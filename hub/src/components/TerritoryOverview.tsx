@@ -17,6 +17,7 @@ import { getOperationalDirective } from '@/lib/places-service';
 import type { ExceptionKey } from './OccupancyGrid';
 import { useMemo } from 'react';
 import { fmtTimeBRT } from '@/lib/tz';
+import { VISITAS_HOJE_CAPACIDADE_LABEL, pessoasLabel } from '@/lib/glossario';
 import { hospitalityNeedingCoordinates, projectHospitalityMarkers, projectMapMarkers } from '@/lib/map-projection';
 import TerritoryMap from '@/components/mapa/TerritoryMap';
 
@@ -222,9 +223,9 @@ export function TerritoryOverview({
           <p className="text-xs text-jalapao-textMuted">
             {hourlyDelta !== null
               ? hourlyDelta > 0
-                ? `+${hourlyDelta} pax na última hora fechada`
+                ? `+${pessoasLabel(hourlyDelta)} na última hora fechada`
                 : hourlyDelta < 0
-                  ? `${hourlyDelta} pax em relação à hora anterior`
+                  ? `${pessoasLabel(hourlyDelta)} em relação à hora anterior`
                   : 'Ritmo estável frente à hora anterior'
               : 'Soma de visitantes ativos em todos os atrativos'}
           </p>
@@ -259,7 +260,7 @@ export function TerritoryOverview({
           </p>
         </article>
 
-        {/* KPI 3: Pressão diária / giro ambiental (Sarigiannidis 2024/2025) */}
+        {/* KPI 3: visitas hoje ÷ capacidade (Sarigiannidis 2024/2025) */}
         <article
           role="button"
           tabIndex={0}
@@ -269,7 +270,7 @@ export function TerritoryOverview({
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-medium text-jalapao-textMuted">
-              Pressão diária (giro)
+              {VISITAS_HOJE_CAPACIDADE_LABEL}
             </span>
             <Activity className="w-4 h-4 text-jalapao-primaryDeep" aria-hidden="true" />
           </div>

@@ -1,0 +1,3 @@
+# Alternativa cron (prova finita de 1 tick por minuto, staging).
+# PB_FLEET_TOKEN vem do ambiente do cron/arquivo 0600, nunca daqui.
+* * * * * cd /opt/jalapao-monitor-v2 && python3 tooling/fleet_alert/scheduler.py --environment staging --pb-url https://pb-jalapao-staging.ipexdesenvolvimento.cloud --state /var/lib/jalapao/fleet-alert/estado.json --alerts /var/lib/jalapao/fleet-alert/alertas.jsonl --workdir /var/lib/jalapao/fleet-alert --interval-seconds 0 --max-runs 1 --coverage-class continuous >> /var/lib/jalapao/fleet-alert/scheduler.log 2>&1

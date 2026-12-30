@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/place_provider.dart';
+import '../screens/activation_screen.dart';
 import '../services/device_session.dart';
 import '../theme/jalapao_theme.dart';
 
@@ -125,6 +126,16 @@ class _PostoAccountDialogState extends State<_PostoAccountDialog> {
         ),
         actions: [
           TextButton(
+            key: const Key('posto_activation'),
+            onPressed: () {
+              Navigator.of(context).pop();
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ActivationScreen()),
+              );
+            },
+            child: const Text('ATIVAR COM CHAVE'),
+          ),
+          TextButton(
             onPressed: () async {
               await session.unlink();
               if (context.mounted) Navigator.of(context).pop();
@@ -177,6 +188,18 @@ class _PostoAccountDialogState extends State<_PostoAccountDialog> {
         ),
       ),
       actions: [
+        TextButton(
+          key: const Key('posto_activation'),
+          onPressed: _busy
+              ? null
+              : () {
+                  Navigator.of(context).pop();
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const ActivationScreen()),
+                  );
+                },
+          child: const Text('ATIVAR COM CHAVE'),
+        ),
         TextButton(
           onPressed: _busy ? null : () => Navigator.of(context).pop(),
           child: const Text('CANCELAR'),

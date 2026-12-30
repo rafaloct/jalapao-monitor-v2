@@ -1,0 +1,26 @@
+# Jalapao Monitor - Flutter Web do operador (producao e staging)
+# Servico Compose proprio no Dokploy, source Git, composePath = este arquivo.
+# Roteamento: dominio Dokploy do servico app-web (porta 80, path /);
+# nginx redireciona / -> /app/. NAO redeployar producao deste arquivo
+# antes de criar o dominio triovia.org no servico jalapao-app-web.
+# Variaveis (build args publicos): PB_URL, HUB_PUBLIC_URL, BASE_HREF
+#   staging: PB_URL=https://pb-jalapao-staging.ipexdesenvolvimento.cloud
+#            HUB_PUBLIC_URL=https://jalapao-staging.ipexdesenvolvimento.cloud
+# PAY_DEVICE_KEY nunca entra: bundle web e publico.
+services:
+  app-web:
+    build:
+      context: ../..
+      dockerfile: ops/dokploy/web.Dockerfile
+      args:
+        BASE_HREF: ${BASE_HREF:-/app/}
+        PB_URL: ${PB_URL:-https://pb-jalapao.ipexdesenvolvimento.cloud}
+        HUB_PUBLIC_URL: ${HUB_PUBLIC_URL:-https://jalapao.triovia.org}
+    restart: unless-stopped
+    expose:
+      - "80"
+    networks:
+      - dokploy-network
+networks:
+  dokploy-network:
+    external: true

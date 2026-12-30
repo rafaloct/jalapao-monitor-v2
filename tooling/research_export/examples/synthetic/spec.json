@@ -1,0 +1,90 @@
+{
+  "export_id": "exp_synth_e2e01",
+  "generated_at": "2026-11-21T14:30:00Z",
+  "inputs": [
+    {
+      "path": "flow.csv",
+      "view": "research.flow_place_day",
+      "view_version": "1.0.0"
+    },
+    {
+      "path": "origin.json",
+      "view": "research.origin",
+      "view_version": "1.0.0"
+    }
+  ],
+  "lineage": {
+    "event_count": 0,
+    "first_event_id": null,
+    "last_event_id": null,
+    "quality": {
+      "report_refs": [
+        {
+          "overall": "healthy",
+          "report_id": "dqr_synth77",
+          "scope": "territory_period",
+          "spec_version": "1.0.0"
+        }
+      ]
+    },
+    "record_count": 410,
+    "record_window": {
+      "collections": [
+        "visits",
+        "place_visits"
+      ],
+      "max_created": "2026-11-15T23:58:40Z",
+      "min_created": "2026-11-01T03:02:11Z"
+    },
+    "schema_versions": [
+      "1.0.0"
+    ],
+    "source": "legacy_collections"
+  },
+  "request": {
+    "civil_dates": {
+      "from": "2026-11-01",
+      "to": "2026-11-15"
+    },
+    "grain": "aggregate",
+    "place_ids": [
+      "plc_synth01",
+      "plc_synth02"
+    ],
+    "purpose": "Prova sintética ponta a ponta do export de pesquisa (#11) — sem dado real",
+    "quality_window": "strict",
+    "request_id": "exr_synth_e2e01",
+    "requested_by_role": "pesquisador",
+    "views": [
+      "research.flow_place_day",
+      "research.origin"
+    ]
+  },
+  "scope": {
+    "civil_tz": "America/Sao_Paulo",
+    "input_mode": "legacy",
+    "period": {
+      "from": "2026-11-01T03:00:00Z",
+      "to": "2026-11-16T03:00:00Z"
+    },
+    "place_ids": [
+      "plc_synth01",
+      "plc_synth02"
+    ],
+    "record_counts": {
+      "legacy_records": 410
+    }
+  },
+  "spec_version": "1.0.0",
+  "transform": {
+    "dict_version": "1.0.0",
+    "k_min_applied": 5,
+    "k_min_source": "candidate_pending_D1",
+    "pii_detector": "pii-det-1.0",
+    "pseudonym_salt_fingerprint": null,
+    "techniques": [
+      "agregar",
+      "generalizar"
+    ]
+  }
+}

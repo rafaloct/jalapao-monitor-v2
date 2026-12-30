@@ -18,10 +18,7 @@ labels injetadas pelo Dokploy, não o nome. Canário: o autoDeploy de staging
 
 ## Objetos criados no Dokploy (host ipex, projeto jalapao-monitor)
 
-Via REST API `http://localhost:3000/api/*` (apikey `devin-loop-j2`,
-reutilizada — `/root/.devin-dokploy-key` no host; acesso SSH ao ipex via
-jump `root@92.112.179.111` porque o egress do runner não era alcançado
-diretamente em 22/443):
+Via API do Dokploy (detalhes de acesso omitidos: repositório público):
 
 | Objeto | Valor |
 |---|---|

@@ -29,7 +29,21 @@ export const E2E = {
   queueToken: 'e2efilasinteticag002token',
 };
 
-// Senhas de contas que só existem no PB local descartável.
+// Senha da conta que só existe no PB local descartável: vem do ambiente,
+// nunca literal versionado (o valor antigo era reusado em staging — ver
+// docs/security/CREDENTIAL_TRANSITION.md §6). Os wrappers geram um valor
+// efêmero quando ausente: hub/e2e/run-cadeia.sh e
+// tooling/e2e-chain/pb-local.sh. Rodando seed/Playwright na mão, exporte:
+//   export E2E_MANAGER_PASSWORD="$(openssl rand -hex 18)"
+const managerPassword =
+  process.env.E2E_MANAGER_PASSWORD || process.env.TEST_GESTOR_PASSWORD;
+if (!managerPassword) {
+  throw new Error(
+    'E2E_MANAGER_PASSWORD ausente: rode via hub/e2e/run-cadeia.sh ou ' +
+      'tooling/e2e-chain/pb-local.sh (geram valor efêmero local), ou exporte ' +
+      'um valor efêmero — nunca a senha de staging. Ver docs/operations/E2E_CHAIN.md §4.',
+  );
+}
 export const USERS = [
-  { email: 'gestor-e2e@example.invalid', password: 'e2e-gestor-sintetico', role: 'coordenador', name: 'Gestor E2E' },
+  { email: 'gestor-e2e@example.invalid', password: managerPassword, role: 'coordenador', name: 'Gestor E2E' },
 ];

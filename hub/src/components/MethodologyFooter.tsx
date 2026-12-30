@@ -20,7 +20,7 @@ export function MethodologyFooter() {
               Indicadores de pressão diária
             </h2>
             <p className="text-xs text-jalapao-textMuted leading-relaxed">
-              O giro diário divide o total de visitantes acumulados no dia pela capacidade física instalada, apoiando a leitura de carga ambiental por atrativo além da contagem pontual.
+              O indicador de visitas hoje ÷ capacidade divide o total de pessoas acumuladas no dia pela capacidade física instalada — 2,0x quer dizer que o local já recebeu 2 vezes a sua capacidade hoje —, apoiando a leitura de carga ambiental por atrativo além da contagem pontual.
             </p>
           </div>
 

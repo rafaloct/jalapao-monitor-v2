@@ -117,7 +117,7 @@ class _GestorLoginScreenState extends State<GestorLoginScreen> {
                           Text(
                             'Aprovação de locais e monitoramento territorial',
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: 14,
                               color: JalapaoTheme.textMuted,
                               fontWeight: FontWeight.w600,
                             ),
@@ -216,7 +216,7 @@ class _GestorLoginScreenState extends State<GestorLoginScreen> {
                             Text(
                               'Info técnica (manter confidencial)',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w700,
                                 color: JalapaoTheme.warn,
                               ),
@@ -227,7 +227,7 @@ class _GestorLoginScreenState extends State<GestorLoginScreen> {
                               '• PocketBase Admin: acesso restrito\n'
                               '• Suporte técnico: configurações do app',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 14,
                                 color: JalapaoTheme.textMuted,
                                 height: 1.5,
                               ),

@@ -120,6 +120,9 @@ class DeviceSession extends ChangeNotifier {
 
   String? get email => _email;
   bool get isLinked => _email != null;
+
+  /// Token PocketBase corrente (proxy de pagamentos do Hub no web).
+  String get authToken => store.token;
   String? get lastError => _lastError;
 
   /// Token presente e ainda não vencido.
@@ -150,7 +153,13 @@ class DeviceSession extends ChangeNotifier {
         password,
       );
       await _vault.write(_emailKey, e);
-      await _vault.write(_passwordKey, password);
+      // Web: não persistir a senha (o cofre do navegador guarda a chave
+      // junto do dado). Só o token fica; ao vencer, vincula de novo.
+      if (kIsWeb) {
+        await _vault.delete(_passwordKey);
+      } else {
+        await _vault.write(_passwordKey, password);
+      }
       await _vault.write(_tokenKey, token);
       store.save(token, null);
       _email = e;
@@ -195,7 +204,13 @@ class DeviceSession extends ChangeNotifier {
   Future<void> _renew() async {
     final email = _email;
     final password = await _vault.read(_passwordKey);
-    if (email == null || password == null) return;
+    if (email == null) return;
+    if (password == null) {
+      // Web sem senha persistida: sessão vencendo exige novo vínculo.
+      _lastError = 'Sessão do posto vencendo. Vincule a conta de novo.';
+      notifyListeners();
+      return;
+    }
     try {
       final token = await _authenticate(
         PocketBase(AppConfig.pbUrl),

@@ -106,7 +106,7 @@ describe('AUD-4 · Trava ecológica de redirecionamento do Hub (Anexo XII)', () 
       // Mesmo passando como alternativa direta a getOperationalDirective, a trava bloqueia.
       const directive = getOperationalDirective(origin, candidate);
       assert.equal(directive.redirect, null);
-      assert.doesNotMatch(directive.action, /Redirecionar para/i);
+      assert.doesNotMatch(directive.action, /Sugerir /);
       assert.match(directive.guardSummary ?? '', /sem status active/i);
     }
   });
@@ -135,7 +135,7 @@ describe('AUD-4 · Trava ecológica de redirecionamento do Hub (Anexo XII)', () 
 
     const directiveOver = getOperationalDirective(origin, [origin, over80]);
     assert.equal(directiveOver.redirect, null);
-    assert.doesNotMatch(directiveOver.action, /Redirecionar para/i);
+    assert.doesNotMatch(directiveOver.action, /Sugerir /);
     assert.match(directiveOver.guardSummary ?? '', /cota diária >80%/i);
 
     // Exatamente 80% com cota restante > 0 ainda é aceito quando requestedPax = 0
@@ -198,7 +198,9 @@ describe('AUD-4 · Trava ecológica de redirecionamento do Hub (Anexo XII)', () 
     assert.equal(directive.redirect?.target.id, 'buritis');
     assert.equal(directive.redirect?.roadDistanceKm, 6.5);
     assert.equal(directive.redirect?.travelTimeMin, 15);
-    assert.match(directive.action, /Fervedouro Buritis/);
+    // O aceite do destino não é registrado: nunca vira ordem (#215).
+    assert.match(directive.action, /^Sugerir Fervedouro Buritis, se o destino aceitar /);
+    assert.doesNotMatch(directive.action, /Redirecionar para/i);
     assert.match(directive.action, /6,5 km/);
     assert.match(directive.action, /15 min 4x4/);
     assert.match(directive.action, /restam 80/);

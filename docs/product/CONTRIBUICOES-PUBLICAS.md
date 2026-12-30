@@ -281,7 +281,7 @@ Detalhes de F1 que saíram da implementação:
 
 ## 10. Ordem de entrega proposta
 
-1. **F0 — base legal e loja:** `/termos`, `/privacidade` e a seção de
+1. **F0 — base legal e loja:** `/atrativos/termos`, `/atrativos/privacidade` (legadas redirecionam) e a seção de
    segurança dos dados da Play atualizadas; D1–D6 decididas.
 2. **F1 — fotos com moderação (web):**
    - migrations `place_media`;

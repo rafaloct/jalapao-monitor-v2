@@ -12,6 +12,7 @@
 
 import { NextResponse } from 'next/server';
 import { resolveQueuePosition } from '@/lib/queue-position';
+import { maybeDispatchQueuePushes } from '@/lib/push-queue';
 import { createRateLimiter } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';
@@ -42,6 +43,11 @@ export async function GET(req: Request) {
 
   try {
     const result = await resolveQueuePosition({ token, code, place });
+    // Push da fila (#324): disparo oportunista com throttle — não há
+    // cron/worker no Hub, então a consulta de posição é o relógio que
+    // varre as inscrições do dia. Fire-and-forget: a resposta ao turista
+    // nunca espera nem quebra por causa do push; sem VAPID é no-op.
+    void maybeDispatchQueuePushes();
     return NextResponse.json(result, {
       status: result.status === 'not_found' ? 404 : 200,
       headers: { 'Cache-Control': 'no-store' },
