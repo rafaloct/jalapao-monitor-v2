@@ -111,7 +111,11 @@ const importAna = new Function('u', 'return import(u)') as (u: string) => Promis
   CHAVES_PROIBIDAS: Set<string>;
   MUNICIPIOS_JALAPAO: ReadonlyArray<{ ibge: string; nome: string; uf: string }>;
   montarUrlConsultaAna: () => string;
-  montarUrlTelemetriaEstacao: (codigo: string, opts?: { range?: string }) => string;
+  formatarDataBuscaBRT: (referencia?: Date) => string;
+  montarUrlTelemetriaEstacao: (
+    codigo: string,
+    opts?: { referencia?: Date; dataBusca?: string; tipoFiltroData?: string; range?: string },
+  ) => string;
   lerCredenciaisHidroweb: (env?: Record<string, string | undefined>) => { identificador: string; senha: string } | null;
   sanitizarTextoSeguro: (texto: string, segredos?: string[]) => string;
   verificarSemVazamentoSegredo: (texto: string, segredos?: string[]) => void;
@@ -847,6 +851,44 @@ describe('captacao ANA telemetria HidroWebService OAuth (Lote B): mocks e anti-v
     assert.equal(mod.TELEMETRIA_TTL_HORAS, 48);
   });
 
+  it('trava os parametros exatos do contrato Swagger da HidroinfoanaSerieTelemetricaAdotada/v1 e Data de Busca em BRT', async () => {
+    const mod = await importAna(CAPTAR_ANA_URL);
+    // 2026-12-31 01:30 UTC ainda e 2026-12-30 22:30 em America/Sao_Paulo (BRT).
+    const viradaUtc = new Date('2026-12-31T01:30:00.000Z');
+    assert.equal(mod.formatarDataBuscaBRT(viradaUtc), '2026-12-30');
+
+    const urlStr = mod.montarUrlTelemetriaEstacao('1046003', { referencia: viradaUtc });
+    const parsed = new URL(urlStr);
+
+    assert.equal(`${parsed.origin}${parsed.pathname}`, mod.URL_HIDROWEB_TELEMETRIA);
+    assert.equal(parsed.searchParams.get('Código da Estação'), '1046003');
+    assert.equal(parsed.searchParams.get('Tipo Filtro Data'), 'DATA_LEITURA');
+    assert.equal(parsed.searchParams.get('Data de Busca (yyyy-MM-dd)'), '2026-12-30');
+    assert.equal(parsed.searchParams.get('Range Intervalo de busca'), 'DIAS_7');
+
+    // Garante codificacao %20 (sem '+' ambiguo) e ausencia dos nomes camelCase que geram HTTP 400
+    assert.equal(parsed.search.includes('+'), false);
+    assert.equal(parsed.search.includes('%20'), true);
+    assert.equal(parsed.searchParams.has('CodigoDaEstacao'), false);
+    assert.equal(parsed.searchParams.has('TipoFiltroData'), false);
+    assert.equal(parsed.searchParams.has('RangeIntervaloDeBusca'), false);
+
+    // Validacao estrita de parametros invalidos antes de bater na API
+    assert.throws(() => mod.montarUrlTelemetriaEstacao('abc'), /codigo de estacao ANA invalido/);
+    assert.throws(
+      () => mod.montarUrlTelemetriaEstacao('1046003', { tipoFiltroData: 'INVALIDO' }),
+      /Tipo Filtro Data invalido/,
+    );
+    assert.throws(
+      () => mod.montarUrlTelemetriaEstacao('1046003', { range: 'DIAS_60' }),
+      /Range Intervalo de busca invalido/,
+    );
+    assert.throws(
+      () => mod.montarUrlTelemetriaEstacao('1046003', { dataBusca: '30/12/2026' }),
+      /Data de Busca \(yyyy-MM-dd\) invalida/,
+    );
+  });
+
   it('autentica uma unica vez via header Identificador/Senha, consulta so telemetricas operando (ignora convencionais e inativas) e agrega 200 + vazio', async () => {
     const mod = await importAna(CAPTAR_ANA_URL);
     const ref = new Date('2026-12-30T18:00:00.000Z');
@@ -875,7 +917,12 @@ describe('captacao ANA telemetria HidroWebService OAuth (Lote B): mocks e anti-v
       assert.equal(url.includes(tokenMock), false, 'token nunca pode ir em querystring');
       assert.equal(url.includes(senhaTeste), false, 'senha nunca pode ir em querystring');
 
-      if (url.includes('CodigoDaEstacao=1046003')) {
+      const parsed = new URL(url);
+      assert.equal(parsed.searchParams.get('Tipo Filtro Data'), 'DATA_LEITURA');
+      assert.equal(parsed.searchParams.get('Data de Busca (yyyy-MM-dd)'), '2026-12-30');
+      assert.equal(parsed.searchParams.get('Range Intervalo de busca'), 'DIAS_7');
+
+      if (parsed.searchParams.get('Código da Estação') === '1046003') {
         return {
           ok: true,
           status: 200,
@@ -976,11 +1023,13 @@ describe('captacao ANA telemetria HidroWebService OAuth (Lote B): mocks e anti-v
     }
   });
 
-  it('falha estritamente em HTTP 401 no OAuth sem vazar credenciais na mensagem de erro', async () => {
+  it('distingue etapa=oauth vs etapa=serie nos erros sanitizados (401 OAuth, 401 serie, 400 serie) sem vazar credenciais, token ou corpo', async () => {
     const mod = await importAna(CAPTAR_ANA_URL);
     const idTeste = '00000000000191-mock';
     const senhaTeste = 'segredo-401-nao-vazar';
+    const corpoSensivel = `corpo-interno-nao-expor ${tokenMock} ${senhaTeste}`;
 
+    // 1) Falha 401 na etapa OAuth
     await assert.rejects(
       () =>
         mod.captarTelemetriaAna({
@@ -989,13 +1038,79 @@ describe('captacao ANA telemetria HidroWebService OAuth (Lote B): mocks e anti-v
             ANA_HIDROWEB_IDENTIFICADOR: idTeste,
             ANA_HIDROWEB_SENHA: senhaTeste,
           },
-          fetchFn: async () => ({ ok: false, status: 401, text: async () => 'Unauthorized' }),
+          fetchFn: async () => ({ ok: false, status: 401, text: async () => corpoSensivel }),
           sleepFn: noSleep,
         }),
       (err: Error) => {
+        assert.match(err.message, /^\[etapa=oauth\]/);
         assert.match(err.message, /HTTP 401/);
         assert.equal(err.message.includes(idTeste), false);
         assert.equal(err.message.includes(senhaTeste), false);
+        assert.equal(err.message.includes('corpo-interno-nao-expor'), false);
+        return true;
+      },
+    );
+
+    // 2) OAuth OK + falha 401 na etapa serie
+    await assert.rejects(
+      () =>
+        mod.captarTelemetriaAna({
+          inventario: { estacoes: estacoesMock },
+          env: {
+            ANA_HIDROWEB_IDENTIFICADOR: idTeste,
+            ANA_HIDROWEB_SENHA: senhaTeste,
+          },
+          fetchFn: async (url: string) => {
+            if (url === mod.URL_HIDROWEB_OAUTH) {
+              return {
+                ok: true,
+                status: 200,
+                text: async () => JSON.stringify({ items: { tokenautenticacao: tokenMock } }),
+              };
+            }
+            return { ok: false, status: 401, text: async () => corpoSensivel };
+          },
+          sleepFn: noSleep,
+        }),
+      (err: Error) => {
+        assert.match(err.message, /^\[etapa=serie\]/);
+        assert.match(err.message, /HTTP 401/);
+        assert.equal(err.message.includes(tokenMock), false);
+        assert.equal(err.message.includes(senhaTeste), false);
+        assert.equal(err.message.includes('corpo-interno-nao-expor'), false);
+        return true;
+      },
+    );
+
+    // 3) OAuth OK + HTTP 400 em todas as estacoes na etapa serie
+    await assert.rejects(
+      () =>
+        mod.captarTelemetriaAna({
+          inventario: { estacoes: estacoesMock },
+          env: {
+            ANA_HIDROWEB_IDENTIFICADOR: idTeste,
+            ANA_HIDROWEB_SENHA: senhaTeste,
+          },
+          fetchFn: async (url: string) => {
+            if (url === mod.URL_HIDROWEB_OAUTH) {
+              return {
+                ok: true,
+                status: 200,
+                text: async () => JSON.stringify({ items: { tokenautenticacao: tokenMock } }),
+              };
+            }
+            return { ok: false, status: 400, text: async () => corpoSensivel };
+          },
+          sleepFn: noSleep,
+        }),
+      (err: Error) => {
+        assert.match(err.message, /^\[etapa=serie\]/);
+        assert.match(err.message, /OAuth OK/);
+        assert.match(err.message, /HTTP 400/);
+        assert.equal(err.message.includes(tokenMock), false);
+        assert.equal(err.message.includes(idTeste), false);
+        assert.equal(err.message.includes(senhaTeste), false);
+        assert.equal(err.message.includes('corpo-interno-nao-expor'), false);
         return true;
       },
     );
@@ -1023,7 +1138,7 @@ describe('captacao ANA telemetria HidroWebService OAuth (Lote B): mocks e anti-v
             text: async () => JSON.stringify({ items: { tokenautenticacao: tokenMock } }),
           };
         }
-        if (url.includes('1046003')) {
+        if (new URL(url).searchParams.get('Código da Estação') === '1046003') {
           return { ok: false, status: 429, text: async () => 'Too Many Requests' };
         }
         return { ok: true, status: 200, text: async () => JSON.stringify({ items: [] }) };
@@ -1055,7 +1170,7 @@ describe('captacao ANA telemetria HidroWebService OAuth (Lote B): mocks e anti-v
             return { ok: false, status: 429, text: async () => 'Too Many Requests' };
           },
         }),
-      /falhou em todas as 2 estacoes telemetricas/,
+      /\[etapa=serie\] HidroWebService falhou em todas as 2 estacoes telemetricas \(OAuth OK\): rate_limited\(HTTP 429\)/,
     );
   });
 
