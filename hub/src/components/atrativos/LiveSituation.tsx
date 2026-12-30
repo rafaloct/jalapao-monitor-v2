@@ -105,6 +105,13 @@ export function useLiveSituations(): LiveState | null {
   return useContext(LiveContext);
 }
 
+/** True quando pelo menos um atrativo da listagem tem registro/telemetria ativa. */
+export function useHasAnyLiveTelemetry(): boolean {
+  const ctx = useContext(LiveContext);
+  if (!ctx) return false;
+  return Object.values(ctx.situacoes).some((s) => s.level !== 'sem_registro');
+}
+
 function useSituation(id: string, fallback: AttractionSituation): AttractionSituation {
   const ctx = useContext(LiveContext);
   return ctx?.situacoes[id] ?? fallback;
@@ -135,14 +142,21 @@ export function SituationBadge({
   id,
   fallback,
   look = 'default',
+  hideWhenNoLive = false,
 }: {
   id: string;
   fallback: AttractionSituation;
   /** 'triovia' = etiqueta da paleta TrioVia (mapa e região). */
   look?: 'default' | 'triovia';
+  /** Oculta o selo "Sem registro recente" repetido nos cards quando 0 atrativos têm telemetria ativa. */
+  hideWhenNoLive?: boolean;
 }) {
   const s = useSituation(id, fallback);
+  const hasAnyLive = useHasAnyLiveTelemetry();
   const { t } = useAtrativosLang();
+  if (hideWhenNoLive && !hasAnyLive && s.level === 'sem_registro') {
+    return null;
+  }
   return (
     <span
       className={
@@ -157,6 +171,22 @@ export function SituationBadge({
         {t.situation[s.level]}
       </span>
     </span>
+  );
+}
+
+/** Aviso único e discreto quando nenhum atrativo tem telemetria ao vivo no momento (issue #495). */
+export function NoLiveTelemetryNotice() {
+  const hasAnyLive = useHasAnyLiveTelemetry();
+  const { t } = useAtrativosLang();
+  if (hasAnyLive) return null;
+  return (
+    <p
+      role="status"
+      data-testid="no-live-telemetry-notice"
+      className="mt-4 rounded-xl border border-jalapao-border bg-jalapao-surface px-4 py-3 text-sm text-jalapao-textMuted"
+    >
+      {t.index.noLiveTelemetryBanner}
+    </p>
   );
 }
 

@@ -268,9 +268,27 @@ const PUBLIC_VIS_BLOCKLIST = new Set(['restricted_community', 'blocked_private_r
  * Filtro de governança pública sem noção de âncora — compartilhado pelo
  * motor PROX-01 e pela projeção do mapa MAP-01 (mesma fonte, zero divergência).
  */
+const SYNTHETIC_NAME_RE =
+  /sintetic|\b(?:teste|test|smoke|e2e|dummy|fixture|mock|qa|staging|sandbox)\b|\bmuse\s*20\d{6}\b/i;
+
+/**
+ * Oculta registros sintéticos/de teste/homologação das superfícies públicas
+ * sem apagar nada do banco (issue #495).
+ */
+export function isSyntheticPlace(candidate: { id?: string | null; name?: string | null }): boolean {
+  const rawName = (candidate.name ?? '').trim();
+  if (!rawName) return false;
+  const normalized = rawName
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  return SYNTHETIC_NAME_RE.test(normalized);
+}
+
 export function passesPublicGovernanceFilter(candidate: Place | PlaceWithStats): boolean {
   if (candidate.status !== 'active') return false;
   if (candidate.type === 'barreira_controle') return false;
+  if (isSyntheticPlace(candidate)) return false;
   const vis = candidate.public_layer_visibility;
   if (vis && PUBLIC_VIS_BLOCKLIST.has(vis)) return false;
   const managingAuthority =

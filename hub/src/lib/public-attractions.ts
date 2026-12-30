@@ -21,10 +21,11 @@
 import media from '../data/place-media.json';
 import municipios from '../data/place-municipio.json';
 import copy from '../data/place-copy.json';
-import { passesPublicGovernanceFilter } from './nearby-places';
+import { isSyntheticPlace, passesPublicGovernanceFilter } from './nearby-places';
 import { resolveCanonicalRoadSlug, isValidJalapaoCoordinate } from './jalapao-roads';
 import { JALAPAO_PLACE_CLUSTER_ENTRIES, type VisitWindowHint } from './jalapao-clusters';
 import { isCuratedMapPlace } from './map-public-places';
+import { approximateCoordinateKeys } from './map-projection';
 import {
   placeGalleryUrls,
   placeIconUrl,
@@ -48,8 +49,35 @@ import {
 
 // ── Tipos de visita publicados nesta entrega ───────────────────────────────
 
-export { PUBLIC_ATTRACTION_TYPES, attractionPageHref, isPublicAttractionType };
+export { PUBLIC_ATTRACTION_TYPES, attractionPageHref, isPublicAttractionType, isSyntheticPlace };
 export type { PublicAttractionType };
+
+/** Normaliza texto para busca tolerante a acentos, caixa e pontuação (issue #495). */
+export function normalizeSearchText(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+/** Verifica se `haystack` contém todos os termos da busca `query` (sem acento/caixa). */
+export function matchesSearchQuery(haystack: string, query: string): boolean {
+  const q = normalizeSearchText(query);
+  if (!q) return true;
+  const target = normalizeSearchText(haystack);
+  return q.split(' ').every((token) => target.includes(token));
+}
+
+function slugifyText(value: string): string {
+  return normalizeSearchText(value).replace(/\s+/g, '-');
+}
+
+/** Slug legível estável a partir do título público do atrativo. */
+export function attractionSlug(place: { id: string; name: string }): string {
+  return slugifyText(attractionTitle(place)) || slugifyText(place.name) || place.id;
+}
 
 /** Tipo de visita + filtro de governança pública (CLPI, status, visibilidade). */
 export function isPublicAttraction(place: PlaceWithStats): boolean {
@@ -455,6 +483,11 @@ export interface HospitalityCard {
   type: PublicHospitalityType;
   typeLabel: string;
   municipio: string | null;
+  contactPhone: string | null;
+  operatingHours: string | null;
+  description: string | null;
+  mapUrl: string;
+  mapExact: boolean;
 }
 
 export function isPublicHospitality(place: PlaceWithStats): boolean {
@@ -473,18 +506,63 @@ export function parseAtrativosTab(value: string | string[] | undefined): Atrativ
   return v === 'hospedagem' ? 'hospedagem' : 'atrativos';
 }
 
-/** Lista da aba de hospedagem e gastronomia: sem monitoramento, sem link para página de atrativo. */
+function hospitalityMapLink(
+  place: PlaceWithStats,
+  municipio: string | null,
+  approximateCoords: ReadonlySet<string>,
+): { url: string; exact: boolean } {
+  const hasOwnCoord =
+    typeof place.latitude === 'number' &&
+    typeof place.longitude === 'number' &&
+    Number.isFinite(place.latitude) &&
+    Number.isFinite(place.longitude) &&
+    !(place.latitude === 0 && place.longitude === 0) &&
+    isValidJalapaoCoordinate(place.latitude, place.longitude) &&
+    !approximateCoords.has(`${place.latitude.toFixed(3)},${place.longitude.toFixed(3)}`);
+
+  if (hasOwnCoord) {
+    return {
+      url: `https://www.google.com/maps/search/?api=1&query=${place.latitude},${place.longitude}`,
+      exact: true,
+    };
+  }
+  const q = [attractionTitle(place), municipio ? `${municipio} - TO` : 'Jalapão - TO'].join(', ');
+  return {
+    url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`,
+    exact: false,
+  };
+}
+
+/** Lista da aba de hospedagem e gastronomia: acionável com dado existente, sem inventar contato/preço. */
 export function buildHospitalityIndex(places: readonly PlaceWithStats[]): HospitalityCard[] {
-  return places
-    .filter(isPublicHospitality)
-    .map((p) => ({
+  const approximateCoords = approximateCoordinateKeys(places);
+  const seen = new Set<string>();
+  const out: HospitalityCard[] = [];
+  for (const p of places) {
+    if (!isPublicHospitality(p)) continue;
+    const title = attractionTitle(p).trim();
+    const municipio = municipioFor(p.id);
+    const dedupKey = `${p.type}|${normalizeSearchText(municipio ?? '')}|${normalizeSearchText(title)}`;
+    if (seen.has(dedupKey)) continue;
+    seen.add(dedupKey);
+    const map = hospitalityMapLink(p, municipio, approximateCoords);
+    const phone = p.contact_phone?.trim() || null;
+    const hours = operatingHoursLabel(p.operating_hours) ?? (p.operating_hours?.trim() || null);
+    const description = p.description?.trim() || null;
+    out.push({
       id: p.id,
-      title: attractionTitle(p),
+      title,
       type: p.type as PublicHospitalityType,
       typeLabel: typeLabel(p.type),
-      municipio: municipioFor(p.id),
-    }))
-    .sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
+      municipio,
+      contactPhone: phone,
+      operatingHours: hours,
+      description,
+      mapUrl: map.url,
+      mapExact: map.exact,
+    });
+  }
+  return out.sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
 }
 
 /** id → situação, só para atrativos publicáveis (payload do polling ao vivo). */
@@ -506,6 +584,7 @@ export function buildSituationMap(
 export interface IndexFilters {
   tipo: PublicAttractionType | null;
   municipio: string | null;
+  q?: string | null;
 }
 
 /** Lê `?tipo=` e `?municipio=` aceitando só valores conhecidos. */
@@ -516,9 +595,11 @@ export function parseIndexFilters(
   const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;
   const tipo = first(params.tipo);
   const municipio = first(params.municipio);
+  const q = first(params.q)?.trim() || null;
   return {
     tipo: isPublicAttractionType(tipo) ? tipo : null,
     municipio: municipio && knownMunicipios.includes(municipio) ? municipio : null,
+    ...(q ? { q } : {}),
   };
 }
 
@@ -526,10 +607,12 @@ export function filterAttractionCards(
   cards: readonly AttractionCard[],
   filters: IndexFilters,
 ): AttractionCard[] {
+  const query = filters.q?.trim() ?? '';
   return cards.filter(
     (c) =>
       (!filters.tipo || c.type === filters.tipo) &&
-      (!filters.municipio || c.municipio === filters.municipio),
+      (!filters.municipio || c.municipio === filters.municipio) &&
+      (!query || matchesSearchQuery(`${c.title} ${c.name} ${c.municipio ?? ''}`, query)),
   );
 }
 
@@ -563,12 +646,30 @@ export function attractionFacets(cards: readonly AttractionCard[]): {
 
 // ── Página do atrativo ─────────────────────────────────────────────────────
 
-/** Encontra o atrativo publicável pelo id; null = 404 neutro. */
+/** Encontra o atrativo publicável pelo id ou slug legível (ex.: dunas-do-jalapao); null = 404 neutro. */
 export function findPublicAttraction(
   places: readonly PlaceWithStats[],
-  id: string,
+  idOrSlug: string,
 ): PlaceWithStats | null {
-  return visiblePublicAttractions(places).find((x) => x.id === id) ?? null;
+  const visible = visiblePublicAttractions(places);
+  let decoded = idOrSlug;
+  try {
+    decoded = decodeURIComponent(idOrSlug);
+  } catch {
+    decoded = idOrSlug;
+  }
+  const exact = visible.find((x) => x.id === decoded);
+  if (exact) return exact;
+  const targetSlug = slugifyText(decoded);
+  if (!targetSlug) return null;
+  return (
+    visible.find(
+      (x) =>
+        attractionSlug(x) === targetSlug ||
+        slugifyText(x.name) === targetSlug ||
+        resolveCanonicalRoadSlug(x.name) === targetSlug,
+    ) ?? null
+  );
 }
 
 export const VISIT_WINDOW_LABEL: Record<VisitWindowHint, string> = {
