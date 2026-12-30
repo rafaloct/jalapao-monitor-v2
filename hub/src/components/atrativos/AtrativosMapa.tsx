@@ -139,7 +139,7 @@ export function AtrativosMapa({ markers, total, hospitality = [] }: Props) {
           tapToExplore
           legend
           layerControl
-          clusterBelowZoom={10.5}
+          clusterBelowZoom={9.5}
           labels={territoryMapLabels(lang)}
           onMarkerClick={setSelected}
         />
@@ -230,7 +230,11 @@ export function AtrativosMapa({ markers, total, hospitality = [] }: Props) {
         <p className="font-semibold text-[color:var(--triovia-mineral)]">
           {markers.length === total
             ? interpolate(t.map.countAll, { total })
-            : interpolate(t.map.countPartial, { shown: markers.length, total })}
+            : interpolate(t.map.countPartial, {
+                shown: markers.length,
+                total,
+                without: Math.max(0, total - markers.length),
+              })}
         </p>
         <a href="#lista" className="font-mono text-xs font-extrabold uppercase tracking-wider text-[color:var(--triovia-copper)] underline-offset-4 hover:underline">
           {t.map.seeList}

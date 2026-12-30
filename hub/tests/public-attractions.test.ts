@@ -6,6 +6,7 @@ import {
   PUBLIC_ATTRACTION_TYPES,
   attractionFacets,
   attractionMetaDescription,
+  attractionSlug,
   buildAttractionIndex,
   buildHospitalityIndex,
   buildSituationMap,
@@ -13,6 +14,8 @@ import {
   hasMeasurementToday,
   lastActivityByPlace,
   isOutsideOperatingHours,
+  isSyntheticPlace,
+  matchesSearchQuery,
   operatingTimeRanges,
   filterAttractionCards,
   findPublicAttraction,
@@ -29,6 +32,7 @@ import {
   responsibleVisitTips,
   visitWindowFor,
 } from '../src/lib/public-attractions';
+import { projectHospitalityMarkers, projectMapMarkers } from '../src/lib/map-projection';
 import media from '../src/data/place-media.json';
 
 // Ids reais do pacote de mídia (place-media.json / place-municipio.json).
@@ -45,10 +49,10 @@ function makePlace(o: Partial<PlaceWithStats> = {}): PlaceWithStats {
     latitude: o.latitude ?? -10.545,
     longitude: o.longitude ?? -46.421,
     capacity_total: capacity,
-    owner_name: '',
-    contact_phone: '',
+    owner_name: o.owner_name ?? '',
+    contact_phone: o.contact_phone ?? '',
     status: o.status ?? 'active',
-    description: '',
+    description: o.description ?? '',
     operating_hours: o.operating_hours ?? '',
     image: o.image ?? null,
     created_at_v2: '',
@@ -508,3 +512,120 @@ describe('#268 v1 — duplicado Beija-Flor escondido sem apagar dado', () => {
     assert.deepEqual(buildAttractionIndex([only]).map((c) => c.id), ['ihqus0vqfwipj73']);
   });
 });
+
+describe('#495 P0 UX turista — sintéticos, slugs de detalhe, busca e hospedagem', () => {
+  it('oculta sintéticos e testes por critério robusto em atrativos, hospedagem, mapa e detalhe (/sint[eé]tic/i => 0)', () => {
+    const places = [
+      makePlace({ id: ID_CEICA, name: 'Fervedouro do Ceiça', type: 'fervedouro' }),
+      makePlace({ id: 'syn1', name: 'Fervedouro Sintetico OP', type: 'fervedouro' }),
+      makePlace({ id: 'syn2', name: 'Sintetico Muse 20261220', type: 'fervedouro' }),
+      makePlace({ id: 'syn3', name: 'Cachoeira Sintética QA', type: 'cachoeira' }),
+      makePlace({ id: 'syn4', name: 'Atrativo Teste E2E', type: 'cachoeira' }),
+      makePlace({ id: 'hosp_syn', name: 'Pousada Sintetica OP', type: 'pousada', latitude: -10.55, longitude: -46.42 }),
+      makePlace({ id: 'hosp_real', name: 'Pousada Real Jalapão', type: 'pousada', latitude: -10.56, longitude: -46.43 }),
+    ];
+
+    const attrIndex = buildAttractionIndex(places);
+    const hospIndex = buildHospitalityIndex(places);
+    const mapMarkers = projectMapMarkers(places);
+    const hospMarkers = projectHospitalityMarkers(places);
+
+    assert.deepEqual(attrIndex.map((c) => c.id), [ID_CEICA]);
+    assert.deepEqual(hospIndex.map((h) => h.id), ['hosp_real']);
+    assert.equal(attrIndex.filter((c) => /sint[eé]tic/i.test(c.title)).length, 0);
+    assert.equal(hospIndex.filter((h) => /sint[eé]tic/i.test(h.title)).length, 0);
+    assert.equal(mapMarkers.filter((m) => /sint[eé]tic/i.test(m.name)).length, 0);
+    assert.equal(hospMarkers.filter((m) => /sint[eé]tic/i.test(m.name)).length, 0);
+    assert.equal(findPublicAttraction(places, 'syn1'), null);
+    assert.equal(isSyntheticPlace({ name: 'Fervedouro Sintetico OP' }), true);
+    assert.equal(isSyntheticPlace({ name: 'Dunas do Jalapão' }), false);
+  });
+
+  it('todo card listado resolve por id e por slug legível (ex.: dunas-do-jalapao, lagoa-do-japones)', () => {
+    const dunas = makePlace({ id: '8ueo8cvlgayz5x4', name: 'Dunas do Jalapão', type: 'atrativo_cultural' });
+    const lagoa = makePlace({ id: 'lagoa1234567890', name: 'Lagoa do Japonês', type: 'cachoeira' });
+    const places = [dunas, lagoa];
+    const index = buildAttractionIndex(places);
+
+    for (const card of index) {
+      assert.equal(findPublicAttraction(places, card.id)?.id, card.id);
+      assert.equal(findPublicAttraction(places, attractionSlug(card))?.id, card.id);
+    }
+    assert.equal(findPublicAttraction(places, 'dunas-do-jalapao')?.id, '8ueo8cvlgayz5x4');
+    assert.equal(findPublicAttraction(places, 'lagoa-do-japones')?.id, 'lagoa1234567890');
+    assert.equal(findPublicAttraction(places, 'inexistente-slug'), null);
+  });
+
+  it('busca por nome é tolerante a acento e caixa e combina com município e tipo', () => {
+    assert.equal(matchesSearchQuery('Lagoa do Japonês', 'japones'), true);
+    assert.equal(matchesSearchQuery('Dunas do Jalapão', 'DUNAS'), true);
+    assert.equal(matchesSearchQuery('Fervedouro do Ceiça', 'ceica'), true);
+    assert.equal(matchesSearchQuery('Cachoeira da Velha', 'dunas'), false);
+
+    const cards = buildAttractionIndex([
+      makePlace({ id: ID_CEICA, name: 'Fervedouro do Ceiça', type: 'fervedouro' }),
+      makePlace({ id: ID_VELHA, name: 'Cachoeira da Velha', type: 'cachoeira' }),
+      makePlace({ id: 'lagoa1234567890', name: 'Lagoa do Japonês', type: 'cachoeira' }),
+    ]);
+
+    assert.deepEqual(
+      filterAttractionCards(cards, { tipo: null, municipio: null, q: 'japones' }).map((c) => c.id),
+      ['lagoa1234567890'],
+    );
+    assert.deepEqual(
+      filterAttractionCards(cards, { tipo: 'cachoeira', municipio: 'Mateiros', q: 'velha' }).map((c) => c.id),
+      [ID_VELHA],
+    );
+    assert.deepEqual(
+      filterAttractionCards(cards, { tipo: 'fervedouro', municipio: 'Mateiros', q: 'velha' }),
+      [],
+    );
+  });
+
+  it('hospedagem expõe apenas dados existentes (sem inventar telefone/preço) e deduplica nomes idênticos', () => {
+    const places = [
+      makePlace({
+        id: 'h1',
+        name: 'Pousada Cerrado',
+        type: 'pousada',
+        contact_phone: '(63) 99999-0000',
+        operating_hours: '07:00-22:00',
+        description: 'Café da manhã regional.',
+        latitude: -10.551,
+        longitude: -46.421,
+      }),
+      makePlace({
+        id: 'h2',
+        name: 'Pousada Cerrado',
+        type: 'pousada',
+        contact_phone: '',
+        operating_hours: '',
+        latitude: -10.551,
+        longitude: -46.421,
+      }),
+      makePlace({
+        id: 'h3',
+        name: 'Restaurante Sabor da Terra',
+        type: 'restaurante',
+        contact_phone: '',
+        operating_hours: '',
+        description: '',
+        latitude: 0,
+        longitude: 0,
+      }),
+    ];
+
+    const list = buildHospitalityIndex(places);
+    assert.equal(list.length, 2);
+    const pousada = list.find((h) => h.id === 'h1');
+    const rest = list.find((h) => h.id === 'h3');
+    assert.equal(pousada?.contactPhone, '(63) 99999-0000');
+    assert.equal(pousada?.operatingHours, '07:00–22:00');
+    assert.equal(pousada?.mapExact, true);
+    assert.equal(rest?.contactPhone, null);
+    assert.equal(rest?.operatingHours, null);
+    assert.equal(rest?.mapExact, false);
+    assert.match(rest?.mapUrl ?? '', /google\.com\/maps/);
+  });
+});
+

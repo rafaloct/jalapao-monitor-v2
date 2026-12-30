@@ -120,7 +120,7 @@ describe('JSON-LD TouristAttraction', () => {
   it('geo só para atrativo da lista curada do mapa (mesma regra do link de mapa)', () => {
     const curado = makePlace();
     assert.equal(ld(curado)!.geo !== undefined, mapLinkFor(curado).exact);
-    const foraDaLista = makePlace({ id: 'plc_novo', name: 'Fervedouro Inventado de Teste' });
+    const foraDaLista = makePlace({ id: 'plc_novo', name: 'Fervedouro da Serra Nova' });
     assert.equal(mapLinkFor(foraDaLista).exact, false);
     assert.equal(ld(foraDaLista)!.geo, undefined);
   });

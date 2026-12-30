@@ -462,8 +462,8 @@ function FitBounds({
     if (key === fittedKeyRef.current) return;
     fittedKeyRef.current = key;
     const bounds = L.latLngBounds(scoped.map((m) => [m.lat, m.lon] as [number, number]));
-    // Âncora fora do cluster continua visível no enquadramento.
-    map.fitBounds(bounds.pad(0.2), { maxZoom: 14 });
+    // Âncora fora do cluster continua visível no enquadramento com folga fixa em pixels.
+    map.fitBounds(bounds, { padding: [32, 32], maxZoom: 13 });
   }, [map, markers, anchorSlug, focusClusterId, sizeTick]);
   return null;
 }
@@ -805,7 +805,7 @@ export default function TerritoryMapInner({
                     },
                   }}
                 >
-                  <Tooltip direction="top" offset={[0, -8]} className="territory-label">
+                  <Tooltip direction="auto" offset={[0, -8]} className="territory-label">
                     <span className="text-xs font-semibold">
                       {h.name} · {kind}
                     </span>
@@ -824,7 +824,7 @@ export default function TerritoryMapInner({
             const color = m.situation === 'sem_registro' ? TRIOVIA.muted : tone.fill;
             const label = (
               <Tooltip
-                direction="top"
+                direction="auto"
                 offset={[0, -8]}
                 className="territory-label"
                 permanent={variant === 'kiosk' ? isAnchor || zoom >= 12 || m.situation === 'lotado' : isAnchor}
