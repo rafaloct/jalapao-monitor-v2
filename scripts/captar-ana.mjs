@@ -547,24 +547,91 @@ export function verificarSemVazamentoSegredo(texto, segredos = []) {
   }
 }
 
+export const TELEMETRIA_TIPO_FILTRO_DATA_VALIDOS = Object.freeze([
+  'DATA_LEITURA',
+  'DATA_ULTIMA_ATUALIZACAO',
+]);
+
+export const TELEMETRIA_RANGES_VALIDOS = Object.freeze([
+  'MINUTO_15',
+  'MINUTO_30',
+  'HORA_1',
+  'HORA_2',
+  'HORA_3',
+  'HORA_4',
+  'HORA_6',
+  'HORA_12',
+  'HORA_24',
+  'DIAS_2',
+  'DIAS_7',
+  'DIAS_14',
+  'DIAS_21',
+  'DIAS_30',
+]);
+
 /**
- * Monta a URL oficial HidroinfoanaSerieTelemetricaAdotada/v1 sem jamais incluir
- * credencial ou token em querystring.
+ * Formata uma data de referencia como yyyy-MM-dd no fuso oficial de Brasilia
+ * (America/Sao_Paulo), conforme exigido pelo parametro
+ * "Data de Busca (yyyy-MM-dd)" da API HidroWebService.
+ */
+export function formatarDataBuscaBRT(referencia = new Date()) {
+  if (!(referencia instanceof Date) || Number.isNaN(referencia.getTime())) {
+    throw new Error('data de referencia invalida para Data de Busca (yyyy-MM-dd)');
+  }
+  const formatada = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(referencia);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(formatada)) {
+    throw new Error(`formato inesperado de Data de Busca BRT: ${formatada}`);
+  }
+  return formatada;
+}
+
+/**
+ * Monta a URL oficial HidroinfoanaSerieTelemetricaAdotada/v1 com os nomes
+ * literais do contrato Swagger da ANA (em portugues com acentos/espacos,
+ * codificados com %20) e Data de Busca obrigatoria em yyyy-MM-dd (BRT),
+ * sem jamais incluir credencial ou token em querystring.
  */
 export function montarUrlTelemetriaEstacao(
   codigoEstacao,
-  { range = TELEMETRIA_RANGE_ANA } = {},
+  {
+    referencia = new Date(),
+    dataBusca,
+    tipoFiltroData = 'DATA_LEITURA',
+    range = TELEMETRIA_RANGE_ANA,
+  } = {},
 ) {
   const codigo = String(codigoEstacao ?? '').trim();
   if (!/^\d{5,12}$/.test(codigo)) {
     throw new Error(`codigo de estacao ANA invalido para telemetria: ${codigo}`);
   }
-  const params = new URLSearchParams({
-    CodigoDaEstacao: codigo,
-    TipoFiltroData: 'DATA_LEITURA',
-    RangeIntervaloDeBusca: range,
-  });
-  return `${URL_HIDROWEB_TELEMETRIA}?${params.toString()}`;
+  if (!TELEMETRIA_TIPO_FILTRO_DATA_VALIDOS.includes(tipoFiltroData)) {
+    throw new Error(`Tipo Filtro Data invalido para HidroWebService: ${String(tipoFiltroData)}`);
+  }
+  if (!TELEMETRIA_RANGES_VALIDOS.includes(range)) {
+    throw new Error(`Range Intervalo de busca invalido para HidroWebService: ${String(range)}`);
+  }
+  const data = dataBusca !== undefined ? String(dataBusca).trim() : formatarDataBuscaBRT(referencia);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) {
+    throw new Error(`Data de Busca (yyyy-MM-dd) invalida: ${data}`);
+  }
+
+  // Usa encodeURIComponent (%20 para espacos) para preservar os nomes literais
+  // exigidos pelo Swagger/Spring da ANA sem '+' ambiguo em chaves de query.
+  const entradas = [
+    ['Código da Estação', codigo],
+    ['Tipo Filtro Data', tipoFiltroData],
+    ['Data de Busca (yyyy-MM-dd)', data],
+    ['Range Intervalo de busca', range],
+  ];
+  const qs = entradas
+    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+    .join('&');
+  return `${URL_HIDROWEB_TELEMETRIA}?${qs}`;
 }
 
 /**
@@ -615,7 +682,7 @@ export async function obterTokenHidroweb({
   } catch (err) {
     throw new Error(
       sanitizarTextoSeguro(
-        `falha de rede no OAuth HidroWebService: ${err?.message ?? 'erro desconhecido'}`,
+        `[etapa=oauth] falha de rede no HidroWebService OAuth: ${err?.message ?? 'erro desconhecido'}`,
         segredos,
       ),
     );
@@ -623,21 +690,21 @@ export async function obterTokenHidroweb({
 
   if (res.status === 401 || res.status === 403) {
     throw new Error(
-      `HidroWebService OAuth recusado (HTTP ${res.status}): verifique os secrets ${ENV_ANA_IDENTIFICADOR} e ${ENV_ANA_SENHA}`,
+      `[etapa=oauth] HidroWebService OAuth recusado (HTTP ${res.status}): verifique os secrets ${ENV_ANA_IDENTIFICADOR} e ${ENV_ANA_SENHA}`,
     );
   }
   if (res.status === 429) {
-    throw new Error('HidroWebService OAuth bloqueado por limite de taxa (HTTP 429)');
+    throw new Error('[etapa=oauth] HidroWebService OAuth bloqueado por limite de taxa (HTTP 429)');
   }
   if (!res.ok) {
-    throw new Error(`HidroWebService OAuth falhou com HTTP ${res.status}`);
+    throw new Error(`[etapa=oauth] HidroWebService OAuth falhou (HTTP ${res.status})`);
   }
 
   let corpo;
   try {
     corpo = JSON.parse(await res.text());
   } catch {
-    throw new Error('resposta OAuth HidroWebService nao e JSON valido');
+    throw new Error('[etapa=oauth] resposta OAuth HidroWebService nao e JSON valido');
   }
 
   const token =
@@ -645,7 +712,7 @@ export async function obterTokenHidroweb({
       ? corpo.items.tokenautenticacao.trim()
       : '';
   if (!token) {
-    throw new Error('HidroWebService OAuth retornou sem tokenautenticacao');
+    throw new Error('[etapa=oauth] HidroWebService OAuth retornou sem tokenautenticacao');
   }
   return token;
 }
@@ -654,11 +721,15 @@ const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Consulta a serie telemetrica adotada de uma estacao usando Authorization: Bearer.
- * Retenta em 429/5xx com backoff curto; falha imediata em 401 (token invalido).
+ * Retenta em 429/5xx com backoff curto; falha imediata em 401/403 (token invalido).
+ * Erros sanitizados distinguem etapa=serie e codigo HTTP sem expor token/corpo.
  */
 export async function consultarSerieTelemetricaEstacao({
   codigoEstacao,
   token,
+  referencia = new Date(),
+  dataBusca,
+  tipoFiltroData = 'DATA_LEITURA',
   fetchFn = fetch,
   sleepFn = defaultSleep,
   maxRetries = 2,
@@ -666,7 +737,12 @@ export async function consultarSerieTelemetricaEstacao({
   timeoutMs = 30_000,
   segredos = [],
 }) {
-  const url = montarUrlTelemetriaEstacao(codigoEstacao, { range });
+  const url = montarUrlTelemetriaEstacao(codigoEstacao, {
+    referencia,
+    dataBusca,
+    tipoFiltroData,
+    range,
+  });
   const todosSegredos = [token, ...segredos];
 
   for (let tentativa = 0; tentativa <= maxRetries; tentativa++) {
@@ -687,6 +763,7 @@ export async function consultarSerieTelemetricaEstacao({
       }
       return {
         ok: false,
+        etapa: 'serie',
         status: 'erro_rede',
         httpStatus: null,
         items: [],
@@ -696,7 +773,7 @@ export async function consultarSerieTelemetricaEstacao({
 
     if (res.status === 401 || res.status === 403) {
       throw new Error(
-        `HidroWebService recusou token na estacao ${codigoEstacao} (HTTP ${res.status})`,
+        `[etapa=serie] HidroWebService recusou token na estacao ${codigoEstacao} (HTTP ${res.status})`,
       );
     }
 
@@ -707,6 +784,7 @@ export async function consultarSerieTelemetricaEstacao({
       }
       return {
         ok: false,
+        etapa: 'serie',
         status: res.status === 429 ? 'rate_limited' : 'erro_http',
         httpStatus: res.status,
         items: [],
@@ -716,6 +794,7 @@ export async function consultarSerieTelemetricaEstacao({
     if (!res.ok) {
       return {
         ok: false,
+        etapa: 'serie',
         status: 'erro_http',
         httpStatus: res.status,
         items: [],
@@ -993,6 +1072,7 @@ export async function captarTelemetriaAna({
         const consulta = await consultarSerieTelemetricaEstacao({
           codigoEstacao: est.codigo,
           token,
+          referencia,
           fetchFn,
           sleepFn,
           segredos,
@@ -1028,9 +1108,9 @@ export async function captarTelemetriaAna({
     (r) => r.status !== 'ok' && r.status !== 'sem_dados',
   ).length;
   if (falhasTotais === resultados.length) {
-    const statuses = [...new Set(resultados.map((r) => `${r.status}(${r.httpStatus ?? 'net'})`))];
+    const statuses = [...new Set(resultados.map((r) => `${r.status}(HTTP ${r.httpStatus ?? 'net'})`))];
     throw new Error(
-      `HidroWebService falhou em todas as ${resultados.length} estacoes telemetricas: ${statuses.join(', ')}`,
+      `[etapa=serie] HidroWebService falhou em todas as ${resultados.length} estacoes telemetricas (OAuth OK): ${statuses.join(', ')}`,
     );
   }
 
