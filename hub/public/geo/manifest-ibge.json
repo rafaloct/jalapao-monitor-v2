@@ -1,0 +1,9 @@
+{
+  "fonte": "ibge-malha-municipal",
+  "url": "https://servicodados.ibge.gov.br/api/v3/malhas/estados/17?formato=application/vnd.geo+json&qualidade=minima&intrarregiao=municipio",
+  "capturado_em": "2026-12-30T16:21:24.192Z",
+  "features": 139,
+  "bytes": 110119,
+  "sha256": "b9496fe02934ed9b3ffca90d19f7b037e0c60d841c19a79ff3c8155dc9f90820",
+  "atribuicao": "IBGE - Malha Municipal"
+}
