@@ -418,4 +418,3 @@ describe('captacao INPE agregada (T16): janela, agregacao municipal/diaria, priv
     assert.throws(() => mod.validarAgregadoInpe(base, { maxBytes: 100 }), /arquivo acima de 100 bytes/);
   });
 });
-
