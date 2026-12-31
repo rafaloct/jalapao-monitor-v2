@@ -441,7 +441,7 @@ function FitBounds({
     const ro = new ResizeObserver(() => {
       map.invalidateSize();
       // #497: resize só recalcula o tamanho — nunca move a câmera.
-      
+
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -457,8 +457,8 @@ function FitBounds({
     // quem já desbloqueou e está explorando o mapa.
     const key = `${anchorSlug ?? ''}|${focusClusterId ?? ''}`;
       // #497: marcador que chega depois não reenquadra nem rouba a câmera.
-      
-      
+
+
     if (key === fittedKeyRef.current) return;
     fittedKeyRef.current = key;
     const territory = L.latLngBounds([-11.3, -47.6], [-9.7, -45.9]); const inTerritory = scoped.filter((m) => territory.contains([m.lat, m.lon])); const framed = focusClusterId || inTerritory.length < 2 ? scoped : inTerritory; const bounds = L.latLngBounds(framed.map((m) => [m.lat, m.lon] as [number, number]));
