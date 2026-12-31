@@ -667,7 +667,7 @@ test.describe('mapa público: camadas opcionais IBGE e ICMBio sob demanda', () =
     expect(geoRequests).toEqual(['ibge', 'icmbio']);
   });
 
-  test('erro de fetch em camada opcional exibe aviso sem quebrar o mapa', async ({ page }) => {
+  for (const viewport of [{width:390,height:844},{width:1280,height:720}]) { test(`#497 painel contido e legenda sincronizada ${viewport.width}x${viewport.height}`, async ({page}) => { await page.setViewportSize(viewport); await page.goto('/atrativos'); const map=page.locator('.leaflet-container'); await expect(map).toBeVisible(); await page.getByRole('button',{name:/camadas/i}).click(); const panel=page.getByTestId('map-panel'); await expect(panel).toBeVisible(); const mapBox=await map.boundingBox(); const panelBox=await panel.boundingBox(); expect(panelBox!.y+panelBox!.height).toBeLessThanOrEqual(mapBox!.y+mapBox!.height+1); await page.waitForTimeout(1500); const pane=page.locator('.leaflet-map-pane'); const before=await pane.getAttribute('style'); await page.getByLabel('Malha municipal (IBGE)').check(); await page.getByLabel('Unidades de Conservação federais (ICMBio)').check(); await expect(page.getByTestId('public-geo-attribution')).toBeVisible(); expect(await pane.getAttribute('style')).toBe(before); await page.getByRole('button',{name:/legenda/i}).click(); await expect(page.getByTestId('map-panel')).toContainText('Malha municipal (IBGE)'); await expect(page.getByTestId('map-panel')).toContainText('Unidades de Conservação federais (ICMBio)'); }); } test('erro de fetch em camada opcional exibe aviso sem quebrar o mapa', async ({ page }) => {
     await page.route('**/geo/icmbio-uc-jalapao.geojson', async (route) => {
       await route.fulfill({ status: 500, body: 'erro simulado' });
     });
