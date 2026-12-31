@@ -917,7 +917,7 @@ export default function TerritoryMapInner({
       */}
         {(layerControl || legend) && panel && (
           <div className="absolute right-2 top-2 z-[1001] flex max-h-[calc(100%-1rem)] flex-col items-end gap-2">
-            {panel === 'legenda' && <MapLegendPanel labels={labels} activePublicSources={PUBLIC_GEO_SOURCES.filter((s) => publicSourcesOn[s.id]).map((s) => ({ id: s.id, label: s.label }))} />}
+            {panel === 'legenda' && <MapLegendPanel labels={labels} activePublicSources={PUBLIC_GEO_SOURCES.filter((s) => publicSourcesOn[s.id]).map((s) => ({ id: s.id, label: publicSourceLabel(s) }))} />}
             {panel === 'camadas' && (
               <fieldset data-testid="map-panel" className="max-h-full min-h-0 w-64 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain border-2 border-[color:var(--triovia-mineral)] bg-[color:var(--triovia-paper)] p-3 text-sm text-[color:var(--triovia-mineral)] shadow-[5px_5px_0_var(--triovia-mineral)]">
                 <legend className="sr-only">{labels.layersAria}</legend>
