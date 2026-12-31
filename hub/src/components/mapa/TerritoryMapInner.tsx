@@ -461,7 +461,7 @@ function FitBounds({
 
     if (key === fittedKeyRef.current) return;
     fittedKeyRef.current = key;
-    if (!anchorSlug && !focusClusterId) { const w = map.getSize().x; map.setView([-10.46, -46.95], w >= 900 ? 10 : w >= 600 ? 9 : 8); return; } const territory = L.latLngBounds([-10.95, -47.7], [-10.0, -46.25]); const inTerritory = scoped.filter((m) => territory.contains([m.lat, m.lon])); const framed = focusClusterId || inTerritory.length < 2 ? scoped : inTerritory; const bounds = L.latLngBounds(framed.map((m) => [m.lat, m.lon] as [number, number]));
+    if (!anchorSlug && !focusClusterId) { const w = map.getSize().x; map.setView([-10.46, -46.95], w >= 900 ? 10 : w >= 600 ? 9 : 8, { animate: false }); return; } const territory = L.latLngBounds([-10.95, -47.7], [-10.0, -46.25]); const inTerritory = scoped.filter((m) => territory.contains([m.lat, m.lon])); const framed = focusClusterId || inTerritory.length < 2 ? scoped : inTerritory; const bounds = L.latLngBounds(framed.map((m) => [m.lat, m.lon] as [number, number]));
     // Âncora fora do cluster continua visível no enquadramento com folga fixa em pixels.
     map.fitBounds(bounds, { padding: [32, 32], maxZoom: 13 });
   }, [map, markers, anchorSlug, focusClusterId]);
