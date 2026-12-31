@@ -394,7 +394,7 @@ function MapLegendPanel({ labels, activePublicSources = [] }: { labels: Territor
             className="inline-block h-3 w-7 border-2 border-dashed border-[color:var(--triovia-sage)] bg-[color-mix(in_srgb,var(--triovia-sage)_15%,transparent)]"
             aria-hidden="true"
           />
-          {labels.parkBoundaryLegend}</li>{/* #497: legenda acompanha as camadas públicas ativas */}{activePublicSources.map((source) => (<li key={source.id} className="flex items-center gap-2"><span className="inline-block h-3 w-7 border-2 border-dashed border-[color:var(--triovia-sage)]" aria-hidden="true" />{source.label}</li>))}<li className="hidden">
+          {labels.parkBoundaryLegend}</li>{/* issue 497: legenda acompanha as camadas públicas ativas */}{activePublicSources.map((source) => (<li key={source.id} className="flex items-center gap-2"><span className="inline-block h-3 w-7 border-2 border-dashed border-[color:var(--triovia-sage)]" aria-hidden="true" />{source.label}</li>))}<li className="hidden">
         </li>
       </ul>
       <p className="mt-3 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[color:var(--triovia-copper)]">
@@ -440,7 +440,7 @@ function FitBounds({
     const el = map.getContainer();
     const ro = new ResizeObserver(() => {
       map.invalidateSize();
-      // #497: resize só recalcula o tamanho — nunca move a câmera.
+      // issue 497: resize só recalcula o tamanho — nunca move a câmera.
 
     });
     ro.observe(el);
@@ -456,7 +456,7 @@ function FitBounds({
     // os mesmos pontos — sem esta trava, cada ciclo roubaria o pan/zoom de
     // quem já desbloqueou e está explorando o mapa.
     const key = `${anchorSlug ?? ''}|${focusClusterId ?? ''}`;
-      // #497: marcador que chega depois não reenquadra nem rouba a câmera.
+      // issue 497: marcador que chega depois não reenquadra nem rouba a câmera.
 
 
     if (key === fittedKeyRef.current) return;
