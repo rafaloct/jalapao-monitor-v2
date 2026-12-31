@@ -365,7 +365,7 @@ const LEGEND_LEVELS: SituationLevel[] = ['livre', 'movimentado', 'lotado', 'sem_
 
 function MapLegendPanel({ labels, activePublicSources = [] }: { labels: TerritoryMapLabels; activePublicSources?: { id: string; label: string }[] }) {
   return (
-    <div data-testid="map-panel" className="max-h-full min-h-0 w-64 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain border-2 border-[color:var(--triovia-mineral)] bg-[color:var(--triovia-paper)] p-3 text-sm text-[color:var(--triovia-mineral)] shadow-[5px_5px_0_var(--triovia-mineral)]">
+    <div data-testid="map-panel" className="max-h-full min-h-0 w-64 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain text-[13px] leading-tight [&_label]:py-0.5 [&_li]:py-0 border-2 border-[color:var(--triovia-mineral)] bg-[color:var(--triovia-paper)] p-3 text-sm text-[color:var(--triovia-mineral)] shadow-[5px_5px_0_var(--triovia-mineral)]">
       <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[color:var(--triovia-copper)]">{labels.roads}</p>
       <ul className="mt-1 space-y-1">
         {[
@@ -461,7 +461,7 @@ function FitBounds({
 
     if (key === fittedKeyRef.current) return;
     fittedKeyRef.current = key;
-    const territory = L.latLngBounds([-11.3, -47.6], [-9.7, -45.9]); const inTerritory = scoped.filter((m) => territory.contains([m.lat, m.lon])); const framed = focusClusterId || inTerritory.length < 2 ? scoped : inTerritory; const bounds = L.latLngBounds(framed.map((m) => [m.lat, m.lon] as [number, number]));
+    if (!anchorSlug && !focusClusterId) { const w = map.getSize().x; map.setView([-10.46, -46.95], w >= 900 ? 10 : w >= 600 ? 9 : 8, { animate: false }); return; } const territory = L.latLngBounds([-10.95, -47.7], [-10.0, -46.25]); const inTerritory = scoped.filter((m) => territory.contains([m.lat, m.lon])); const framed = focusClusterId || inTerritory.length < 2 ? scoped : inTerritory; const bounds = L.latLngBounds(framed.map((m) => [m.lat, m.lon] as [number, number]));
     // Âncora fora do cluster continua visível no enquadramento com folga fixa em pixels.
     map.fitBounds(bounds, { padding: [32, 32], maxZoom: 13 });
   }, [map, markers, anchorSlug, focusClusterId]);
@@ -919,7 +919,7 @@ export default function TerritoryMapInner({
           <div className="absolute right-2 top-2 z-[1001] flex max-h-[calc(100%-1rem)] flex-col items-end gap-2">
             {panel === 'legenda' && <MapLegendPanel labels={labels} activePublicSources={PUBLIC_GEO_SOURCES.filter((s) => publicSourcesOn[s.id]).map((s) => ({ id: s.id, label: publicSourceLabel(s) }))} />}
             {panel === 'camadas' && (
-              <fieldset data-testid="map-panel" className="max-h-full min-h-0 w-64 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain border-2 border-[color:var(--triovia-mineral)] bg-[color:var(--triovia-paper)] p-3 text-sm text-[color:var(--triovia-mineral)] shadow-[5px_5px_0_var(--triovia-mineral)]">
+              <fieldset data-testid="map-panel" className="max-h-full min-h-0 w-64 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain text-[13px] leading-tight [&_label]:py-0.5 [&_li]:py-0 border-2 border-[color:var(--triovia-mineral)] bg-[color:var(--triovia-paper)] p-3 text-sm text-[color:var(--triovia-mineral)] shadow-[5px_5px_0_var(--triovia-mineral)]">
                 <legend className="sr-only">{labels.layersAria}</legend>
                 <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[color:var(--triovia-copper)]">{labels.base}</p>
                 {baseLayers.map((b) => (
