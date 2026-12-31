@@ -363,9 +363,9 @@ const TRIOVIA_VARS = {
 
 const LEGEND_LEVELS: SituationLevel[] = ['livre', 'movimentado', 'lotado', 'sem_registro', 'fechado'];
 
-function MapLegendPanel({ labels }: { labels: TerritoryMapLabels }) {
+function MapLegendPanel({ labels, activePublicSources = [] }: { labels: TerritoryMapLabels; activePublicSources?: { id: string; label: string }[] }) {
   return (
-    <div className="w-64 border-2 border-[color:var(--triovia-mineral)] bg-[color:var(--triovia-paper)] p-3 text-sm text-[color:var(--triovia-mineral)] shadow-[5px_5px_0_var(--triovia-mineral)]">
+    <div data-testid="map-panel" className="max-h-full min-h-0 w-64 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain border-2 border-[color:var(--triovia-mineral)] bg-[color:var(--triovia-paper)] p-3 text-sm text-[color:var(--triovia-mineral)] shadow-[5px_5px_0_var(--triovia-mineral)]">
       <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[color:var(--triovia-copper)]">{labels.roads}</p>
       <ul className="mt-1 space-y-1">
         {[
@@ -394,7 +394,7 @@ function MapLegendPanel({ labels }: { labels: TerritoryMapLabels }) {
             className="inline-block h-3 w-7 border-2 border-dashed border-[color:var(--triovia-sage)] bg-[color-mix(in_srgb,var(--triovia-sage)_15%,transparent)]"
             aria-hidden="true"
           />
-          {labels.parkBoundaryLegend}
+          {labels.parkBoundaryLegend}</li>{/* #497: legenda acompanha as camadas públicas ativas */}{activePublicSources.map((source) => (<li key={source.id} className="flex items-center gap-2"><span className="inline-block h-3 w-7 border-2 border-dashed border-[color:var(--triovia-sage)]" aria-hidden="true" />{source.label}</li>))}<li className="hidden">
         </li>
       </ul>
       <p className="mt-3 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[color:var(--triovia-copper)]">
@@ -433,15 +433,15 @@ function FitBounds({
 }) {
   const map = useMap();
   const fittedKeyRef = useRef<string | null>(null);
-  const [sizeTick, setSizeTick] = useState(0);
+
   // Container com altura relativa (TV: 100% de uma célula flex) só tem
   // tamanho final depois do layout: reenquadra quando ele muda.
   useEffect(() => {
     const el = map.getContainer();
     const ro = new ResizeObserver(() => {
       map.invalidateSize();
-      fittedKeyRef.current = null;
-      setSizeTick((t) => t + 1);
+      // #497: resize só recalcula o tamanho — nunca move a câmera.
+      
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -455,16 +455,16 @@ function FitBounds({
     // refresh periódico do bloco de proximidade recria o array `markers` com
     // os mesmos pontos — sem esta trava, cada ciclo roubaria o pan/zoom de
     // quem já desbloqueou e está explorando o mapa.
-    const key = scoped
-      .map((m) => `${m.slug}@${m.lat.toFixed(4)},${m.lon.toFixed(4)}`)
-      .sort()
-      .join('|');
+    const key = `${anchorSlug ?? ''}|${focusClusterId ?? ''}`;
+      // #497: marcador que chega depois não reenquadra nem rouba a câmera.
+      
+      
     if (key === fittedKeyRef.current) return;
     fittedKeyRef.current = key;
-    const bounds = L.latLngBounds(scoped.map((m) => [m.lat, m.lon] as [number, number]));
+    const territory = L.latLngBounds([-11.3, -47.6], [-9.7, -45.9]); const inTerritory = scoped.filter((m) => territory.contains([m.lat, m.lon])); const framed = focusClusterId || inTerritory.length < 2 ? scoped : inTerritory; const bounds = L.latLngBounds(framed.map((m) => [m.lat, m.lon] as [number, number]));
     // Âncora fora do cluster continua visível no enquadramento com folga fixa em pixels.
     map.fitBounds(bounds, { padding: [32, 32], maxZoom: 13 });
-  }, [map, markers, anchorSlug, focusClusterId, sizeTick]);
+  }, [map, markers, anchorSlug, focusClusterId]);
   return null;
 }
 
@@ -916,10 +916,10 @@ export default function TerritoryMapInner({
         tiles, para que nenhum ponto do mapa deixe de responder ao toque.
       */}
         {(layerControl || legend) && panel && (
-          <div className="absolute right-2 top-2 z-[1001] flex flex-col items-end gap-2">
-            {panel === 'legenda' && <MapLegendPanel labels={labels} />}
+          <div className="absolute right-2 top-2 z-[1001] flex max-h-[calc(100%-1rem)] flex-col items-end gap-2">
+            {panel === 'legenda' && <MapLegendPanel labels={labels} activePublicSources={PUBLIC_GEO_SOURCES.filter((s) => publicSourcesOn[s.id]).map((s) => ({ id: s.id, label: s.label }))} />}
             {panel === 'camadas' && (
-              <fieldset className="w-64 border-2 border-[color:var(--triovia-mineral)] bg-[color:var(--triovia-paper)] p-3 text-sm text-[color:var(--triovia-mineral)] shadow-[5px_5px_0_var(--triovia-mineral)]">
+              <fieldset data-testid="map-panel" className="max-h-full min-h-0 w-64 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain border-2 border-[color:var(--triovia-mineral)] bg-[color:var(--triovia-paper)] p-3 text-sm text-[color:var(--triovia-mineral)] shadow-[5px_5px_0_var(--triovia-mineral)]">
                 <legend className="sr-only">{labels.layersAria}</legend>
                 <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[color:var(--triovia-copper)]">{labels.base}</p>
                 {baseLayers.map((b) => (
