@@ -9,7 +9,7 @@
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { AttractionMedia } from './AttractionMedia';
-import { SituationBadge } from './LiveSituation';
+import { OfflineDataSeal, SituationBadge } from './LiveSituation';
 import { useAtrativosLang } from './AtrativosLang';
 import { useLuzAgora } from './useLuzAgora';
 import { interpolate } from '@/lib/atrativos-i18n';
@@ -65,6 +65,8 @@ export function LuzDoDia({ momentos, agoraIso }: { momentos: MomentoDeLuz[]; ago
         <p data-testid="luz-proximo" className="text-sm font-semibold text-[#F2B05E]">
           {proximo}
         </p>
+        {/* Situação nos cartões pode ser antiga: mesmo aviso da lista. */}
+        <OfflineDataSeal onDark />
       </div>
 
       <ul

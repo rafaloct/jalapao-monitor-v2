@@ -734,6 +734,16 @@ test.describe('capa e luz do dia (#507)', () => {
       await expect(faixa.getByTestId('luz-proximo')).toContainText('05:4');
     });
 
+    test('sem rede, a faixa avisa que a situação é antiga', async ({ page }) => {
+      await page.goto('/atrativos');
+      const faixa = page.getByTestId('luz-do-dia');
+      await expect(faixa.getByText(/sem conexão/)).toHaveCount(0);
+      await esperarAtualizacaoAoVivo(page);
+      await page.route('**/api/atrativos/situacao', (route) => route.abort());
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await expect(faixa.getByText(/dados de \d{2}:\d{2} \(sem conexão\)/)).toBeVisible();
+    });
+
     test('abre o atrativo e não aparece na aba de hospedagem', async ({ page }) => {
       await page.goto('/atrativos?aba=hospedagem');
       await expect(page.getByTestId('luz-do-dia')).toHaveCount(0);
