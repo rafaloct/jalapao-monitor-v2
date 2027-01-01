@@ -368,7 +368,7 @@ export function TvKioskClient() {
           nowMs={clockNow.getTime()}
         />
       )}
-      <TvCredits />
+      <TvCredits palco={Boolean(isScreen)} />
       {hasPlaceParam && (
         <TvControls
           filters={filters}

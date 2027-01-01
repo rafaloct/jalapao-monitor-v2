@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 
+import { PROJECT_CREDIT } from '@/lib/brand';
 import { TV_STAGE_H, TV_STAGE_W, tvStageScale } from '@/lib/tv-stage';
 
 /**
@@ -36,6 +37,14 @@ export function TvStage({ children }: { children: ReactNode }) {
       >
         {children}
       </div>
+      {/* Celular em pé: o palco encolhe e o crédito da faixa fica ilegível;
+          repete-o na sobra escura, sem cobrir o painel. */}
+      <p
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-4 hidden px-6 text-center text-[11px] leading-snug text-[#A8A29A] max-sm:portrait:block"
+      >
+        {PROJECT_CREDIT.pt}
+      </p>
     </div>
   );
 }

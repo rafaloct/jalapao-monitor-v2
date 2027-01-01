@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { TopBar } from '@/components/TopBar';
 import { PlacesTab } from '@/components/PlacesTab';
+import { InstitutionalFooter } from '@/components/InstitutionalFooter';
 import { BackupModal } from '@/components/BackupModal';
 
 export default function DashboardPage() {
@@ -24,6 +25,7 @@ export default function DashboardPage() {
       >
         <PlacesTab key={refreshKey} onRefreshingChange={setRefreshing} />
       </main>
+      <InstitutionalFooter variant="compact" showTeam={false} />
 
       {showBackup && <BackupModal onClose={() => setShowBackup(false)} />}
     </div>

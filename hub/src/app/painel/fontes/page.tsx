@@ -12,6 +12,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 
+import { InstitutionalFooter } from '@/components/InstitutionalFooter';
 import { AUTH_COOKIE } from '@/lib/auth';
 import { painelAccess } from '@/lib/painel-access';
 import { lerFontesPainel, type FontePainelResumo, type FrescorStatus } from '@/lib/mapa-fontes-painel';
@@ -358,6 +359,7 @@ export default function PainelFontesPage() {
           <code className="font-mono">.github/workflows/captacao-mapa.yml</code>) com validação e abertura de PR.
         </footer>
       </main>
+      <InstitutionalFooter variant="compact" showTeam={false} />
     </div>
   );
 }

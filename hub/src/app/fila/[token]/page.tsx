@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import QueueStatusClient from '@/components/fila/QueueStatusClient';
+import { InstitutionalFooter } from '@/components/InstitutionalFooter';
 import { isValidQueueToken } from '@/lib/queue-position';
 
 /**
@@ -15,5 +16,10 @@ export default function FilaTokenPage({
   const token = decodeURIComponent(params.token ?? '').trim();
   if (!isValidQueueToken(token)) notFound();
 
-  return <QueueStatusClient lookup={{ kind: 'token', token }} />;
+  return (
+    <>
+      <QueueStatusClient lookup={{ kind: 'token', token }} />
+      <InstitutionalFooter variant="compact" showTeam={false} />
+    </>
+  );
 }

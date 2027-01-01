@@ -10,6 +10,7 @@
  * checkout acumulado TrioVia (repasse 7/15/30 dias).
  */
 
+import { InstitutionalFooter } from '@/components/InstitutionalFooter';
 import { useState } from 'react';
 import PocketBase from 'pocketbase';
 
@@ -114,7 +115,8 @@ export default function CadastroAtrativoPage() {
 
   const input = 'w-full rounded-lg border border-stone-300 px-3 py-2';
   return (
-    <main className="mx-auto max-w-xl px-4 py-10">
+    <div className="flex min-h-screen flex-col">
+    <main className="mx-auto w-full max-w-xl flex-1 px-4 py-10">
       <h1 className="text-2xl font-bold">Cadastre seu atrativo no Jalapão Monitor</h1>
       <p className="mt-2 text-stone-600">
         Reivindique o perfil que já está no guia ou cadastre um novo. Você alimenta fotos, horários
@@ -189,5 +191,7 @@ export default function CadastroAtrativoPage() {
       )}
       {msg && <p className="mt-4 rounded-lg bg-stone-100 px-3 py-2 text-sm">{msg}</p>}
     </main>
+    <InstitutionalFooter variant="compact" showTeam={false} />
+    </div>
   );
 }

@@ -35,6 +35,7 @@ export function AttractionMedia({
         src={visual.url}
         alt={alt}
         loading={priority ? 'eager' : 'lazy'}
+        fetchPriority={priority ? 'high' : undefined}
         decoding="async"
         className={`h-full w-full object-cover ${className}`}
       />

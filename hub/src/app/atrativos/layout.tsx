@@ -8,6 +8,8 @@ import { isTouristAppHost } from '@/lib/portal';
 import { ContribOutbox } from '@/components/atrativos/ContribOutbox';
 import { publicContribSiteKey } from '@/lib/contrib/config';
 import { AtrativosServiceWorker } from '@/components/atrativos/AtrativosServiceWorker';
+import { BrandLogos } from '@/components/BrandLogos';
+import { PROJECT_CREDIT } from '@/lib/brand';
 import { TWA_MANIFEST_PATH } from '@/lib/tourist-twa';
 import {
   PRIVACY_PATH,
@@ -110,6 +112,7 @@ export default function AtrativosLayout({ children }: Readonly<{ children: React
         </main>
         <footer className="border-t border-jalapao-border bg-jalapao-surface">
           <div className="mx-auto max-w-6xl space-y-2 px-4 py-6 text-sm text-jalapao-textMuted sm:px-6">
+            <BrandLogos className="mb-1" />
             <p>{t.footerProject}</p>
             <p>
               {RESPONSIBLE_LABEL[lang]}: {TRIOVIA_LEGAL_NAME} (TrioVia), CNPJ {TRIOVIA_CNPJ}.{' '}
@@ -125,6 +128,7 @@ export default function AtrativosLayout({ children }: Readonly<{ children: React
                 {TERMS_LABEL[lang]}
               </a>
             </p>
+            <p className="text-xs">{PROJECT_CREDIT[lang]}</p>
           </div>
         </footer>
         <AtrativosServiceWorker />

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { InstitutionalFooter } from '@/components/InstitutionalFooter';
 import { fmtDateBRT, fmtTimeBRT } from '@/lib/tz';
 
 type Status = 'recebida' | 'aprovada' | 'oculta' | 'recusada';
@@ -229,6 +230,7 @@ export default function ContribuicoesPage() {
           ))}
         </ul>
       </main>
+      <InstitutionalFooter variant="compact" showTeam={false} />
     </div>
   );
 }

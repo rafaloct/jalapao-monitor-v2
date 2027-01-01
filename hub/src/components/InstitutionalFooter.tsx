@@ -1,5 +1,7 @@
-/* eslint-disable @next/next/no-img-element -- logo estática local (/brand/fapt.png) em tamanho fixo */
 import React from "react";
+
+import { BrandLogos } from "@/components/BrandLogos";
+import { PROJECT_CREDIT } from "@/lib/brand";
 
 export interface TeamMember {
   name: string;
@@ -17,45 +19,14 @@ export const RESEARCH_TEAM: TeamMember[] = [
 ];
 
 export interface InstitutionalFooterProps {
-  variant?: "full" | "compact" | "tv";
+  variant?: "full" | "compact";
   showTeam?: boolean;
-  faptLogoSrc?: string;
 }
 
 export function InstitutionalFooter({
   variant = "full",
   showTeam = true,
-  faptLogoSrc = "/brand/fapt.png",
 }: InstitutionalFooterProps) {
-  if (variant === "tv") {
-    return (
-      <footer
-        aria-label="Apoio institucional e equipe de pesquisa"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: "24px",
-          padding: "12px 28px",
-          backgroundColor: "#07191C",
-          color: "#FBF9F5",
-          borderTop: "2px solid #0B4F59",
-          fontFamily: "var(--mono, 'JetBrains Mono', monospace)",
-          fontSize: "13px",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
-          <span style={{ color: "#D99B26", fontWeight: 700, textTransform: "uppercase" }}>Apoio</span>
-          <img src={faptLogoSrc} alt="FAPT" style={{ height: "28px", width: "auto", objectFit: "contain" }} />
-          <span>SEPLAN · Governo do Tocantins · NERUDS/UFT · TrioVia</span>
-        </div>
-        <div style={{ opacity: 0.82, whiteSpace: "nowrap" }}>
-          Pesquisa aplicada UFT (2025–2027) · Coord. Cleiton S. F. Milagres &amp; equipe NERUDS
-        </div>
-      </footer>
-    );
-  }
-
   if (variant === "compact") {
     return (
       <footer
@@ -71,9 +42,12 @@ export function InstitutionalFooter({
       >
         <div style={{ maxWidth: "960px", margin: "0 auto", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
-            <img src={faptLogoSrc} alt="FAPT" style={{ height: "24px", width: "auto", objectFit: "contain" }} />
+            <BrandLogos />
             <span>
               <strong>Jalapão Monitor</strong> · NERUDS/UFT · FAPT · SEPLAN · Governo do Tocantins · TrioVia
+              <span style={{ display: "block", marginTop: "2px", fontSize: "0.75rem", color: "rgba(251, 249, 245, 0.72)" }}>
+                {PROJECT_CREDIT.pt}
+              </span>
             </span>
           </div>
           {showTeam && (
@@ -95,7 +69,8 @@ export function InstitutionalFooter({
     );
   }
 
-  // variant === "full"
+  // variant === "full": só em /atrativos, logo acima do rodapé do layout, que
+  // já traz as logos e o crédito — aqui ficam só texto e equipe.
   return (
     <footer
       aria-label="Rodapé institucional e equipe de pesquisa"
@@ -136,7 +111,6 @@ export function InstitutionalFooter({
             >
               Apoio institucional
             </span>
-            <img src={faptLogoSrc} alt="FAPT" style={{ height: "32px", width: "auto", objectFit: "contain" }} />
             <span style={{ fontSize: "0.92rem", fontWeight: 600 }}>
               NERUDS/UFT · FAPT · SEPLAN · Governo do Tocantins · TrioVia
             </span>
@@ -206,7 +180,7 @@ export function InstitutionalFooter({
 
         {/* Privacidade & LGPD */}
         <p style={{ margin: 0, fontSize: "0.78rem", lineHeight: 1.55, color: "rgba(251, 249, 245, 0.72)" }}>
-          Privacidade: nos atrativos registramos fluxo (quantidades, horários, origem municipal declarada), sem nome, documento ou contato do turista; em pousadas e restaurantes, a reserva pode incluir nome do responsável e telefone opcional (LGPD). As sugestões de destino não substituem a orientação do condutor nem as regras do Naturatins e da prefeitura. © 2026 Jalapão Monitor · uma prova técnica TrioVia.
+          Privacidade: nos atrativos registramos fluxo (quantidades, horários, origem municipal declarada), sem nome, documento ou contato do turista; em pousadas e restaurantes, a reserva pode incluir nome do responsável e telefone opcional (LGPD). As sugestões de destino não substituem a orientação do condutor nem as regras do Naturatins e da prefeitura. © 2026 Jalapão Monitor.
         </p>
       </div>
     </footer>

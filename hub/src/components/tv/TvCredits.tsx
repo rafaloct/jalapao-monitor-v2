@@ -11,6 +11,9 @@
  * `public/brand/triovia-horizontal.svg`.
  */
 
+import { BrandLogoImg } from '@/components/BrandLogos';
+import { BRAND_LOGOS, PROJECT_CREDIT } from '@/lib/brand';
+
 export const TV_CREDITS_H = 72;
 
 export const TV_SUPPORT_TEXT =
@@ -22,38 +25,42 @@ function Label({ children }: { children: string }) {
   );
 }
 
-export function TvCredits() {
+/**
+ * `palco`: dentro do TvStage (1920×1080 fixo), altura fixa em uma linha.
+ * Fora dele (carregando, sem atrativos, `place` inválido) a faixa segue a
+ * largura real da tela e quebra linha.
+ */
+export function TvCredits({ palco = false }: { palco?: boolean }) {
   return (
     <footer
       aria-label="Realização e apoio"
       className="shrink-0 w-full bg-[#F4F2EE] text-[#161D22] border-t-4 border-[#FFC83D]"
-      style={{ height: TV_CREDITS_H }}
+      style={palco ? { height: TV_CREDITS_H } : { minHeight: TV_CREDITS_H }}
     >
-      <div className="h-full px-8 flex items-center justify-between gap-8">
+      <div className={`flex items-center justify-between ${palco ? 'h-full gap-8 px-8' : 'flex-wrap gap-x-8 gap-y-3 px-4 py-2 sm:px-8'}`}>
         <div className="flex items-center gap-4 shrink-0">
           <Label>Realização</Label>
-          {/* eslint-disable-next-line @next/next/no-img-element -- logo estática local, tamanho fixo do palco */}
-          <img src="/brand/neruds-horizontal.png" alt="NERUDS" className="h-[52px] w-auto" />
-          {/* eslint-disable-next-line @next/next/no-img-element -- logo estática local, tamanho fixo do palco */}
-          <img src="/brand/uft.png" alt="Universidade Federal do Tocantins" className="h-[52px] w-auto" />
+          <BrandLogoImg logo={BRAND_LOGOS.neruds} className="h-[52px] w-auto" />
+          <BrandLogoImg logo={BRAND_LOGOS.uft} className="h-[52px] w-auto" />
         </div>
 
-        <div className="min-w-0 flex items-center gap-4">
+        <div className={`min-w-0 flex items-center gap-4 ${palco ? '' : 'flex-wrap sm:flex-nowrap'}`}>
           <Label>Apoio</Label>
-          {/* eslint-disable-next-line @next/next/no-img-element -- logo estática local, tamanho fixo do palco */}
-          <img src="/brand/fapt.png" alt="FAPT" className="h-[52px] w-auto shrink-0" />
+          <BrandLogoImg logo={BRAND_LOGOS.fapt} className="h-[52px] w-auto shrink-0" />
           <p className="min-w-0 leading-tight">
             <span className="block text-[18px] font-bold tracking-[0.02em]">
               SEPLAN · Governo do Tocantins
             </span>
-            <span className="block text-[14px] text-[#3F4448] truncate">{TV_SUPPORT_TEXT}</span>
+            <span className={`block text-[14px] text-[#3F4448] ${palco ? 'truncate' : ''}`}>{TV_SUPPORT_TEXT}</span>
           </p>
         </div>
 
-        <div className="flex items-center gap-4 shrink-0">
-          <Label>Tecnologia</Label>
-          {/* eslint-disable-next-line @next/next/no-img-element -- logo estática local, tamanho fixo do palco */}
-          <img src="/brand/triovia-horizontal.svg" alt="TrioVia" className="h-[46px] w-auto" />
+        <div className={`flex items-center gap-4 ${palco ? 'shrink-0' : 'min-w-0'}`}>
+          <div className="max-w-[250px] leading-tight">
+            <Label>Tecnologia</Label>
+            <p className="text-[13px] text-[#3F4448]">{PROJECT_CREDIT.pt}</p>
+          </div>
+          <BrandLogoImg logo={BRAND_LOGOS.triovia} className="h-[46px] w-auto" />
         </div>
       </div>
     </footer>
