@@ -102,11 +102,14 @@ export default async function PagamentosPage({
   const place = fullAccess ? requested || 'triovia_principal' : verified.user.place_id;
   if (!place || !isValidPlaceKey(place) || !canAccessPlace(verified.user, place)) {
     return (
-      <main className="min-h-screen bg-stone-100 p-6">
-        <p className="text-red-700 font-medium">
-          Sua conta não está vinculada a um local. Fale com a gestão.
-        </p>
-      </main>
+      <>
+        <main className="min-h-screen bg-stone-100 p-6">
+          <p className="text-red-700 font-medium">
+            Sua conta não está vinculada a um local. Fale com a gestão.
+          </p>
+        </main>
+        <InstitutionalFooter variant="compact" showTeam={false} />
+      </>
     );
   }
 

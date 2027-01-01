@@ -1,4 +1,4 @@
-import { loadClimaSnapshot } from '@/lib/clima-data';
+import { climaProvavel, loadClimaSnapshot } from '@/lib/clima-data';
 import {
   avisosDoMunicipio,
   idadeSnapshot,
@@ -182,6 +182,7 @@ export function ClimaDetalhe({
  * na faixa real por largura de tela.
  */
 export function ClimaFaixaRegionalReserva() {
+  if (!climaProvavel()) return null;
   return (
     <div
       aria-hidden="true"

@@ -54,4 +54,18 @@ for (const width of [360, 1366]) {
     // poll: o esqueleto de carregamento ainda não está no palco de 1920 px.
     await expect.poll(() => edital.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
   });
+
+  test(`/tv sem palco (place inválido) em ${width}px: crédito e edital cabem na tela`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 760 });
+    await page.goto('/tv?place=naoexiste000000');
+    await expect(page.getByLabel('Carregando painel TV Kiosk')).toHaveCount(0);
+    await marcasCarregadas(page);
+    const faixa = page.getByRole('contentinfo');
+    for (const texto of [CREDITO, /Edital nº 02\/2024 FAPT\/SEPLAN/]) {
+      const box = await faixa.getByText(texto).boundingBox();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
 }

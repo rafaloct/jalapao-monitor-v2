@@ -107,6 +107,15 @@ function somenteVigentes(snapshot: ClimaSnapshot): ClimaSnapshot {
   };
 }
 
+/**
+ * Vale reservar espaço para o clima enquanto ele carrega? Não, se a última
+ * consulta voltou vazia (fontes fora do ar): a reserva sumiria e a página
+ * saltaria para cima.
+ */
+export function climaProvavel(): boolean {
+  return !cache || cache.snapshot.previsoes.length > 0 || cache.snapshot.avisos.length > 0;
+}
+
 export async function loadClimaSnapshot(): Promise<ClimaSnapshot> {
   const agora = Date.now();
   if (cache && agora < cache.expiraEm) return somenteVigentes(cache.snapshot);
