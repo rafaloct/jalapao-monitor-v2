@@ -1,0 +1,166 @@
+{
+ "gerador": "tooling/brand/build-assets.mjs e tooling/brand/build-videos.sh",
+ "assets": [
+  {
+   "arquivo": "docs/brand/play/feature-graphic-1024x500.png",
+   "descricao": "Arte de destaque da Play (app do turista)",
+   "dimensoes": "1024x500",
+   "sha256": "6e57bc85248f5774b0e627d986927ba96e9b23bf75902089ddd840cd28a65413",
+   "insumos": [
+    "hub/public/favicon.svg",
+    "assets/fonts/Outfit-*.ttf",
+    "hub/src/lib/triovia-palette.ts"
+   ],
+   "uso": "Play Console, subida manual pelo mantenedor",
+   "autoria": "TrioVia (gerado por tooling/brand/build-assets.mjs)",
+   "licenca": "Propriedade do projeto; fonte Outfit sob SIL OFL 1.1 (assets/fonts/OFL.txt)"
+  },
+  {
+   "arquivo": "hub/public/og-atrativos.png",
+   "descricao": "Imagem de compartilhamento de /atrativos",
+   "dimensoes": "1200x630",
+   "sha256": "8513c10cfa24cf1e9ed124c27323077223ed17c7ce445bc8efba704ba19782b1",
+   "insumos": [
+    "hub/public/favicon.svg",
+    "assets/fonts/Outfit-*.ttf",
+    "hub/src/lib/triovia-palette.ts"
+   ],
+   "uso": "hub/src/app/atrativos/layout.tsx (openGraph)",
+   "autoria": "TrioVia (gerado por tooling/brand/build-assets.mjs)",
+   "licenca": "Propriedade do projeto; fonte Outfit sob SIL OFL 1.1 (assets/fonts/OFL.txt)"
+  },
+  {
+   "arquivo": "web/icons/icon-192.png",
+   "descricao": "Ícone PWA do app web do operador",
+   "dimensoes": "192x192",
+   "sha256": "661029ef3deafa4e0f4f621727a3ebf791d8994a697ddb6f9b54c3b11e150735",
+   "insumos": [
+    "hub/public/favicon.svg"
+   ],
+   "uso": "web/manifest.json, web/index.html",
+   "autoria": "TrioVia (gerado por tooling/brand/build-assets.mjs)",
+   "licenca": "Propriedade do projeto; fonte Outfit sob SIL OFL 1.1 (assets/fonts/OFL.txt)"
+  },
+  {
+   "arquivo": "web/icons/icon-512.png",
+   "descricao": "Ícone PWA do app web do operador",
+   "dimensoes": "512x512",
+   "sha256": "2dc353495fdc027cb3a9c8f3906b1ef2683c7d681eeef24ff6d6ee28da4048a1",
+   "insumos": [
+    "hub/public/favicon.svg"
+   ],
+   "uso": "web/manifest.json",
+   "autoria": "TrioVia (gerado por tooling/brand/build-assets.mjs)",
+   "licenca": "Propriedade do projeto; fonte Outfit sob SIL OFL 1.1 (assets/fonts/OFL.txt)"
+  },
+  {
+   "arquivo": "web/icons/icon-maskable-512.png",
+   "descricao": "Ícone PWA maskable do app web do operador",
+   "dimensoes": "512x512",
+   "sha256": "34727afd59d10bb79b369e97631b1c80f78bfaefd966ef2c20d1905f8a1496ed",
+   "insumos": [
+    "hub/public/favicon.svg"
+   ],
+   "uso": "web/manifest.json",
+   "autoria": "TrioVia (gerado por tooling/brand/build-assets.mjs)",
+   "licenca": "Propriedade do projeto; fonte Outfit sob SIL OFL 1.1 (assets/fonts/OFL.txt)"
+  },
+  {
+   "arquivo": "docs/brand/comerciais/operador-fervedouro-1080x1080.png",
+   "descricao": "Peça comercial, operador de atrativo",
+   "dimensoes": "1080x1080",
+   "sha256": "33036fdeee638a8cccfe312d8ac90898ae8c4611a8c294382315df80de693a42",
+   "insumos": [
+    "hub/public/favicon.svg",
+    "assets/fonts/Outfit-*.ttf",
+    "hub/public/captacao/09_fervedouro_tablet.webp"
+   ],
+   "uso": "Não publicada; uso externo é gate do mantenedor",
+   "autoria": "TrioVia (gerado por tooling/brand/build-assets.mjs)",
+   "licenca": "Propriedade do projeto; fonte Outfit sob SIL OFL 1.1 (assets/fonts/OFL.txt)"
+  },
+  {
+   "arquivo": "docs/brand/comerciais/operador-restaurante-1080x1080.png",
+   "descricao": "Peça comercial, pousada e restaurante",
+   "dimensoes": "1080x1080",
+   "sha256": "b57d72c8352a643626f4a8ecd6b97f5bdfe2b153b78a4cbb7238dfa25f522b22",
+   "insumos": [
+    "hub/public/favicon.svg",
+    "assets/fonts/Outfit-*.ttf",
+    "hub/public/captacao/13_restaurante_reserva.webp"
+   ],
+   "uso": "Não publicada; uso externo é gate do mantenedor",
+   "autoria": "TrioVia (gerado por tooling/brand/build-assets.mjs)",
+   "licenca": "Propriedade do projeto; fonte Outfit sob SIL OFL 1.1 (assets/fonts/OFL.txt)"
+  },
+  {
+   "arquivo": "docs/brand/comerciais/telao-1080x1080.png",
+   "descricao": "Peça comercial, telão",
+   "dimensoes": "1080x1080",
+   "sha256": "7bfaef4c681a4b4a1db5e08109b9425a691fd2240259f5c14de47b4de8626942",
+   "insumos": [
+    "hub/public/favicon.svg",
+    "assets/fonts/Outfit-*.ttf",
+    "hub/public/captacao/11_telao_recortado.webp"
+   ],
+   "uso": "Não publicada; uso externo é gate do mantenedor",
+   "autoria": "TrioVia (gerado por tooling/brand/build-assets.mjs)",
+   "licenca": "Propriedade do projeto; fonte Outfit sob SIL OFL 1.1 (assets/fonts/OFL.txt)"
+  },
+  {
+   "arquivo": "docs/brand/comerciais/turista-story-1080x1920.png",
+   "descricao": "Peça comercial vertical, turista",
+   "dimensoes": "1080x1920",
+   "sha256": "317a67c3fe899719775b87ec4184b12d3859c4dcb52c48410f87ff92e26ee898",
+   "insumos": [
+    "hub/public/favicon.svg",
+    "assets/fonts/Outfit-*.ttf",
+    "hub/public/captacao/07_atrativos_celular.webp"
+   ],
+   "uso": "Não publicada; uso externo é gate do mantenedor",
+   "autoria": "TrioVia (gerado por tooling/brand/build-assets.mjs)",
+   "licenca": "Propriedade do projeto; fonte Outfit sob SIL OFL 1.1 (assets/fonts/OFL.txt)"
+  },
+  {
+   "arquivo": "docs/brand/comerciais/guia-story-1080x1920.png",
+   "descricao": "Peça comercial vertical, guia",
+   "dimensoes": "1080x1920",
+   "sha256": "89146d7db44da25b41d8684041955bc5b005aaa24f01a63782cbf381daeae005",
+   "insumos": [
+    "hub/public/favicon.svg",
+    "assets/fonts/Outfit-*.ttf",
+    "hub/public/captacao/10_guia_celular.webp"
+   ],
+   "uso": "Não publicada; uso externo é gate do mantenedor",
+   "autoria": "TrioVia (gerado por tooling/brand/build-assets.mjs)",
+   "licenca": "Propriedade do projeto; fonte Outfit sob SIL OFL 1.1 (assets/fonts/OFL.txt)"
+  },
+  {
+   "arquivo": "docs/brand/comerciais/operadores-1080x1080.mp4",
+   "descricao": "Comercial em vídeo, sem áudio, montado das peças estáticas",
+   "dimensoes": "1080x1080",
+   "sha256": "1b29f9146cd6ea28311f328b1e188f68e62b4f468217ebdbc2a0e913ecfc02c6",
+   "insumos": [
+    "docs/brand/comerciais/operador-fervedouro-1080x1080.png",
+    "docs/brand/comerciais/operador-restaurante-1080x1080.png",
+    "docs/brand/comerciais/telao-1080x1080.png"
+   ],
+   "uso": "Não publicado; uso externo é gate do mantenedor",
+   "autoria": "TrioVia (gerado por tooling/brand/build-videos.sh)",
+   "licenca": "Propriedade do projeto; fonte Outfit sob SIL OFL 1.1 (assets/fonts/OFL.txt)"
+  },
+  {
+   "arquivo": "docs/brand/comerciais/turista-guia-1080x1920.mp4",
+   "descricao": "Comercial em vídeo, sem áudio, montado das peças estáticas",
+   "dimensoes": "1080x1920",
+   "sha256": "cdd213e3946b3d64ccc97b84ef8ccdbb60c674ad36332d894cd3fadfce00366a",
+   "insumos": [
+    "docs/brand/comerciais/turista-story-1080x1920.png",
+    "docs/brand/comerciais/guia-story-1080x1920.png"
+   ],
+   "uso": "Não publicado; uso externo é gate do mantenedor",
+   "autoria": "TrioVia (gerado por tooling/brand/build-videos.sh)",
+   "licenca": "Propriedade do projeto; fonte Outfit sob SIL OFL 1.1 (assets/fonts/OFL.txt)"
+  }
+ ]
+}
