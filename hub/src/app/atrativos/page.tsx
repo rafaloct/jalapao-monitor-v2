@@ -20,7 +20,11 @@ import { currentAtrativosLang } from '@/lib/atrativos-lang-server';
 import { Suspense } from 'react';
 import { LuzDoDia } from '@/components/atrativos/LuzDoDia';
 import { momentosDeLuz } from '@/lib/luz-do-dia';
-import { ClimaFaixaRegionalAsync, ClimaFaixaRegionalReserva } from '@/components/atrativos/ClimaViajante';
+import {
+  AvisosTopoCelularAsync,
+  ClimaFaixaRegionalAsync,
+  ClimaFaixaRegionalReserva,
+} from '@/components/atrativos/ClimaViajante';
 
 // Situação ao vivo: sem cache de página.
 export const dynamic = 'force-dynamic';
@@ -52,6 +56,11 @@ export default async function AtrativosIndexPage({
     <LiveSituationProvider initial={initial} initialUpdatedAt={snap.generatedAt.toISOString()}>
       <section className="border-b-4 border-jalapao-primary bg-jalapao-text">
         <div className="mx-auto max-w-6xl px-4 pb-6 pt-8 sm:px-6 sm:pt-12">
+          {aba === 'atrativos' && (
+            <Suspense fallback={null}>
+              <AvisosTopoCelularAsync />
+            </Suspense>
+          )}
           <h1 className="font-display text-3xl font-bold leading-tight text-jalapao-surface sm:text-5xl">
             {t.index.heroTitle}
           </h1>

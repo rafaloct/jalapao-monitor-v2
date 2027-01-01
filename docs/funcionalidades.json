@@ -789,7 +789,7 @@
       "id": "hub.clima-viajante",
       "superficie": "hub",
       "nome": "Clima do viajante (CPTEC + INMET)",
-      "onde": "Lista de atrativos (faixa regional) e detalhe do atrativo (município)",
+      "onde": "Lista de atrativos (faixa regional; no celular o aviso INMET fica no topo da capa) e detalhe do atrativo (município)",
       "status": "ativa",
       "desde": "#503",
       "ancoras": [
@@ -800,6 +800,10 @@
         {
           "arquivo": "hub/src/app/atrativos/page.tsx",
           "contem": "ClimaFaixaRegional"
+        },
+        {
+          "arquivo": "hub/src/app/atrativos/page.tsx",
+          "contem": "<AvisosTopoCelularAsync"
         }
       ]
     },

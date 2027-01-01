@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 
 const CEICA = 'gc8g1v2cvo6kj82';
 const VELHA = 'szmnj01fymt9rxn';
@@ -757,5 +757,54 @@ test.describe('capa e luz do dia (#507)', () => {
     await page.goto('/atrativos');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.getByTestId('luz-do-dia')).toHaveCount(0);
+  });
+});
+
+test.describe('aviso INMET no topo do celular', () => {
+  // Hub com aviso vigente: e2e/run.sh sobe um segundo servidor para isso.
+  const COM_AVISO = `${process.env.E2E_AVISO_URL ?? 'http://127.0.0.1:3101'}/atrativos`;
+  const topo = async (l: Locator) => (await l.boundingBox())!.y;
+
+  test.beforeEach(async ({ request }) => {
+    expect((await request.post(`${MOCK_PB}/__e2e/luz-on`)).status()).toBe(204);
+  });
+  test.afterEach(async ({ request }) => {
+    expect((await request.post(`${MOCK_PB}/__e2e/luz-off`)).status()).toBe(204);
+  });
+
+  for (const [width, height] of [[390, 844], [1280, 800]] as const) {
+    test(`um só aviso visível, no lugar certo em ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto(COM_AVISO);
+      // getByRole ignora o que está em display:none: conta o que se lê de fato.
+      const aviso = page.getByRole('alert').filter({ hasText: 'Aviso INMET' });
+      await expect(aviso).toHaveCount(1);
+      await expect(aviso).toContainText('Chuvas Intensas (perigo potencial)');
+      await expect(aviso).toContainText('Mateiros, Novo Acordo, São Félix do Tocantins');
+      await expect(aviso.getByRole('link')).toHaveAttribute('href', 'https://avisos.inmet.gov.br/');
+
+      const luz = page.getByTestId('luz-do-dia');
+      const clima = page.getByRole('region', { name: 'Clima na região' });
+      await expect(clima).toBeVisible();
+      if (width < 768) {
+        expect(await topo(aviso)).toBeLessThan(await topo(page.getByRole('heading', { level: 1 })));
+        expect(await topo(aviso)).toBeLessThan(await topo(luz));
+        await expect(aviso).toBeInViewport({ ratio: 1 });
+      } else {
+        expect(await topo(aviso)).toBeGreaterThan(await topo(luz));
+        await expect(clima.getByRole('alert')).toHaveCount(1);
+      }
+      await semRolagemLateral(page);
+    });
+  }
+
+  test('hospedagem e dia sem aviso: nada no topo', async ({ page }) => {
+    await page.goto(`${COM_AVISO}?aba=hospedagem`);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByText('Aviso INMET')).toHaveCount(0);
+    await page.goto('/atrativos');
+    await expect(page.getByRole('region', { name: 'Clima na região' })).toBeVisible();
+    await expect(page.getByText('Aviso INMET')).toHaveCount(0);
+    await expect(page.getByTestId('avisos-topo')).toHaveCount(0);
   });
 });
