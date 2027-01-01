@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 
+import { InstitutionalFooter } from '../../components/InstitutionalFooter';
 import { ExtratoRepasse } from '../../components/ExtratoRepasse';
 import { AUTH_COOKIE } from '../../lib/auth';
 import { parseStatement } from '../../lib/extrato-repasse';
@@ -156,6 +157,7 @@ export default async function PagamentosPage({
     typeof oauth.expires_in_days === 'number' && oauth.expires_in_days <= 30 && oauthStatus === 'active';
 
   return (
+    <>
     <main className="min-h-screen bg-stone-100 text-stone-900">
       <div className="mx-auto max-w-5xl px-4 py-6 space-y-6">
         <header className="flex flex-wrap items-center justify-between gap-3">
@@ -301,6 +303,8 @@ export default async function PagamentosPage({
         </section>
       </div>
     </main>
+    <InstitutionalFooter variant="compact" showTeam={false} />
+    </>
   );
 }
 

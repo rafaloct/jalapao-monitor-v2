@@ -176,6 +176,25 @@ export function ClimaDetalhe({
 }
 
 /** Versões assíncronas para Suspense: clima não bloqueia mapa/lista/detalhe. */
+/**
+ * Espaço da faixa enquanto CPTEC/INMET respondem (até 5 s com o cache frio):
+ * sem ele a faixa entra depois e empurra o mapa para baixo. Alturas medidas
+ * na faixa real por largura de tela.
+ */
+export function ClimaFaixaRegionalReserva() {
+  return (
+    <div
+      aria-hidden="true"
+      data-testid="clima-reserva"
+      className="mb-6 min-h-[600px] rounded-2xl border border-jalapao-border bg-jalapao-surface p-4 min-[480px]:min-h-[340px] sm:p-5 lg:min-h-[220px]"
+    >
+      <div className="h-6 w-40 rounded bg-jalapao-terra motion-safe:animate-pulse" />
+      <div className="mt-4 h-4 w-3/4 rounded bg-jalapao-terra motion-safe:animate-pulse" />
+      <div className="mt-2 h-4 w-1/2 rounded bg-jalapao-terra motion-safe:animate-pulse" />
+    </div>
+  );
+}
+
 export async function ClimaFaixaRegionalAsync() {
   return <ClimaFaixaRegional snapshot={await loadClimaSnapshot()} />;
 }

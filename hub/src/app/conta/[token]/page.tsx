@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import ContaClient from '@/components/conta/ContaClient';
+import { InstitutionalFooter } from '@/components/InstitutionalFooter';
 import { isValidAccountToken } from '@/lib/conta';
 
 /**
@@ -16,5 +17,12 @@ export const metadata = {
 export default function ContaTokenPage({ params }: { params: { token: string } }) {
   const token = decodeURIComponent(params.token ?? '').trim();
   if (!isValidAccountToken(token)) notFound();
-  return <ContaClient token={token} />;
+  return (
+    <div className="flex min-h-screen flex-col">
+      <div className="flex-1">
+        <ContaClient token={token} />
+      </div>
+      <InstitutionalFooter variant="compact" showTeam={false} />
+    </div>
+  );
 }

@@ -61,6 +61,7 @@
     "src/lib/mapa-fontes.ts",
     "src/lib/mapa-fontes-painel.ts",
     "src/lib/clima.ts",
+    "src/lib/brand.ts",
     "tests/**/*.ts"
   ],
   "exclude": ["node_modules", ".next"]

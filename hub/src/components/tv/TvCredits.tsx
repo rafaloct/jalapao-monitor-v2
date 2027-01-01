@@ -11,6 +11,9 @@
  * `public/brand/triovia-horizontal.svg`.
  */
 
+import { BrandLogoImg } from '@/components/BrandLogos';
+import { BRAND_LOGOS, PROJECT_CREDIT } from '@/lib/brand';
+
 export const TV_CREDITS_H = 72;
 
 export const TV_SUPPORT_TEXT =
@@ -32,16 +35,13 @@ export function TvCredits() {
       <div className="h-full px-8 flex items-center justify-between gap-8">
         <div className="flex items-center gap-4 shrink-0">
           <Label>Realização</Label>
-          {/* eslint-disable-next-line @next/next/no-img-element -- logo estática local, tamanho fixo do palco */}
-          <img src="/brand/neruds-horizontal.png" alt="NERUDS" className="h-[52px] w-auto" />
-          {/* eslint-disable-next-line @next/next/no-img-element -- logo estática local, tamanho fixo do palco */}
-          <img src="/brand/uft.png" alt="Universidade Federal do Tocantins" className="h-[52px] w-auto" />
+          <BrandLogoImg logo={BRAND_LOGOS.neruds} className="h-[52px] w-auto" />
+          <BrandLogoImg logo={BRAND_LOGOS.uft} className="h-[52px] w-auto" />
         </div>
 
         <div className="min-w-0 flex items-center gap-4">
           <Label>Apoio</Label>
-          {/* eslint-disable-next-line @next/next/no-img-element -- logo estática local, tamanho fixo do palco */}
-          <img src="/brand/fapt.png" alt="FAPT" className="h-[52px] w-auto shrink-0" />
+          <BrandLogoImg logo={BRAND_LOGOS.fapt} className="h-[52px] w-auto shrink-0" />
           <p className="min-w-0 leading-tight">
             <span className="block text-[18px] font-bold tracking-[0.02em]">
               SEPLAN · Governo do Tocantins
@@ -51,9 +51,11 @@ export function TvCredits() {
         </div>
 
         <div className="flex items-center gap-4 shrink-0">
-          <Label>Tecnologia</Label>
-          {/* eslint-disable-next-line @next/next/no-img-element -- logo estática local, tamanho fixo do palco */}
-          <img src="/brand/triovia-horizontal.svg" alt="TrioVia" className="h-[46px] w-auto" />
+          <div className="max-w-[250px] leading-tight">
+            <Label>Tecnologia</Label>
+            <p className="text-[13px] text-[#3F4448]">{PROJECT_CREDIT.pt}</p>
+          </div>
+          <BrandLogoImg logo={BRAND_LOGOS.triovia} className="h-[46px] w-auto" />
         </div>
       </div>
     </footer>
