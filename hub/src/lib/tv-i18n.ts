@@ -382,7 +382,7 @@ const en: TvDictionary = {
     waiting: ' · waiting for up to {minutes} min',
     until: 'until {time}',
     allFree: 'Every place shown has room right now · enjoy your visit!',
-    calm: 'No lines or full places recorded right now · enjoy your visit!',
+    calm: 'No lines or full places recorded right now · some places may have no recent record — check before you go.',
     source: 'Live occupancy recorded by Jalapão Monitor field staff',
   },
   pressure: {
