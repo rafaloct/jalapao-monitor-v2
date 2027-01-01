@@ -77,6 +77,16 @@ const LUZ = [
   ['umy9luqg6s4ujid', 'Pedra Furada', 'atrativo_cultural'],
 ];
 
+// Cadastro no texto padronizado do CADASTUR (lib/hospitality-description.ts).
+const HOSPEDAGEM = [
+  ['e2epousada00001', 'Pousada Flor do Buriti', 'pousada', 'Cama e Café'],
+  ['e2erestaur00001', 'Restaurante Sabor do Cerrado', 'restaurante', 'Matriz'],
+].map(([id, name, type, categoria]) => ({
+  ...place(id, name, type, 20),
+  description: `Coordenadas aproximadas da sede municipal — corrigir via GPS no primeiro uso em campo.  CADASTUR 2026T3 — ${categoria}; endereço: RUA DAS FLORES QUADRA 1;LOTE 2  Mateiros Fonte: CADASTUR/MTur 3º trimestre 2026 (ODbL). Município: Mateiros.`,
+  operating_hours: '08:00-12:00; 14h-18h',
+}));
+
 http.createServer((req, res) => {
   const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
   if (url.pathname === '/__e2e/luz-on' || url.pathname === '/__e2e/luz-off') {
@@ -105,7 +115,7 @@ http.createServer((req, res) => {
   if (down && m) { res.statusCode = 503; return res.end('{"code":503,"message":"unavailable","data":{}}'); }
   if (!m) { res.statusCode = 404; return res.end('{"code":404,"message":"not found","data":{}}'); }
   const items = scenario()[m[1]] ?? [];
-  if (luz && m[1] === 'places') items.push(...LUZ.map(([id, name, type]) => ({ ...place(id, name, type, 30), image: 'foto.gif' })));
+  if (luz && m[1] === 'places') items.push(...LUZ.map(([id, name, type]) => ({ ...place(id, name, type, 30), image: 'foto.gif' })), ...HOSPEDAGEM);
   const perPage = Number(url.searchParams.get('perPage') || 30);
   res.end(JSON.stringify({ page: 1, perPage, totalItems: items.length, totalPages: 1, items: items.slice(0, perPage) }));
 }).listen(PORT, '127.0.0.1', () => console.log(`mock-pb on :${PORT}`));

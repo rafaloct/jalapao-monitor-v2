@@ -28,7 +28,7 @@ export default function TerritoryMap(props: TerritoryMapProps) {
   if (!Inner) {
     return (
       <div className="isolate h-full">
-        <LoadingState label={labels.loadingMap} sublabel="" />
+        <LoadingState label={labels.loadingMap} />
       </div>
     );
   }

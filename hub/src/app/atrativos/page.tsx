@@ -128,10 +128,10 @@ export default async function AtrativosIndexPage({
                     {offer.place.name}
                   </p>
                   <p className="mt-1 font-display text-lg font-bold text-jalapao-text">
-                    {text.title}
+                    <span lang={text.lang.title}>{text.title}</span>
                   </p>
                   <p className="mt-1 text-sm text-jalapao-textMuted">
-                    {text.price ? `${text.price} · ` : ''}
+                    {text.price && <span lang={text.lang.price}>{text.price} · </span>}
                     {text.contact} · {interpolate(t.common.offersUntil, { time: fmtTimeBRT(new Date(offer.validTo)) })}
                   </p>
                   {text.original && (

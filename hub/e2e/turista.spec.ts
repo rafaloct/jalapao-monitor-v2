@@ -332,9 +332,10 @@ test.describe('mapa do turista', () => {
     // Idioma do navegador (Accept-Language), sem cookie do seletor.
     test.use({ locale: 'en-US' });
 
-    test('mapa traduzido e aviso de conteúdo em português', async ({ page }) => {
+    test('mapa e página traduzidos, sem aviso de conteúdo em português', async ({ page }) => {
     await page.goto('/atrativos');
-    await expect(page.getByText(/Content in Portuguese/)).toBeVisible();
+    await expect(page.getByText(/Content in Portuguese/)).toHaveCount(0);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.locator('.leaflet-container')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('Territory map')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Legend' })).toBeVisible();

@@ -80,7 +80,13 @@ export function rankWithThreshold(map: Map<string, number>, minPax: number, top:
 
 export function summarizeOrigins(
   arrivals: readonly ArrivalRecord[],
-  opts: { minPax?: number; top?: number } = {},
+  opts: {
+    minPax?: number;
+    top?: number;
+    others?: { cities: string; states: string; countries: string };
+    /** Nome do país no idioma da tela, pelo código ISO; padrão = rótulo gravado. */
+    countryName?: (code: string, label: string) => string;
+  } = {},
 ): OriginSummary {
   const minPax = opts.minPax ?? 5;
   const top = opts.top ?? 8;
@@ -118,7 +124,7 @@ export function summarizeOrigins(
           brasil += s.pax;
         } else {
           exterior += s.pax;
-          add(paises, s.label, s.pax);
+          add(paises, opts.countryName?.(s.code, s.label) ?? s.label, s.pax);
         }
       } else {
         notInformed += s.pax;
@@ -133,9 +139,9 @@ export function summarizeOrigins(
     brasil,
     exterior,
     tocantins,
-    cidades: rankWithThreshold(cidades, minPax, top, 'Outras cidades'),
-    ufs: rankWithThreshold(ufLabeled, minPax, top, 'Outros estados'),
-    paises: rankWithThreshold(paises, minPax, top, 'Outros países'),
+    cidades: rankWithThreshold(cidades, minPax, top, opts.others?.cities ?? 'Outras cidades'),
+    ufs: rankWithThreshold(ufLabeled, minPax, top, opts.others?.states ?? 'Outros estados'),
+    paises: rankWithThreshold(paises, minPax, top, opts.others?.countries ?? 'Outros países'),
   };
 }
 

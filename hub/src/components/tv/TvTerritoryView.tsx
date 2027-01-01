@@ -13,12 +13,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CapacityLevel } from '@/lib/types';
 import type { SituationLevel } from '@/lib/public-attractions';
-import { PLACE_TYPE_CONFIG, type PlaceType } from '@/lib/types';
+import { useAtrativosLang } from '@/components/atrativos/AtrativosLang';
+import { Rich } from '@/components/Rich';
+import { ATRATIVOS_I18N, interpolate, type AtrativosLang } from '@/lib/atrativos-i18n';
+import { territoryMapLabels } from '@/lib/fila-i18n';
+import { localizeOffer } from '@/lib/offer-i18n';
+import { TV_I18N, type TvDictionary } from '@/lib/tv-i18n';
+import type { PlaceType } from '@/lib/types';
 import type { TvPlaceSummary, TvTerritorySnapshot } from '@/lib/tv-metrics';
 import type { HospitalityMarker, MapMarkerProjection } from '@/lib/map-projection';
 import {
   OUTRAS_REGIOES,
-  TV_SCENES,
   applyTvFilters,
   placeRegion,
   regionShortLabel,
@@ -26,7 +31,6 @@ import {
 } from '@/lib/tv-filters';
 import TerritoryMap from '@/components/mapa/TerritoryMap';
 import { SITUATION_MARKER } from '@/lib/situation-colors';
-import { SITUATION_LABEL } from '@/lib/public-attractions';
 import { TvPlaceGlyph } from './TvPlaceGlyph';
 import { FlapDigits, FlapWord } from './TvFlap';
 import { TvControls } from './TvControls';
@@ -56,13 +60,12 @@ const SCENE_MS = 18_000;
 
 export const LEVEL_TONE: Record<
   CapacityLevel,
-  { chip: string; bar: string; text: string; label: string; flap: string; seg: string }
+  { chip: string; bar: string; text: string; flap: string; seg: string }
 > = {
   ok: {
     chip: 'bg-[#163B26] text-[#9AF0B8] ring-[#4ADE80]/40',
     bar: 'bg-[#34D399]',
     text: 'text-[#F4F1EA]',
-    label: 'Livre',
     flap: 'text-[#34D399]',
     seg: 'bg-[#34D399]',
   },
@@ -70,7 +73,6 @@ export const LEVEL_TONE: Record<
     chip: 'bg-[#3D2F0C] text-[#FDE68A] ring-[#F7C948]/50',
     bar: 'bg-[#FFC83D]',
     text: 'text-[#FFD66B]',
-    label: 'Movimentado',
     flap: 'text-[#FFC83D]',
     seg: 'bg-[#FFC83D]',
   },
@@ -78,7 +80,6 @@ export const LEVEL_TONE: Record<
     chip: 'bg-[#4A1717] text-[#FECACA] ring-[#F87171]/60',
     bar: 'bg-[#FF5A4E]',
     text: 'text-[#FF8A80]',
-    label: 'Lotado',
     flap: 'text-[#FF5A4E]',
     seg: 'bg-[#FF5A4E]',
   },
@@ -100,15 +101,11 @@ const NO_RECORD_TONE = {
   chip: 'bg-[#232428] text-[#D6D3CE] ring-[#8B8A86]/40',
   bar: 'bg-[#8B8A86]',
   text: 'text-[#BDBAB4]',
-  label: 'Sem registro',
   flap: 'text-[#BDBAB4]',
   seg: 'bg-[#8B8A86]',
 };
 
-const CLOSED_TONE = { ...NO_RECORD_TONE, label: 'Fechado' };
-
 function situationTone(level: SituationLevel) {
-  if (level === 'fechado') return CLOSED_TONE;
   const lv = SITUATION_LEVEL[level];
   return lv ? LEVEL_TONE[lv] : NO_RECORD_TONE;
 }
@@ -120,23 +117,25 @@ const ROWS_PER_PAGE = 9;
 const GRID_NARROW = 'grid-cols-[52px_minmax(0,1fr)_150px_140px_80px_200px]';
 const GRID_WIDE = 'grid-cols-[52px_minmax(0,1fr)_210px_210px_150px_210px_100px_200px]';
 
-function typeLabel(type: string): string {
-  return PLACE_TYPE_CONFIG[type as PlaceType]?.singular ?? type;
-}
-
-function typePlural(type: string): string {
-  return PLACE_TYPE_CONFIG[type as PlaceType]?.label ?? type;
+/** Palavra curta da placa: a mesma da página pública, com "sem registro" e "fechado" abreviados. */
+function boardStatus(level: SituationLevel, lang: AtrativosLang): string {
+  if (level === 'sem_registro') return TV_I18N[lang].noRecord;
+  if (level === 'fechado') return TV_I18N[lang].closed;
+  return ATRATIVOS_I18N[lang].situation[level];
 }
 
 /** Resumo legível do recorte, para o cabeçalho do quadro. */
-export function describeFilters(f: TvFilters): string {
+export function describeFilters(f: TvFilters, lang: AtrativosLang): string {
+  const t = TV_I18N[lang];
+  const types = ATRATIVOS_I18N[lang].placeType;
+  const status = { ok: 'livre', warn: 'movimentado', critical: 'lotado' } as const;
   const parts: string[] = [];
-  parts.push(f.tipos.length ? f.tipos.map(typePlural).join(' · ') : 'Todos os atrativos');
-  if (f.regioes.length) parts.push(f.regioes.map(regionShortLabel).join(' · '));
+  parts.push(f.tipos.length ? f.tipos.map((type) => types[type as PlaceType]?.plural ?? '').filter(Boolean).join(' · ') : t.board.all);
+  if (f.regioes.length) parts.push(f.regioes.map((r) => regionShortLabel(r, t.otherRegions)).join(' · '));
   if (f.situacoes.length) {
-    parts.push(f.situacoes.map((s) => LEVEL_TONE[s].label).join(' · '));
+    parts.push(f.situacoes.map((s) => ATRATIVOS_I18N[lang].situation[status[s]]).join(' · '));
   }
-  if (f.soMovimento) parts.push('com gente agora');
+  if (f.soMovimento) parts.push(t.board.withPeople);
   return parts.join('  /  ');
 }
 
@@ -169,7 +168,10 @@ function BoardRow({
   wide: boolean;
   onSelect: (placeId: string) => void;
 }) {
+  const { lang } = useAtrativosLang();
+  const typeLabel = ATRATIVOS_I18N[lang].placeType[item.place.type].singular;
   const { place, insidePax, queuePax, situation } = item;
+  const status = boardStatus(situation.level, lang);
   const tone = situationTone(situation.level);
   const noRecord = (situation.level === 'sem_registro' || situation.level === 'fechado') && insidePax === 0;
   const pct = place.occupancyRatio === null ? null : Math.min(999, Math.round(place.occupancyRatio * 100));
@@ -183,7 +185,7 @@ function BoardRow({
         type="button"
         data-row-button={place.id}
         onClick={() => onSelect(place.id)}
-        aria-label={`${place.name} — ${tone.label}. Ver de perto`}
+        aria-label={interpolate(TV_I18N[lang].board.seeCloser, { name: place.name, status })}
         className={`w-full text-left grid items-center gap-5 px-6 h-[66px] ${index % 2 ? 'bg-[#111214]' : 'bg-[#0D0E10]'} ${
           wide ? GRID_WIDE : GRID_NARROW
         } hover:bg-[#1A1B1E] focus-visible:outline-none focus-visible:ring-[5px] focus-visible:ring-inset focus-visible:ring-[#FFC83D] motion-safe:animate-[tvrow_.5s_cubic-bezier(.2,.7,.3,1)_both]`}
@@ -196,12 +198,12 @@ function BoardRow({
         </p>
         {!wide && (
           <p className="text-[18px] text-[#8B8A86] truncate">
-            {typeLabel(place.type)}
+            {typeLabel}
             {region ? ` · ${region}` : ''}
           </p>
         )}
       </div>
-      {wide && <p className="text-[22px] text-[#BDBAB4] truncate">{typeLabel(place.type)}</p>}
+      {wide && <p className="text-[22px] text-[#BDBAB4] truncate">{typeLabel}</p>}
       {wide && <p className="text-[22px] text-[#BDBAB4] truncate">{region ?? '—'}</p>}
       <div className="flex items-baseline justify-end gap-2 tabular-nums">
         {noRecord ? (
@@ -234,7 +236,7 @@ function BoardRow({
             aria-hidden="true"
           />
         )}
-        <FlapWord text={tone.label} tone={tone.flap} delayMs={delay + 120} className="w-[196px]" />
+        <FlapWord text={status} tone={tone.flap} delayMs={delay + 120} className="w-[196px]" />
       </div>
       </button>
     </li>
@@ -255,7 +257,7 @@ function SceneDots({ scenes, active }: { scenes: readonly string[]; active: numb
   );
 }
 
-function BoardHeader({ wide }: { wide: boolean }) {
+function BoardHeader({ wide, t }: { wide: boolean; t: TvDictionary['board'] }) {
   const cell = 'text-[15px] font-bold uppercase tracking-[0.22em] text-[#FFC83D]';
   return (
     <div
@@ -264,13 +266,13 @@ function BoardHeader({ wide }: { wide: boolean }) {
       }`}
     >
       <span />
-      <span className={cell}>Atrativo</span>
-      {wide && <span className={cell}>Tipo</span>}
-      {wide && <span className={cell}>Município</span>}
-      <span className={`${cell} text-right`}>Agora</span>
-      <span className={cell}>Ocupação</span>
-      <span className={`${cell} text-right`}>Fila</span>
-      <span className={`${cell} text-right`}>Situação</span>
+      <span className={cell}>{t.attraction}</span>
+      {wide && <span className={cell}>{t.type}</span>}
+      {wide && <span className={cell}>{t.municipality}</span>}
+      <span className={`${cell} text-right`}>{t.now}</span>
+      <span className={cell}>{t.occupancy}</span>
+      <span className={`${cell} text-right`}>{t.queue}</span>
+      <span className={`${cell} text-right`}>{t.status}</span>
     </div>
   );
 }
@@ -301,6 +303,8 @@ export function TvTerritoryView({
   offers = [],
   nowMs,
 }: TvTerritoryViewProps) {
+  const { lang } = useAtrativosLang();
+  const t = TV_I18N[lang];
   const wide = filters.layout === 'quadro';
 
   const rows = useMemo(() => applyTvFilters(snapshot.places, filters), [snapshot.places, filters]);
@@ -376,28 +380,29 @@ export function TvTerritoryView({
   }, [rows, filters.tipos]);
 
   const ticker = useMemo(() => {
+    const tick = TV_I18N[lang].ticker;
     const items: { id: string; text: string }[] = [];
     for (const r of rows) {
       if (r.situation.level === 'lotado') {
-        items.push({ id: `f-${r.place.id}`, text: `${r.place.name}: lotado agora` });
+        items.push({ id: `f-${r.place.id}`, text: interpolate(tick.full, { name: r.place.name }) });
       }
       if (r.queuePax > 0) {
         items.push({
           id: `q-${r.place.id}`,
-          text: `${r.place.name}: fila de ${r.queuePax} ${r.queuePax === 1 ? 'pessoa' : 'pessoas'}${
+          text:
+            interpolate(r.queuePax === 1 ? tick.queueOne : tick.queueMany, { name: r.place.name, count: r.queuePax }) +
             // Tempo já esperado pelo grupo mais antigo, não previsão.
-            r.maxQueueWaitMin > 0 ? ` · aguardando há até ${r.maxQueueWaitMin} min` : ''
-          }`,
+            (r.maxQueueWaitMin > 0 ? interpolate(tick.waiting, { minutes: r.maxQueueWaitMin }) : ''),
         });
       }
     }
     const visible = new Set(rows.map((r) => r.place.id));
     for (const offer of offers.filter((item) => visible.has(item.place.placeId))) {
+      const text = localizeOffer(offer, lang);
+      const until = interpolate(tick.until, { time: fmtTimeBRT(new Date(offer.validTo)) });
       items.push({
         id: `o-${offer.place.placeId}-${offer.validTo}`,
-        text: `${offer.place.name}: ${offer.title}${
-          offer.priceText ? ` · ${offer.priceText}` : ''
-        } · até ${fmtTimeBRT(new Date(offer.validTo))}`,
+        text: `${offer.place.name}: ${[text.title, text.price, until].filter(Boolean).join(' · ')}`,
       });
     }
     if (items.length === 0) {
@@ -405,18 +410,16 @@ export function TvTerritoryView({
       const allFree = rows.length > 0 && rows.every((r) => r.situation.level === 'livre');
       items.push({
         id: 'calm',
-        text: allFree
-          ? 'Todos os locais exibidos estão livres agora · boa visita!'
-          : 'Sem fila nem lotação registradas agora · boa visita!',
+        text: allFree ? tick.allFree : tick.calm,
       });
     }
-    items.push({ id: 'src', text: 'Lotação ao vivo registrada pelos monitores de campo do Jalapão Monitor' });
+    items.push({ id: 'src', text: tick.source });
     return items;
-  }, [rows, offers]);
+  }, [rows, offers, lang]);
 
   const visibleIds = useMemo(() => new Set(rows.map((r) => r.place.id)), [rows]);
   const scopedArrivals = useMemo(() => arrivals.filter((a) => visibleIds.has(a.placeId)), [arrivals, visibleIds]);
-  const sceneLabel = TV_SCENES.find((c) => c.id === scene)?.label ?? '';
+  const sceneLabel = t.scenes[scene];
   const filteredMarkers = useMemo(
     () => mapMarkers.filter((m) => visibleIds.has(m.placeId)),
     [mapMarkers, visibleIds],
@@ -471,13 +474,13 @@ export function TvTerritoryView({
 
   return (
     <main id="conteudo-tv" className="flex-1 min-h-0 flex flex-col bg-[#08090A]">
-      <h1 className="sr-only">Situação dos atrativos do Território do Jalapão</h1>
+      <h1 className="sr-only">{t.board.srTitle}</h1>
 
       {scene !== 'quadro' && (
         <div className="shrink-0 flex items-center justify-between gap-6 px-8 pt-6">
           <p className="text-[26px] font-bold text-[#ECEAE6] truncate">
             <span className="text-[#FFC83D] uppercase tracking-[0.12em]">{sceneLabel}</span>
-            <span className="ml-4 text-[22px] font-semibold text-[#8B8A86]">{describeFilters(filters)}</span>
+            <span className="ml-4 text-[22px] font-semibold text-[#8B8A86]">{describeFilters(filters, lang)}</span>
           </p>
           <SceneDots scenes={scenes} active={sceneIdx % scenes.length} />
         </div>
@@ -502,22 +505,22 @@ export function TvTerritoryView({
       <div className="flex-1 min-h-0 flex gap-6 px-8 pt-6">
         {/* Quadro */}
         <section
-          aria-label="Quadro de atrativos"
+          aria-label={t.board.label}
           className={`min-h-0 flex flex-col overflow-hidden ring-1 ring-[#2C2E33] bg-[#0D0E10] ${
             wide ? 'flex-1' : 'w-[1290px] shrink-0'
           }`}
         >
           <div className="flex items-center justify-between gap-6 px-6 h-[50px] bg-[#0B0B0C]">
             <p className="text-[22px] font-semibold text-[#ECEAE6] truncate">
-              <span className="text-[#FFC83D]">▸</span> {describeFilters(filters)}
-              <span className="ml-3 text-[#8B8A86] tabular-nums">{rows.length} locais</span>
-              <span className="ml-3 text-[#FFC83D]/85 font-medium">· toque num atrativo para ver de perto</span>
+              <span className="text-[#FFC83D]">▸</span> {describeFilters(filters, lang)}
+              <span className="ml-3 text-[#8B8A86] tabular-nums">{interpolate(t.board.places, { count: rows.length })}</span>
+              <span className="ml-3 text-[#FFC83D]/85 font-medium">{t.board.tapHint}</span>
             </p>
             {scenes.length > 1 && <SceneDots scenes={scenes} active={sceneIdx % scenes.length} />}
             {pages > 1 && (
               <div className="flex items-center gap-3 shrink-0">
                 <span className="text-[20px] font-semibold text-[#8B8A86] tabular-nums tracking-wider">
-                  PÁG {current + 1}/{pages}
+                  {interpolate(t.board.page, { current: current + 1, total: pages })}
                 </span>
                 <span className="flex gap-1.5" aria-hidden="true">
                   {Array.from({ length: pages }, (_, i) => (
@@ -530,14 +533,13 @@ export function TvTerritoryView({
               </div>
             )}
           </div>
-          <BoardHeader wide={wide} />
+          <BoardHeader wide={wide} t={t.board} />
           {visible.length === 0 ? (
             <div className="flex-1 grid place-items-center text-center px-10">
               <div className="space-y-3">
-                <p className="text-[34px] font-bold text-[#ECEAE6]">Nenhum local com estes filtros</p>
-                <p className="text-[22px] text-[#8B8A86]">
-                  Mexa o mouse ou aperte uma tecla e use{' '}
-                  <span className="text-[#FFC83D] font-semibold">Configurar</span> para mudar o que o telão mostra.
+                <p className="text-[34px] font-bold text-[#ECEAE6]">{t.board.noneTitle}</p>
+                <p className="text-[22px] text-[#8B8A86] [&_strong]:font-semibold [&_strong]:text-[#FFC83D]">
+                  <Rich text={t.board.noneBody} />
                 </p>
               </div>
             </div>
@@ -568,7 +570,7 @@ export function TvTerritoryView({
 
         {/* Mapa */}
         {!wide && (
-          <section aria-label="Mapa do território" className="flex-1 min-w-0 min-h-0 flex flex-col gap-3">
+          <section aria-label={t.board.mapLabel} className="flex-1 min-w-0 min-h-0 flex flex-col gap-3">
             <div className="flex-1 min-h-0 overflow-hidden ring-1 ring-[#2C2E33]">
               {filteredMarkers.length > 0 ? (
                 <TerritoryMap
@@ -579,10 +581,12 @@ export function TvTerritoryView({
                   variant="kiosk"
                   tiles="voyager"
                   onMarkerClick={onMarkerClick}
+                  labels={territoryMapLabels(lang)}
+                  lang={lang}
                 />
               ) : (
                 <div className="h-full grid place-items-center bg-[#0D0E10] text-[22px] text-[#8B8A86] px-8 text-center">
-                  Nenhum local deste recorte tem posição pública no mapa
+                  {t.board.noMap}
                 </div>
               )}
             </div>
@@ -598,7 +602,7 @@ export function TvTerritoryView({
                     }}
                     aria-hidden="true"
                   />
-                  {SITUATION_LABEL[lvl]}
+                  {ATRATIVOS_I18N[lang].situation[lvl]}
                 </span>
               ))}
             </div>
@@ -612,28 +616,28 @@ export function TvTerritoryView({
       <footer className="shrink-0 mt-4 border-t border-[#24262B] bg-[#0B0B0C]">
         <div className="flex items-center gap-12 px-8 h-[74px]">
           <Total
-            label="No local (água + fila)"
+            label={t.totals.onSite}
             value={totals.onSite}
-            unit="pessoas"
+            unit={t.totals.people}
             tone={totals.full > 0 ? 'text-[#FF8A80]' : 'text-[#34D399]'}
           />
-          <Total label="Hoje" value={totals.today} unit="visitas" />
+          <Total label={t.totals.today} value={totals.today} unit={t.totals.visits} />
           <Total
-            label="Em fila"
+            label={t.totals.inQueue}
             value={totals.queue}
-            unit="pessoas"
+            unit={t.totals.people}
             tone={totals.queue > 0 ? 'text-[#FFC83D]' : undefined}
           />
           <Total
-            label="Lotados"
+            label={t.totals.full}
             value={totals.full}
-            unit={totals.full === 1 ? 'local' : 'locais'}
+            unit={totals.full === 1 ? t.totals.place : t.totals.places}
             tone={totals.full > 0 ? 'text-[#FF5A4E]' : undefined}
           />
         </div>
         <div className="relative h-[50px] overflow-hidden bg-[#FFC83D] text-[#14110A]">
           <span className="absolute left-0 top-0 bottom-0 z-10 flex items-center px-6 bg-[#14110A] text-[#FFC83D] text-[16px] font-bold uppercase tracking-[0.22em]">
-            Avisos
+            {t.ticker.label}
           </span>
           <div className="flex h-full w-max items-center whitespace-nowrap pl-[150px] motion-safe:animate-[tvticker_60s_linear_infinite]">
             {[0, 1].map((copy) => (

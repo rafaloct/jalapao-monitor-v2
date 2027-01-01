@@ -14,6 +14,8 @@ export interface LocalizedOffer {
   meetingPoint: string | null;
   /** Há texto livre do local em português (sempre false em PT). */
   original: boolean;
+  /** `lang` de cada campo que ficou em português, para leitor de tela e tradutor do navegador. */
+  lang: { title?: 'pt-BR'; body?: 'pt-BR'; price?: 'pt-BR'; meetingPoint?: 'pt-BR' };
 }
 
 const PRICE_RE = /^R\$\s?(\d{1,3}(?:\.\d{3})*|\d+)(?:,(\d{2}))?(?:\s+por\s+(pessoa|casal|grupo|dia|noite))?$/i;
@@ -35,6 +37,16 @@ export function localizeOffer(offer: PublicDailyOffer, lang: AtrativosLang): Loc
   const templates: Record<string, string> = t.templates;
   const templateTitle = offer.templateRef ? templates[offer.templateRef] : undefined;
   const price = offer.priceText ? localizePrice(offer.priceText, lang) : null;
+  const meetingKey = offer.meetingPoint?.trim().toLowerCase() ?? '';
+  const meetingPoints: Record<string, string> = t.meetingPoints;
+  const meetingPoint = meetingPoints[meetingKey] ?? null;
+  const mark = (untranslated: boolean) => (lang !== 'pt' && untranslated ? ('pt-BR' as const) : undefined);
+  const langs = {
+    title: mark(!templateTitle),
+    body: mark(Boolean(offer.body)),
+    price: mark(Boolean(offer.priceText) && price === null),
+    meetingPoint: mark(Boolean(offer.meetingPoint) && meetingPoint === null),
+  };
   return {
     title: templateTitle ?? offer.title,
     body: offer.body,
@@ -45,12 +57,8 @@ export function localizeOffer(offer: PublicDailyOffer, lang: AtrativosLang): Loc
         : offer.contact === 'whatsapp_business'
           ? t.businessContact
           : t.onSite,
-    meetingPoint: offer.meetingPoint,
-    original:
-      lang !== 'pt' &&
-      (!templateTitle ||
-        Boolean(offer.body) ||
-        Boolean(offer.meetingPoint) ||
-        (Boolean(offer.priceText) && price === null)),
+    meetingPoint: meetingPoint ?? offer.meetingPoint,
+    original: Object.values(langs).some(Boolean),
+    lang: langs,
   };
 }

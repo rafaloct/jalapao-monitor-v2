@@ -26,7 +26,10 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react';
-import { PLACE_TYPE_CONFIG, type PlaceType } from '@/lib/types';
+import { useAtrativosLang } from '@/components/atrativos/AtrativosLang';
+import { ATRATIVOS_I18N, ATRATIVOS_LANGS, atrativosLocale, interpolate, type AtrativosDictionary } from '@/lib/atrativos-i18n';
+import { TV_I18N } from '@/lib/tv-i18n';
+import type { PlaceType } from '@/lib/types';
 import {
   DEFAULT_TV_FILTERS,
   TV_REGION_IDS,
@@ -58,21 +61,17 @@ interface TvControlsProps {
   page?: { current: number; total: number; onPrev: () => void; onNext: () => void };
 }
 
-const LEVEL_OPTIONS: { id: TvLevel; label: string; dot: string }[] = [
-  { id: 'ok', label: 'Livre', dot: 'bg-[#34D399]' },
-  { id: 'warn', label: 'Movimentado', dot: 'bg-[#FFC83D]' },
-  { id: 'critical', label: 'Lotado', dot: 'bg-[#FF5A4E]' },
-];
+const LEVEL_OPTIONS = [
+  { id: 'ok', status: 'livre', dot: 'bg-[#34D399]' },
+  { id: 'warn', status: 'movimentado', dot: 'bg-[#FFC83D]' },
+  { id: 'critical', status: 'lotado', dot: 'bg-[#FF5A4E]' },
+] as const satisfies readonly { id: TvLevel; status: keyof AtrativosDictionary['situation']; dot: string }[];
 
-const SORT_OPTIONS: { id: TvSort; label: string }[] = [
-  { id: 'situacao', label: 'Situação (lotados primeiro)' },
-  { id: 'pessoas', label: 'Mais pessoas agora' },
-  { id: 'nome', label: 'Nome (A–Z)' },
-];
-
-function typeLabel(t: string): string {
-  return PLACE_TYPE_CONFIG[t as PlaceType]?.label ?? t;
-}
+const SORT_OPTIONS = [
+  { id: 'situacao', label: 'orderStatus' },
+  { id: 'pessoas', label: 'orderPeople' },
+  { id: 'nome', label: 'orderName' },
+] as const satisfies readonly { id: TvSort; label: string }[];
 
 function toggle<T>(list: T[], v: T): T[] {
   return list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
@@ -114,6 +113,14 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 export function TvControls({ filters, places, focusedPlaceId, page }: TvControlsProps) {
+  const { lang, setLang } = useAtrativosLang();
+  const t = TV_I18N[lang].controls;
+  const base = ATRATIVOS_I18N[lang];
+  const typeName = useCallback(
+    (type: string, form: 'singular' | 'plural') => ATRATIVOS_I18N[lang].placeType[type as PlaceType][form],
+    [lang],
+  );
+  const regionName = (id: string) => regionShortLabel(id, TV_I18N[lang].otherRegions);
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -199,7 +206,7 @@ export function TvControls({ filters, places, focusedPlaceId, page }: TvControls
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch {
-      window.prompt('Copie o link desta configuração:', window.location.href);
+      window.prompt(t.copyPrompt, window.location.href);
     }
   }
 
@@ -222,10 +229,10 @@ export function TvControls({ filters, places, focusedPlaceId, page }: TvControls
     const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const q = norm(query).trim();
     return places
-      .filter((p) => !q || norm(p.name).includes(q) || norm(typeLabel(p.type)).includes(q))
-      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+      .filter((p) => !q || norm(p.name).includes(q) || norm(typeName(p.type, 'plural')).includes(q))
+      .sort((a, b) => a.name.localeCompare(b.name, atrativosLocale(lang)))
       .slice(0, 60);
-  }, [places, query]);
+  }, [places, query, lang, typeName]);
 
   const nActive = activeFilterCount(filters);
   const focusedName = places.find((p) => p.id === focusedPlaceId)?.name;
@@ -239,10 +246,10 @@ export function TvControls({ filters, places, focusedPlaceId, page }: TvControls
           type="button"
           onClick={() => focusPlace(null)}
           className="fixed bottom-[96px] left-6 z-[1200] inline-flex items-center gap-3 rounded-2xl bg-[#FFC83D] px-7 py-4 text-2xl font-bold text-[#14110A] shadow-lg shadow-black/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white"
-          title="Ver território inteiro (Esc)"
+          title={t.wholeTerritoryHint}
         >
           <ArrowLeft className="w-7 h-7" aria-hidden="true" />
-          Ver território inteiro
+          {t.wholeTerritory}
         </button>
       )}
 
@@ -259,7 +266,7 @@ export function TvControls({ filters, places, focusedPlaceId, page }: TvControls
               type="button"
               onClick={page.onPrev}
               className="p-3 text-[#D6D3CE] hover:text-[#FFC83D]"
-              aria-label="Página anterior"
+              aria-label={t.previousPage}
             >
               <ChevronLeft className="w-6 h-6" />
             </button>
@@ -270,7 +277,7 @@ export function TvControls({ filters, places, focusedPlaceId, page }: TvControls
               type="button"
               onClick={page.onNext}
               className="p-3 text-[#D6D3CE] hover:text-[#FFC83D]"
-              aria-label="Próxima página"
+              aria-label={t.nextPage}
             >
               <ChevronRight className="w-6 h-6" />
             </button>
@@ -280,8 +287,8 @@ export function TvControls({ filters, places, focusedPlaceId, page }: TvControls
           type="button"
           onClick={toggleFullscreen}
           className="p-3.5 rounded-xl bg-[#0B0B0C]/90 ring-1 ring-[#2C2E33] text-[#D6D3CE] hover:text-[#FFC83D] backdrop-blur"
-          aria-label={fullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
-          title="Tela cheia (F)"
+          aria-label={fullscreen ? t.exitFullscreen : t.fullscreen}
+          title={t.fullscreenHint}
         >
           {fullscreen ? <Minimize className="w-6 h-6" /> : <Maximize className="w-6 h-6" />}
         </button>
@@ -290,10 +297,10 @@ export function TvControls({ filters, places, focusedPlaceId, page }: TvControls
           onClick={() => setOpen((o) => !o)}
           className="inline-flex items-center gap-2.5 px-5 py-3.5 rounded-xl bg-[#0B0B0C]/90 ring-2 ring-[#BDBAB4] text-[#F4F1EA] text-lg font-bold backdrop-blur hover:ring-[#FFC83D] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FFC83D]"
           aria-expanded={open}
-          title="Configurar (C)"
+          title={t.configureHint}
         >
           <SlidersHorizontal className="w-6 h-6" aria-hidden="true" />
-          Configurar
+          {t.configure}
           {nActive > 0 && (
             <span className="ml-1 rounded-md bg-[#FFC83D] text-[#14110A] px-2 py-0.5 text-sm tabular-nums">
               {nActive}
@@ -304,40 +311,50 @@ export function TvControls({ filters, places, focusedPlaceId, page }: TvControls
 
       {/* Painel lateral */}
       {open && (
-        <div className="fixed inset-0 z-[1100]" role="dialog" aria-modal="true" aria-label="Configurar telão">
+        <div className="fixed inset-0 z-[1100]" role="dialog" aria-modal="true" aria-label={t.dialog}>
           <button
             type="button"
             className="absolute inset-0 bg-black/50"
-            aria-label="Fechar"
+            aria-label={t.close}
             onClick={() => setOpen(false)}
           />
           <aside className="absolute top-0 right-0 h-full w-[560px] max-w-full bg-[#0F1012] ring-1 ring-[#2C2E33] shadow-2xl flex flex-col text-[#ECEAE6]">
             <header className="flex items-center justify-between px-7 py-5 border-b border-[#24262B]">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#FFC83D]">Telão</p>
-                <h2 className="text-2xl font-bold">Configurar exibição</h2>
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#FFC83D]">{t.display}</p>
+                <h2 className="text-2xl font-bold">{t.title}</h2>
                 <p className="mt-1 text-base text-[#A3A19C]">
-                  Para a instalação da TV. Para ver um atrativo, basta tocar nele no mapa ou no quadro.
+                  {t.lead}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
                 className="p-2 rounded-lg text-[#A3A19C] hover:text-white"
-                aria-label="Fechar"
+                aria-label={t.close}
               >
                 <X className="w-7 h-7" />
               </button>
             </header>
 
             <div className="flex-1 overflow-y-auto px-7 py-6 space-y-7">
-              <Section title="O que mostrar">
+              <Section title={t.language}>
+                <div className="flex flex-wrap gap-2">
+                  {ATRATIVOS_LANGS.map((option) => (
+                    <Chip key={option} active={option === lang} onClick={() => setLang(option)}>
+                      {base.common.languageNames[option]}
+                    </Chip>
+                  ))}
+                </div>
+              </Section>
+
+              <Section title={t.whatToShow}>
                 <div className="grid grid-cols-2 gap-2">
                   <Chip active={!focusedPlaceId} onClick={() => focusPlace(null)}>
-                    Território inteiro
+                    {t.territory}
                   </Chip>
                   <Chip active={Boolean(focusedPlaceId)} onClick={() => searchRef.current?.focus()}>
-                    {focusedName ? `Atrativo: ${focusedName}` : 'Um atrativo específico'}
+                    {focusedName ? interpolate(t.focused, { name: focusedName }) : t.oneAttraction}
                   </Chip>
                 </div>
                 <label className="relative block">
@@ -346,7 +363,8 @@ export function TvControls({ filters, places, focusedPlaceId, page }: TvControls
                     ref={searchRef}
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Buscar atrativo pelo nome ou tipo…"
+                    aria-label={t.search}
+                    placeholder={t.search}
                     className="w-full rounded-lg bg-[#17181B] ring-1 ring-[#2C2E33] focus:ring-[#FFC83D] outline-none pl-11 pr-3 py-3 text-base placeholder:text-[#8B8A86]"
                   />
                 </label>
@@ -365,37 +383,37 @@ export function TvControls({ filters, places, focusedPlaceId, page }: TvControls
                       >
                         <span className="font-semibold truncate">{p.name}</span>
                         <span className="text-sm text-[#8B8A86] shrink-0">
-                          {PLACE_TYPE_CONFIG[p.type as PlaceType]?.singular ?? p.type}
+                          {typeName(p.type, 'singular')}
                         </span>
                       </button>
                     </li>
                   ))}
                   {matches.length === 0 && (
-                    <li className="px-4 py-3 text-[#8B8A86]">Nenhum atrativo encontrado.</li>
+                    <li className="px-4 py-3 text-[#8B8A86]">{t.noMatch}</li>
                   )}
                 </ul>
               </Section>
 
-              <Section title="Tipo de local">
+              <Section title={t.placeType}>
                 <div className="flex flex-wrap gap-2">
-                  {typeCounts.map(([t, n]) => (
+                  {typeCounts.map(([type, n]) => (
                     <Chip
-                      key={t}
-                      active={filters.tipos.includes(t)}
-                      onClick={() => setFilters({ tipos: toggle(filters.tipos, t) })}
+                      key={type}
+                      active={filters.tipos.includes(type)}
+                      onClick={() => setFilters({ tipos: toggle(filters.tipos, type) })}
                     >
-                      {typeLabel(t)} <span className="opacity-60 tabular-nums">{n}</span>
+                      {typeName(type, 'plural')} <span className="opacity-60 tabular-nums">{n}</span>
                     </Chip>
                   ))}
                 </div>
                 {filters.tipos.length === 0 && (
                   <p className="text-sm text-[#8B8A86]">
-                    Sem tipo marcado: atrativos de visita e qualquer local com movimento agora.
+                    {t.noTypeNote}
                   </p>
                 )}
               </Section>
 
-              <Section title="Município">
+              <Section title={t.municipality}>
                 <div className="flex flex-wrap gap-2">
                   {regionCounts.map(([r, n]) => (
                     <Chip
@@ -403,13 +421,13 @@ export function TvControls({ filters, places, focusedPlaceId, page }: TvControls
                       active={filters.regioes.includes(r)}
                       onClick={() => setFilters({ regioes: toggle(filters.regioes, r) })}
                     >
-                      {regionShortLabel(r)} <span className="opacity-60 tabular-nums">{n}</span>
+                      {regionName(r)} <span className="opacity-60 tabular-nums">{n}</span>
                     </Chip>
                   ))}
                 </div>
               </Section>
 
-              <Section title="Situação agora">
+              <Section title={t.statusNow}>
                 <div className="flex flex-wrap gap-2">
                   {LEVEL_OPTIONS.map((l) => (
                     <Chip
@@ -418,65 +436,65 @@ export function TvControls({ filters, places, focusedPlaceId, page }: TvControls
                       onClick={() => setFilters({ situacoes: toggle(filters.situacoes, l.id) })}
                     >
                       <span className={`w-2.5 h-2.5 rounded-full ${l.dot}`} aria-hidden="true" />
-                      {l.label}
+                      {base.situation[l.status]}
                     </Chip>
                   ))}
                   <Chip
                     active={filters.soMovimento}
                     onClick={() => setFilters({ soMovimento: !filters.soMovimento })}
                   >
-                    Só com gente agora
+                    {t.onlyWithPeople}
                   </Chip>
                 </div>
               </Section>
 
-              <Section title="Ordem">
+              <Section title={t.order}>
                 <div className="flex flex-wrap gap-2">
                   {SORT_OPTIONS.map((s) => (
                     <Chip key={s.id} active={filters.ordem === s.id} onClick={() => setFilters({ ordem: s.id })}>
-                      {s.label}
+                      {t[s.label]}
                     </Chip>
                   ))}
                 </div>
               </Section>
 
-              <Section title="Cenas que alternam">
+              <Section title={t.scenes}>
                 <div className="flex flex-wrap gap-2">
                   {TV_SCENES.map((c) => (
                     <Chip
-                      key={c.id}
-                      active={filters.cenas.includes(c.id)}
+                      key={c}
+                      active={filters.cenas.includes(c)}
                       onClick={() => {
-                        const nextScenes = toggle(filters.cenas, c.id);
+                        const nextScenes = toggle(filters.cenas, c);
                         // Nunca deixa o telão sem cena.
                         if (nextScenes.length > 0) setFilters({ cenas: nextScenes });
                       }}
                     >
-                      {c.label}
+                      {TV_I18N[lang].scenes[c]}
                     </Chip>
                   ))}
                 </div>
                 <p className="text-sm text-[#8B8A86]">
-                  O quadro passa por todas as páginas; cada outra cena fica 18 s. Filtros valem para todas.
+                  {t.scenesNote}
                 </p>
               </Section>
 
-              <Section title="Layout e ritmo">
+              <Section title={t.layout}>
                 <div className="flex flex-wrap gap-2">
                   <Chip
                     active={filters.layout === 'quadro-mapa'}
                     onClick={() => setFilters({ layout: 'quadro-mapa' })}
                   >
-                    Quadro + mapa
+                    {t.boardMap}
                   </Chip>
                   <Chip active={filters.layout === 'quadro'} onClick={() => setFilters({ layout: 'quadro' })}>
-                    Só o quadro
+                    {t.boardOnly}
                   </Chip>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {TV_RITMOS.map((s) => (
                     <Chip key={s} active={filters.ritmo === s} onClick={() => setFilters({ ritmo: s })}>
-                      Troca a cada {s}s
+                      {interpolate(t.pace, { seconds: s })}
                     </Chip>
                   ))}
                 </div>
@@ -490,7 +508,7 @@ export function TvControls({ filters, places, focusedPlaceId, page }: TvControls
                 className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#FFC83D] text-[#14110A] font-bold py-3"
               >
                 {copied ? <Check className="w-5 h-5" /> : <Link2 className="w-5 h-5" />}
-                {copied ? 'Link copiado' : 'Copiar link desta tela'}
+                {copied ? t.copied : t.copy}
               </button>
               <button
                 type="button"
@@ -502,10 +520,10 @@ export function TvControls({ filters, places, focusedPlaceId, page }: TvControls
                 className="inline-flex items-center justify-center gap-2 rounded-lg ring-1 ring-[#2C2E33] text-[#D6D3CE] font-semibold py-3 hover:ring-[#FFC83D]/60"
               >
                 <RotateCcw className="w-5 h-5" />
-                Voltar ao padrão
+                {t.reset}
               </button>
               <p className="col-span-2 text-sm text-[#8B8A86]">
-                Salve o link como página inicial do navegador da TV. Atalhos: F tela cheia · C configurar · ← → páginas.
+                {t.footer}
               </p>
             </footer>
           </aside>

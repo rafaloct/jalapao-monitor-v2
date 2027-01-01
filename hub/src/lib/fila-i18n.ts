@@ -446,6 +446,7 @@ export interface TerritoryMapLabels {
   layerUnavailable: string;
   zoomIn: string;
   zoomOut: string;
+  mapLibrary: string;
   /** Camadas públicas por id de `mapa-fontes.ts`: nome e crédito da fonte. */
   publicSources: Record<PublicSourceId, { label: string; attribution: string }>;
   publicSourceCredit: string;
@@ -502,6 +503,7 @@ export const TERRITORY_MAP_I18N: Record<FilaLang, TerritoryMapLabels> = {
     layerUnavailable: '{label} indisponível agora. Voltamos ao mapa claro.',
     zoomIn: 'Aproximar',
     zoomOut: 'Afastar',
+    mapLibrary: 'Biblioteca de mapas interativos',
     publicSources: {
       'ibge-malha-municipal': { label: 'Malha municipal (IBGE)', attribution: 'IBGE - Malha Municipal' },
       'icmbio-uc': { label: 'Unidades de Conservação federais (ICMBio)', attribution: 'ICMBio - Limites das UCs Federais' },
@@ -555,6 +557,7 @@ export const TERRITORY_MAP_I18N: Record<FilaLang, TerritoryMapLabels> = {
     layerUnavailable: '{label} is unavailable right now. Back to the light map.',
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
+    mapLibrary: 'Interactive map library',
     publicSources: {
       'ibge-malha-municipal': { label: 'Municipal boundaries (IBGE)', attribution: 'IBGE – Municipal boundaries' },
       'icmbio-uc': { label: 'Federal protected areas (ICMBio)', attribution: 'ICMBio – Federal protected area boundaries' },
@@ -608,6 +611,7 @@ export const TERRITORY_MAP_I18N: Record<FilaLang, TerritoryMapLabels> = {
     layerUnavailable: '{label} no está disponible ahora. Volvimos al mapa claro.',
     zoomIn: 'Acercar',
     zoomOut: 'Alejar',
+    mapLibrary: 'Biblioteca de mapas interactivos',
     publicSources: {
       'ibge-malha-municipal': { label: 'Límites municipales (IBGE)', attribution: 'IBGE – Límites municipales' },
       'icmbio-uc': { label: 'Áreas protegidas federales (ICMBio)', attribution: 'ICMBio – Límites de las áreas protegidas federales' },

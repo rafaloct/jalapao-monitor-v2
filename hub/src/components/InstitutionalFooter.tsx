@@ -3,7 +3,6 @@
 import { useAtrativosLang } from "@/components/atrativos/AtrativosLang";
 import { BrandLogos } from "@/components/BrandLogos";
 import { PROJECT_CREDIT } from "@/lib/brand";
-import { PRIVACY_PATH, TERMS_PATH } from "@/lib/legal-identity";
 
 /** Funções da equipe; o rótulo por idioma fica em `institutional.roles`. */
 type TeamRole = "coordenador_geral" | "professor_pesquisador" | "professor_extensionista" | "discente";
@@ -127,8 +126,8 @@ export function InstitutionalFooter({
               apenas links dentro do escopo do app do turista. */}
           <nav aria-label={t.linksLabel} style={{ display: "flex", gap: "16px", flexWrap: "wrap", fontSize: "0.85rem" }}>
             <a href="/atrativos" style={{ color: "#FBF9F5", textDecoration: "underline" }}>{t.attractionsNow}</a>
-            <a href={PRIVACY_PATH} style={{ color: "#FBF9F5", textDecoration: "underline" }}>{t.privacy}</a>
-            <a href={TERMS_PATH} style={{ color: "#D99B26", textDecoration: "underline" }}>{t.terms}</a>
+            <a href="/atrativos/privacidade" style={{ color: "#FBF9F5", textDecoration: "underline" }}>{t.privacy}</a>
+            <a href="/atrativos/termos" style={{ color: "#D99B26", textDecoration: "underline" }}>{t.terms}</a>
           </nav>
         </div>
 

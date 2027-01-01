@@ -261,6 +261,15 @@ function situationIcon(
   return icon;
 }
 
+/** Crédito da biblioteca no idioma da página (o padrão do Leaflet é em inglês). */
+function LibraryCredit({ title }: { title: string }) {
+  const map = useMap();
+  useEffect(() => {
+    map.attributionControl?.setPrefix(`<a href="https://leafletjs.com" title="${title}">Leaflet</a>`);
+  }, [map, title]);
+  return null;
+}
+
 /** Rótulos conscientes de zoom: reporta o zoom corrente para o pai. */
 function ZoomTracker({ onChange }: { onChange: (z: number) => void }) {
   const map = useMap();
@@ -905,6 +914,7 @@ export default function TerritoryMapInner({
           {variant !== 'kiosk' && <ZoomControl key={lang} position="bottomright" zoomInTitle={labels.zoomIn} zoomOutTitle={labels.zoomOut} />}
           <FitBounds markers={markers} anchorSlug={anchorSlug} focusClusterId={focusClusterId} />
           <InteractionControl active={interactive} />
+          <LibraryCredit title={labels.mapLibrary} />
           <ZoomTracker onChange={setZoom} />
         </MapContainer>
         {/*

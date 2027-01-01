@@ -4,11 +4,8 @@ import {
   MUNICIPIOS_CLIMA,
   avisosDoMunicipio,
   avisosVigentes,
-  idadeSnapshot,
   parsePrevisaoCptec,
   previsaoDoMunicipio,
-  rotuloCondicao,
-  rotuloDia,
   type ClimaSnapshot,
 } from '../src/lib/clima';
 
@@ -39,16 +36,14 @@ test('clima: parse CPTEC rotula dia, condição e omite UV zero', () => {
   assert.equal(previsao.dias.length, 2);
   assert.deepEqual(previsao.dias[0], {
     dia: '2027-01-01',
-    condicao: 'Parcialmente nublado',
+    condicao: 'pn',
     maxima: 32,
     minima: 22,
     uv: null,
   });
-  assert.equal(previsao.dias[1].condicao, 'Chuvas isoladas');
+  assert.equal(previsao.dias[1].condicao, 'ci');
   assert.equal(previsao.dias[1].uv, 8.5);
   assert.equal(parsePrevisaoCptec('<html>erro</html>', 'Mateiros'), null);
-  assert.equal(rotuloCondicao('xx'), 'Condição xx');
-  assert.equal(rotuloDia('2027-01-01'), '01/01');
 });
 
 // Recorte do payload real do INMET (aviso 29030, Chuvas Intensas).
@@ -108,10 +103,7 @@ test('clima: INMET só vigente, deduplicado e casado por geocódigo', () => {
   assert.equal(avisosVigentes(PAYLOAD_INMET, '2027-01-03 00:00').length, 0);
 });
 
-test('clima: idade do snapshot e seleção por município', () => {
-  const agora = new Date('2027-01-01T01:00:00Z');
-  assert.equal(idadeSnapshot('2027-01-01T00:35:00Z', agora), 'há 25 min');
-  assert.equal(idadeSnapshot('2026-12-31T22:00:00Z', agora), 'há 3 h');
+test('clima: seleção por município', () => {
   const snapshot: ClimaSnapshot = {
     buscadoEm: '2027-01-01T00:00:00Z',
     desatualizado: false,

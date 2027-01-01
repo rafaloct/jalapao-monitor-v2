@@ -148,15 +148,15 @@ export default async function GuiaPage() {
                     key={`${o.place.placeId}-${o.title}-${o.validFrom}`}
                     className="rounded-2xl border border-jalapao-border bg-jalapao-surface p-4 text-sm"
                   >
-                    <p className="font-semibold">{text.title}</p>
+                    <p lang={text.lang.title} className="font-semibold">{text.title}</p>
                     <p className="text-jalapao-textMuted">
                       {o.place.name}
-                      {text.price ? ` · ${text.price}` : ''}
+                      {text.price && <span lang={text.lang.price}> · {text.price}</span>}
                     </p>
-                    {text.body && <p className="mt-1">{text.body}</p>}
+                    {text.body && <p lang={text.lang.body} className="mt-1">{text.body}</p>}
                     <p className="mt-1 text-xs text-jalapao-textMuted">
                       {interpolate(t.offerUntil, { time: timeOf(o.validTo) })} · {text.contact}
-                      {text.meetingPoint ? ` · ${text.meetingPoint}` : ''}
+                      {text.meetingPoint && <span lang={text.lang.meetingPoint}> · {text.meetingPoint}</span>}
                     </p>
                     {text.original && (
                       <p className="mt-1 text-xs text-jalapao-textMuted">{ATRATIVOS_I18N[lang].offers.originalNote}</p>

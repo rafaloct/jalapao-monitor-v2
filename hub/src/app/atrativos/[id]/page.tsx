@@ -333,14 +333,15 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
                     className="py-3 first:pt-0 last:pb-0"
                   >
                     <p className="font-display text-lg font-bold text-jalapao-text">
-                      {text.title}
-                      {text.price ? ` · ${text.price}` : ''}
+                      <span lang={text.lang.title}>{text.title}</span>
+                      {text.price && <span lang={text.lang.price}> · {text.price}</span>}
                     </p>
                     {text.body && (
-                      <p className="mt-1 text-jalapao-text">{text.body}</p>
+                      <p lang={text.lang.body} className="mt-1 text-jalapao-text">{text.body}</p>
                     )}
                     <p className="mt-1 text-sm text-jalapao-textMuted">
-                      {text.meetingPoint ? `${text.contact} · ${text.meetingPoint}` : text.contact}
+                      {text.contact}
+                      {text.meetingPoint && <span lang={text.lang.meetingPoint}> · {text.meetingPoint}</span>}
                       {' · '}
                       {interpolate(t.common.offersUntil, { time: fmtTimeBRT(new Date(offer.validTo)) })}
                       {offer.maxPax ? ` · ${interpolate(t.common.offersSpots, { count: offer.maxPax })}` : ''}

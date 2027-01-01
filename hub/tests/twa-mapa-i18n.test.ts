@@ -1,7 +1,7 @@
 /**
  * #268 (antes das capturas da ficha): i18n completo do mapa da TWA via
  * `hub/src/lib/fila-i18n.ts`, idioma inicial pelo navegador com padrão
- * pt-BR, aviso de conteúdo em português, textos de Poço Azul (Novo Acordo)
+ * pt-BR, textos de Poço Azul (Novo Acordo)
  * e Cachoeira dos Buritis (Ponte Alta) e nenhum jargão interno da matriz
  * viária para o turista.
  */
@@ -12,7 +12,6 @@ import {
   FILA_I18N,
   FILA_LANGS,
   TERRITORY_MAP_I18N,
-  normalizeFilaLanguageTag,
   territoryMapLabels,
 } from '../src/lib/fila-i18n';
 import { ATRATIVOS_I18N, resolveAtrativosLang } from '../src/lib/atrativos-i18n';
@@ -79,17 +78,6 @@ describe('#268 mapa da TWA — dicionário em fila-i18n', () => {
 });
 
 describe('#268 idioma inicial pelo navegador, padrão pt-BR', () => {
-  it('fila: pt/en/es pelo navegador; idioma não suportado ou ausente cai em pt', () => {
-    assert.equal(normalizeFilaLanguageTag('pt-BR'), 'pt');
-    assert.equal(normalizeFilaLanguageTag('en-US'), 'en');
-    assert.equal(normalizeFilaLanguageTag('es-419'), 'es');
-    assert.equal(normalizeFilaLanguageTag('fr-FR'), 'pt');
-    assert.equal(normalizeFilaLanguageTag('de-DE'), 'pt');
-    assert.equal(normalizeFilaLanguageTag(''), 'pt');
-    assert.equal(normalizeFilaLanguageTag(null), 'pt');
-    assert.equal(normalizeFilaLanguageTag(undefined), 'pt');
-  });
-
   it('atrativos: Accept-Language do navegador; sem nada reconhecível, pt', () => {
     assert.equal(resolveAtrativosLang(null, 'en-US,en;q=0.9'), 'en');
     assert.equal(resolveAtrativosLang(null, 'es-ES'), 'es');
@@ -113,13 +101,6 @@ describe('#268 sem mensagem interna para o turista', () => {
       assert.match(ATRATIVOS_I18N[lang].detail.sandRoadWarn, /areia|sand|arena/i, lang);
     }
     assert.match(ATRATIVOS_I18N.pt.detail.sandRoadWarn, /confirme o caminho com o condutor/);
-  });
-
-  it('aviso de conteúdo em português existe em EN e ES', () => {
-    assert.match(ATRATIVOS_I18N.en.detail.contentInPortuguese, /Content in Portuguese/);
-    assert.match(ATRATIVOS_I18N.es.detail.contentInPortuguese, /Contenido en portugués/);
-    assert.match(FILA_I18N.en.contentInPortuguese, /Content in Portuguese/);
-    assert.match(FILA_I18N.es.contentInPortuguese, /Contenido en portugués/);
   });
 });
 

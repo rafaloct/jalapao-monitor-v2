@@ -304,6 +304,8 @@ const pt = {
     },
     pricePer: '{price} por {unit}',
     priceUnits: { pessoa: 'pessoa', casal: 'casal', grupo: 'grupo', dia: 'dia', noite: 'noite' },
+    /** Pontos de encontro mais comuns; os demais ficam como o local escreveu. */
+    meetingPoints: { portaria: 'Portaria', 'recepção': 'Recepção', recepcao: 'Recepção' },
     originalNote: 'Aviso publicado pelo local em português.',
   },
   hospitality: {
@@ -672,6 +674,8 @@ export const ATRATIVOS_I18N: Record<AtrativosLang, AtrativosDictionary> = {
       },
       pricePer: '{price} per {unit}',
       priceUnits: { pessoa: 'person', casal: 'couple', grupo: 'group', dia: 'day', noite: 'night' },
+      /** Pontos de encontro mais comuns; os demais ficam como o local escreveu. */
+      meetingPoints: { portaria: 'Entrance', 'recepção': 'Reception', recepcao: 'Reception' },
       originalNote: 'Notice published by the venue in Portuguese.',
     },
     hospitality: {
@@ -1036,6 +1040,8 @@ export const ATRATIVOS_I18N: Record<AtrativosLang, AtrativosDictionary> = {
       },
       pricePer: '{price} por {unit}',
       priceUnits: { pessoa: 'persona', casal: 'pareja', grupo: 'grupo', dia: 'día', noite: 'noche' },
+      /** Pontos de encontro mais comuns; os demais ficam como o local escreveu. */
+      meetingPoints: { portaria: 'Entrada', 'recepção': 'Recepción', recepcao: 'Recepción' },
       originalNote: 'Aviso publicado por el establecimiento en portugués.',
     },
     hospitality: {

@@ -533,7 +533,7 @@ export default function QueueStatusClient({ lookup }: Props) {
                       ? '🥾'
                       : '📢'}
               </span>
-              <span className="font-medium text-jalapao-text">
+              <span lang="pt-BR" className="font-medium text-jalapao-text">
                 {e.title}
                 {e.timeLabel ? (
                   <span className="text-jalapao-textMuted"> · {e.timeLabel}</span>
@@ -557,7 +557,7 @@ export default function QueueStatusClient({ lookup }: Props) {
           {offers.map(({ offer, text }, index) => (
             <li key={`${offer.place.placeId}-${offer.title}-${index}`}>
               <div className="flex items-baseline justify-between gap-3">
-                <p className="font-display text-xl font-bold text-jalapao-text">
+                <p lang={text.lang.title} className="font-display text-xl font-bold text-jalapao-text">
                   {text.title}
                 </p>
                 {text.price && (
@@ -567,17 +567,13 @@ export default function QueueStatusClient({ lookup }: Props) {
                 )}
               </div>
               {text.body && (
-                <p className="mt-1 text-jalapao-textMuted">{text.body}</p>
+                <p lang={text.lang.body} className="mt-1 text-jalapao-textMuted">{text.body}</p>
               )}
               <p className="mt-1 text-sm text-jalapao-textMuted">
-                {[
-                  text.contact,
-                  text.meetingPoint,
-                  interpolate(t.offerUntil, { time: fmtTimeBRT(new Date(offer.validTo)) }),
-                  offer.maxPax ? interpolate(t.offerSpots, { count: offer.maxPax }) : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
+                {text.contact}
+                {text.meetingPoint && <span lang={text.lang.meetingPoint}> · {text.meetingPoint}</span>}
+                {` · ${interpolate(t.offerUntil, { time: fmtTimeBRT(new Date(offer.validTo)) })}`}
+                {offer.maxPax ? ` · ${interpolate(t.offerSpots, { count: offer.maxPax })}` : ''}
               </p>
               {text.original && (
                 <p className="mt-1 text-xs text-jalapao-textMuted">{ATRATIVOS_I18N[lang].offers.originalNote}</p>

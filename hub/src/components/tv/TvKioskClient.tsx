@@ -3,6 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { MapPin, RefreshCw, Tv } from 'lucide-react';
+import { useAtrativosLang } from '@/components/atrativos/AtrativosLang';
+import { Rich } from '@/components/Rich';
+import { interpolate } from '@/lib/atrativos-i18n';
+import { TV_I18N } from '@/lib/tv-i18n';
 import { resolveNearbyPlaces } from '@/lib/nearby-places';
 import { projectHospitalityMarkers, projectMapMarkers } from '@/lib/map-projection';
 import { resolveCanonicalRoadSlug } from '@/lib/jalapao-roads';
@@ -30,11 +34,12 @@ import type { ArrivalRecord } from '@/lib/tv-insights';
 import type { PublicDailyOffer } from '@/lib/daily-offers';
 import type { TvSnapshotPayload } from '@/lib/tv-server';
 export function TvKioskSkeleton() {
+  const t = TV_I18N[useAtrativosLang().lang];
   return (
     <div
       className="min-h-screen flex flex-col bg-[#08090A] text-[#F4F1EA]"
       aria-busy="true"
-      aria-label="Carregando painel TV Kiosk"
+      aria-label={t.loadingLabel}
     >
       <div className="w-full border-b border-[#2E2723] bg-[#13100E] h-20" />
       <div className="w-full flex-1 max-w-[1840px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
@@ -44,7 +49,7 @@ export function TvKioskSkeleton() {
             aria-hidden="true"
           />
           <p className="font-display text-lg font-semibold">
-            Sincronizando ocupação e fluxo do Território do Jalapão...
+            {t.syncing}
           </p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -70,6 +75,8 @@ export function TvKioskSkeleton() {
 }
 
 export function TvKioskClient() {
+  const { lang } = useAtrativosLang();
+  const t = TV_I18N[lang];
   const searchParams = useSearchParams();
   const placeParam = searchParams.get('place');
   const hasPlaceParam = Boolean(placeParam && placeParam.trim().length > 0);
@@ -200,6 +207,7 @@ export function TvKioskClient() {
         todayReservations,
         legacyToday,
         clockNow.getTime(),
+        lang,
       ),
     [
       places,
@@ -209,6 +217,7 @@ export function TvKioskClient() {
       todayReservations,
       legacyToday,
       clockNow,
+      lang,
     ],
   );
 
@@ -302,12 +311,10 @@ export function TvKioskClient() {
             <Tv className="w-8 h-8" />
           </span>
           <h1 className="font-display text-3xl font-bold text-[#FAF6F3]">
-            {syncError ? 'Sem conexão com o servidor' : 'Nenhum atrativo ativo no momento'}
+            {syncError ? t.offlineTitle : t.emptyTitle}
           </h1>
           <p className="text-base text-[#CFC3BC] max-w-xl">
-            {syncError
-              ? `Tentando de novo a cada ${pollIntervalSeconds} s. Os dados aparecem assim que a conexão voltar.`
-              : `Este painel atualiza sozinho a cada ${pollIntervalSeconds} s.`}
+            {interpolate(syncError ? t.offlineBody : t.emptyBody, { seconds: pollIntervalSeconds })}
           </p>
         </main>
       ) : hasPlaceParam && !focusedSummary ? (
@@ -316,11 +323,11 @@ export function TvKioskClient() {
             <div className="flex items-center gap-3 text-[#FDE047]">
               <MapPin className="w-6 h-6 shrink-0" aria-hidden="true" />
               <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#FAF6F3]">
-                Atrativo não encontrado para este telão
+                {t.notFoundTitle}
               </h1>
             </div>
-            <p className="text-base text-[#CFC3BC]">
-              O parâmetro <code className="px-2 py-0.5 rounded bg-[#26201D] text-[#FAF6F3]">place={placeParam}</code> não corresponde a um atrativo ativo no território. Configure a URL com um dos identificadores abaixo ou abra <code className="px-2 py-0.5 rounded bg-[#26201D] text-[#FAF6F3]">/tv</code> para a visão territorial.
+            <p className="text-base text-[#CFC3BC] [&_code]:break-all [&_code]:bg-[#26201D] [&_code]:px-2 [&_code]:text-[#FAF6F3]">
+              <Rich text={t.notFoundBody} values={{ place: placeParam ?? '' }} />
             </p>
           </div>
 
@@ -329,7 +336,7 @@ export function TvKioskClient() {
               id="titulo-atrativos-disponiveis"
               className="font-display text-lg font-bold text-[#FAF6F3]"
             >
-              Atrativos ativos disponíveis ({snapshot.places.length})
+              {interpolate(t.availableTitle, { count: snapshot.places.length })}
             </h2>
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {snapshot.places.map(({ place }) => (
@@ -339,7 +346,7 @@ export function TvKioskClient() {
                 >
                   <span className="font-semibold text-[#FAF6F3] truncate">{place.name}</span>
                   <code className="text-xs sm:text-sm text-[#38D1E6] shrink-0">
-                    /tv?place={place.id}
+                    {`/tv?place=${place.id}`}
                   </code>
                 </li>
               ))}

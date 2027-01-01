@@ -39,7 +39,7 @@ test('oferta vigente projeta só campos públicos', () => {
   assert.ok(result);
   assert.equal(result?.title, 'Almoço hoje');
   assert.equal(result?.priceText, 'R$ 40 por pessoa');
-  assert.equal(result?.contactLabel, 'Procure a portaria ou recepção');
+  assert.equal(result?.contact, 'on_site');
   assert.equal('offer_id' in result!, false);
   assert.equal('op_id' in result!, false);
   assert.equal('verified_by' in result!, false);

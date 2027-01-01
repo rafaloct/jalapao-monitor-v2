@@ -8,7 +8,10 @@
  */
 
 import { useMemo, type ReactNode } from 'react';
-import { PLACE_TYPE_CONFIG, type PlaceType } from '@/lib/types';
+import { useAtrativosLang } from '@/components/atrativos/AtrativosLang';
+import { ATRATIVOS_I18N, atrativosLocale, interpolate, type AtrativosLang } from '@/lib/atrativos-i18n';
+import { TV_I18N } from '@/lib/tv-i18n';
+import type { PlaceType } from '@/lib/types';
 import type { TvPlaceSummary } from '@/lib/tv-metrics';
 import {
   hourlyCompare,
@@ -24,12 +27,9 @@ import { FlapDigits } from './TvFlap';
 
 const DAY_MS = 86_400_000;
 
-function typeLabel(t: string): string {
-  return PLACE_TYPE_CONFIG[t as PlaceType]?.label ?? t;
-}
-
-function fmtX(v: number): string {
-  return `${v.toFixed(1).replace('.', ',')}×`;
+function fmtX(v: number, lang: AtrativosLang): string {
+  const n = new Intl.NumberFormat(atrativosLocale(lang), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return `${n.format(v)}×`;
 }
 
 function pct(v: number): string {
@@ -85,6 +85,8 @@ function Big({ label, value, unit, tone }: { label: string; value: number; unit:
 // ── 1. Pressão e capacidade ──────────────────────────────────────────────────
 
 export function TvPressureScene({ rows }: { rows: TvPlaceSummary[] }) {
+  const { lang } = useAtrativosLang();
+  const t = TV_I18N[lang].pressure;
   const s = useMemo(
     () =>
       summarizePressure(
@@ -107,11 +109,11 @@ export function TvPressureScene({ rows }: { rows: TvPlaceSummary[] }) {
   const maxTurn = Math.max(1, ...s.pressed.map((p) => p.dailyTurnover));
   return (
     <div className="h-full grid grid-cols-[1fr_1fr_420px] gap-6">
-      <Panel title="Mais pressionados hoje" hint="visitas hoje ÷ capacidade">
+      <Panel title={t.pressedTitle} hint={t.pressedHint}>
         {s.pressed.length === 0 ? (
           <Quiet
-            title="Sem visitas registradas hoje"
-            text="As visitas de hoje aparecem assim que os monitores de campo registram as primeiras chegadas."
+            title={t.noneTitle}
+            text={t.noneBody}
           />
         ) : (
           <ul className="space-y-5">
@@ -124,7 +126,7 @@ export function TvPressureScene({ rows }: { rows: TvPlaceSummary[] }) {
                       p.dailyTurnover >= 3 ? 'text-[#FF8A80]' : p.dailyTurnover >= 1.5 ? 'text-[#FFD66B]' : 'text-[#34D399]'
                     }`}
                   >
-                    {fmtX(p.dailyTurnover)}
+                    {fmtX(p.dailyTurnover, lang)}
                   </span>
                 </div>
                 <Bar
@@ -133,7 +135,7 @@ export function TvPressureScene({ rows }: { rows: TvPlaceSummary[] }) {
                   tone={p.dailyTurnover >= 3 ? 'bg-[#FF5A4E]' : p.dailyTurnover >= 1.5 ? 'bg-[#FFC83D]' : 'bg-[#34D399]'}
                 />
                 <p className="text-[17px] text-[#8B8A86] tabular-nums">
-                  {p.todayPax} visitas hoje · capacidade {p.capacity_total}
+                  {interpolate(t.row, { count: p.todayPax, capacity: p.capacity_total })}
                 </p>
               </li>
             ))}
@@ -141,9 +143,9 @@ export function TvPressureScene({ rows }: { rows: TvPlaceSummary[] }) {
         )}
       </Panel>
 
-      <Panel title="Com folga agora" hint="boas alternativas para redistribuir o fluxo">
+      <Panel title={t.relaxedTitle} hint={t.relaxedHint}>
         {s.relaxed.length === 0 ? (
-          <Quiet title="Nenhum local com folga" text="Todos os locais deste recorte estão com movimento." />
+          <Quiet title={t.noRelaxedTitle} text={t.noRelaxedBody} />
         ) : (
           <ul className="divide-y divide-[#1E2024]">
             {s.relaxed.map((p) => {
@@ -153,12 +155,13 @@ export function TvPressureScene({ rows }: { rows: TvPlaceSummary[] }) {
                   <span className="min-w-0">
                     <span className="block text-[24px] font-bold text-[#F4F1EA] truncate">{p.name}</span>
                     <span className="block text-[16px] text-[#8B8A86]">
-                      {PLACE_TYPE_CONFIG[p.type as PlaceType]?.singular ?? p.type} · {regionShortLabel(placeRegion(p.id))}
+                      {ATRATIVOS_I18N[lang].placeType[p.type as PlaceType].singular} ·{' '}
+                      {regionShortLabel(placeRegion(p.id), TV_I18N[lang].otherRegions)}
                     </span>
                   </span>
                   <span className="shrink-0 text-right">
                     <span className="block text-[28px] font-extrabold text-[#34D399] tabular-nums">{free}</span>
-                    <span className="block text-[15px] text-[#8B8A86]">vagas livres</span>
+                    <span className="block text-[15px] text-[#8B8A86]">{t.freeSpots}</span>
                   </span>
                 </li>
               );
@@ -168,21 +171,21 @@ export function TvPressureScene({ rows }: { rows: TvPlaceSummary[] }) {
       </Panel>
 
       <div className="min-h-0 flex flex-col gap-6">
-        <Panel title="Hoje" className="shrink-0">
+        <Panel title={t.today} className="shrink-0">
           <div className="space-y-6">
-            <Big label="Visitas no recorte" value={s.totalToday} unit="pessoas" />
+            <Big label={t.visits} value={s.totalToday} unit={t.people} />
             <div className="space-y-1">
-              <p className="text-[15px] font-bold uppercase tracking-[0.22em] text-[#8B8A86]">Permanência média</p>
+              <p className="text-[15px] font-bold uppercase tracking-[0.22em] text-[#8B8A86]">{t.avgStay}</p>
               <p className="text-[40px] font-extrabold text-[#F4F1EA] tabular-nums">
                 {s.avgStayMin ? `${s.avgStayMin} min` : "—"}
               </p>
             </div>
           </div>
         </Panel>
-        <Panel title="Cota normativa do dia" className="flex-1">
+        <Panel title={t.quotaTitle} className="flex-1">
           {s.quotas.length === 0 ? (
             <p className="text-[18px] leading-snug text-[#8B8A86]">
-              Nenhum local deste recorte tem cota diária definida por norma ou licença.
+              {t.noQuota}
             </p>
           ) : (
             <ul className="space-y-4">
@@ -210,15 +213,16 @@ export function TvPressureScene({ rows }: { rows: TvPlaceSummary[] }) {
 // ── 2. Território em números ─────────────────────────────────────────────────
 
 function TotalsTable({ title, rows }: { title: string; rows: { label: string; now: number; today: number; places: number }[] }) {
+  const t = TV_I18N[useAtrativosLang().lang].numbers;
   const max = Math.max(1, ...rows.map((r) => r.today));
   return (
-    <Panel title={title} hint="agora · hoje">
+    <Panel title={title} hint={t.hint}>
       <ul className="divide-y divide-[#1E2024]">
         {rows.map((r) => (
           <li key={r.label} className="grid grid-cols-[minmax(0,1fr)_140px_120px] items-center gap-5 py-3.5">
             <div className="min-w-0 space-y-2">
               <p className="text-[25px] font-bold text-[#F4F1EA] truncate">
-                {r.label} <span className="text-[17px] font-semibold text-[#8B8A86]">{r.places} locais</span>
+                {r.label} <span className="text-[17px] font-semibold text-[#8B8A86]">{interpolate(t.places, { count: r.places })}</span>
               </p>
               <Bar value={r.today} max={max} />
             </div>
@@ -234,27 +238,29 @@ function TotalsTable({ title, rows }: { title: string; rows: { label: string; no
 }
 
 export function TvNumbersScene({ rows }: { rows: TvPlaceSummary[] }) {
+  const { lang } = useAtrativosLang();
+  const t = TV_I18N[lang].numbers;
   const byType = useMemo(
     () =>
       totalsBy(rows, (r) => r.place.type, (r) => r.insidePax, (r) => r.place.todayPax)
-        .map((g) => ({ ...g, label: typeLabel(g.key) }))
+        .map((g) => ({ ...g, label: ATRATIVOS_I18N[lang].placeType[g.key as PlaceType].plural }))
         .slice(0, 8),
-    [rows],
+    [rows, lang],
   );
   const byTown = useMemo(
     () =>
       totalsBy(rows, (r) => placeRegion(r.place.id), (r) => r.insidePax, (r) => r.place.todayPax)
-        .map((g) => ({ ...g, label: regionShortLabel(g.key) }))
+        .map((g) => ({ ...g, label: regionShortLabel(g.key, TV_I18N[lang].otherRegions) }))
         .slice(0, 8),
-    [rows],
+    [rows, lang],
   );
   if (rows.length === 0) {
-    return <Quiet title="Nenhum local neste recorte" text="Ajuste os filtros em Configurar." />;
+    return <Quiet title={t.noneTitle} text={t.noneBody} />;
   }
   return (
     <div className="h-full grid grid-cols-2 gap-6">
-      <TotalsTable title="Por tipo de lugar" rows={byType} />
-      <TotalsTable title="Por município" rows={byTown} />
+      <TotalsTable title={t.byType} rows={byType} />
+      <TotalsTable title={t.byTown} rows={byTown} />
     </div>
   );
 }
@@ -262,11 +268,12 @@ export function TvNumbersScene({ rows }: { rows: TvPlaceSummary[] }) {
 // ── 3. Origem dos visitantes ─────────────────────────────────────────────────
 
 function Ranking({ title, items, extra }: { title: string; items: RankItem[]; extra?: Map<string, number> }) {
+  const t = TV_I18N[useAtrativosLang().lang].origin;
   const max = Math.max(1, ...items.map((i) => i.pax));
   return (
-    <Panel title={title} hint={extra ? '30 dias · 7 dias' : '30 dias'}>
+    <Panel title={title} hint={extra ? t.hintMonthWeek : t.hintMonth}>
       {items.length === 0 ? (
-        <p className="text-[19px] text-[#8B8A86]">Sem registros no período.</p>
+        <p className="text-[19px] text-[#8B8A86]">{t.none}</p>
       ) : (
         <ol className="space-y-3.5">
           {items.map((it, i) => {
@@ -296,53 +303,63 @@ function Ranking({ title, items, extra }: { title: string; items: RankItem[]; ex
 }
 
 export function TvOriginScene({ arrivals, nowMs }: { arrivals: ArrivalRecord[]; nowMs: number }) {
-  const month = useMemo(() => summarizeOrigins(arrivals, { minPax: 5, top: 7 }), [arrivals]);
+  const { lang } = useAtrativosLang();
+  const t = TV_I18N[lang].origin;
+  const names = useMemo(() => {
+    const regions = new Intl.DisplayNames([atrativosLocale(lang)], { type: 'region' });
+    return {
+      others: { cities: t.otherCities, states: t.otherStates, countries: t.otherCountries },
+      // O rótulo gravado é em português; nos outros idiomas vale o código ISO.
+      countryName: (code: string, label: string) =>
+        lang !== 'pt' && /^[A-Z]{2}$/.test(code) ? regions.of(code) ?? label : label,
+    };
+  }, [lang, t]);
+  const month = useMemo(() => summarizeOrigins(arrivals, { minPax: 5, top: 7, ...names }), [arrivals, names]);
   const week = useMemo(
-    () => summarizeOrigins(arrivals.filter((a) => a.arrivalMs >= nowMs - 7 * DAY_MS), { minPax: 1, top: 999 }),
-    [arrivals, nowMs],
+    () => summarizeOrigins(arrivals.filter((a) => a.arrivalMs >= nowMs - 7 * DAY_MS), { minPax: 1, top: 999, ...names }),
+    [arrivals, nowMs, names],
   );
   const weekCities = useMemo(() => new Map(week.cidades.map((c) => [c.label, c.pax])), [week]);
   const total = month.informed + month.notInformed;
   if (month.informed === 0) {
     return (
       <Quiet
-        title="Origem ainda sem registros"
-        text="A origem estruturada dos grupos (cidade, estado ou país, por pessoa) é registrada pelos monitores desde 11/12/2026. O ranking aparece conforme os registros chegam."
+        title={t.emptyTitle}
+        text={t.emptyBody}
       />
     );
   }
   const brPct = month.informed ? month.brasil / month.informed : 0;
   return (
     <div className="h-full grid grid-cols-[440px_1fr_1fr] gap-6">
-      <Panel title="Quem visita" hint="últimos 30 dias">
+      <Panel title={t.whoTitle} hint={t.whoHint}>
         <div className="space-y-7">
-          <Big label="Visitantes com origem" value={month.informed} unit={`de ${total}`} />
+          <Big label={t.withOrigin} value={month.informed} unit={interpolate(t.ofTotal, { total })} />
           <div className="space-y-3">
             <div className="flex h-[30px] rounded-lg overflow-hidden" aria-hidden="true">
               <span className="bg-[#34D399]" style={{ width: `${brPct * 100}%` }} />
               <span className="bg-[#38BDF8]" style={{ width: `${(1 - brPct) * 100}%` }} />
             </div>
             <div className="flex justify-between text-[21px] font-semibold">
-              <span className="text-[#34D399]">Brasil {pct(brPct)}</span>
-              <span className="text-[#38BDF8]">Exterior {pct(1 - brPct)}</span>
+              <span className="text-[#34D399]">{interpolate(t.brazil, { percent: pct(brPct) })}</span>
+              <span className="text-[#38BDF8]">{interpolate(t.abroad, { percent: pct(1 - brPct) })}</span>
             </div>
           </div>
           <div className="space-y-1">
-            <p className="text-[15px] font-bold uppercase tracking-[0.22em] text-[#8B8A86]">Do próprio Tocantins</p>
+            <p className="text-[15px] font-bold uppercase tracking-[0.22em] text-[#8B8A86]">{t.fromTocantins}</p>
             <p className="text-[40px] font-extrabold text-[#F4F1EA] tabular-nums">
               {month.informed ? pct(month.tocantins / month.informed) : '—'}
             </p>
           </div>
           <p className="text-[16px] leading-snug text-[#8B8A86]">
-            Grupos mistos contados por pessoa. Só totais: cidade com menos de 5 visitantes no período entra em
-            &quot;Outras&quot;.
+            {t.note}
           </p>
         </div>
       </Panel>
-      <Ranking title="Cidades" items={month.cidades} extra={weekCities} />
+      <Ranking title={t.cities} items={month.cidades} extra={weekCities} />
       <div className="min-h-0 grid grid-rows-2 gap-6">
-        <Ranking title="Estados" items={month.ufs.slice(0, 5)} />
-        <Ranking title="Países" items={month.paises.slice(0, 5)} />
+        <Ranking title={t.states} items={month.ufs.slice(0, 5)} />
+        <Ranking title={t.countries} items={month.paises.slice(0, 5)} />
       </div>
     </div>
   );
@@ -354,6 +371,7 @@ const FIRST_HOUR = 5;
 const LAST_HOUR = 21;
 
 export function TvFlowScene({ arrivals, nowMs }: { arrivals: ArrivalRecord[]; nowMs: number }) {
+  const t = TV_I18N[useAtrativosLang().lang].flow;
   const c = useMemo(() => hourlyCompare(arrivals, nowMs), [arrivals, nowMs]);
   const hours = Array.from({ length: LAST_HOUR - FIRST_HOUR + 1 }, (_, i) => FIRST_HOUR + i);
   const max = Math.max(1, ...hours.map((h) => Math.max(c.today[h], c.yesterday[h], c.lastWeek[h])));
@@ -362,7 +380,7 @@ export function TvFlowScene({ arrivals, nowMs }: { arrivals: ArrivalRecord[]; no
   const delta = c.todayTotal - ySoFar;
   return (
     <div className="h-full grid grid-cols-[1fr_400px] gap-6">
-      <Panel title="Chegadas por hora" hint="hoje · ontem · mesmo dia da semana passada">
+      <Panel title={t.title} hint={t.hint}>
         <div className="h-full flex flex-col">
           <div className="flex-1 min-h-0 flex items-end gap-[10px] pb-3">
             {hours.map((h) => (
@@ -396,37 +414,37 @@ export function TvFlowScene({ arrivals, nowMs }: { arrivals: ArrivalRecord[]; no
             ))}
           </div>
           <div className="flex gap-8 pt-4 text-[18px] text-[#BDBAB4]">
-            <span className="inline-flex items-center gap-2"><span className="w-4 h-4 rounded-sm bg-[#FFC83D]" />Hoje</span>
-            <span className="inline-flex items-center gap-2"><span className="w-4 h-4 rounded-sm bg-[#6E6C68]" />Ontem</span>
-            <span className="inline-flex items-center gap-2"><span className="w-4 h-4 rounded-sm bg-[#3A3C42]" />Semana passada</span>
+            <span className="inline-flex items-center gap-2"><span className="w-4 h-4 rounded-sm bg-[#FFC83D]" />{t.today}</span>
+            <span className="inline-flex items-center gap-2"><span className="w-4 h-4 rounded-sm bg-[#6E6C68]" />{t.yesterday}</span>
+            <span className="inline-flex items-center gap-2"><span className="w-4 h-4 rounded-sm bg-[#3A3C42]" />{t.lastWeek}</span>
           </div>
         </div>
       </Panel>
-      <Panel title="Resumo">
+      <Panel title={t.summary}>
         {c.todayTotal === 0 && c.yesterdayTotal === 0 && c.lastWeekTotal === 0 ? (
-          <Quiet title="Sem chegadas no período" text="O gráfico se preenche a cada grupo registrado pelos monitores." />
+          <Quiet title={t.emptyTitle} text={t.emptyBody} />
         ) : (
           <div className="space-y-7">
-            <Big label="Chegadas hoje" value={c.todayTotal} unit="pessoas" tone="text-[#FFC83D]" />
+            <Big label={t.arrivalsToday} value={c.todayTotal} unit={t.people} tone="text-[#FFC83D]" />
             <div className="space-y-1">
-              <p className="text-[15px] font-bold uppercase tracking-[0.22em] text-[#8B8A86]">Ontem até esta hora</p>
+              <p className="text-[15px] font-bold uppercase tracking-[0.22em] text-[#8B8A86]">{t.yesterdaySoFar}</p>
               <p className="text-[34px] font-extrabold text-[#ECEAE6] tabular-nums">
                 {ySoFar}{' '}
                 <span className={`text-[22px] ${delta > 0 ? 'text-[#FFD66B]' : delta < 0 ? 'text-[#34D399]' : 'text-[#8B8A86]'}`}>
-                  {delta > 0 ? `+${delta} hoje` : delta < 0 ? `${delta} hoje` : 'igual'}
+                  {delta === 0 ? t.same : interpolate(t.delta, { delta: delta > 0 ? `+${delta}` : delta })}
                 </span>
               </p>
             </div>
             <div className="space-y-1">
-              <p className="text-[15px] font-bold uppercase tracking-[0.22em] text-[#8B8A86]">Pico de hoje</p>
+              <p className="text-[15px] font-bold uppercase tracking-[0.22em] text-[#8B8A86]">{t.peak}</p>
               <p className="text-[34px] font-extrabold text-[#ECEAE6] tabular-nums">
                 {c.peakHour != null ? `${String(c.peakHour).padStart(2, '0')}h` : '—'}
               </p>
             </div>
             <div className="space-y-1">
-              <p className="text-[15px] font-bold uppercase tracking-[0.22em] text-[#8B8A86]">Dia inteiro</p>
+              <p className="text-[15px] font-bold uppercase tracking-[0.22em] text-[#8B8A86]">{t.fullDay}</p>
               <p className="text-[22px] text-[#BDBAB4] tabular-nums">
-                ontem {c.yesterdayTotal} · semana passada {c.lastWeekTotal}
+                {interpolate(t.fullDayRow, { yesterday: c.yesterdayTotal, lastWeek: c.lastWeekTotal })}
               </p>
             </div>
           </div>
