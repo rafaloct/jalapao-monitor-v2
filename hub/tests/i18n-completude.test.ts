@@ -106,7 +106,6 @@ describe('dicionários: paridade estrita PT = EN = ES', () => {
 
 /** Frases legitimamente iguais: nome próprio, fórmula ou idêntica em espanhol. */
 const ALLOWED_SAME = new Set<string>([
-  'Jalapão Monitor · Território do Jalapão',
   'Piloto Jalapão Monitor 2027',
   'Corredor de fervedouros de Mateiros',
   ', CC BY-SA 4.0, recortada',

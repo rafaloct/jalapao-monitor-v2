@@ -171,7 +171,7 @@ export const FILA_I18N: Record<FilaLang, FilaDictionary> = {
     notFoundCta: 'Search by code',
     attractionFallback: 'Attraction',
     groupLabel: 'Group {code}',
-    brandFooter: 'Jalapão Monitor · Território do Jalapão',
+    brandFooter: 'Jalapão Monitor · Jalapão Territory',
     footerOwnerLink: 'Own an attraction? See how it works →',
     footerAttractionsLink: 'See how busy each attraction is now →',
 
@@ -290,7 +290,7 @@ export const FILA_I18N: Record<FilaLang, FilaDictionary> = {
     notFoundCta: 'Buscar por código',
     attractionFallback: 'Atractivo',
     groupLabel: 'Grupo {code}',
-    brandFooter: 'Jalapão Monitor · Território do Jalapão',
+    brandFooter: 'Jalapão Monitor · Territorio del Jalapão',
     footerOwnerLink: '¿Tienes un atractivo? Conoce el sistema →',
     footerAttractionsLink: 'Ver la situación de los atractivos ahora →',
 
@@ -580,7 +580,7 @@ export const TERRITORY_MAP_I18N: Record<FilaLang, TerritoryMapLabels> = {
     overlays: 'Superposiciones',
     roadsBySurface: 'Caminos por superficie',
     parkBoundary: 'Límite del parque',
-    parkBoundaryLegend: 'Límite del Parque Estadual',
+    parkBoundaryLegend: 'Límite del Parque Estatal',
     attractions: 'Atractivos',
     hospitalityDining: 'Alojamiento y gastronomía',
     roads: 'Caminos',

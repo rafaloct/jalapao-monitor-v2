@@ -824,6 +824,32 @@
           "contem": "<LuzNoPortal"
         }
       ]
+    },
+    {
+      "id": "hub.idiomas",
+      "superficie": "hub",
+      "nome": "Páginas públicas em português, inglês e espanhol",
+      "onde": "Seletor PT/EN/ES em toda página pública; no telão, em Configurar > Idioma",
+      "status": "ativa",
+      "desde": "i18n integral (jan/2027)",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/app/layout.tsx",
+          "contem": "<AtrativosLangProvider"
+        },
+        {
+          "arquivo": "hub/src/app/page.tsx",
+          "contem": "<AtrativosLanguageToggle"
+        },
+        {
+          "arquivo": "hub/src/app/atrativos/layout.tsx",
+          "contem": "<AtrativosLanguageToggle"
+        },
+        {
+          "arquivo": "hub/src/components/tv/TvControls.tsx",
+          "contem": "setLang(option)"
+        }
+      ]
     }
   ]
 }

@@ -63,6 +63,7 @@ const pt = {
     occupancy: 'Ocupação',
     queue: 'Fila',
     status: 'Situação',
+    placesOne: '{count} local',
     places: '{count} locais',
     tapHint: '· toque num atrativo para ver de perto',
     page: 'PÁG {current}/{total}',
@@ -112,6 +113,7 @@ const pt = {
   },
   numbers: {
     hint: 'agora · hoje',
+    placesOne: '{count} local',
     places: '{count} locais',
     noneTitle: 'Nenhum local neste recorte',
     noneBody: 'Ajuste os filtros em Configurar.',
@@ -353,6 +355,7 @@ const en: TvDictionary = {
     occupancy: 'Occupancy',
     queue: 'Line',
     status: 'Status',
+    placesOne: '{count} place',
     places: '{count} places',
     tapHint: '· tap an attraction to view it up close',
     page: 'PAGE {current}/{total}',
@@ -402,6 +405,7 @@ const en: TvDictionary = {
   },
   numbers: {
     hint: 'now · today',
+    placesOne: '{count} place',
     places: '{count} places',
     noneTitle: 'No places selected',
     noneBody: 'Adjust the filters in Configure.',
@@ -492,9 +496,9 @@ const en: TvDictionary = {
     closed: 'Outside opening hours or closed at the moment.',
   },
   cue: {
-    free: 'Pool free for immediate entry',
-    done: '{cycle} min cycle complete — change over now',
-    next: 'Next changeover expected in {minutes} min',
+    free: 'Pool free — enter now',
+    done: '{cycle} min done — change now',
+    next: 'Next change in ~{minutes} min',
   },
   directive: {
     badge: {
@@ -641,6 +645,7 @@ const es: TvDictionary = {
     occupancy: 'Ocupación',
     queue: 'Fila',
     status: 'Situación',
+    placesOne: '{count} lugar',
     places: '{count} lugares',
     tapHint: '· toca un atractivo para verlo de cerca',
     page: 'PÁG. {current}/{total}',
@@ -690,6 +695,7 @@ const es: TvDictionary = {
   },
   numbers: {
     hint: 'ahora · hoy',
+    placesOne: '{count} lugar',
     places: '{count} lugares',
     noneTitle: 'Ningún lugar seleccionado',
     noneBody: 'Ajusta los filtros en Configurar.',
@@ -780,9 +786,9 @@ const es: TvDictionary = {
     closed: 'Fuera del horario de atención o cerrado en este momento.',
   },
   cue: {
-    free: 'Poza libre para entrar de inmediato',
-    done: 'Ciclo de {cycle} min completo — cambio inmediato',
-    next: 'Próximo cambio estimado en {minutes} min',
+    free: 'Poza libre: entrar ya',
+    done: '{cycle} min completos: cambiar ya',
+    next: 'Próximo cambio: ~{minutes} min',
   },
   directive: {
     badge: {

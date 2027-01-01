@@ -513,7 +513,7 @@ export function TvTerritoryView({
           <div className="flex items-center justify-between gap-6 px-6 h-[50px] bg-[#0B0B0C]">
             <p className="text-[22px] font-semibold text-[#ECEAE6] truncate">
               <span className="text-[#FFC83D]">▸</span> {describeFilters(filters, lang)}
-              <span className="ml-3 text-[#8B8A86] tabular-nums">{interpolate(t.board.places, { count: rows.length })}</span>
+              <span className="ml-3 text-[#8B8A86] tabular-nums">{interpolate(rows.length === 1 ? t.board.placesOne : t.board.places, { count: rows.length })}</span>
               <span className="ml-3 text-[#FFC83D]/85 font-medium">{t.board.tapHint}</span>
             </p>
             {scenes.length > 1 && <SceneDots scenes={scenes} active={sceneIdx % scenes.length} />}

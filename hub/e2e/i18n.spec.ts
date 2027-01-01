@@ -59,6 +59,7 @@ const NOMES = new RegExp(
     '(Pousada|Restaurante) (Flor do Buriti|Sabor do Cerrado)',
     '(Mateiros|Novo Acordo|Ponte Alta|São Félix|Lizarda|Taquaruçu)( do Tocantins)?|Tocantins',
     'Rubens de Camargo Vianna Filho',
+    'Amanda Santiago|Alexandre Marino from Brasilia, Brasil',
     'Cleiton Silva Ferreira Milagres|Poliana Oliveira Cardoso|Rafael Luciano da Silva',
     'Pedro Augusto Miranda Borges|Lynda Carvalho Lopes|Renata Rauta Petarly|Rafael|Cleiton|Juliana',
     'Mais detalhes|Instalar sem análise|Conta do posto|posto-NN|adb install -r jalapao-monitor.apk|device owner',
@@ -71,7 +72,7 @@ const NOMES = new RegExp(
 /** Palavra ou expressão idêntica em português e no outro idioma. */
 const COGNATOS: Record<'en' | 'es', RegExp> = {
   en: /^(fervedouros?|base|restaurante|hotel|login|total|min|pix)$/i,
-  es: /^(fervedouros?|base|explorar|filtrar( por tipo)?|mapa( claro)?|visitantes?|fila|restaurantes?|hotel|foto|entrar|configurar|avisos|visitas|igual|estados|países|nublado|parcialmente nublado|por tipo de lugar|esperando|enviar foto|cancelar|gerente|total|min|pix|recortada|ver|tipo|cultura|turista|brasil|exterior|tipo de local|abr|mar|relevo|normal|ver lista|todos|grupo|operador|responsabilidades|vinculada|etapa|configurar c|de min)$/i,
+  es: /^(fervedouros?|base|explorar|filtrar( por tipo)?|mapa( claro)?|visitantes?|fila|restaurantes?|hotel|foto( de)?|tarde|entrar|configurar|avisos|visitas|igual|estados|países|nublado|parcialmente nublado|por tipo de lugar|esperando|enviar foto|cancelar|gerente|total|min|pix|recortada|ver|tipo|cultura|turista|brasil|exterior|tipo de local|abr|mar|relevo|normal|ver lista|todos|grupo|operador|responsabilidades|vinculada|etapa|configurar c|de min)$/i,
 };
 
 // Roda depois dos outros arquivos (projeto `i18n` em playwright.config.ts): o

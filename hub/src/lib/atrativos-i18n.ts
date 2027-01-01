@@ -394,7 +394,7 @@ export const ATRATIVOS_I18N: Record<AtrativosLang, AtrativosDictionary> = {
       homeLink: 'Home',
       queueLink: 'Already in line? See your place',
       footerProject:
-        'Atrativos do Jalapão — a platform maintained by TrioVia to follow tourist flow and support responsible visits to the territory.',
+        'Jalapão Attractions — a platform maintained by TrioVia to follow tourist flow and support responsible visits to the territory.',
       footerDisclaimer:
         'Each place’s status comes from records kept by field monitors and is an operational estimate. Times are Brasília time. Photo credits are listed on each page.',
       photoAlt: 'Photo of {title}',
@@ -609,7 +609,7 @@ export const ATRATIVOS_I18N: Record<AtrativosLang, AtrativosDictionary> = {
       praia_fluvial: { singular: 'River beach', plural: 'River beaches' },
       barreira_controle: { singular: 'Control point', plural: 'Control points' },
       restaurante: { singular: 'Restaurant', plural: 'Restaurants' },
-      pousada: { singular: 'Inn', plural: 'Inns' },
+      pousada: { singular: 'Guesthouse', plural: 'Guesthouses' },
       fazenda: { singular: 'Farm', plural: 'Farms' },
       chacaras: { singular: 'Country house', plural: 'Country houses' },
       loja: { singular: 'Shop', plural: 'Shops' },
@@ -759,7 +759,7 @@ export const ATRATIVOS_I18N: Record<AtrativosLang, AtrativosDictionary> = {
       homeLink: 'Inicio',
       queueLink: '¿Ya estás en la fila? Ver tu posición',
       footerProject:
-        'Atrativos do Jalapão — plataforma mantenida por TrioVia para seguir el flujo turístico y apoyar la visita responsable al territorio.',
+        'Atractivos del Jalapão — plataforma mantenida por TrioVia para seguir el flujo turístico y apoyar la visita responsable al territorio.',
       footerDisclaimer:
         'La situación de cada lugar proviene de los registros de los monitores de campo y es una estimación operativa. Horarios en hora de Brasilia. Créditos de las fotos indicados en cada página.',
       photoAlt: 'Foto de {title}',
@@ -814,7 +814,7 @@ export const ATRATIVOS_I18N: Record<AtrativosLang, AtrativosDictionary> = {
       },
     },
     light: {
-      title: 'Jalapão según la luz del día',
+      title: 'El Jalapão según la luz del día',
       lead:
         'La misma tierra cambia de color del amanecer al atardecer. Vea cada lugar con su luz.',
       untilSunset: 'Faltan {time} para la puesta del sol en Jalapão.',
@@ -824,7 +824,7 @@ export const ATRATIVOS_I18N: Record<AtrativosLang, AtrativosDictionary> = {
       sunset: 'Puesta del sol',
       now: 'Luz de ahora',
       note:
-        'Son momentos, no un itinerario de un día: los lugares están en municipios diferentes. Horarios del sol calculados para Mateiros (TO). Confirme acceso y funcionamiento con el lugar o su guía.',
+        'Son momentos, no un itinerario de un día: los lugares están en municipios diferentes. Horarios del sol calculados para Mateiros (TO). Confirma acceso y funcionamiento con el lugar o con tu guía.',
       phase: {
         amanhecer: 'Al salir el sol',
         manha: 'Por la mañana',

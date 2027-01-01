@@ -222,7 +222,7 @@ function TotalsTable({ title, rows }: { title: string; rows: { label: string; no
           <li key={r.label} className="grid grid-cols-[minmax(0,1fr)_140px_120px] items-center gap-5 py-3.5">
             <div className="min-w-0 space-y-2">
               <p className="text-[25px] font-bold text-[#F4F1EA] truncate">
-                {r.label} <span className="text-[17px] font-semibold text-[#8B8A86]">{interpolate(t.places, { count: r.places })}</span>
+                {r.label} <span className="text-[17px] font-semibold text-[#8B8A86]">{interpolate(r.places === 1 ? t.placesOne : t.places, { count: r.places })}</span>
               </p>
               <Bar value={r.today} max={max} />
             </div>
