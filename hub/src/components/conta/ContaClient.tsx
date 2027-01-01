@@ -134,7 +134,7 @@ export default function ContaClient({ token }: { token: string }) {
             {view.items.map((item, i) => (
               <li key={i} className="flex items-baseline justify-between gap-3 py-2">
                 <span>
-                  {item.label}
+                  <span lang="pt-BR">{item.label}</span>
                   {item.qty > 1 ? ` × ${item.qty}` : ''}
                   {item.subfolioRef ? ` (${item.subfolioRef})` : ''}
                   <span className="block text-xs text-jalapao-textMuted">{formatDayMonth(item.serviceDate, lang)}</span>
@@ -179,7 +179,7 @@ export default function ContaClient({ token }: { token: string }) {
                   {lookup(t.services, order.service, t.service)} ·{' '}
                   {interpolate(order.covers === 1 ? t.personOne : t.personMany, { count: order.covers })} ·{' '}
                   {formatDayMonth(order.serviceDate, lang)}
-                  {order.itemLabel ? ` · ${order.itemLabel}` : ''}
+                  {order.itemLabel && <span lang="pt-BR"> · {order.itemLabel}</span>}
                   {order.unitAmountCents != null
                     ? ` · ${interpolate(t.perPerson, { price: brl(order.unitAmountCents) })}`
                     : ''}
