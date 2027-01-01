@@ -113,7 +113,9 @@ function somenteVigentes(snapshot: ClimaSnapshot): ClimaSnapshot {
  * saltaria para cima.
  */
 export function climaProvavel(): boolean {
-  return !cache || cache.snapshot.previsoes.length > 0 || cache.snapshot.avisos.length > 0;
+  if (!cache) return true;
+  const { previsoes, avisos } = somenteVigentes(cache.snapshot);
+  return previsoes.length > 0 || avisos.length > 0;
 }
 
 export async function loadClimaSnapshot(): Promise<ClimaSnapshot> {
