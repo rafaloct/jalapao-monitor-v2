@@ -97,7 +97,7 @@ export async function POST(req: Request) {
     return json({ error: 'JSON inválido.' }, 400);
   }
   const validated = validateAutocadastro(payload);
-  if (!validated.ok) return json({ error: validated.error }, 400);
+  if (!validated.ok) return json({ error: validated.error, code: validated.code }, 400);
   const input = validated.value;
 
   try {
@@ -106,7 +106,7 @@ export async function POST(req: Request) {
     let duplicateSuspect = false;
     if (input.mode === 'claim_existing') {
       const place = await pb.collection('places').getOne(placeId as string).catch(() => null);
-      if (!place) return json({ error: 'Atrativo não encontrado.' }, 404);
+      if (!place) return json({ error: 'Atrativo não encontrado.', code: 'place_not_found' }, 404);
     } else {
       const existing = await pb
         .collection('places')

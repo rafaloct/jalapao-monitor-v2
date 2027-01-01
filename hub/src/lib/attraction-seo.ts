@@ -21,7 +21,6 @@
 import type { MetadataRoute } from 'next';
 
 import {
-  attractionMetaDescription,
   attractionTitle,
   isPublicAttraction,
   mapLinkFor,
@@ -30,6 +29,8 @@ import {
   operatingTimeRanges,
   type AttractionVisual,
 } from './public-attractions';
+import type { AtrativosLang } from './atrativos-i18n';
+import { localizedMetaDescription } from './place-content';
 import { isoTimeBRT } from './tz';
 import type { PlaceWithStats } from './types';
 import {
@@ -76,7 +77,7 @@ function absoluteUrl(url: string, siteUrl: string | null): string | null {
  */
 export function buildTouristAttractionJsonLd(
   place: PlaceWithStats,
-  opts: { visual: AttractionVisual; siteUrl: string | null },
+  opts: { visual: AttractionVisual; siteUrl: string | null; lang?: AtrativosLang },
 ): Record<string, unknown> | null {
   if (!isPublicAttraction(place)) return null;
 
@@ -87,7 +88,7 @@ export function buildTouristAttractionJsonLd(
     '@type': 'TouristAttraction',
     ...(pageUrl ? { '@id': `${pageUrl}#atrativo`, url: pageUrl } : {}),
     name: attractionTitle(place),
-    description: attractionMetaDescription(place),
+    description: localizedMetaDescription(place, opts.lang ?? 'pt'),
     address: {
       '@type': 'PostalAddress',
       ...(municipio ? { addressLocality: municipio } : {}),

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 
+import { useAtrativosLang } from '@/components/atrativos/AtrativosLang';
 import { PROJECT_CREDIT } from '@/lib/brand';
 import { TV_STAGE_H, TV_STAGE_W, tvStageScale } from '@/lib/tv-stage';
 
@@ -12,6 +13,7 @@ import { TV_STAGE_H, TV_STAGE_W, tvStageScale } from '@/lib/tv-stage';
  * não são 16:9) vira faixa escura centralizada.
  */
 export function TvStage({ children }: { children: ReactNode }) {
+  const { lang } = useAtrativosLang();
   const [scale, setScale] = useState(1);
 
   useEffect(() => {
@@ -43,7 +45,7 @@ export function TvStage({ children }: { children: ReactNode }) {
         aria-hidden="true"
         className="absolute inset-x-0 bottom-4 hidden px-6 text-center text-[11px] leading-snug text-[#A8A29A] max-sm:portrait:block"
       >
-        {PROJECT_CREDIT.pt}
+        {PROJECT_CREDIT[lang]}
       </p>
     </div>
   );

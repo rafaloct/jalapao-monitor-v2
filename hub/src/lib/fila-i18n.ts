@@ -1,11 +1,10 @@
 /**
  * i18n da experiência pública da fila (`/fila`, `/fila/[token]`).
  *
- * Módulo deliberadamente pequeno e client-safe: nada é lido de `window` no
- * servidor; no cliente a preferência inicial vem de `localStorage` e, sem
- * escolha persistida, de `navigator.language` (padrão pt-BR). O store externo
- * compartilha a mesma escolha entre o cartão de status, o formulário de
- * lookup e o bloco de proximidade sem exigir um provider no topo da árvore.
+ * Módulo puro. O idioma é o do site inteiro (cookie `atrativos-lang`, depois
+ * `Accept-Language`), resolvido no servidor e entregue por
+ * `AtrativosLangProvider`; os componentes leem por `useFilaLang`
+ * (`components/fila/useFilaLang.ts`).
  *
  * Também é a casa dos rótulos do mapa territorial (`TERRITORY_MAP_I18N`),
  * compartilhados pela fila e pela TWA de `/atrativos` (#268): quem renderiza
@@ -13,13 +12,13 @@
  * (painel/TV).
  */
 
-import { useCallback, useSyncExternalStore } from 'react';
-
 import type { SituationLevel } from './public-attractions';
+import type { RoadSurface } from './types';
 
 export type FilaLang = 'pt' | 'en' | 'es';
 
 export const FILA_LANGS: readonly FilaLang[] = ['pt', 'en', 'es'];
+/** Chave antiga (antes do cookie único): lida uma vez para não perder a escolha de quem já usava a fila. */
 export const FILA_LANG_STORAGE_KEY = 'fila-lang';
 
 /**
@@ -119,7 +118,6 @@ const ptDictionary = {
   straightLine: 'em linha reta',
   byRoad: 'pela estrada — aprox.',
   sandRoadWarn: 'Estrada de areia — confirme o caminho com o condutor.',
-  contentInPortuguese: 'Conteúdo em português.',
   stateOpen: 'Aberto',
   stateFull: 'Lotado',
   stateClosed: 'Entrada encerrada',
@@ -134,6 +132,20 @@ const ptDictionary = {
   windowNightExclusive: 'banho noturno — só hóspedes',
   mapHint:
     'O ponto azul é onde você está. Toque num marcador para achar na lista.',
+  metaTitle: 'Jalapão Monitor — Sua posição na fila',
+  metaDescription:
+    'Acompanhe a posição do seu grupo na fila do atrativo e a estimativa de espera em tempo real (horário de Brasília).',
+  offerUntil: 'até {time}',
+  offerSpots: '{count} vagas informativas',
+  viewAttractionPage: 'Ver página do atrativo',
+  eventsOriginalNote: 'Programação publicada pelo local em português.',
+  clusterMateirosFervedouros: 'Corredor de fervedouros de Mateiros',
+  clusterMateirosDunas: 'Dunas e Parque Estadual do Jalapão',
+  clusterSaoFelix: 'São Félix e fervedouros do sul',
+  clusterLizarda: 'APA Rio Novo e norte de Lizarda',
+  clusterPonteAlta: 'Ponte Alta e cânions',
+  clusterNovoAcordo: 'Novo Acordo e retorno do Rio Sono',
+  clusterTaquarucu: 'Taquaruçu e P.E. da Serra de Taquaruçu',
   regionFootnote:
     'Tempos em estrada 4x4 a partir daqui. Painel informativo — a entrada em cada atrativo depende da lotação na chegada.',
 };
@@ -159,7 +171,7 @@ export const FILA_I18N: Record<FilaLang, FilaDictionary> = {
     notFoundCta: 'Search by code',
     attractionFallback: 'Attraction',
     groupLabel: 'Group {code}',
-    brandFooter: 'Jalapão Monitor · Território do Jalapão',
+    brandFooter: 'Jalapão Monitor · Jalapão Territory',
     footerOwnerLink: 'Own an attraction? See how it works →',
     footerAttractionsLink: 'See how busy each attraction is now →',
 
@@ -233,8 +245,6 @@ export const FILA_I18N: Record<FilaLang, FilaDictionary> = {
     straightLine: 'in a straight line',
     byRoad: 'by road — approx.',
     sandRoadWarn: 'Sand road — check the route with your guide.',
-    contentInPortuguese:
-      'Content in Portuguese — place descriptions have not been translated yet.',
     stateOpen: 'Open',
     stateFull: 'Full',
     stateClosed: 'Entry closed',
@@ -249,6 +259,20 @@ export const FILA_I18N: Record<FilaLang, FilaDictionary> = {
     windowNightExclusive: 'night swim — guests only',
     mapHint:
       'The blue dot is where you are. Tap a marker to find it in the list.',
+    metaTitle: 'Jalapão Monitor — Your place in line',
+    metaDescription:
+      'Follow your group’s place in the attraction’s line and the estimated wait in real time (Brasília time).',
+    offerUntil: 'until {time}',
+    offerSpots: '{count} informational spots',
+    viewAttractionPage: 'View the attraction’s page',
+    eventsOriginalNote: 'Programme published by the venue in Portuguese.',
+    clusterMateirosFervedouros: 'Mateiros spring pool corridor',
+    clusterMateirosDunas: 'Dunes and Jalapão State Park',
+    clusterSaoFelix: 'São Félix and the southern spring pools',
+    clusterLizarda: 'Rio Novo protected area and north of Lizarda',
+    clusterPonteAlta: 'Ponte Alta and the canyons',
+    clusterNovoAcordo: 'Novo Acordo and the Rio Sono return route',
+    clusterTaquarucu: 'Taquaruçu and Serra de Taquaruçu State Park',
     regionFootnote:
       'Travel times are for 4x4 roads from here. This panel is for information only — entry to each attraction depends on capacity when you arrive.',
   },
@@ -266,7 +290,7 @@ export const FILA_I18N: Record<FilaLang, FilaDictionary> = {
     notFoundCta: 'Buscar por código',
     attractionFallback: 'Atractivo',
     groupLabel: 'Grupo {code}',
-    brandFooter: 'Jalapão Monitor · Território do Jalapão',
+    brandFooter: 'Jalapão Monitor · Territorio del Jalapão',
     footerOwnerLink: '¿Tienes un atractivo? Conoce el sistema →',
     footerAttractionsLink: 'Ver la situación de los atractivos ahora →',
 
@@ -340,8 +364,6 @@ export const FILA_I18N: Record<FilaLang, FilaDictionary> = {
     straightLine: 'en línea recta',
     byRoad: 'por carretera — aprox.',
     sandRoadWarn: 'Camino de arena — confirma la ruta con tu guía.',
-    contentInPortuguese:
-      'Contenido en portugués: las descripciones de los lugares aún no están traducidas.',
     stateOpen: 'Abierto',
     stateFull: 'Lleno',
     stateClosed: 'Entrada cerrada',
@@ -356,6 +378,20 @@ export const FILA_I18N: Record<FilaLang, FilaDictionary> = {
     windowNightExclusive: 'baño nocturno — solo huéspedes',
     mapHint:
       'El punto azul muestra dónde estás. Toca un marcador para encontrarlo en la lista.',
+    metaTitle: 'Jalapão Monitor — Tu lugar en la fila',
+    metaDescription:
+      'Sigue el lugar de tu grupo en la fila del atractivo y la espera estimada en tiempo real (hora de Brasilia).',
+    offerUntil: 'hasta las {time}',
+    offerSpots: '{count} cupos informativos',
+    viewAttractionPage: 'Ver la página del atractivo',
+    eventsOriginalNote: 'Programación publicada por el lugar en portugués.',
+    clusterMateirosFervedouros: 'Corredor de fervedouros de Mateiros',
+    clusterMateirosDunas: 'Dunas y Parque Estatal del Jalapão',
+    clusterSaoFelix: 'São Félix y los fervedouros del sur',
+    clusterLizarda: 'Área protegida Rio Novo y norte de Lizarda',
+    clusterPonteAlta: 'Ponte Alta y los cañones',
+    clusterNovoAcordo: 'Novo Acordo y regreso por el Rio Sono',
+    clusterTaquarucu: 'Taquaruçu y Parque Estatal Serra de Taquaruçu',
     regionFootnote:
       'Los tiempos son para caminos 4x4 desde aquí. Este panel es solo informativo: la entrada a cada atractivo depende de la ocupación al llegar.',
   },
@@ -372,13 +408,7 @@ export function interpolate(
   });
 }
 
-/**
- * Rótulos do mapa territorial (TerritoryMap) nos três idiomas da experiência
- * pública. PT é a referência e reproduz exatamente os textos históricos do
- * mapa (painel/TV não mudam); EN/ES traduzem título, legenda, camadas,
- * tooltip de situação e avisos. Subtítulos editoriais dos atrativos seguem
- * em português — quem mostra o mapa avisa com `contentInPortuguese`.
- */
+/** Rótulos do mapa territorial no idioma da página. */
 export interface TerritoryMapLabels {
   loadingMap: string;
   title: string;
@@ -414,7 +444,18 @@ export interface TerritoryMapLabels {
   tilesUnavailable: string;
   loadingLayer: string;
   layerUnavailable: string;
+  zoomIn: string;
+  zoomOut: string;
+  mapLibrary: string;
+  /** Camadas públicas por id de `mapa-fontes.ts`: nome e crédito da fonte. */
+  publicSources: Record<PublicSourceId, { label: string; attribution: string }>;
+  publicSourceCredit: string;
+  publicSourceLoading: string;
+  publicSourceFailed: string;
 }
+
+/** Fontes de `mapa-fontes.ts` liberadas para o mapa público. */
+export type PublicSourceId = 'ibge-malha-municipal' | 'icmbio-uc';
 
 export const TERRITORY_MAP_I18N: Record<FilaLang, TerritoryMapLabels> = {
   pt: {
@@ -460,6 +501,16 @@ export const TERRITORY_MAP_I18N: Record<FilaLang, TerritoryMapLabels> = {
       'Mapa base indisponível no momento — limites do parque e estradas do território continuam visíveis.',
     loadingLayer: 'Carregando {label}… o mapa continua utilizável.',
     layerUnavailable: '{label} indisponível agora. Voltamos ao mapa claro.',
+    zoomIn: 'Aproximar',
+    zoomOut: 'Afastar',
+    mapLibrary: 'Biblioteca de mapas interativos',
+    publicSources: {
+      'ibge-malha-municipal': { label: 'Malha municipal (IBGE)', attribution: 'IBGE - Malha Municipal' },
+      'icmbio-uc': { label: 'Unidades de Conservação federais (ICMBio)', attribution: 'ICMBio - Limites das UCs Federais' },
+    },
+    publicSourceCredit: 'Fonte: {sources}',
+    publicSourceLoading: 'Carregando camada…',
+    publicSourceFailed: 'Não foi possível carregar {label}.',
   },
   en: {
     loadingMap: 'Loading the territory map…',
@@ -504,6 +555,16 @@ export const TERRITORY_MAP_I18N: Record<FilaLang, TerritoryMapLabels> = {
       'Base map unavailable right now — park boundaries and territory roads remain visible.',
     loadingLayer: 'Loading {label}… the map remains usable.',
     layerUnavailable: '{label} is unavailable right now. Back to the light map.',
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
+    mapLibrary: 'Interactive map library',
+    publicSources: {
+      'ibge-malha-municipal': { label: 'Municipal boundaries (IBGE)', attribution: 'IBGE – Municipal boundaries' },
+      'icmbio-uc': { label: 'Federal protected areas (ICMBio)', attribution: 'ICMBio – Federal protected area boundaries' },
+    },
+    publicSourceCredit: 'Source: {sources}',
+    publicSourceLoading: 'Loading layer…',
+    publicSourceFailed: 'Could not load {label}.',
   },
   es: {
     loadingMap: 'Cargando el mapa del territorio…',
@@ -519,7 +580,7 @@ export const TERRITORY_MAP_I18N: Record<FilaLang, TerritoryMapLabels> = {
     overlays: 'Superposiciones',
     roadsBySurface: 'Caminos por superficie',
     parkBoundary: 'Límite del parque',
-    parkBoundaryLegend: 'Límite del Parque Estadual',
+    parkBoundaryLegend: 'Límite del Parque Estatal',
     attractions: 'Atractivos',
     hospitalityDining: 'Alojamiento y gastronomía',
     roads: 'Caminos',
@@ -548,6 +609,16 @@ export const TERRITORY_MAP_I18N: Record<FilaLang, TerritoryMapLabels> = {
       'Mapa base no disponible por ahora: los límites del parque y los caminos del territorio siguen visibles.',
     loadingLayer: 'Cargando {label}… el mapa sigue utilizable.',
     layerUnavailable: '{label} no está disponible ahora. Volvimos al mapa claro.',
+    zoomIn: 'Acercar',
+    zoomOut: 'Alejar',
+    mapLibrary: 'Biblioteca de mapas interactivos',
+    publicSources: {
+      'ibge-malha-municipal': { label: 'Límites municipales (IBGE)', attribution: 'IBGE – Límites municipales' },
+      'icmbio-uc': { label: 'Áreas protegidas federales (ICMBio)', attribution: 'ICMBio – Límites de las áreas protegidas federales' },
+    },
+    publicSourceCredit: 'Fuente: {sources}',
+    publicSourceLoading: 'Cargando capa…',
+    publicSourceFailed: 'No fue posible cargar {label}.',
   },
 };
 
@@ -579,7 +650,7 @@ export function queueStatusLabel(t: FilaDictionary, status: string): string {
     case 'unknown':
       return t.statusUnknown;
     default:
-      return status;
+      return t.statusUnknown;
   }
 }
 
@@ -611,7 +682,7 @@ export function nearbyFlowLabel(t: FilaDictionary, flowBand: string): string {
     case 'unknown':
       return t.flowUnknown;
     default:
-      return flowBand;
+      return t.flowUnknown;
   }
 }
 
@@ -628,11 +699,11 @@ export function nearbyStateLabel(t: FilaDictionary, state: string): string {
     case 'unknown':
       return t.stateUnknown;
     default:
-      return state;
+      return t.stateUnknown;
   }
 }
 
-export function nearbySurfaceLabel(t: FilaDictionary, surface: string): string {
+export function nearbySurfaceLabel(t: FilaDictionary, surface: RoadSurface): string {
   switch (surface) {
     case 'areia_4x4':
       return t.surfaceSand4x4;
@@ -640,29 +711,32 @@ export function nearbySurfaceLabel(t: FilaDictionary, surface: string): string {
       return t.surfaceDirt;
     case 'asfalto_misto':
       return t.surfaceMixedAsphalt;
-    default:
-      return surface;
   }
 }
 
-/**
- * Adapta os rótulos operacionais hoje emitidos em PT pelo motor de
- * proximidade. A hora embutida (`15h`, `15h30`) permanece intacta — formato
- * local de hora, não idioma da UI. Texto desconhecido/futuro passa sem
- * tradução em vez de ser escondido ou inventado.
- */
+/** Rótulo da janela de entrada a partir do horário-limite ("17:30"). */
 export function nearbyWindowLabel(
   t: FilaDictionary,
-  windowText: string,
-): string {
-  if (windowText === 'banho noturno — só hóspedes') {
-    return t.windowNightExclusive;
-  }
-  const match = /^entrada até (\d{1,2}h(?:\d{2})?)$/.exec(windowText);
-  if (match) {
-    return interpolate(t.windowEntryUntil, { time: match[1] });
-  }
-  return windowText;
+  place: { lastEntry?: string | null; nightExclusive: boolean },
+): string | null {
+  if (place.nightExclusive) return t.windowNightExclusive;
+  return place.lastEntry ? interpolate(t.windowEntryUntil, { time: place.lastEntry }) : null;
+}
+
+const CLUSTER_KEY: Record<string, keyof FilaDictionary> = {
+  mateiros_fervedouros: 'clusterMateirosFervedouros',
+  mateiros_dunas_pej: 'clusterMateirosDunas',
+  sao_felix: 'clusterSaoFelix',
+  lizarda_norte: 'clusterLizarda',
+  ponte_alta: 'clusterPonteAlta',
+  novo_acordo_retorno: 'clusterNovoAcordo',
+  taquarucu_pre: 'clusterTaquarucu',
+};
+
+/** Nome do corredor pelo id; corredor sem tradução não aparece (nunca o id cru). */
+export function clusterRegionLabel(t: FilaDictionary, clusterId: string): string | null {
+  const key = CLUSTER_KEY[clusterId];
+  return key ? t[key] : null;
 }
 
 /** Frase compacta de grupos à frente, com plural real em EN/ES. */
@@ -698,112 +772,4 @@ export function notificationGroupsAheadText(
       : t.notificationGroupsAheadOther,
     { count },
   );
-}
-
-function isFilaLang(value: unknown): value is FilaLang {
-  return value === 'pt' || value === 'en' || value === 'es';
-}
-
-/**
- * Idioma inicial pelo navegador: pt* → pt, en* → en, es* → es; qualquer
- * outro idioma (ou ausência dele) cai no padrão pt-BR da experiência.
- */
-export function normalizeFilaLanguageTag(
-  languageTag: string | null | undefined,
-): FilaLang {
-  const tag = (languageTag ?? '').trim().toLowerCase();
-  if (tag.startsWith('en')) return 'en';
-  if (tag.startsWith('es')) return 'es';
-  return 'pt';
-}
-
-function detectInitialLang(): FilaLang {
-  if (typeof window === 'undefined') return 'pt';
-  try {
-    const stored = window.localStorage.getItem(FILA_LANG_STORAGE_KEY);
-    if (isFilaLang(stored)) return stored;
-  } catch {
-    // Storage pode estar indisponível em navegação privada — seguir para o idioma do browser.
-  }
-  return normalizeFilaLanguageTag(window.navigator.language);
-}
-
-const listeners = new Set<() => void>();
-let currentLang: FilaLang = detectInitialLang();
-
-function emitLangChange(): void {
-  for (const listener of Array.from(listeners)) listener();
-}
-
-function applyLang(next: FilaLang): void {
-  if (next === currentLang) return;
-  currentLang = next;
-  emitLangChange();
-}
-
-function setStoredLang(lang: FilaLang): void {
-  try {
-    window.localStorage.setItem(FILA_LANG_STORAGE_KEY, lang);
-  } catch {
-    // Persistência é conveniência, nunca bloqueio: a escolha da sessão continua valendo.
-  }
-}
-
-function setFilaLang(lang: FilaLang): void {
-  if (typeof window !== 'undefined') setStoredLang(lang);
-  applyLang(lang);
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-
-  if (typeof window === 'undefined') {
-    return () => listeners.delete(listener);
-  }
-
-  // Sincroniza abas abertas no mesmo aparelho. `key === null` cobre
-  // `localStorage.clear()`; nesse caso volta-se à detecção do browser.
-  const onStorage = (event: StorageEvent) => {
-    if (event.key !== null && event.key !== FILA_LANG_STORAGE_KEY) return;
-    const next = isFilaLang(event.newValue)
-      ? event.newValue
-      : normalizeFilaLanguageTag(window.navigator.language);
-    applyLang(next);
-  };
-  window.addEventListener('storage', onStorage);
-
-  return () => {
-    listeners.delete(listener);
-    window.removeEventListener('storage', onStorage);
-  };
-}
-
-function getSnapshot(): FilaLang {
-  return currentLang;
-}
-
-/**
- * SSR e hidratação começam em PT para coincidir com o HTML renderizado no
- * servidor. Logo após a hidratação, `useSyncExternalStore` compara com
- * `getSnapshot` e aplica a preferência detectada no cliente.
- */
-function getServerSnapshot(): FilaLang {
-  return 'pt';
-}
-
-/**
- * Hook único da experiência da fila: `[lang, setLang, t]`, onde `t` é o
- * dicionário completo do idioma ativo. A escolha é global aos componentes da
- * fila na aba e persistida em `localStorage` para o QR/reload seguinte.
- */
-export function useFilaLang(): [
-  FilaLang,
-  (lang: FilaLang) => void,
-  FilaDictionary,
-] {
-  const lang = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-  const setLang = useCallback((next: FilaLang) => {
-    setFilaLang(next);
-  }, []);
-  return [lang, setLang, FILA_I18N[lang]];
 }

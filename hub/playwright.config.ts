@@ -20,5 +20,13 @@ export default defineConfig({
     locale: 'pt-BR',
     timezoneId: 'America/Sao_Paulo',
   },
-  projects: [{ name: 'celular', use: { browserName: 'chromium' } }],
+  projects: chain
+    ? [{ name: 'celular', use: { browserName: 'chromium' } }]
+    : [
+        { name: 'celular', testIgnore: ['cadeia.spec.ts', 'i18n.spec.ts'], use: { browserName: 'chromium' } },
+        // Depois dos outros: eles ligam e desligam o PocketBase falso, e a
+        // varredura de idioma precisa do cenário completo do começo ao fim.
+        // Sozinho: bash e2e/run.sh --project i18n --no-deps
+        { name: 'i18n', testMatch: 'i18n.spec.ts', dependencies: ['celular'], use: { browserName: 'chromium' } },
+      ],
 });

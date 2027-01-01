@@ -5,6 +5,17 @@
 | `place-media.json` | Título, subtítulo, descrição, ícone e crédito de foto por atrativo (chave = id do PocketBase) | `ops/places-media/import_pack.py` |
 | `place-municipio.json` | Município IBGE de cada local | Malha municipal IBGE sobre a coordenada do cadastro |
 | `place-copy.json` | Texto convidativo das páginas públicas `/atrativos/[id]` | Curado à mão (este README) |
+| `place-copy-i18n.json` | Tradução EN/ES da ficha de `place-copy.json` | Curado à mão, a partir do PT |
+| `place-subtitle-i18n.json` | Tradução EN/ES do `subtitulo` de `place-media.json` (vai ao navegador: mapa e telão) | Curado à mão, a partir do PT |
+| `place-description-i18n.json` | Tradução EN/ES da `descricao` dos lugares **sem** ficha | Curado à mão, a partir do PT |
+
+## Traduções
+
+PT é o original. Ao criar ou mudar um texto em PT, mude EN e ES no mesmo PR:
+`tests/i18n-completude.test.ts` falha se faltar lugar, campo ou idioma. A
+tradução não acrescenta fato. Nome próprio (lugar, município, comunidade) fica
+em português; termo regional leva explicação curta na primeira menção, como
+"fervedouro (spring pool)".
 
 ## `place-copy.json` — regra de veracidade
 

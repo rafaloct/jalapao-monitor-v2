@@ -1,17 +1,18 @@
 import type { Metadata, Viewport } from 'next';
 
-export const metadata: Metadata = {
-  title: 'Telão dos atrativos — Jalapão Monitor',
-  description:
-    'Situação dos atrativos do Jalapão ao vivo, para o telão da recepção ou da bilheteria (horário de Brasília).',
-  openGraph: {
-    title: 'Telão dos atrativos — Jalapão Monitor',
-    description:
-      'Quem está no local, a fila e os avisos do dia, num telão para o Território do Jalapão.',
-    locale: 'pt_BR',
-    type: 'website',
-  },
-};
+import { OG_LOCALE } from '@/lib/atrativos-i18n';
+import { currentAtrativosLang } from '@/lib/atrativos-lang-server';
+import { TV_I18N } from '@/lib/tv-i18n';
+
+export function generateMetadata(): Metadata {
+  const lang = currentAtrativosLang();
+  const t = TV_I18N[lang];
+  return {
+    title: t.metaTitle,
+    description: t.metaDescription,
+    openGraph: { title: t.metaTitle, description: t.ogDescription, locale: OG_LOCALE[lang], type: 'website' },
+  };
+}
 
 export const viewport: Viewport = {
   width: 'device-width',

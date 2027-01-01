@@ -250,8 +250,28 @@ export function getCapacityLevel(
   return 'ok';
 }
 
+/** Códigos da diretiva: a tela pública traduz por eles (`tv-i18n.ts`), nunca pelo texto. */
+export type DirectiveBadgeCode =
+  | 'no_capacity'
+  | 'quota_exhausted'
+  | 'limit_reached'
+  | 'quota_high'
+  | 'capacity_high'
+  | 'free';
+export type DirectiveActionCode =
+  | 'register_capacity'
+  | 'redirect'
+  | 'hold_guarded'
+  | 'hold'
+  | 'quota_guard'
+  | 'next_cycle'
+  | 'control_entry'
+  | 'allow';
+
 export interface OperationalDirective {
   level: CapacityLevel;
+  badgeCode: DirectiveBadgeCode;
+  actionCode: DirectiveActionCode;
   badge: string;
   action: string;
   ruleLabel: string;
@@ -294,6 +314,8 @@ export function getOperationalDirective(
   if (place.capacity_total <= 0 && !dailyQuotaExhausted && !dailyQuotaHigh) {
     return {
       level: 'warn',
+      badgeCode: 'no_capacity',
+      actionCode: 'register_capacity',
       badge: 'Sem capacidade cadastrada',
       action: 'Cadastrar a capacidade do local — sem ela não há limite para orientar entradas',
       ruleLabel: 'Regra: sem capacidade cadastrada, a lotação não é avaliada',
@@ -318,6 +340,7 @@ export function getOperationalDirective(
         ? 'Reter novas entradas — nenhuma alternativa passou na trava ecológica'
         : 'Reter novas entradas até liberar vagas';
 
+    const actionCode = selection.selected ? 'redirect' : sameTypeBlocked.length > 0 ? 'hold_guarded' : 'hold';
     const badge = dailyQuotaExhausted ? 'Cota diária esgotada' : 'Limite atingido';
     const triggerRule = dailyQuotaExhausted
       ? 'cota diária ≥ 100%'
@@ -325,6 +348,8 @@ export function getOperationalDirective(
 
     return {
       level: 'critical',
+      badgeCode: dailyQuotaExhausted ? 'quota_exhausted' : 'limit_reached',
+      actionCode,
       badge,
       action,
       ruleLabel: `Regra: ${triggerRule} · trava ecológica (active, cota ≤ 80%, CLPI, 4x4)`,
@@ -335,9 +360,8 @@ export function getOperationalDirective(
   }
 
   if (place.occupancyRatio !== null && place.occupancyRatio >= 0.7 || dailyQuotaHigh) {
-    const badge = dailyQuotaHigh && (place.occupancyRatio === null || place.occupancyRatio < 0.7)
-      ? 'Cota diária >80%'
-      : 'Capacidade alta';
+    const onlyQuota = dailyQuotaHigh && (place.occupancyRatio === null || place.occupancyRatio < 0.7);
+    const badge = onlyQuota ? 'Cota diária >80%' : 'Capacidade alta';
     const action = dailyQuotaHigh
       ? 'Trava ecológica ativa (>80% da cota diária) — não receber redirecionamento e cadenciar entradas'
       : place.type === 'fervedouro'
@@ -349,6 +373,8 @@ export function getOperationalDirective(
 
     return {
       level: 'warn',
+      badgeCode: onlyQuota ? 'quota_high' : 'capacity_high',
+      actionCode: dailyQuotaHigh ? 'quota_guard' : place.type === 'fervedouro' ? 'next_cycle' : 'control_entry',
       badge,
       action,
       ruleLabel,
@@ -360,6 +386,8 @@ export function getOperationalDirective(
 
   return {
     level: 'ok',
+    badgeCode: 'free',
+    actionCode: 'allow',
     badge: 'Fluxo livre',
     action: 'Entrada liberada dentro da capacidade física',
     ruleLabel: 'Regra: ocupação abaixo de 70% e cota diária dentro da margem',

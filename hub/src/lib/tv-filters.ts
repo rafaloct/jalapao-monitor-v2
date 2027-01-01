@@ -14,15 +14,9 @@ export type TvSort = 'situacao' | 'nome' | 'pessoas';
 export type TvLayout = 'quadro-mapa' | 'quadro';
 export type TvScene = 'quadro' | 'pressao' | 'numeros' | 'origem' | 'fluxo';
 
-/** Cenas do telão, na ordem em que alternam. */
-export const TV_SCENES: readonly { id: TvScene; label: string }[] = [
-  { id: 'quadro', label: 'Quadro de atrativos' },
-  { id: 'pressao', label: 'Pressão e capacidade' },
-  { id: 'numeros', label: 'Território em números' },
-  { id: 'origem', label: 'Origem dos visitantes' },
-  { id: 'fluxo', label: 'Fluxo do dia' },
-];
-const SCENE_IDS = TV_SCENES.map((c) => c.id);
+/** Cenas do telão, na ordem em que alternam; rótulos em `TV_I18N[lang].scenes`. */
+export const TV_SCENES: readonly TvScene[] = ['quadro', 'pressao', 'numeros', 'origem', 'fluxo'];
+const SCENE_IDS = TV_SCENES;
 
 export interface TvFilters {
   /** Tipos de local. Vazio = atrativos de visita + qualquer local com movimento. */
@@ -160,8 +154,8 @@ export function placeRegion(placeId: string): string {
 }
 
 /** Rótulo curto do município, para coluna do quadro e chips. */
-export function regionShortLabel(regionId: string): string {
-  if (regionId === OUTRAS_REGIOES) return 'Outros';
+export function regionShortLabel(regionId: string, othersLabel = 'Outros'): string {
+  if (regionId === OUTRAS_REGIOES) return othersLabel;
   const full = MUNICIPIO_NAMES.get(regionId) ?? regionId;
   return full.replace(/ do Tocantins$/, '');
 }

@@ -121,11 +121,14 @@ export function fmtTimeBRT(d: Date | null | undefined): string {
  * A hora é a da última atualização que deu certo, em BRT — nunca a de agora,
  * para a cópia em cache não parecer medida ao vivo. null sem hora válida.
  */
-export function offlineDataLabel(d: Date | string | null | undefined): string | null {
+export function offlineDataLabel(
+  d: Date | string | null | undefined,
+  template = 'dados de {time} (sem conexão)',
+): string | null {
   if (!d) return null;
   const date = typeof d === 'string' ? new Date(d) : d;
   if (Number.isNaN(date.getTime())) return null;
-  return `dados de ${fmtTimeBRT(date)} (sem conexão)`;
+  return template.replace('{time}', fmtTimeBRT(date));
 }
 
 /** Formata data em BRT: "2026-03-20". */
@@ -134,8 +137,11 @@ export function fmtDateBRT(d: Date | null | undefined): string {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: TZ }).format(d);
 }
 
-/** Label de dia da semana BRT: "Qui 20/03". */
-export function dayLabelBRT(d: Date): string {
+/** Label de dia da semana BRT: "Qui 20/03"; em outro idioma, "Thu, Mar 20". */
+export function dayLabelBRT(d: Date, locale: string = LOCALE): string {
+  if (locale !== LOCALE) {
+    return d.toLocaleDateString(locale, { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short' });
+  }
   return d.toLocaleDateString(LOCALE, {
     timeZone: TZ,
     weekday: 'short',

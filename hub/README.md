@@ -49,3 +49,22 @@ cópia de origem cobria dependências não adotadas. Proveniência completa:
 ## Para continuar
 
 Ler [AGENTS.md](../AGENTS.md), a issue, o [baseline](../docs/operations/REPOSITORY_BASELINE.md) e o [guia de desenvolvimento](../docs/DEVELOPMENT.md). Um agente trabalha em uma tarefa por draft PR; não altera VPS ou faz deploy a partir deste README.
+
+## Idiomas (PT/EN/ES)
+
+Toda página pública fala os três idiomas; `/painel` e `/pagamentos` são só em
+português. O idioma vem do cookie `atrativos-lang` e, sem ele, do
+`Accept-Language`; `src/app/layout.tsx` entrega a escolha ao site inteiro.
+
+- Texto de tela mora em dicionário `*_I18N` (`src/lib/*-i18n.ts`), nunca no
+  componente. Frase com negrito ou link usa `components/Rich.tsx`.
+- Código de dado (clima, tipo, situação, corredor) é traduzido pelo código; a
+  lógica nunca compara texto traduzido.
+- Texto livre escrito por terceiros (aviso de pousada, trecho novo do INMET)
+  continua em português, dentro de `lang="pt-BR"` e com nota que diz isso.
+- Hora em 24 h e horário de Brasília nos três idiomas; dia, número e moeda por
+  `Intl`.
+
+O CI barra lacuna: `tests/i18n-completude.test.ts` (paridade de chaves e de
+conteúdo), `tests/i18n-hardcoded.test.ts` (texto fixo no código) e
+`e2e/i18n.spec.ts` (português em página EN/ES, rota por rota).

@@ -107,7 +107,7 @@ export function AtrativosListClient({
                     : 'border-jalapao-text bg-jalapao-surface text-jalapao-text shadow-[4px_4px_0_0_var(--ink-primary)] hover:bg-jalapao-terra'
                 }`}
               >
-                {t.placeType[facet.value as PlaceType]?.plural ?? facet.label} ({facet.count})
+                {t.placeType[facet.value as PlaceType].plural} ({facet.count})
               </button>
             </li>
           ))}
@@ -197,7 +197,7 @@ export function AtrativosListClient({
       ) : (
         <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((card, i) => {
-            const typeName = t.placeType[card.type as PlaceType]?.singular ?? card.typeLabel;
+            const typeName = t.placeType[card.type].singular;
             return (
               <li key={card.id}>
                 <Link

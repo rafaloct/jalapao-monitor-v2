@@ -21,8 +21,6 @@ import { buildTouristAttractionJsonLd, serializeJsonLd } from '@/lib/attraction-
 import { resolveNearbyPlaces } from '@/lib/nearby-places';
 import {
   HERO_PHOTO_THUMB,
-  attractionDescription,
-  attractionMetaDescription,
   attractionTitle,
   buildSituationMap,
   findPublicAttraction,
@@ -30,18 +28,23 @@ import {
   mapLinkFor,
   municipioFor,
   operatingHoursLabel,
-  photoLicense,
   pickAttractionVisual,
-  placeCopyFor,
   responsibleVisitTips,
   visitWindowFor,
 } from '@/lib/public-attractions';
+import { localizeOffer } from '@/lib/offer-i18n';
+import {
+  localizedCopy,
+  localizedDescription,
+  localizedLicense,
+  localizedMetaDescription,
+} from '@/lib/place-content';
 import { loadPublicAttractionsSnapshot } from '@/lib/public-attractions-data';
 import { placeSubtitle } from '@/lib/place-media';
 import { requestSiteUrl } from '@/lib/site-url';
 import { PLACE_TYPE_CONFIG } from '@/lib/types';
 import { fmtTimeBRT } from '@/lib/tz';
-import { ATRATIVOS_I18N, formatAtrativosKm, interpolate } from '@/lib/atrativos-i18n';
+import { ATRATIVOS_I18N, OG_LOCALE, formatAtrativosKm, interpolate } from '@/lib/atrativos-i18n';
 import { currentAtrativosLang } from '@/lib/atrativos-lang-server';
 import { RecentPhotos } from '@/components/atrativos/RecentPhotos';
 import { publicContribSiteKey } from '@/lib/contrib/config';
@@ -61,14 +64,16 @@ const TRIOVIA_VARS = {
 const loadSnapshot = cache(loadPublicAttractionsSnapshot);
 
 export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
+  const lang = currentAtrativosLang();
+  const t = ATRATIVOS_I18N[lang];
   const snap = await loadSnapshot();
   const place = findPublicAttraction(snap.places, params.id);
   // Local inexistente ou bloqueado pela governança: metadado neutro, sem nome.
-  if (!place) return { title: 'Atrativo não encontrado', robots: { index: false } };
+  if (!place) return { title: t.meta.attractionNotFound, robots: { index: false } };
 
   const siteUrl = requestSiteUrl();
   const title = attractionTitle(place);
-  const description = attractionMetaDescription(place);
+  const description = localizedMetaDescription(place, lang);
   const visual = pickAttractionVisual(place, HERO_PHOTO_THUMB);
   return {
     title,
@@ -77,9 +82,9 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
     openGraph: {
       title: `${title} · Jalapão`,
       description,
-      locale: 'pt_BR',
+      locale: OG_LOCALE[lang],
       type: 'article',
-      ...(visual.kind === 'photo' ? { images: [{ url: visual.url, alt: `Foto de ${title}` }] } : {}),
+      ...(visual.kind === 'photo' ? { images: [{ url: visual.url, alt: interpolate(t.common.photoAlt, { title }) }] } : {}),
     },
     twitter: {
       card: visual.kind === 'photo' ? 'summary_large_image' : 'summary',
@@ -107,17 +112,17 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
   };
 
   const title = attractionTitle(place);
-  const subtitle = placeSubtitle(place.id);
+  const subtitle = placeSubtitle(place.id, lang);
   const municipio = municipioFor(place.id);
-  const copy = placeCopyFor(place.id);
-  const description = attractionDescription(place.id);
+  const copy = localizedCopy(place.id, lang);
+  const description = localizedDescription(place.id, lang);
   const visual = pickAttractionVisual(place, HERO_PHOTO_THUMB);
-  const license = photoLicense(place.id);
+  const license = localizedLicense(place.id, lang);
   // Situação de todos os publicáveis: a da página + a de "Perto daqui" (mesma régua do índice).
   const situations = buildSituationMap(snap.places, snap.todayVisits, undefined, snap.todayReservations);
   const situation = situations[place.id];
   const window = visitWindowFor(place.name);
-  const tips = responsibleVisitTips(place.type);
+  const tips = responsibleVisitTips(place.type, lang);
   const map = mapLinkFor(place);
   const nearby = resolveNearbyPlaces(
     place,
@@ -139,9 +144,11 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
   const unit = PLACE_TYPE_CONFIG[place.type]?.unit ?? 'pessoas';
   // Dados estruturados (schema.org TouristAttraction) — mesma foto do hero;
   // ícone/gradiente de fallback não viram `image`.
-  const jsonLd = buildTouristAttractionJsonLd(place, { visual, siteUrl: requestSiteUrl() });
-  const hoursLabel = operatingHoursLabel(place.operating_hours);
-  const offers = snap.offers.filter((offer) => offer.place.placeId === place.id);
+  const jsonLd = buildTouristAttractionJsonLd(place, { visual, siteUrl: requestSiteUrl(), lang });
+  const hoursLabel = operatingHoursLabel(place.operating_hours, lang);
+  const offers = snap.offers
+    .filter((offer) => offer.place.placeId === place.id)
+    .map((offer) => ({ offer, text: localizeOffer(offer, lang) }));
 
   return (
     <LiveSituationProvider
@@ -224,11 +231,6 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
             <h2 id="sobre" className="font-display text-2xl font-bold text-jalapao-text sm:text-3xl">
               {copy?.chamada ?? t.detail.aboutFallback}
             </h2>
-            {lang !== 'pt' && (copy || description) && (
-              <p className="text-sm font-medium text-jalapao-textMuted">
-                {t.detail.contentInPortuguese}
-              </p>
-            )}
             {copy ? (
               <>
                 <p className="text-lg leading-relaxed text-jalapao-text">{copy.proposta_valor}</p>
@@ -325,26 +327,28 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
                 {t.common.offersTitle}
               </h2>
               <ul className="mt-3 divide-y divide-amber-200">
-                {offers.map((offer, index) => (
+                {offers.map(({ offer, text }, index) => (
                   <li
                     key={`${offer.validTo}-${index}`}
                     className="py-3 first:pt-0 last:pb-0"
                   >
                     <p className="font-display text-lg font-bold text-jalapao-text">
-                      {offer.title}
-                      {offer.priceText ? ` · ${offer.priceText}` : ''}
+                      <span lang={text.lang.title}>{text.title}</span>
+                      {text.price && <span lang={text.lang.price}> · {text.price}</span>}
                     </p>
-                    {offer.body && (
-                      <p className="mt-1 text-jalapao-text">{offer.body}</p>
+                    {text.body && (
+                      <p lang={text.lang.body} className="mt-1 text-jalapao-text">{text.body}</p>
                     )}
                     <p className="mt-1 text-sm text-jalapao-textMuted">
-                      {offer.meetingPoint
-                        ? `${offer.contactLabel} · ${offer.meetingPoint}`
-                        : offer.contactLabel}
+                      {text.contact}
+                      {text.meetingPoint && <span lang={text.lang.meetingPoint}> · {text.meetingPoint}</span>}
                       {' · '}
                       {interpolate(t.common.offersUntil, { time: fmtTimeBRT(new Date(offer.validTo)) })}
                       {offer.maxPax ? ` · ${interpolate(t.common.offersSpots, { count: offer.maxPax })}` : ''}
                     </p>
+                    {text.original && (
+                      <p className="mt-1 text-xs text-jalapao-textMuted">{t.offers.originalNote}</p>
+                    )}
                   </li>
                 ))}
               </ul>

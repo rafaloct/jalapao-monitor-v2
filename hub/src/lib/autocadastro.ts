@@ -87,36 +87,48 @@ function cleanText(v: unknown, max: number): string {
   return typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, max) : '';
 }
 
-/** Valida a entrada; retorna {ok} ou {error} com mensagem para o dono. */
+/** Campo que falhou; a página traduz pelo código (`SITE_I18N[lang].signup.errors`). */
+export type AutocadastroErrorCode =
+  | 'mode'
+  | 'owner_name'
+  | 'whatsapp'
+  | 'role'
+  | 'declaration'
+  | 'place_id'
+  | 'place_name'
+  | 'municipality'
+  | 'place_type';
+
+/** Valida a entrada; retorna {ok} ou o código do campo + mensagem em português. */
 export function validateAutocadastro(
   raw: unknown,
-): { ok: true; value: ValidatedAutocadastro } | { ok: false; error: string } {
+): { ok: true; value: ValidatedAutocadastro } | { ok: false; code: AutocadastroErrorCode; error: string } {
   const p = (raw ?? {}) as Record<string, unknown>;
   const mode = p.mode === 'claim_existing' ? 'claim_existing' : p.mode === 'create_new' ? 'create_new' : null;
-  if (!mode) return { ok: false, error: 'Escolha reivindicar um atrativo existente ou cadastrar um novo.' };
+  if (!mode) return { ok: false, code: 'mode', error: 'Escolha reivindicar um atrativo existente ou cadastrar um novo.' };
   const ownerName = cleanText(p.ownerName, 120);
-  if (ownerName.length < 3) return { ok: false, error: 'Informe seu nome completo.' };
+  if (ownerName.length < 3) return { ok: false, code: 'owner_name', error: 'Informe seu nome completo.' };
   const whatsapp = normalizeWhatsapp(p.whatsapp);
-  if (!whatsapp) return { ok: false, error: 'Informe um WhatsApp válido com DDD.' };
+  if (!whatsapp) return { ok: false, code: 'whatsapp', error: 'Informe um WhatsApp válido com DDD.' };
   const declaredRole = cleanText(p.declaredRole, 32);
   if (!['proprietario', 'gerente', 'familia', 'outro'].includes(declaredRole)) {
-    return { ok: false, error: 'Informe sua relação com o atrativo.' };
+    return { ok: false, code: 'role', error: 'Informe sua relação com o atrativo.' };
   }
   if (p.declaresResponsibility !== true) {
-    return { ok: false, error: 'É preciso declarar responsabilidade pelo perfil.' };
+    return { ok: false, code: 'declaration', error: 'É preciso declarar responsabilidade pelo perfil.' };
   }
   const placeId = mode === 'claim_existing' ? cleanText(p.placeId, 64) : null;
   if (mode === 'claim_existing' && !placeId) {
-    return { ok: false, error: 'Escolha o atrativo que você quer reivindicar.' };
+    return { ok: false, code: 'place_id', error: 'Escolha o atrativo que você quer reivindicar.' };
   }
   const placeName = cleanText(p.placeName, 160);
   const municipality = cleanText(p.municipality, 80);
   let placeType: AutocadastroPlaceType | null = null;
   if (mode === 'create_new') {
-    if (placeName.length < 3) return { ok: false, error: 'Informe o nome do atrativo.' };
-    if (municipality.length < 2) return { ok: false, error: 'Informe o município.' };
+    if (placeName.length < 3) return { ok: false, code: 'place_name', error: 'Informe o nome do atrativo.' };
+    if (municipality.length < 2) return { ok: false, code: 'municipality', error: 'Informe o município.' };
     if (!(PLACE_TYPES as readonly string[]).includes(String(p.placeType))) {
-      return { ok: false, error: 'Escolha o tipo do atrativo.' };
+      return { ok: false, code: 'place_type', error: 'Escolha o tipo do atrativo.' };
     }
     placeType = p.placeType as AutocadastroPlaceType;
   }

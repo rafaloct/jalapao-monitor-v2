@@ -21,7 +21,8 @@ export const MUNICIPIOS_CLIMA: MunicipioClima[] = [
 
 export interface DiaClima {
   dia: string; // AAAA-MM-DD (data da previsão, rotulada na tela)
-  condicao: string; // rótulo oficial do código CPTEC
+  /** Código oficial do CPTEC ("pn"); o rótulo por idioma fica em clima-i18n.ts. */
+  condicao: string;
   maxima: number | null;
   minima: number | null;
   /** Índice UV; null quando a fonte manda 0 (ausente, não "UV zero"). */
@@ -55,36 +56,6 @@ export interface ClimaSnapshot {
   falhas: string[];
 }
 
-// Tabela oficial de códigos do serviço XML CPTEC/INPE
-// (https://servicos.cptec.inpe.br/XML/, seção de condições do tempo).
-const CONDICOES: Record<string, string> = {
-  ec: 'Encoberto com chuvas isoladas',
-  ci: 'Chuvas isoladas',
-  c: 'Chuva',
-  in: 'Instável',
-  pp: 'Possibilidade de pancadas de chuva',
-  cm: 'Chuva pela manhã',
-  cn: 'Chuva à noite',
-  pt: 'Pancadas de chuva à tarde',
-  pm: 'Pancadas de chuva pela manhã',
-  np: 'Nublado e pancadas de chuva',
-  pc: 'Pancadas de chuva',
-  pn: 'Parcialmente nublado',
-  cv: 'Chuvisco',
-  ch: 'Chuvoso',
-  t: 'Tempestade',
-  ps: 'Predomínio de sol',
-  e: 'Encoberto',
-  n: 'Nublado',
-  cl: 'Céu claro',
-  nv: 'Nevoeiro',
-  g: 'Geada',
-};
-
-export function rotuloCondicao(codigo: string): string {
-  return CONDICOES[codigo.trim().toLowerCase()] ?? `Condição ${codigo.trim()}`;
-}
-
 function tag(xml: string, nome: string): string | null {
   const m = xml.match(new RegExp(`<${nome}>([^<]*)</${nome}>`));
   return m ? m[1].trim() : null;
@@ -108,7 +79,7 @@ export function parsePrevisaoCptec(xml: string, municipio: string): PrevisaoMuni
     const uv = numero(tag(b, 'iuv'));
     dias.push({
       dia,
-      condicao: rotuloCondicao(tempo),
+      condicao: tempo.trim().toLowerCase(),
       maxima: numero(tag(b, 'maxima')),
       minima: numero(tag(b, 'minima')),
       uv: uv != null && uv > 0 ? uv : null,
@@ -158,23 +129,6 @@ export function avisosVigentes(
     });
   }
   return saida.sort((a, b) => a.fim.localeCompare(b.fim));
-}
-
-/** "2027-01-01" -> "01/01" para rotular o dia da previsão. */
-export function rotuloDia(dia: string): string {
-  const [, mes, d] = dia.split('-');
-  return d && mes ? `${d}/${mes}` : dia;
-}
-
-/** Idade legível do snapshot: "há 25 min", "há 3 h", "há 2 d". */
-export function idadeSnapshot(buscadoEm: string, agora: Date): string {
-  const ms = agora.getTime() - new Date(buscadoEm).getTime();
-  if (!Number.isFinite(ms) || ms < 60_000) return 'agora há pouco';
-  const min = Math.floor(ms / 60_000);
-  if (min < 60) return `há ${min} min`;
-  const h = Math.floor(min / 60);
-  if (h < 48) return `há ${h} h`;
-  return `há ${Math.floor(h / 24)} d`;
 }
 
 export function previsaoDoMunicipio(

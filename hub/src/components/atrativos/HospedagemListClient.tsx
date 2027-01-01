@@ -7,27 +7,31 @@ import {
   type HospitalityCard,
   type PublicHospitalityType,
 } from '@/lib/public-attractions';
-import { interpolate } from '@/lib/atrativos-i18n';
+import { atrativosLocale, interpolate } from '@/lib/atrativos-i18n';
+import { hospitalityDescriptionLines } from '@/lib/hospitality-description';
 
 interface Props {
   items: HospitalityCard[];
 }
 
 export function HospedagemListClient({ items }: Props) {
-  const { t } = useAtrativosLang();
+  const { lang, t } = useAtrativosLang();
   const [query, setQuery] = useState('');
   const [tipo, setTipo] = useState<PublicHospitalityType | null>(null);
   const [municipio, setMunicipio] = useState<string | null>(null);
-  const [selected, setSelected] = useState<HospitalityCard | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Pelo id: ao trocar de idioma com a ficha aberta, ela acompanha a lista nova.
+  const selected = items.find((h) => h.id === selectedId) ?? null;
+  const setSelected = (h: HospitalityCard | null) => setSelectedId(h?.id ?? null);
 
   useEffect(() => {
-    if (!selected) return;
+    if (!selectedId) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSelected(null);
+      if (e.key === 'Escape') setSelectedId(null);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [selected]);
+  }, [selectedId]);
 
   const counts = useMemo(() => {
     let pousada = 0;
@@ -42,10 +46,10 @@ export function HospedagemListClient({ items }: Props) {
       pousada,
       restaurante,
       municipios: Array.from(muns.entries())
-        .sort((a, b) => a[0].localeCompare(b[0], 'pt-BR'))
+        .sort((a, b) => a[0].localeCompare(b[0], atrativosLocale(lang)))
         .map(([value, count]) => ({ value, count })),
     };
-  }, [items]);
+  }, [items, lang]);
 
   const filtered = useMemo(() => {
     const q = query.trim();
@@ -53,9 +57,9 @@ export function HospedagemListClient({ items }: Props) {
       (h) =>
         (!tipo || h.type === tipo) &&
         (!municipio || h.municipio === municipio) &&
-        (!q || matchesSearchQuery(`${h.title} ${h.municipio ?? ''} ${h.typeLabel}`, q)),
+        (!q || matchesSearchQuery(`${h.title} ${h.municipio ?? ''} ${h.typeLabel} ${t.placeType[h.type].singular}`, q)),
     );
-  }, [items, tipo, municipio, query]);
+  }, [items, tipo, municipio, query, t]);
 
   const hasActiveFilter = Boolean(tipo || municipio || query.trim());
 
@@ -209,7 +213,7 @@ export function HospedagemListClient({ items }: Props) {
               >
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wide text-jalapao-primaryDeep">
-                    {t.placeType[h.type]?.singular ?? h.typeLabel}
+                    {t.placeType[h.type].singular}
                     {h.municipio && (
                       <span className="font-medium text-jalapao-textMuted"> · {h.municipio}</span>
                     )}
@@ -240,12 +244,12 @@ export function HospedagemListClient({ items }: Props) {
             aria-modal="true"
             aria-labelledby="hosp-modal-title"
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-2xl border-2 border-jalapao-text bg-jalapao-surface p-6 shadow-[6px_6px_0_0_var(--ink-primary)]"
+            className="max-h-full w-full max-w-lg overflow-y-auto rounded-2xl border-2 border-jalapao-text bg-jalapao-surface p-6 shadow-[6px_6px_0_0_var(--ink-primary)]"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-jalapao-primaryDeep">
-                  {t.placeType[selected.type]?.singular ?? selected.typeLabel}
+                  {t.placeType[selected.type].singular}
                   {selected.municipio && (
                     <span className="font-medium text-jalapao-textMuted"> · {selected.municipio}</span>
                   )}
@@ -268,14 +272,31 @@ export function HospedagemListClient({ items }: Props) {
             </div>
 
             {selected.description && (
-              <p className="mt-3 text-base text-jalapao-text">{selected.description}</p>
+              <div className="mt-3 space-y-1 text-base text-jalapao-text">
+                {hospitalityDescriptionLines(selected.description, lang).map((line) => (
+                  <p key={line}>{line}</p>
+                ))}
+                {selected.description.original && (
+                  <p>
+                    {lang !== 'pt' && <span className="text-jalapao-textMuted">{t.hospitality.originalNote} </span>}
+                    <span lang="pt-BR">{selected.description.original}</span>
+                  </p>
+                )}
+              </div>
             )}
 
             <dl className="mt-4 space-y-2 text-sm">
-              {selected.operatingHours && (
+              {(selected.operatingHours || selected.operatingHoursOriginal) && (
                 <div>
                   <dt className="font-semibold text-jalapao-text">{t.index.hospitalityHours}</dt>
-                  <dd className="text-jalapao-textMuted">{selected.operatingHours}</dd>
+                  <dd className="text-jalapao-textMuted">
+                    {selected.operatingHours ?? (
+                      <>
+                        {lang !== 'pt' && `${t.hospitality.originalNote} `}
+                        <span lang="pt-BR">{selected.operatingHoursOriginal}</span>
+                      </>
+                    )}
+                  </dd>
                 </div>
               )}
               {selected.contactPhone ? (

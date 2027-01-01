@@ -5,6 +5,8 @@ import type {
   PlaceWithStats,
   Reservation,
 } from './types';
+import { ATRATIVOS_I18N, interpolate, type AtrativosLang } from './atrativos-i18n';
+import { TV_I18N, directiveText } from './tv-i18n';
 import { isAttraction } from './territory-totals';
 import {
   BATH_CYCLE_FALLBACK_MINUTES,
@@ -22,7 +24,6 @@ import {
 } from './places-service';
 import {
   QUEUE_STALE_MIN,
-  SITUATION_LABEL,
   computeSituation,
   lastActivityByPlace,
   type AttractionSituation,
@@ -297,7 +298,10 @@ function buildPlaceAlerts(
     cycleMinutes: FERVEDOURO_CYCLE_MIN,
     overstayMinutes: FERVEDOURO_OVERSTAY_MIN,
   },
+  lang: AtrativosLang = 'pt',
 ): TvAlertItem[] {
+  const t = TV_I18N[lang].alerts;
+  const action = directiveText(directive, lang).action;
   const alerts: TvAlertItem[] = [];
   const dailyPct =
     place.dailyQuotaRatio !== null ? Math.round(place.dailyQuotaRatio * 100) : null;
@@ -307,15 +311,15 @@ function buildPlaceAlerts(
     alerts.push({
       id: 'daily-quota-exhausted',
       severity: 'critical',
-      title: 'Cota diária atingida (100%)',
-      detail: `${place.todayPax}/${place.capacityDaily} visitantes hoje. ${directive.action}.`,
+      title: t.quotaFull,
+      detail: interpolate(t.quotaFullBody, { count: place.todayPax, limit: place.capacityDaily ?? 0, action }),
     });
   } else if (place.occupancyRatio !== null && place.occupancyRatio >= 1.0) {
     alerts.push({
       id: 'instant-capacity-full',
       severity: 'critical',
-      title: `Lotação física máxima (${occPct}%)`,
-      detail: directive.action,
+      title: interpolate(t.capacityFull, { percent: occPct ?? 0 }),
+      detail: action,
     });
   }
 
@@ -327,8 +331,11 @@ function buildPlaceAlerts(
     alerts.push({
       id: 'fervedouro-overstay-critical',
       severity: 'critical',
-      title: `Permanência excedida na água (${longestStayMin} min)`,
-      detail: `${overstayGroupsCount} ${overstayGroupsCount === 1 ? 'grupo ultrapassou' : 'grupos ultrapassaram'} o ciclo de ${cycle.cycleMinutes} min. Chamar troca imediata.`,
+      title: interpolate(t.overstay, { minutes: longestStayMin }),
+      detail: interpolate(overstayGroupsCount === 1 ? t.overstayOne : t.overstayMany, {
+        count: overstayGroupsCount,
+        cycle: cycle.cycleMinutes,
+      }),
     });
   } else if (
     place.type === 'fervedouro' &&
@@ -338,8 +345,8 @@ function buildPlaceAlerts(
     alerts.push({
       id: 'fervedouro-overstay-warn',
       severity: 'warn',
-      title: `Ciclo de ${cycle.cycleMinutes} min encerrado (${longestStayMin} min)`,
-      detail: 'Preparar saída da água e chamar o próximo grupo da fila.',
+      title: interpolate(t.cycleDone, { cycle: cycle.cycleMinutes, minutes: longestStayMin }),
+      detail: t.cycleDoneBody,
     });
   }
 
@@ -351,16 +358,15 @@ function buildPlaceAlerts(
     alerts.push({
       id: 'daily-quota-guard',
       severity: 'warn',
-      title: `Trava ecológica ativa (${dailyPct}% da cota diária)`,
-      detail:
-        'Acima de 80% da cota diária: bloqueado para receber redirecionamentos (Anexo XII).',
+      title: interpolate(t.quotaGuard, { percent: dailyPct ?? 0 }),
+      detail: t.quotaGuardBody,
     });
   } else if (place.occupancyRatio !== null && place.occupancyRatio >= 0.7 && place.occupancyRatio < 1.0) {
     alerts.push({
       id: 'instant-capacity-warn',
       severity: 'warn',
-      title: `Capacidade alta (${occPct}%)`,
-      detail: directive.action,
+      title: interpolate(t.capacityHigh, { percent: occPct ?? 0 }),
+      detail: action,
     });
   }
 
@@ -368,8 +374,8 @@ function buildPlaceAlerts(
     alerts.push({
       id: 'queue-wait-warn',
       severity: 'warn',
-      title: `Fila: grupo aguardando há ${maxQueueWaitMin} min`,
-      detail: `${queuePax} ${queuePax === 1 ? 'pessoa aguardando' : 'pessoas aguardando'} liberação do próximo ciclo.`,
+      title: interpolate(t.queueWait, { minutes: maxQueueWaitMin }),
+      detail: interpolate(queuePax === 1 ? t.queueWaitOne : t.queueWaitMany, { count: queuePax }),
     });
   }
 
@@ -377,8 +383,11 @@ function buildPlaceAlerts(
     alerts.push({
       id: 'queue-stale',
       severity: 'warn',
-      title: `${staleQueueGroupsCount} ${staleQueueGroupsCount === 1 ? 'grupo' : 'grupos'} na fila há mais de ${QUEUE_STALE_MIN / 60} h`,
-      detail: 'Provável registro esquecido: conferir no tablet e tirar da fila.',
+      title: interpolate(staleQueueGroupsCount === 1 ? t.staleOne : t.staleMany, {
+        count: staleQueueGroupsCount,
+        hours: QUEUE_STALE_MIN / 60,
+      }),
+      detail: t.staleBody,
     });
   }
 
@@ -386,8 +395,8 @@ function buildPlaceAlerts(
     alerts.push({
       id: 'status-ok',
       severity: 'ok',
-      title: 'Operação regular dentro dos limites',
-      detail: directive.action,
+      title: t.ok,
+      detail: action,
     });
   }
 
@@ -412,7 +421,9 @@ export function buildTvTerritorySnapshot(
   todayReservations: Reservation[],
   legacyToday: LegacyVisit[],
   nowMs: number = Date.now(),
+  lang: AtrativosLang = 'pt',
 ): TvTerritorySnapshot {
+  const cue = TV_I18N[lang].cue;
   const legacyById = new Map<string, LegacyVisit>();
   for (const lv of legacyToday) {
     legacyById.set(`legacy_${lv.id}`, lv);
@@ -512,11 +523,11 @@ export function buildTvTerritorySnapshot(
     let nextCycleCue: string | null = null;
     if (isFervedouro) {
       if (longestStayMin === null) {
-        nextCycleCue = 'Poço livre para entrada imediata';
+        nextCycleCue = cue.free;
       } else if (longestStayMin >= cycle.cycleMinutes) {
-        nextCycleCue = `Ciclo de ${cycle.cycleMinutes} min completo — troca imediata`;
+        nextCycleCue = interpolate(cue.done, { cycle: cycle.cycleMinutes });
       } else {
-        nextCycleCue = `Próxima troca estimada em ${cycle.cycleMinutes - longestStayMin} min`;
+        nextCycleCue = interpolate(cue.next, { minutes: cycle.cycleMinutes - longestStayMin });
       }
     } else {
       const meta = PLACE_TYPE_CONFIG[place.type];
@@ -630,21 +641,24 @@ export interface TvFocusHero {
 export function resolveTvFocusHero(
   situation: Pick<AttractionSituation, 'level'>,
   directive: Pick<OperationalDirective, 'badge' | 'action'>,
+  lang: AtrativosLang = 'pt',
 ): TvFocusHero {
+  const status = ATRATIVOS_I18N[lang].situation;
+  const t = TV_I18N[lang].hero;
   if (situation.level === 'sem_registro') {
     return {
-      badge: SITUATION_LABEL.sem_registro,
+      badge: status.sem_registro,
       tone: 'neutral',
-      headline: 'Sem movimento registrado recentemente neste atrativo.',
+      headline: t.noRecord,
       directiveLabel: null,
       directiveAction: null,
     };
   }
   if (situation.level === 'fechado') {
     return {
-      badge: SITUATION_LABEL.fechado,
+      badge: status.fechado,
       tone: 'neutral',
-      headline: 'Fora do horário de atendimento ou fechado no momento.',
+      headline: t.closed,
       directiveLabel: null,
       directiveAction: null,
     };
@@ -656,7 +670,7 @@ export function resolveTvFocusHero(
         ? 'warn'
         : 'ok';
   return {
-    badge: SITUATION_LABEL[situation.level],
+    badge: status[situation.level],
     tone,
     headline: directive.action,
     directiveLabel: directive.badge,

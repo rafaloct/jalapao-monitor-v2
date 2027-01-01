@@ -141,6 +141,7 @@ export function AtrativosMapa({ markers, total, hospitality = [] }: Props) {
           layerControl
           clusterBelowZoom={9.5}
           labels={territoryMapLabels(lang)}
+          lang={lang}
           onMarkerClick={setSelected}
         />
       </div>

@@ -9,7 +9,7 @@
 import { useEffect, useState } from 'react';
 import QueueStatusClient from '@/components/fila/QueueStatusClient';
 import FilaLanguageToggle from '@/components/fila/FilaLanguageToggle';
-import { useFilaLang } from '@/lib/fila-i18n';
+import { useFilaLang } from '@/components/fila/useFilaLang';
 import { normalizeGroupCode } from '@/lib/queue-position';
 import type { FilaLocal } from '@/lib/fila-locais';
 

@@ -15,16 +15,17 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { NearbyRegionEnvelope, NearbyPlaceView } from '@/lib/nearby-places';
 import type { MapMarkerProjection, MapProjectionEnvelope } from '@/lib/map-projection';
 import {
+  clusterRegionLabel,
   formatFilaDistanceKm,
   nearbySituationLabel,
   nearbyStateLabel,
   nearbySurfaceLabel,
   nearbyWindowLabel,
   territoryMapLabels,
-  useFilaLang,
   type FilaDictionary,
   type FilaLang,
 } from '@/lib/fila-i18n';
+import { useFilaLang } from './useFilaLang';
 import { resolveCanonicalRoadSlug } from '@/lib/jalapao-roads';
 import { attractionPageHref } from '@/lib/public-attraction-types';
 import TerritoryMap from '@/components/mapa/TerritoryMap';
@@ -58,6 +59,7 @@ function NearbyRow({
   lang: FilaLang;
   t: FilaDictionary;
 }) {
+  const windowLabel = nearbyWindowLabel(t, place);
   const pageHref = attractionPageHref(place.placeId, place.type);
   return (
     <li
@@ -84,7 +86,7 @@ function NearbyRow({
             <a
               href={pageHref}
               className="underline decoration-jalapao-borderStrong underline-offset-4 hover:decoration-jalapao-primaryDeep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jalapao-primaryDeep"
-              title="Ver página do atrativo"
+              title={t.viewAttractionPage}
             >
               {place.name}
             </a>
@@ -119,10 +121,8 @@ function NearbyRow({
         {(place.operatingState === 'closed' || place.operatingState === 'paused') && (
           <span className="font-medium text-jalapao-danger">{nearbyStateLabel(t, place.operatingState)}</span>
         )}
-        {place.window && (
-          <span className="text-jalapao-textMuted">
-            {nearbyWindowLabel(t, place.window)}
-          </span>
+        {windowLabel && (
+          <span className="text-jalapao-textMuted">{windowLabel}</span>
         )}
         {place.nightExclusive && (
           <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-900">
@@ -193,6 +193,8 @@ export default function NearbyRegionBlock({ anchorPlace, ticketStatus }: Props) 
   // Omissão honesta: sem cluster/dados o bloco simplesmente não existe (spec §2.1).
   if (failed || !envelope || envelope.places.length === 0) return null;
 
+  const regionLabel = envelope.region ? clusterRegionLabel(t, envelope.region.cluster_id) : null;
+
   // Enquadramento coerente com a lista (M5): entram no mapa do corredor os
   // marcadores que a LISTA já elegeu (mesmos gates de estrada) + a âncora —
   // evita que outliers geográficos do cluster estiquem o zoom para o vazio.
@@ -204,8 +206,8 @@ export default function NearbyRegionBlock({ anchorPlace, ticketStatus }: Props) 
       <h2 className="mb-1 text-center font-display text-xl font-bold text-jalapao-text">
         {title}
       </h2>
-      {envelope.region && (
-        <p className="mb-4 text-center text-sm text-jalapao-textMuted">{envelope.region.label}</p>
+      {regionLabel && (
+        <p className="mb-4 text-center text-sm text-jalapao-textMuted">{regionLabel}</p>
       )}
       {clusterMarkers.length > 0 && (
         <div className="mb-4">
@@ -218,10 +220,10 @@ export default function NearbyRegionBlock({ anchorPlace, ticketStatus }: Props) 
             onMarkerClick={(slug) => setSelectedSlug(slug)}
             tapToExplore
             labels={territoryMapLabels(lang)}
+            lang={lang}
           />
           <p className="mt-1 text-center text-xs text-jalapao-textMuted">
             {t.mapHint}
-            {lang !== 'pt' && <> {t.contentInPortuguese}</>}
           </p>
         </div>
       )}

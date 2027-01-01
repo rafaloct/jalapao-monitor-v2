@@ -10,62 +10,32 @@ import type { AttractionCard, SituationLevel } from './public-attractions';
 export type PortalProfileId = 'turista' | 'guia' | 'posto' | 'gestao' | 'telao';
 
 export interface PortalLink {
-  label: string;
   href: string;
 }
 
+/** Portas de cada perfil; os textos ficam em `SITE_I18N[lang].portal.profiles`. */
 export interface PortalProfile {
   id: PortalProfileId;
-  title: string;
-  lead: string;
   /** Porta principal do perfil. */
   primary: PortalLink;
-  /** Atalhos do mesmo perfil. */
+  /** Atalhos do mesmo perfil, na ordem dos rótulos do dicionário. */
   secondary: PortalLink[];
 }
 
 export const PORTAL_PROFILES: readonly PortalProfile[] = [
   {
     id: 'turista',
-    title: 'Sou turista',
-    lead: 'Veja onde há espaço agora, o que tem perto de você e onde comer ou dormir.',
-    primary: { label: 'Ver atrativos agora', href: '/atrativos' },
-    secondary: [
-      { label: 'Já tenho senha da fila', href: '/fila' },
-      { label: 'Pousadas e restaurantes', href: '/atrativos?aba=hospedagem#lista' },
-    ],
+    primary: { href: '/atrativos' },
+    secondary: [{ href: '/fila' }, { href: '/atrativos?aba=hospedagem#lista' }],
   },
   {
     id: 'guia',
-    title: 'Sou guia ou agência',
-    lead: 'Todos os atrativos numa lista curta, filas do momento e ofertas do dia para montar o roteiro.',
-    primary: { label: 'Abrir visão do guia', href: '/guia' },
-    secondary: [
-      { label: 'Consultar senha de um grupo', href: '/fila' },
-      { label: 'Mapa dos atrativos', href: '/atrativos#mapa' },
-    ],
+    primary: { href: '/guia' },
+    secondary: [{ href: '/fila' }, { href: '/atrativos#mapa' }],
   },
-  {
-    id: 'posto',
-    title: 'Trabalho num atrativo, pousada ou restaurante',
-    lead: 'Baixe o app do posto para registrar grupos, fila, reservas e cobranças, mesmo sem sinal.',
-    primary: { label: 'Baixar o app', href: '/baixar' },
-    secondary: [],
-  },
-  {
-    id: 'gestao',
-    title: 'Gestão e coordenação',
-    lead: 'Painel do território: ocupação, alertas, registros e governança. Pagamentos exigem login.',
-    primary: { label: 'Abrir painel', href: '/painel' },
-    secondary: [{ label: 'Pagamentos (login)', href: '/pagamentos' }],
-  },
-  {
-    id: 'telao',
-    title: 'Telão da recepção',
-    lead: 'Tela cheia com a situação ao vivo, para TV em recepção ou ponto de apoio.',
-    primary: { label: 'Abrir telão', href: '/tv' },
-    secondary: [],
-  },
+  { id: 'posto', primary: { href: '/baixar' }, secondary: [] },
+  { id: 'gestao', primary: { href: '/painel' }, secondary: [{ href: '/pagamentos' }] },
+  { id: 'telao', primary: { href: '/tv' }, secondary: [] },
 ];
 
 export const PROFILE_STORAGE_KEY = 'jm.perfil';

@@ -2,15 +2,13 @@
 import React from "react";
 
 interface LoadingStateProps {
-  label?: string;
-  sublabel?: string;
+  label: string;
   surface?: "light" | "dark";
   fullscreen?: boolean;
 }
 
 export function LoadingState({
-  label = "Atualizando dados do território...",
-  sublabel = "Jalapão Monitor · NERUDS/UFT · FAPT · SEPLAN",
+  label,
   surface = "light",
   fullscreen = false,
 }: LoadingStateProps) {
@@ -43,18 +41,6 @@ export function LoadingState({
       <div style={{ textAlign: "center" }}>
         <p style={{ margin: 0, fontWeight: 700, fontSize: "1rem", fontFamily: "var(--disp, 'Space Grotesk', sans-serif)" }}>
           {label}
-        </p>
-        <p
-          style={{
-            margin: "6px 0 0",
-            fontSize: "0.75rem",
-            letterSpacing: "0.04em",
-            textTransform: "uppercase",
-            fontFamily: "var(--mono, 'JetBrains Mono', monospace)",
-            opacity: 0.72,
-          }}
-        >
-          {sublabel}
         </p>
       </div>
     </div>

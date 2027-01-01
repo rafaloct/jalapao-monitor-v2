@@ -1,6 +1,9 @@
 'use client';
 
 import { WifiOff } from 'lucide-react';
+import { useAtrativosLang } from '@/components/atrativos/AtrativosLang';
+import { atrativosLocale, interpolate } from '@/lib/atrativos-i18n';
+import { TV_I18N } from '@/lib/tv-i18n';
 import { dayLabelBRT, fmtTimeBRT } from '@/lib/tz';
 
 interface TvHeaderProps {
@@ -49,7 +52,9 @@ export function TvHeader({
   syncError,
   pollIntervalSeconds,
 }: TvHeaderProps) {
-  const title = mode === 'place' ? 'Atrativo agora' : 'Atrativos agora';
+  const { lang } = useAtrativosLang();
+  const t = TV_I18N[lang].header;
+  const title = mode === 'place' ? t.place : t.territory;
 
   return (
     <header className="w-full shrink-0 bg-[#0B0B0C] border-b-4 border-[#FFC83D]">
@@ -67,7 +72,7 @@ export function TvHeader({
           </span>
           <div className="min-w-0">
             <p className="text-[15px] font-bold uppercase tracking-[0.32em] text-[#FFC83D]">
-              Jalapão Monitor <span className="text-[#8B8A86]">·</span> Território do Jalapão · Tocantins
+              Jalapão Monitor <span className="text-[#8B8A86]">·</span> {t.territoryName} · Tocantins
             </p>
             <p className="text-[52px] leading-none font-extrabold uppercase tracking-[0.04em] text-[#F4F1EA]">
               {title}
@@ -80,7 +85,7 @@ export function TvHeader({
             {syncError ? (
               <p className="inline-flex items-center gap-2 text-[20px] font-semibold text-[#FF8A80]">
                 <WifiOff className="w-5 h-5" aria-hidden="true" />
-                {lastUpdate ? `Sem conexão · dados de ${fmtTimeBRT(lastUpdate)}` : 'Sem conexão'}
+                {lastUpdate ? interpolate(t.offlineSince, { time: fmtTimeBRT(lastUpdate) }) : t.offline}
               </p>
             ) : (
               <p className="inline-flex items-center gap-2.5 text-[20px] font-semibold text-[#34D399]">
@@ -88,13 +93,13 @@ export function TvHeader({
                   className="w-3 h-3 rounded-full bg-[#34D399] motion-safe:animate-pulse"
                   aria-hidden="true"
                 />
-                {realtimeConnected ? 'Ao vivo' : `Atualiza a cada ${pollIntervalSeconds}s`}
+                {realtimeConnected ? t.live : interpolate(t.refresh, { seconds: pollIntervalSeconds })}
               </p>
             )}
             <p className="text-[18px] text-[#8B8A86] tabular-nums">
-              {lastUpdate ? `Atualizado às ${fmtTimeBRT(lastUpdate)}` : 'Sincronizando…'}
+              {lastUpdate ? interpolate(t.updated, { time: fmtTimeBRT(lastUpdate) }) : t.syncing}
             </p>
-            <p className="text-[18px] font-semibold text-[#BDBAB4] capitalize">{dayLabelBRT(clockNow)}</p>
+            <p className="text-[18px] font-semibold text-[#BDBAB4] capitalize">{dayLabelBRT(clockNow, atrativosLocale(lang))}</p>
           </div>
           <ClockFlaps time={fmtTimeBRT(clockNow)} />
         </div>

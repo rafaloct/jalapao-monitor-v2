@@ -10,6 +10,8 @@
  */
 import { PB_URL } from './pb';
 import media from '../data/place-media.json';
+import subtitleI18n from '../data/place-subtitle-i18n.json';
+import type { AtrativosLang } from './atrativos-i18n';
 
 interface MediaEntry {
   subtitulo?: string | null;
@@ -18,6 +20,7 @@ interface MediaEntry {
 }
 
 const MEDIA = media as Record<string, MediaEntry>;
+const SUBTITLE = subtitleI18n as Record<string, Record<Exclude<AtrativosLang, 'pt'>, string> | undefined>;
 
 export function placePhotoUrl(
   place: { id: string; image?: string | null },
@@ -48,8 +51,8 @@ export function placeIconUrl(placeId: string): string | null {
   return MEDIA[placeId]?.icone ? `/atrativos/${placeId}.svg` : null;
 }
 
-export function placeSubtitle(placeId: string): string | null {
-  return MEDIA[placeId]?.subtitulo ?? null;
+export function placeSubtitle(placeId: string, lang: AtrativosLang = 'pt'): string | null {
+  return (lang === 'pt' ? MEDIA[placeId]?.subtitulo : SUBTITLE[placeId]?.[lang]) ?? null;
 }
 
 export function placePhotoCredit(placeId: string): string | null {

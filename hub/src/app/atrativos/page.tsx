@@ -19,6 +19,7 @@ import { ATRATIVOS_I18N, interpolate } from '@/lib/atrativos-i18n';
 import { currentAtrativosLang } from '@/lib/atrativos-lang-server';
 import { Suspense } from 'react';
 import { LuzDoDia } from '@/components/atrativos/LuzDoDia';
+import { localizeOffer } from '@/lib/offer-i18n';
 import { momentosDeLuz } from '@/lib/luz-do-dia';
 import {
   AvisosTopoCelularAsync,
@@ -38,13 +39,14 @@ export default async function AtrativosIndexPage({
   const lang = currentAtrativosLang();
   const t = ATRATIVOS_I18N[lang];
   const aba = parseAtrativosTab(searchParams.aba);
-  const hospitality = buildHospitalityIndex(snap.places);
-  const all = buildAttractionIndex(snap.places, snap.todayVisits, undefined, snap.todayReservations);
+  const hospitality = buildHospitalityIndex(snap.places, lang);
+  const all = buildAttractionIndex(snap.places, snap.todayVisits, undefined, snap.todayReservations, lang);
   const facets = attractionFacets(all);
   const filters = parseIndexFilters(
     searchParams,
     facets.municipios.map((m) => m.value),
   );
+  const offers = snap.offers.slice(0, 6).map((offer) => ({ offer, text: localizeOffer(offer, lang) }));
   const initial = Object.fromEntries(all.map((c) => [c.id, c.situation]));
   // Mapa = mesmos atrativos visíveis da lista que têm posição pública; mesma situação.
   const mapMarkers = projectMapMarkers(visiblePublicAttractions(snap.places), {
@@ -67,11 +69,6 @@ export default async function AtrativosIndexPage({
           <p className="mt-3 max-w-2xl text-base text-jalapao-terra sm:text-lg">
             {t.index.heroBody}
           </p>
-          {lang !== 'pt' && (
-            <p className="mt-2 text-sm font-medium text-jalapao-terra">
-              {t.detail.contentInPortuguese}
-            </p>
-          )}
           {aba === 'atrativos' && (
             <LuzDoDia momentos={momentosDeLuz(all)} agoraIso={snap.generatedAt.toISOString()} />
           )}
@@ -122,7 +119,7 @@ export default async function AtrativosIndexPage({
               </p>
             </div>
             <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-              {snap.offers.slice(0, 6).map((offer, index) => (
+              {offers.map(({ offer, text }, index) => (
                 <li
                   key={`${offer.place.placeId}-${offer.validTo}-${index}`}
                   className="rounded-2xl border border-amber-200 bg-amber-50 p-4"
@@ -131,12 +128,15 @@ export default async function AtrativosIndexPage({
                     {offer.place.name}
                   </p>
                   <p className="mt-1 font-display text-lg font-bold text-jalapao-text">
-                    {offer.title}
+                    <span lang={text.lang.title}>{text.title}</span>
                   </p>
                   <p className="mt-1 text-sm text-jalapao-textMuted">
-                    {offer.priceText ? `${offer.priceText} · ` : ''}
-                    {offer.contactLabel} · {interpolate(t.common.offersUntil, { time: fmtTimeBRT(new Date(offer.validTo)) })}
+                    {text.price && <span lang={text.lang.price}>{text.price} · </span>}
+                    {text.contact} · {interpolate(t.common.offersUntil, { time: fmtTimeBRT(new Date(offer.validTo)) })}
                   </p>
+                  {text.original && (
+                    <p className="mt-1 text-xs text-jalapao-textMuted">{t.offers.originalNote}</p>
+                  )}
                 </li>
               ))}
             </ul>

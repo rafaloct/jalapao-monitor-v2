@@ -5,7 +5,6 @@ import type { PlaceVisit, PlaceWithStats } from '../src/lib/types';
 import {
   PUBLIC_ATTRACTION_TYPES,
   attractionFacets,
-  attractionMetaDescription,
   attractionSlug,
   buildAttractionIndex,
   buildHospitalityIndex,
@@ -32,6 +31,7 @@ import {
   responsibleVisitTips,
   visitWindowFor,
 } from '../src/lib/public-attractions';
+import { localizedMetaDescription } from '../src/lib/place-content';
 import { projectHospitalityMarkers, projectMapMarkers } from '../src/lib/map-projection';
 import media from '../src/data/place-media.json';
 
@@ -427,7 +427,7 @@ describe('página do atrativo', () => {
   });
 
   it('meta description cita tipo e município', () => {
-    const d = attractionMetaDescription({ id: ID_CEICA, name: 'Fervedouro do Ceiça', type: 'fervedouro' });
+    const d = localizedMetaDescription({ id: ID_CEICA, type: 'fervedouro' }, 'pt');
     assert.match(d, /Fervedouro em Mateiros/);
     assert.ok(d.length <= 300);
   });

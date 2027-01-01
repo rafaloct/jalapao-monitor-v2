@@ -24,6 +24,7 @@ import copy from '../data/place-copy.json';
 import { isSyntheticPlace, passesPublicGovernanceFilter } from './nearby-places';
 import { resolveCanonicalRoadSlug, isValidJalapaoCoordinate } from './jalapao-roads';
 import { JALAPAO_PLACE_CLUSTER_ENTRIES, type VisitWindowHint } from './jalapao-clusters';
+import { parseHospitalityDescription, type HospitalityDescription } from './hospitality-description';
 import { isCuratedMapPlace } from './map-public-places';
 import { approximateCoordinateKeys } from './map-projection';
 import {
@@ -31,6 +32,7 @@ import {
   placeIconUrl,
   placePhotoCredit,
   placePhotoUrl,
+  placeSubtitle,
 } from './place-media';
 import {
   PLACE_TYPE_CONFIG,
@@ -39,6 +41,7 @@ import {
   type PlaceWithStats,
   type Reservation,
 } from './types';
+import { ATRATIVOS_I18N, atrativosLocale, type AtrativosLang } from './atrativos-i18n';
 import { minutesSinceMidnightBRT } from './tz';
 import {
   PUBLIC_ATTRACTION_TYPES,
@@ -310,10 +313,15 @@ export function hhmmFromMinutes(total: number): string {
 }
 
 /** Horário legível para a página ("08:00–12:00 e 14:00–18:00"), ou null. */
-export function operatingHoursLabel(operatingHours: string | null | undefined): string | null {
+export function operatingHoursLabel(
+  operatingHours: string | null | undefined,
+  lang: AtrativosLang = 'pt',
+): string | null {
   const ranges = operatingTimeRanges(operatingHours);
   if (ranges.length === 0) return null;
-  return ranges.map(([a, b]) => `${hhmmFromMinutes(a)}–${hhmmFromMinutes(b)}`).join(' e ');
+  return new Intl.ListFormat(atrativosLocale(lang), { type: 'conjunction' }).format(
+    ranges.map(([a, b]) => `${hhmmFromMinutes(a)}–${hhmmFromMinutes(b)}`),
+  );
 }
 
 export function isOutsideOperatingHours(operatingHours: string | null | undefined, nowMs: number): boolean {
@@ -444,12 +452,13 @@ export function buildAttractionCard(
   place: PlaceWithStats,
   queue?: QueueSummary,
   activity: { lastMs: number | undefined; nowMs: number } | null = null,
+  lang: AtrativosLang = 'pt',
 ): AttractionCard {
   return {
     id: place.id,
     name: place.name,
     title: attractionTitle(place),
-    subtitle: MEDIA[place.id]?.subtitulo?.trim() || null,
+    subtitle: placeSubtitle(place.id, lang),
     type: place.type as PublicAttractionType,
     typeLabel: typeLabel(place.type),
     municipio: municipioFor(place.id),
@@ -464,11 +473,12 @@ export function buildAttractionIndex(
   visits: readonly PlaceVisit[] = [],
   nowMs: number = Date.now(),
   reservations: readonly ReservationActivity[] = [],
+  lang: AtrativosLang = 'pt',
 ): AttractionCard[] {
   const queues = queueByPlace(visits, nowMs);
   const last = lastActivityByPlace(visits, reservations);
   return visiblePublicAttractions(places)
-    .map((p) => buildAttractionCard(p, queues.get(p.id), { lastMs: last.get(p.id), nowMs }))
+    .map((p) => buildAttractionCard(p, queues.get(p.id), { lastMs: last.get(p.id), nowMs }, lang))
     .sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
 }
 
@@ -484,8 +494,11 @@ export interface HospitalityCard {
   typeLabel: string;
   municipio: string | null;
   contactPhone: string | null;
+  /** Horário reconhecido, já no formato do idioma. */
   operatingHours: string | null;
-  description: string | null;
+  /** Horário em texto livre do local (português), quando não dá para interpretar. */
+  operatingHoursOriginal: string | null;
+  description: HospitalityDescription | null;
   mapUrl: string;
   mapExact: boolean;
 }
@@ -534,7 +547,10 @@ function hospitalityMapLink(
 }
 
 /** Lista da aba de hospedagem e gastronomia: acionável com dado existente, sem inventar contato/preço. */
-export function buildHospitalityIndex(places: readonly PlaceWithStats[]): HospitalityCard[] {
+export function buildHospitalityIndex(
+  places: readonly PlaceWithStats[],
+  lang: AtrativosLang = 'pt',
+): HospitalityCard[] {
   const approximateCoords = approximateCoordinateKeys(places);
   const seen = new Set<string>();
   const out: HospitalityCard[] = [];
@@ -547,8 +563,7 @@ export function buildHospitalityIndex(places: readonly PlaceWithStats[]): Hospit
     seen.add(dedupKey);
     const map = hospitalityMapLink(p, municipio, approximateCoords);
     const phone = p.contact_phone?.trim() || null;
-    const hours = operatingHoursLabel(p.operating_hours) ?? (p.operating_hours?.trim() || null);
-    const description = p.description?.trim() || null;
+    const hours = operatingHoursLabel(p.operating_hours, lang);
     out.push({
       id: p.id,
       title,
@@ -557,7 +572,8 @@ export function buildHospitalityIndex(places: readonly PlaceWithStats[]): Hospit
       municipio,
       contactPhone: phone,
       operatingHours: hours,
-      description,
+      operatingHoursOriginal: hours ? null : p.operating_hours?.trim() || null,
+      description: parseHospitalityDescription(p.description),
       mapUrl: map.url,
       mapExact: map.exact,
     });
@@ -690,36 +706,20 @@ export function visitWindowFor(
   return { hint: entry.visit_window_hint, label: VISIT_WINDOW_LABEL[entry.visit_window_hint] };
 }
 
-const COMMON_TIPS = [
-  'Respeite o limite de visitação e a ordem da fila.',
-  'Siga a orientação do monitor ou do condutor do local.',
-  'Leve todo o seu lixo de volta.',
-  'Fique nas trilhas e áreas indicadas; não retire plantas, pedras ou areia.',
-  'Respeite moradores e comunidades: peça licença antes de fotografar pessoas e casas.',
-];
-
-const TYPE_TIPS: Partial<Record<PublicAttractionType, string[]>> = {
-  fervedouro: [
-    'Não use protetor solar, repelente ou cremes antes de entrar no fervedouro.',
-    'Respeite o tempo de permanência na água definido pelo local.',
-  ],
-  cachoeira: [
-    'Prefira não usar protetor solar ou repelente antes de entrar na água.',
-    'Observe a correnteza e as orientações de segurança antes do banho.',
-  ],
-  praia_fluvial: [
-    'Prefira não usar protetor solar ou repelente antes de entrar na água.',
-    'Observe a correnteza e as orientações de segurança antes do banho.',
-  ],
-  atrativo_cultural: ['Valorize o trabalho de quem vive no território, como condutores e comunidades locais.'],
-  fazenda: ['Respeite as regras da propriedade e as áreas de uso privado.'],
-  chacaras: ['Respeite as regras da propriedade e as áreas de uso privado.'],
+const TIP_GROUP: Partial<Record<PublicAttractionType, 'spring' | 'river' | 'cultural' | 'property'>> = {
+  fervedouro: 'spring',
+  cachoeira: 'river',
+  praia_fluvial: 'river',
+  atrativo_cultural: 'cultural',
+  fazenda: 'property',
+  chacaras: 'property',
 };
 
 /** Regras genéricas e verdadeiras para o tipo — nunca regra específica inventada. */
-export function responsibleVisitTips(type: PlaceType): string[] {
-  const specific = isPublicAttractionType(type) ? TYPE_TIPS[type] ?? [] : [];
-  return [...specific, ...COMMON_TIPS];
+export function responsibleVisitTips(type: PlaceType, lang: AtrativosLang = 'pt'): string[] {
+  const t = ATRATIVOS_I18N[lang].tips;
+  const group = isPublicAttractionType(type) ? TIP_GROUP[type] : undefined;
+  return [...(group ? t[group] : []), ...t.common];
 }
 
 export interface MapLink {
@@ -747,13 +747,4 @@ export function mapLinkFor(place: {
     url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`,
     exact: false,
   };
-}
-
-/** Texto curto para `<meta name="description">`. */
-export function attractionMetaDescription(place: { id: string; name: string; type: PlaceType }): string {
-  const c = placeCopyFor(place.id);
-  const mun = municipioFor(place.id);
-  const lead = c?.proposta_valor ?? attractionDescription(place.id) ?? MEDIA[place.id]?.subtitulo ?? '';
-  const where = `${typeLabel(place.type)}${mun ? ` em ${mun}` : ''}, Território do Jalapão (TO).`;
-  return `${lead} ${where}`.trim().slice(0, 300);
 }
