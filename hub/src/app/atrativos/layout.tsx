@@ -30,6 +30,7 @@ export function generateMetadata(): Metadata {
       description: t.ogDescription,
       locale: OG_LOCALE[lang],
       type: 'website',
+      images: [{ url: '/og-atrativos.png', width: 1200, height: 630, alt: t.siteTitle }],
     },
     // App do turista (TWA, #268): manifesto próprio, com escopo /atrativos.
     manifest: TWA_MANIFEST_PATH,
