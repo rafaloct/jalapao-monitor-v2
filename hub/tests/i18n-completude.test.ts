@@ -21,6 +21,7 @@ import { fontesPublicas } from '../src/lib/mapa-fontes';
 import { PARTICIPAR_I18N } from '../src/lib/participar-i18n';
 import { PORTAL_PROFILES } from '../src/lib/portal';
 import { SITE_I18N } from '../src/lib/site-i18n';
+import { TRIO_SECTION_I18N } from '../src/lib/trio-pesquisadores';
 import { directiveText, TV_I18N } from '../src/lib/tv-i18n';
 import { localizedCopy, localizedDescription } from '../src/lib/place-content';
 import { placeSubtitle } from '../src/lib/place-media';
@@ -52,6 +53,7 @@ const DICTIONARIES: Record<string, Dict> = {
   PROJECT_CREDIT,
   SITE_I18N,
   TERRITORY_MAP_I18N,
+  TRIO_SECTION_I18N,
   TV_I18N,
 };
 
