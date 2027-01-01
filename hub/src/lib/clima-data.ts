@@ -1,4 +1,5 @@
 import {
+  FALHA_INMET,
   MUNICIPIOS_CLIMA,
   avisosVigentes,
   parsePrevisaoCptec,
@@ -77,7 +78,7 @@ async function buscarSnapshot(): Promise<ClimaSnapshot> {
       inmetOk = true;
       return avisosVigentes(await resp.json(), agoraBrasilia());
     } catch {
-      falhas.push('INMET avisos');
+      falhas.push(FALHA_INMET);
       return [];
     }
   })();
@@ -153,7 +154,7 @@ export async function loadClimaSnapshot(): Promise<ClimaSnapshot> {
           desatualizado: true,
           previsoes: [],
           avisos: [],
-          falhas: ['CPTEC', 'INMET avisos'],
+          falhas: ['CPTEC', FALHA_INMET],
         };
       })
       .finally(() => {

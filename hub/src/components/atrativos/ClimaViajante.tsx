@@ -1,5 +1,6 @@
 import { climaProvavel, loadClimaSnapshot } from '@/lib/clima-data';
 import {
+  avisosDeLeituraAnterior,
   avisosDoMunicipio,
   idadeSnapshot,
   previsaoDoMunicipio,
@@ -116,6 +117,11 @@ export function AvisosTopoCelular({ snapshot }: { snapshot: ClimaSnapshot }) {
   return (
     <div data-testid="avisos-topo" className="mb-6 md:hidden">
       <Avisos avisos={snapshot.avisos} />
+      {avisosDeLeituraAnterior(snapshot) && (
+        <p className="mt-2 text-xs text-jalapao-terra">
+          INMET indisponível agora, mostrando a última leitura.
+        </p>
+      )}
     </div>
   );
 }

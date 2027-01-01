@@ -1,7 +1,7 @@
 import { afterEach, describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { MUNICIPIOS_CLIMA } from '../src/lib/clima';
+import { MUNICIPIOS_CLIMA, avisosDeLeituraAnterior } from '../src/lib/clima';
 import { climaProvavel, loadClimaSnapshot } from '../src/lib/clima-data';
 
 const fetchReal = globalThis.fetch;
@@ -41,5 +41,33 @@ describe('reserva de espaço do clima', () => {
     assert.equal(climaProvavel(), true);
     mock.timers.setTime(inicio + 2 * 3600_000);
     assert.equal(climaProvavel(), false);
+  });
+
+  it('aviso mantido após falha do INMET é marcado como leitura anterior', async () => {
+    const inicio = Date.now() + 6 * 3600_000;
+    mock.timers.enable({ apis: ['Date'], now: inicio });
+    const brt = (ms: number) => new Date(ms - 3 * 3600_000).toISOString().slice(0, 16).replace('T', ' ');
+    const aviso = {
+      id_aviso: 2,
+      descricao: 'Chuvas Intensas',
+      inicio: brt(inicio - 3600_000),
+      fim: brt(inicio + 5 * 3600_000),
+      geocodes: MUNICIPIOS_CLIMA[0].ibge,
+    };
+    let inmetNoAr = true;
+    globalThis.fetch = (async (url: string) => {
+      if (!inmetNoAr || !String(url).includes('inmet')) throw new Error('fora do ar');
+      return new Response(JSON.stringify({ hoje: [aviso] }));
+    }) as typeof fetch;
+    // Só o CPTEC falhou: o aviso é atual.
+    const atual = await loadClimaSnapshot();
+    assert.equal(atual.avisos.length, 1);
+    assert.equal(avisosDeLeituraAnterior(atual), false);
+
+    inmetNoAr = false;
+    mock.timers.setTime(inicio + 2 * 3600_000);
+    const mantido = await loadClimaSnapshot();
+    assert.equal(mantido.avisos.length, 1);
+    assert.equal(avisosDeLeituraAnterior(mantido), true);
   });
 });

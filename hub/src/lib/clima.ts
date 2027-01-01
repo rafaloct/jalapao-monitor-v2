@@ -186,6 +186,14 @@ export function previsaoDoMunicipio(
   return snapshot.previsoes.find((p) => p.municipio.toLowerCase() === alvo) ?? null;
 }
 
+/** Falha do INMET, no formato de `ClimaSnapshot.falhas`. */
+export const FALHA_INMET = 'INMET avisos';
+
+/** true quando o INMET não respondeu e os avisos são os da leitura anterior. */
+export function avisosDeLeituraAnterior(snapshot: ClimaSnapshot): boolean {
+  return snapshot.avisos.length > 0 && snapshot.falhas.includes(FALHA_INMET);
+}
+
 export function avisosDoMunicipio(snapshot: ClimaSnapshot, municipio: string | null): AvisoInmet[] {
   if (!municipio) return [];
   const alvo = municipio.trim().toLowerCase();
