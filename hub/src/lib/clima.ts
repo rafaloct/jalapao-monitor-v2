@@ -187,7 +187,7 @@ export function previsaoDoMunicipio(
 }
 
 export function avisosDoMunicipio(snapshot: ClimaSnapshot, municipio: string | null): AvisoInmet[] {
-  if (!municipio) return snapshot.avisos;
+  if (!municipio) return [];
   const alvo = municipio.trim().toLowerCase();
   return snapshot.avisos.filter((a) => a.municipios.some((m) => m.toLowerCase() === alvo));
 }

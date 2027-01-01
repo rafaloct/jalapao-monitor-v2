@@ -1,3 +1,4 @@
+import { loadClimaSnapshot } from '@/lib/clima-data';
 import {
   avisosDoMunicipio,
   idadeSnapshot,
@@ -66,6 +67,11 @@ function LinhaPrevisao({ previsao }: { previsao: PrevisaoMunicipio }) {
         )}
         {hoje.uv != null && <> · UV {hoje.uv}</>}
       </p>
+      {previsao.atualizacao && (
+        <p className="text-xs text-jalapao-textMuted">
+          CPTEC atualizado em {rotuloDia(previsao.atualizacao)}
+        </p>
+      )}
       {amanha && (
         <p className="text-sm text-jalapao-textMuted">
           {rotuloDia(amanha.dia)}: {amanha.condicao.toLowerCase()}
@@ -81,12 +87,17 @@ function LinhaPrevisao({ previsao }: { previsao: PrevisaoMunicipio }) {
   );
 }
 
-function Rodape({ snapshot }: { snapshot: ClimaSnapshot }) {
+function Rodape({
+  snapshot,
+  previsao,
+}: {
+  snapshot: ClimaSnapshot;
+  previsao?: PrevisaoMunicipio | null;
+}) {
   return (
     <p className="mt-3 text-xs text-jalapao-textMuted">
       Previsão por município: CPTEC/INPE
-      {snapshot.previsoes[0]?.atualizacao &&
-        ` · atualizado em ${rotuloDia(snapshot.previsoes[0].atualizacao)}`}
+      {previsao?.atualizacao && ` · atualizado em ${rotuloDia(previsao.atualizacao)}`}
       {` · consultado ${idadeSnapshot(snapshot.buscadoEm, new Date())}`}
       {snapshot.desatualizado && ' · fonte indisponível agora, mostrando a última leitura'}
       . Chuva prevista não diz como está a estrada de areia/terra: confirme com guia ou condutor
@@ -159,7 +170,16 @@ export function ClimaDetalhe({
           ))}
         </ul>
       )}
-      <Rodape snapshot={snapshot} />
+      <Rodape snapshot={snapshot} previsao={previsao} />
     </section>
   );
+}
+
+/** Versões assíncronas para Suspense: clima não bloqueia mapa/lista/detalhe. */
+export async function ClimaFaixaRegionalAsync() {
+  return <ClimaFaixaRegional snapshot={await loadClimaSnapshot()} />;
+}
+
+export async function ClimaDetalheAsync({ municipio }: { municipio: string | null }) {
+  return <ClimaDetalhe snapshot={await loadClimaSnapshot()} municipio={municipio} />;
 }

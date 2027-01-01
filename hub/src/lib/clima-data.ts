@@ -12,6 +12,7 @@ import {
 // Sem snapshot nenhum, devolve vazio e a tela simplesmente não mostra clima.
 
 const TTL_MS = 60 * 60 * 1000;
+const RETRY_MS = 5 * 60 * 1000;
 const TIMEOUT_MS = 5000;
 
 let cache: { snapshot: ClimaSnapshot; expiraEm: number } | null = null;
@@ -60,6 +61,7 @@ async function buscarSnapshot(): Promise<ClimaSnapshot> {
       }
     }),
   );
+  let inmetOk = false;
   const buscarInmet = (async (): Promise<ClimaSnapshot['avisos']> => {
     try {
       const resp = await fetch('https://apiprevmet3.inmet.gov.br/avisos/ativos', {
@@ -72,6 +74,7 @@ async function buscarSnapshot(): Promise<ClimaSnapshot> {
         cache: 'no-store',
       });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      inmetOk = true;
       return avisosVigentes(await resp.json(), agoraBrasilia());
     } catch {
       falhas.push('INMET avisos');
@@ -92,24 +95,48 @@ async function buscarSnapshot(): Promise<ClimaSnapshot> {
     previsoes,
     avisos,
     falhas,
+    inmetOk,
+  } as ClimaSnapshot & { inmetOk: boolean };
+}
+
+function somenteVigentes(snapshot: ClimaSnapshot): ClimaSnapshot {
+  const agora = agoraBrasilia();
+  return {
+    ...snapshot,
+    avisos: snapshot.avisos.filter((a) => agora >= a.inicio && agora <= a.fim),
   };
 }
 
 export async function loadClimaSnapshot(): Promise<ClimaSnapshot> {
   const agora = Date.now();
-  if (cache && agora < cache.expiraEm) return cache.snapshot;
+  if (cache && agora < cache.expiraEm) return somenteVigentes(cache.snapshot);
   if (!emVoo) {
     emVoo = buscarSnapshot()
-      .then((snapshot) => {
-        if (snapshot.previsoes.length === 0 && cache) {
-          // Fontes fora do ar: último snapshot bom, marcado e datado.
-          return { ...cache.snapshot, desatualizado: true, falhas: snapshot.falhas };
+      .then((buscado) => {
+        const { inmetOk, ...snapshot } = buscado as ClimaSnapshot & { inmetOk?: boolean };
+        if (cache && (snapshot.previsoes.length === 0 || !inmetOk)) {
+          // Fallback por fonte: preserva o que respondeu agora, completa com
+          // o último snapshot bom no que falhou, marcado e datado.
+          const mesclado: ClimaSnapshot = {
+            buscadoEm: snapshot.previsoes.length > 0 ? snapshot.buscadoEm : cache.snapshot.buscadoEm,
+            desatualizado: true,
+            previsoes:
+              snapshot.previsoes.length > 0 ? snapshot.previsoes : cache.snapshot.previsoes,
+            avisos: inmetOk ? snapshot.avisos : cache.snapshot.avisos,
+            falhas: snapshot.falhas,
+          };
+          cache = { snapshot: mesclado, expiraEm: Date.now() + RETRY_MS };
+          return somenteVigentes(mesclado);
         }
-        cache = { snapshot, expiraEm: Date.now() + TTL_MS };
-        return snapshot;
+        cache = { snapshot, expiraEm: Date.now() + (snapshot.falhas.length ? RETRY_MS : TTL_MS) };
+        return somenteVigentes(snapshot);
       })
       .catch(() => {
-        if (cache) return { ...cache.snapshot, desatualizado: true };
+        if (cache) {
+          const stale = { ...cache.snapshot, desatualizado: true };
+          cache = { snapshot: stale, expiraEm: Date.now() + RETRY_MS };
+          return somenteVigentes(stale);
+        }
         return {
           buscadoEm: new Date().toISOString(),
           desatualizado: true,

@@ -46,8 +46,8 @@ import { currentAtrativosLang } from '@/lib/atrativos-lang-server';
 import { RecentPhotos } from '@/components/atrativos/RecentPhotos';
 import { publicContribSiteKey } from '@/lib/contrib/config';
 import { listApproved } from '@/lib/contrib/store';
-import { loadClimaSnapshot } from '@/lib/clima-data';
-import { ClimaDetalhe } from '@/components/atrativos/ClimaViajante';
+import { Suspense } from 'react';
+import { ClimaDetalheAsync } from '@/components/atrativos/ClimaViajante';
 
 export const dynamic = 'force-dynamic';
 
@@ -109,7 +109,6 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
   const title = attractionTitle(place);
   const subtitle = placeSubtitle(place.id);
   const municipio = municipioFor(place.id);
-  const clima = await loadClimaSnapshot();
   const copy = placeCopyFor(place.id);
   const description = attractionDescription(place.id);
   const visual = pickAttractionVisual(place, HERO_PHOTO_THUMB);
@@ -302,7 +301,9 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
             />
           </div>
 
-          <ClimaDetalhe snapshot={clima} municipio={municipio} />
+          <Suspense fallback={null}>
+            <ClimaDetalheAsync municipio={municipio} />
+          </Suspense>
 
           <RecentPhotos
             photos={recentPhotos}
