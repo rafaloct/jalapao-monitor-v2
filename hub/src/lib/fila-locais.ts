@@ -40,13 +40,13 @@ export function buildFilaLocais(
 
   for (const name of [...activeFervedouroNames].sort((a, b) => a.localeCompare(b, 'pt-BR'))) {
     const key = normalize(name);
-    if (!key || seen.has(key)) continue;
+    if (!key || seen.has(key) || key.includes('sintetico')) continue; // dado de teste não entra no select público
     seen.add(key);
     locais.push({ name, hasQueueToday: todayKeys.has(key) });
   }
   for (const name of [...todayVisitNames].sort((a, b) => a.localeCompare(b, 'pt-BR'))) {
     const key = normalize(name);
-    if (!key || seen.has(key)) continue;
+    if (!key || seen.has(key) || key.includes('sintetico')) continue; // dado de teste não entra no select público
     seen.add(key);
     locais.push({ name, hasQueueToday: true });
   }

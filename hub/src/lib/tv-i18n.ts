@@ -90,7 +90,7 @@ const pt = {
     waiting: ' · aguardando há até {minutes} min',
     until: 'até {time}',
     allFree: 'Todos os locais exibidos estão livres agora · boa visita!',
-    calm: 'Sem fila nem lotação registradas agora · boa visita!',
+    calm: 'Sem fila nem lotação registradas agora · alguns locais podem estar sem registro recente — confirme antes de ir.',
     source: 'Lotação ao vivo registrada pelos monitores de campo do Jalapão Monitor',
   },
   pressure: {
@@ -382,7 +382,7 @@ const en: TvDictionary = {
     waiting: ' · waiting for up to {minutes} min',
     until: 'until {time}',
     allFree: 'Every place shown has room right now · enjoy your visit!',
-    calm: 'No lines or full places recorded right now · enjoy your visit!',
+    calm: 'No lines or full places recorded right now · some places may have no recent record — check before you go.',
     source: 'Live occupancy recorded by Jalapão Monitor field staff',
   },
   pressure: {
@@ -672,7 +672,7 @@ const es: TvDictionary = {
     waiting: ' · esperando desde hace hasta {minutes} min',
     until: 'hasta las {time}',
     allFree: 'Todos los lugares mostrados están libres ahora · ¡buena visita!',
-    calm: 'Sin filas ni lugares llenos registrados ahora · ¡buena visita!',
+    calm: 'Sin filas ni lugares llenos registrados ahora · algunos lugares pueden no tener registro reciente: confirma antes de ir.',
     source: 'Ocupación en vivo registrada por los monitores de campo de Jalapão Monitor',
   },
   pressure: {
