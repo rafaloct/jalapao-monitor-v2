@@ -14,16 +14,19 @@ export interface VisionResult {
 export type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
 
 const ENDPOINT = 'https://vision.googleapis.com/v1/images:annotate';
+export const VISION_TIMEOUT_MS = 10000;
 
 export async function analyzeImage(
   jpeg: Uint8Array,
   apiKey: string,
   fetcher: Fetcher = (u, i) => fetch(u, i),
+  timeoutMs: number = VISION_TIMEOUT_MS,
 ): Promise<VisionResult> {
   const res = await fetcher(`${ENDPOINT}?key=${encodeURIComponent(apiKey)}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     cache: 'no-store',
+    signal: AbortSignal.timeout(timeoutMs),
     body: JSON.stringify({
       requests: [
         {
