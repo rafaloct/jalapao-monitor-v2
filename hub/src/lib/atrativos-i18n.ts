@@ -76,6 +76,35 @@ const pt = {
         'O local está fora do horário de funcionamento cadastrado e sem movimento registrado.',
     },
   },
+  light: {
+    title: 'O Jalapão pela luz do dia',
+    lead:
+      'A mesma terra muda de cor do nascer ao pôr do sol. Veja cada lugar na sua luz.',
+    untilSunset: 'Faltam {time} para o pôr do sol no Jalapão.',
+    nextSunrise: 'Próximo nascer do sol no Jalapão: por volta das {time}.',
+    sunrise: 'Nascer do sol',
+    highest: 'Sol mais alto',
+    sunset: 'Pôr do sol',
+    now: 'Luz de agora',
+    note:
+      'São momentos, não um roteiro de um dia: os lugares ficam em municípios diferentes. Horários do sol calculados para Mateiros (TO). Confirme acesso e funcionamento com o local ou seu condutor.',
+    phase: {
+      amanhecer: 'Ao nascer do sol',
+      manha: 'De manhã',
+      sol_alto: 'Com o sol alto',
+      fim_de_tarde: 'No fim da tarde',
+      por_do_sol: 'No pôr do sol',
+    },
+    line: {
+      amanhecer:
+        'Uma subida íngreme antes do amanhecer. Lá do alto, chapadões e veredas.',
+      manha:
+        'Fendas frescas entre paredões de 12 metros, raízes suspensas e filetes de água.',
+      sol_alto: 'Conforme o sol, a água da nascente muda entre o azul e o verde.',
+      fim_de_tarde: 'Areia fina e alaranjada, com a Serra do Espírito Santo ao fundo.',
+      por_do_sol: 'Arcos de arenito esculpidos pelo vento emolduram o sol que se põe.',
+    },
+  },
   index: {
     heroTitle: 'Descubra o Jalapão com calma e cuidado',
     heroBody:
@@ -294,6 +323,35 @@ export const ATRATIVOS_I18N: Record<AtrativosLang, AtrativosDictionary> = {
           'The place is outside its registered opening hours and no activity has been recorded.',
       },
     },
+    light: {
+      title: 'Jalapão by the light of day',
+      lead:
+        'The same land changes colour from sunrise to sunset. See each place in its own light.',
+      untilSunset: '{time} until sunset in Jalapão.',
+      nextSunrise: 'Next sunrise in Jalapão: around {time}.',
+      sunrise: 'Sunrise',
+      highest: 'Sun at its highest',
+      sunset: 'Sunset',
+      now: 'Light right now',
+      note:
+        'These are moments, not a one-day itinerary: the places are in different municipalities. Sun times calculated for Mateiros (TO). Confirm access and opening with the place or your guide.',
+      phase: {
+        amanhecer: 'At sunrise',
+        manha: 'In the morning',
+        sol_alto: 'With the sun high',
+        fim_de_tarde: 'In the late afternoon',
+        por_do_sol: 'At sunset',
+      },
+      line: {
+        amanhecer:
+          'A steep climb before dawn. From the top, tablelands and palm wetlands.',
+        manha:
+          'Cool clefts between 12-metre walls, hanging roots and trickles of water.',
+        sol_alto: 'As the sun moves, the spring shifts between blue and green.',
+        fim_de_tarde: 'Fine orange sand, with the Serra do Espírito Santo behind it.',
+        por_do_sol: 'Sandstone arches carved by the wind frame the setting sun.',
+      },
+    },
     index: {
       heroTitle: 'Discover Jalapão calmly and responsibly',
       heroBody:
@@ -504,6 +562,36 @@ export const ATRATIVOS_I18N: Record<AtrativosLang, AtrativosDictionary> = {
           'No hay movimiento registrado en la última hora y media. El lugar puede estar sin monitoreo o cerrado en este momento.',
         fechado:
           'El lugar está fuera del horario de funcionamiento registrado y no hay movimiento registrado.',
+      },
+    },
+    light: {
+      title: 'Jalapão según la luz del día',
+      lead:
+        'La misma tierra cambia de color del amanecer al atardecer. Vea cada lugar con su luz.',
+      untilSunset: 'Faltan {time} para la puesta del sol en Jalapão.',
+      nextSunrise: 'Próxima salida del sol en Jalapão: alrededor de las {time}.',
+      sunrise: 'Salida del sol',
+      highest: 'Sol más alto',
+      sunset: 'Puesta del sol',
+      now: 'Luz de ahora',
+      note:
+        'Son momentos, no un itinerario de un día: los lugares están en municipios diferentes. Horarios del sol calculados para Mateiros (TO). Confirme acceso y funcionamiento con el lugar o su guía.',
+      phase: {
+        amanhecer: 'Al salir el sol',
+        manha: 'Por la mañana',
+        sol_alto: 'Con el sol alto',
+        fim_de_tarde: 'Al final de la tarde',
+        por_do_sol: 'En la puesta del sol',
+      },
+      line: {
+        amanhecer:
+          'Una subida empinada antes del amanecer. Desde lo alto, mesetas y veredas.',
+        manha:
+          'Grietas frescas entre paredones de 12 metros, raíces colgantes e hilos de agua.',
+        sol_alto: 'Según el sol, el agua del manantial cambia entre el azul y el verde.',
+        fim_de_tarde: 'Arena fina y anaranjada, con la Serra do Espírito Santo al fondo.',
+        por_do_sol:
+          'Arcos de arenisca esculpidos por el viento enmarcan la puesta del sol.',
       },
     },
     index: {

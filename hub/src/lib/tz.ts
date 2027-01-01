@@ -96,6 +96,11 @@ export function isoTimeBRT(hhmm: string): string | null {
 }
 
 
+/** Data BRT "YYYY-MM-DD" + hora "HH:MM" → instante (Date). */
+export function hhmmToBRT(dateBRT: string, hhmm: string): Date {
+  return new Date(`${dateBRT}T${hhmm}:00${BRT_OFFSET}`);
+}
+
 /** Extrai a data BRT como YYYY-MM-DD de um Date. */
 export function dateBRTStr(d: Date): string {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: TZ }).format(d);

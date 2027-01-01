@@ -18,6 +18,8 @@ import { fmtTimeBRT } from '@/lib/tz';
 import { ATRATIVOS_I18N, interpolate } from '@/lib/atrativos-i18n';
 import { currentAtrativosLang } from '@/lib/atrativos-lang-server';
 import { Suspense } from 'react';
+import { LuzDoDia } from '@/components/atrativos/LuzDoDia';
+import { momentosDeLuz } from '@/lib/luz-do-dia';
 import { ClimaFaixaRegionalAsync, ClimaFaixaRegionalReserva } from '@/components/atrativos/ClimaViajante';
 
 // Situação ao vivo: sem cache de página.
@@ -60,6 +62,9 @@ export default async function AtrativosIndexPage({
             <p className="mt-2 text-sm font-medium text-jalapao-terra">
               {t.detail.contentInPortuguese}
             </p>
+          )}
+          {aba === 'atrativos' && (
+            <LuzDoDia momentos={momentosDeLuz(all)} agoraIso={snap.generatedAt.toISOString()} />
           )}
         </div>
       </section>

@@ -693,3 +693,59 @@ test.describe('mapa público: camadas opcionais IBGE e ICMBio sob demanda', () =
     await expect(page.locator('.leaflet-container')).toBeVisible();
   });
 });
+
+test.describe('capa e luz do dia (#507)', () => {
+  const luz = async (request: APIRequestContext, estado: 'luz-on' | 'luz-off') =>
+    expect((await request.post(`${MOCK_PB}/__e2e/${estado}`)).status()).toBe(204);
+
+  test('capa: foto carregada, porta do viajante na primeira tela e nenhum perfil perdido', async ({ page }) => {
+    await page.goto('/');
+    const foto = page.getByRole('img', { name: /Dunas alaranjadas/ });
+    await expect.poll(() => foto.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBeGreaterThan(0);
+    const porta = page.getByRole('link', { name: 'Ver atrativos agora' });
+    await expect(porta).toHaveAttribute('href', '/atrativos');
+    await expect(porta).toBeInViewport({ ratio: 1 });
+    for (const nome of ['Já tenho senha da fila', 'Pousadas e restaurantes', 'Abrir visão do guia', 'Baixar o app', 'Abrir painel', 'Abrir telão']) {
+      await expect(page.getByRole('link', { name: nome })).toBeVisible();
+    }
+    await expect(page.getByTestId('luz-portal')).toContainText(/pôr do sol|nascer do sol/);
+    await semRolagemLateral(page);
+  });
+
+  test.describe('com os lugares da faixa publicados', () => {
+    test.beforeEach(async ({ request }) => luz(request, 'luz-on'));
+    test.afterEach(async ({ request }) => luz(request, 'luz-off'));
+
+    test('primeira foto na primeira tela e destaque segue o relógio do aparelho', async ({ page }) => {
+      await page.clock.install({ time: new Date('2027-01-01T18:20:00-03:00') });
+      await page.goto('/atrativos');
+      const faixa = page.getByTestId('luz-do-dia');
+      const agora = faixa.locator('a[data-luz-agora]');
+      await expect(agora).toHaveCount(1);
+      await expect(agora).toContainText('Pedra Furada');
+      await expect(agora).toContainText('No pôr do sol · 18:31');
+      await expect(agora.getByRole('img')).toBeInViewport({ ratio: 0.9 });
+      await expect(faixa.getByTestId('luz-proximo')).toContainText('11 min');
+      await semRolagemLateral(page);
+
+      await page.clock.setFixedTime(new Date('2027-01-01T21:00:00-03:00'));
+      await page.clock.runFor(61_000);
+      await expect(agora).toHaveCount(0);
+      await expect(faixa.getByTestId('luz-proximo')).toContainText('05:4');
+    });
+
+    test('abre o atrativo e não aparece na aba de hospedagem', async ({ page }) => {
+      await page.goto('/atrativos?aba=hospedagem');
+      await expect(page.getByTestId('luz-do-dia')).toHaveCount(0);
+      await page.goto('/atrativos');
+      await page.getByTestId('luz-do-dia').getByRole('link', { name: /Uma subida íngreme/ }).click();
+      await expect(page).toHaveURL(/\/atrativos\/rs09rjb3k1ftpb7$/);
+    });
+  });
+
+  test('sem lugares suficientes a faixa não aparece', async ({ page }) => {
+    await page.goto('/atrativos');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByTestId('luz-do-dia')).toHaveCount(0);
+  });
+});

@@ -65,9 +65,22 @@ function scenario() {
 // Interruptor dos testes: POST /__e2e/down simula o servidor fora do ar
 // (503 em toda coleção) até POST /__e2e/up.
 let down = false;
+// POST /__e2e/luz-on acrescenta os lugares da faixa "pela luz do dia" (#507);
+// desligado por padrão para não mudar as contagens dos outros testes.
+let luz = false;
+const LUZ = [
+  ['rs09rjb3k1ftpb7', 'Serra do Espírito Santo', 'atrativo_cultural'],
+  ['8ueo8cvlgayz5x4', 'Dunas do Jalapão', 'atrativo_cultural'],
+  ['umy9luqg6s4ujid', 'Pedra Furada', 'atrativo_cultural'],
+];
 
 http.createServer((req, res) => {
   const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
+  if (url.pathname === '/__e2e/luz-on' || url.pathname === '/__e2e/luz-off') {
+    luz = url.pathname === '/__e2e/luz-on';
+    res.statusCode = 204;
+    return res.end();
+  }
   if (url.pathname === '/__e2e/down' || url.pathname === '/__e2e/up') {
     down = url.pathname === '/__e2e/down';
     res.statusCode = 204;
@@ -81,10 +94,15 @@ http.createServer((req, res) => {
   if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }
   // Realtime (SSE) não é simulado: o telão cai no polling.
   if (url.pathname === '/api/realtime') { res.statusCode = 404; return res.end('{}'); }
+  if (url.pathname.startsWith('/api/files/')) {
+    res.setHeader('Content-Type', 'image/gif');
+    return res.end(Buffer.from('R0lGODlhAQABAIAAAMhaFwAAACwAAAAAAQABAAACAkQBADs=', 'base64'));
+  }
   if (url.pathname === '/api/health') return res.end('{"code":200,"message":"ok"}');
   if (down && m) { res.statusCode = 503; return res.end('{"code":503,"message":"unavailable","data":{}}'); }
   if (!m) { res.statusCode = 404; return res.end('{"code":404,"message":"not found","data":{}}'); }
   const items = scenario()[m[1]] ?? [];
+  if (luz && m[1] === 'places') items.push(...LUZ.map(([id, name, type]) => ({ ...place(id, name, type, 30), image: 'foto.gif' })));
   const perPage = Number(url.searchParams.get('perPage') || 30);
   res.end(JSON.stringify({ page: 1, perPage, totalItems: items.length, totalPages: 1, items: items.slice(0, perPage) }));
 }).listen(PORT, '127.0.0.1', () => console.log(`mock-pb on :${PORT}`));
