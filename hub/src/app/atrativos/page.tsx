@@ -17,6 +17,8 @@ import { HospedagemListClient } from '@/components/atrativos/HospedagemListClien
 import { fmtTimeBRT } from '@/lib/tz';
 import { ATRATIVOS_I18N, interpolate } from '@/lib/atrativos-i18n';
 import { currentAtrativosLang } from '@/lib/atrativos-lang-server';
+import { loadClimaSnapshot } from '@/lib/clima-data';
+import { ClimaFaixaRegional } from '@/components/atrativos/ClimaViajante';
 
 // Situação ao vivo: sem cache de página.
 export const dynamic = 'force-dynamic';
@@ -27,6 +29,7 @@ export default async function AtrativosIndexPage({
   searchParams: Record<string, string | string[] | undefined>;
 }) {
   const snap = await loadPublicAttractionsSnapshot();
+  const clima = await loadClimaSnapshot();
   const lang = currentAtrativosLang();
   const t = ATRATIVOS_I18N[lang];
   const aba = parseAtrativosTab(searchParams.aba);
@@ -126,6 +129,8 @@ export default async function AtrativosIndexPage({
             </ul>
           </section>
         )}
+
+        <ClimaFaixaRegional snapshot={clima} />
 
         <AtrativosMapa
           markers={mapMarkers}
