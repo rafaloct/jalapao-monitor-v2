@@ -734,13 +734,13 @@ test.describe('capa e luz do dia (#507)', () => {
       await expect(faixa.getByTestId('luz-proximo')).toContainText('05:4');
     });
 
-    test('sem rede, a faixa avisa que a situação é antiga', async ({ page }) => {
+    test('sem rede, a faixa avisa que a situação é antiga', async ({ page, context }) => {
       await page.goto('/atrativos');
       const faixa = page.getByTestId('luz-do-dia');
       await expect(faixa.getByText(/sem conexão/)).toHaveCount(0);
-      await esperarAtualizacaoAoVivo(page);
-      await page.route('**/api/atrativos/situacao', (route) => route.abort());
-      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      // Rede cortada no navegador, sem busca antes: com page.route, uma resposta
+      // boa ainda em curso (ou fora da interceptação) apagava o selo às vezes.
+      await context.setOffline(true);
       await expect(faixa.getByText(/dados de \d{2}:\d{2} \(sem conexão\)/)).toBeVisible();
     });
 
