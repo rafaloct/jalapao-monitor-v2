@@ -13,6 +13,8 @@
  * do repositório, com o mantenedor.
  */
 
+import { ATRATIVOS_I18N, atrativosLocale, type AtrativosLang } from './atrativos-i18n';
+
 export const TWA_SCOPE = '/atrativos';
 export const TWA_MANIFEST_PATH = '/atrativos/manifest.webmanifest';
 export const TWA_OFFLINE_PATH = '/atrativos/offline';
@@ -49,13 +51,13 @@ export interface TouristWebAppManifest {
 }
 
 /** Manifesto do app do turista. Valores da §9 de docs/product/PLAY_STORE_LISTING.md. */
-export function buildTouristManifest(): TouristWebAppManifest {
+export function buildTouristManifest(lang: AtrativosLang = 'pt'): TouristWebAppManifest {
+  const t = ATRATIVOS_I18N[lang].meta;
   return {
     id: TWA_SCOPE,
-    name: 'Atrativos do Jalapão',
+    name: t.appName,
     short_name: 'Jalapão',
-    description:
-      'Veja como está cada atrativo do Jalapão agora e escolha a melhor hora de ir.',
+    description: t.appDescription,
     start_url: TWA_SCOPE,
     scope: TWA_SCOPE,
     display: 'standalone',
@@ -64,7 +66,7 @@ export function buildTouristManifest(): TouristWebAppManifest {
     theme_color: '#9C4A1E',
     // `jalapao-ground` de tailwind.config.ts.
     background_color: '#FAF6F3',
-    lang: 'pt-BR',
+    lang: atrativosLocale(lang),
     dir: 'ltr',
     categories: ['travel', 'navigation'],
     icons: [

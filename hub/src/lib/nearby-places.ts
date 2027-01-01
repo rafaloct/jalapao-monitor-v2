@@ -94,7 +94,10 @@ export interface NearbyPlaceView {
    * incoerente → "tempo pela estrada indisponível".
    */
   roadReliable: boolean;
+  /** Rótulo legível em português (contrato da API). A tela monta o seu por `lastEntry`/`nightExclusive`. */
   window: string | null;
+  /** Fim da entrada de hoje ("17:30", BRT), ou null sem janela declarada. */
+  lastEntry: string | null;
   nightExclusive: boolean;
   meta: {
     source_role: 'sistema';
@@ -378,11 +381,6 @@ export function resolveNearbyPlaces(
       if (nightExclusive) continue;
     }
 
-    let windowText = windowLabel;
-    if (nightExclusive) {
-      windowText = 'banho noturno — só hóspedes';
-    }
-
     const operatingState = deriveOperatingState(candidate, nowMinBRT, travel.travelTimeMin, lastEntryEndMin);
     const flowBand = deriveFlowBand(candidate);
     const straightKm = straightLineKm(anchor, candidate);
@@ -412,7 +410,8 @@ export function resolveNearbyPlaces(
         situation: options.situations?.[candidate.id]?.level ?? 'sem_registro',
         straightKm,
         roadReliable: isRoadReliable(travel.routeSource, travel.roadDistanceKm, straightKm),
-        window: windowText,
+        window: nightExclusive ? 'banho noturno — só hóspedes' : windowLabel,
+        lastEntry: lastEntryEndMin === null ? null : `${String(Math.floor(lastEntryEndMin / 60)).padStart(2, '0')}:${String(lastEntryEndMin % 60).padStart(2, '0')}`,
         nightExclusive,
         meta: {
           source_role: 'sistema',

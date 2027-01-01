@@ -3,6 +3,11 @@ import Link from 'next/link';
 import { InstitutionalFooter } from '@/components/InstitutionalFooter';
 import { LiveSituationProvider, SituationBadge, UpdatedAt } from '@/components/atrativos/LiveSituation';
 import { fetchActivePublicOffers, type PublicDailyOffer } from '@/lib/daily-offers';
+import { AtrativosLanguageToggle } from '@/components/atrativos/AtrativosLang';
+import { ATRATIVOS_I18N, interpolate, type AtrativosLang } from '@/lib/atrativos-i18n';
+import { currentAtrativosLang } from '@/lib/atrativos-lang-server';
+import { localizeOffer } from '@/lib/offer-i18n';
+import { SITE_I18N } from '@/lib/site-i18n';
 import { guideOrder, guideSummary } from '@/lib/portal';
 import { buildAttractionIndex, type AttractionCard } from '@/lib/public-attractions';
 import { loadPublicAttractionsSnapshot } from '@/lib/public-attractions-data';
@@ -13,21 +18,22 @@ function timeOf(value: string): string {
   return fmtTimeBRT(new Date(value.replace(' ', 'T')));
 }
 
-export const metadata: Metadata = {
-  title: 'Visão do guia — Jalapão Monitor',
-  description: 'Filas e situação de todos os atrativos do Jalapão numa lista curta, com as ofertas do dia.',
-};
+export function generateMetadata(): Metadata {
+  const t = SITE_I18N[currentAtrativosLang()].guide;
+  return { title: t.metaTitle, description: t.metaDescription };
+}
 
 export const dynamic = 'force-dynamic';
 
 /** "1 pessoa", "2 pessoas": a lista é lida em voz alta por guias, sem "(s)". */
 function plural(n: number, one: string, many: string): string {
-  return `${n} ${n === 1 ? one : many}`;
+  return interpolate(n === 1 ? one : many, { count: n });
 }
 
 const UNMEASURED = new Set(['sem_registro', 'fechado']);
 
-function GuideList({ cards }: { cards: AttractionCard[] }) {
+function GuideList({ cards, lang }: { cards: AttractionCard[]; lang: AtrativosLang }) {
+  const t = SITE_I18N[lang].guide;
   return (
     <ul className="mt-3 divide-y divide-jalapao-border overflow-hidden rounded-2xl border border-jalapao-border bg-jalapao-surface">
       {cards.map((c) => (
@@ -38,7 +44,7 @@ function GuideList({ cards }: { cards: AttractionCard[] }) {
                 {c.title}
               </Link>
               <p className="text-xs text-jalapao-textMuted">
-                {c.typeLabel}
+                {ATRATIVOS_I18N[lang].placeType[c.type].singular}
                 {c.municipio ? ` · ${c.municipio}` : ''}
               </p>
             </div>
@@ -48,9 +54,14 @@ function GuideList({ cards }: { cards: AttractionCard[] }) {
           </div>
           <p className="mt-1 text-sm tabular-nums text-jalapao-textMuted">
             {c.situation.queueGroups > 0
-              ? `Fila: ${plural(c.situation.queueGroups, 'grupo', 'grupos')}, ${plural(c.situation.queuePax, 'pessoa', 'pessoas')}`
-              : 'Sem fila'}
-            {c.situation.lastActivityAt ? ` · último registro ${timeOf(c.situation.lastActivityAt)}` : ''}
+              ? interpolate(t.queue, {
+                  groups: plural(c.situation.queueGroups, t.groupOne, t.groupMany),
+                  people: plural(c.situation.queuePax, t.personOne, t.personMany),
+                })
+              : t.noQueue}
+            {c.situation.lastActivityAt
+              ? ` · ${interpolate(t.lastRecord, { time: timeOf(c.situation.lastActivityAt) })}`
+              : ''}
           </p>
         </li>
       ))}
@@ -58,23 +69,29 @@ function GuideList({ cards }: { cards: AttractionCard[] }) {
   );
 }
 
-function Header() {
+function Header({ lang }: { lang: AtrativosLang }) {
+  const t = SITE_I18N[lang];
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <Link href="/" className="text-sm font-semibold text-jalapao-primaryDeep hover:underline">
-        ← Início · trocar perfil
+        {t.common.backHome}
       </Link>
-      <Link
-        href="/fila"
-        className="inline-flex min-h-[44px] items-center rounded-full border border-jalapao-border px-4 text-sm font-semibold"
-      >
-        Consultar senha de um grupo
-      </Link>
+      <div className="flex flex-wrap items-center gap-2">
+        <Link
+          href="/fila"
+          className="inline-flex min-h-[44px] items-center rounded-full border border-jalapao-border px-4 text-sm font-semibold"
+        >
+          {t.guide.checkTicket}
+        </Link>
+        <AtrativosLanguageToggle />
+      </div>
     </div>
   );
 }
 
 export default async function GuiaPage() {
+  const lang = currentAtrativosLang();
+  const t = SITE_I18N[lang].guide;
   let snap;
   try {
     snap = await loadPublicAttractionsSnapshot();
@@ -82,11 +99,10 @@ export default async function GuiaPage() {
     return (
       <main id="conteudo-principal" className="min-h-screen bg-jalapao-ground px-4 py-10 text-jalapao-text">
         <div className="mx-auto max-w-4xl">
-          <Header />
-          <h1 className="mt-4 font-display text-3xl font-bold">Visão do guia</h1>
+          <Header lang={lang} />
+          <h1 className="mt-4 font-display text-3xl font-bold">{t.title}</h1>
           <p className="mt-3">
-            Sem conexão com o servidor agora. Os números não são mostrados para não parecerem medida. Tente de
-            novo em alguns minutos.
+            {t.offline}
           </p>
         </div>
       </main>
@@ -94,7 +110,7 @@ export default async function GuiaPage() {
   }
 
   const cards = guideOrder(
-    buildAttractionIndex(snap.places, snap.todayVisits, undefined, snap.todayReservations),
+    buildAttractionIndex(snap.places, snap.todayVisits, undefined, snap.todayReservations, lang),
   );
   const summary = guideSummary(cards);
   const measured = cards.filter((c) => !UNMEASURED.has(c.situation.level));
@@ -112,12 +128,12 @@ export default async function GuiaPage() {
     <LiveSituationProvider initial={initial} initialUpdatedAt={snap.generatedAt.toISOString()}>
       <main id="conteudo-principal" className="min-h-screen bg-jalapao-ground text-jalapao-text">
         <div className="mx-auto max-w-4xl px-4 pb-14 pt-8 sm:px-6">
-          <Header />
-          <h1 className="mt-4 font-display text-3xl font-bold sm:text-4xl">Visão do guia</h1>
+          <Header lang={lang} />
+          <h1 className="mt-4 font-display text-3xl font-bold sm:text-4xl">{t.title}</h1>
           <p className="mt-2 text-jalapao-textMuted">
-            Maiores filas primeiro. {summary.withQueue} de {summary.total} atrativos com fila agora
-            {summary.queuePax > 0 ? ` (${plural(summary.queuePax, 'pessoa esperando', 'pessoas esperando')})` : ''}
-            {summary.full > 0 ? ` · ${plural(summary.full, 'lotado', 'lotados')}` : ''}.
+            {interpolate(t.summary, { withQueue: summary.withQueue, total: summary.total })}
+            {summary.queuePax > 0 ? ` (${plural(summary.queuePax, t.waitingOne, t.waitingMany)})` : ''}
+            {summary.full > 0 ? ` · ${plural(summary.full, t.fullOne, t.fullMany)}` : ''}.
           </p>
           <div className="mt-1 text-sm text-jalapao-textMuted">
             <UpdatedAt />
@@ -125,23 +141,26 @@ export default async function GuiaPage() {
 
           {offers.length > 0 && (
             <section aria-labelledby="ofertas" className="mt-6">
-              <h2 id="ofertas" className="font-display text-xl font-bold">Ofertas do dia</h2>
+              <h2 id="ofertas" className="font-display text-xl font-bold">{t.offersTitle}</h2>
               <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-                {offers.map((o) => (
+                {offers.map((o) => ({ o, text: localizeOffer(o, lang) })).map(({ o, text }) => (
                   <li
                     key={`${o.place.placeId}-${o.title}-${o.validFrom}`}
                     className="rounded-2xl border border-jalapao-border bg-jalapao-surface p-4 text-sm"
                   >
-                    <p className="font-semibold">{o.title}</p>
+                    <p className="font-semibold">{text.title}</p>
                     <p className="text-jalapao-textMuted">
                       {o.place.name}
-                      {o.priceText ? ` · ${o.priceText}` : ''}
+                      {text.price ? ` · ${text.price}` : ''}
                     </p>
-                    {o.body && <p className="mt-1">{o.body}</p>}
+                    {text.body && <p className="mt-1">{text.body}</p>}
                     <p className="mt-1 text-xs text-jalapao-textMuted">
-                      Até {timeOf(o.validTo)} · {o.contactLabel}
-                      {o.meetingPoint ? ` · ${o.meetingPoint}` : ''}
+                      {interpolate(t.offerUntil, { time: timeOf(o.validTo) })} · {text.contact}
+                      {text.meetingPoint ? ` · ${text.meetingPoint}` : ''}
                     </p>
+                    {text.original && (
+                      <p className="mt-1 text-xs text-jalapao-textMuted">{ATRATIVOS_I18N[lang].offers.originalNote}</p>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -149,31 +168,31 @@ export default async function GuiaPage() {
           )}
 
           <section aria-labelledby="situacao" className="mt-6">
-            <h2 id="situacao" className="font-display text-xl font-bold">Atrativos com registro hoje</h2>
+            <h2 id="situacao" className="font-display text-xl font-bold">{t.measuredTitle}</h2>
             {measured.length === 0 ? (
               <p className="mt-2 text-sm text-jalapao-textMuted">
-                Nenhum atrativo registrou movimento recente. Isso não quer dizer vazio: pode ser falta de medição.
+                {t.noneMeasured}
               </p>
             ) : (
-              <GuideList cards={measured} />
+              <GuideList cards={measured} lang={lang} />
             )}
           </section>
 
           {unmeasured.length > 0 && (
             <details className="mt-6">
               <summary className="cursor-pointer font-semibold">
-                {unmeasured.length} sem registro recente ou fechados
+                {interpolate(t.unmeasured, { count: unmeasured.length })}
               </summary>
               <p className="mt-2 text-sm text-jalapao-textMuted">
-                Sem medição não é sinal de espaço livre. Confirme no local ou com outros guias.
+                {t.unmeasuredNote}
               </p>
-              <GuideList cards={unmeasured} />
+              <GuideList cards={unmeasured} lang={lang} />
             </details>
           )}
 
           <p className="mt-6 text-sm">
             <Link href="/atrativos?aba=hospedagem#lista" className="font-semibold text-jalapao-primaryDeep hover:underline">
-              Pousadas e restaurantes no mapa
+              {t.hospitalityLink}
             </Link>
           </p>
         </div>

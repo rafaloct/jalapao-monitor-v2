@@ -10,13 +10,52 @@
  * checkout acumulado TrioVia (repasse 7/15/30 dias).
  */
 
+import { AtrativosLanguageToggle, useAtrativosLang } from '@/components/atrativos/AtrativosLang';
 import { InstitutionalFooter } from '@/components/InstitutionalFooter';
+import { atrativosLocale, interpolate } from '@/lib/atrativos-i18n';
+import { PAYOUT_TERMS, payoutFeePercent } from '@/lib/autocadastro';
+import { SITE_I18N, type SiteDictionary } from '@/lib/site-i18n';
+import Link from 'next/link';
 import { useState } from 'react';
 import PocketBase from 'pocketbase';
+
+const PLACE_TYPES = [
+  'fervedouro',
+  'cachoeira',
+  'praia_fluvial',
+  'pousada',
+  'restaurante',
+  'fazenda',
+  'loja',
+  'atrativo_cultural',
+] as const;
+const ROLES = ['proprietario', 'gerente', 'familia', 'outro'] as const;
+
+type Message = 'googleOk' | 'googleUnavailable' | 'accountOk' | 'success' | 'noServer' | keyof SiteDictionary['signup']['errors'];
+
+function messageText(dict: SiteDictionary, msg: Message): string {
+  if (msg === 'noServer') return dict.common.noServer;
+  if (msg === 'googleOk' || msg === 'googleUnavailable' || msg === 'accountOk' || msg === 'success') {
+    return dict.signup[msg];
+  }
+  return dict.signup.errors[msg];
+}
+
+/** Resposta de `/api/autocadastro` → chave do dicionário (código do campo ou status). */
+function signupError(data: { code?: unknown; error?: unknown }, status: number): Message {
+  const errors = SITE_I18N.pt.signup.errors;
+  for (const code of [data.code, data.error]) {
+    if (typeof code === 'string' && code in errors) return code as Message;
+  }
+  return status === 429 ? 'tooMany' : 'failed';
+}
 
 const PB_URL = process.env.NEXT_PUBLIC_PB_URL || 'http://localhost:8090';
 
 export default function CadastroAtrativoPage() {
+  const { lang, t: base } = useAtrativosLang();
+  const dict = SITE_I18N[lang];
+  const t = dict.signup;
   const [token, setToken] = useState<string | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -30,7 +69,7 @@ export default function CadastroAtrativoPage() {
   const [declaredRole, setDeclaredRole] = useState('proprietario');
   const [payoutTermDays, setPayoutTermDays] = useState(30);
   const [declares, setDeclares] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [msg, setMsg] = useState<Message | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function entrarComGoogle() {
@@ -42,9 +81,9 @@ export default function CadastroAtrativoPage() {
       const auth = await pb.collection('users').authWithOAuth2({ provider: 'google' });
       setToken(pb.authStore.token);
       setOwnerName(String((auth.record as { name?: unknown }).name ?? ''));
-      setMsg('Conta Google conectada. Agora conte qual é o seu atrativo.');
+      setMsg('googleOk');
     } catch {
-      setMsg('Login com Google ainda não está disponível aqui. Crie a conta com e-mail e senha abaixo.');
+      setMsg('googleUnavailable');
     } finally {
       setBusy(false);
     }
@@ -60,15 +99,14 @@ export default function CadastroAtrativoPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password, name: ownerName }),
       });
-      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setMsg(typeof data.error === 'string' ? data.error : 'Não foi possível criar a conta.');
+        setMsg(res.status === 429 ? 'tooMany' : password.length < 8 ? 'invalidAccount' : 'accountFailed');
         return;
       }
       setToken('cookie');
-      setMsg('Conta criada. Agora conte qual é o seu atrativo.');
+      setMsg('accountOk');
     } catch {
-      setMsg('Sem conexão com o servidor. Tente de novo.');
+      setMsg('noServer');
     } finally {
       setBusy(false);
     }
@@ -100,14 +138,12 @@ export default function CadastroAtrativoPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setMsg(typeof data.error === 'string' ? data.error : 'Não foi possível enviar o cadastro.');
+        setMsg(signupError(data, res.status));
         return;
       }
-      setMsg(
-        'Cadastro recebido e em verificação. A equipe confirma pelo seu WhatsApp e, aprovado, você recebe a chave de teste e assume a alimentação do perfil.',
-      );
+      setMsg('success');
     } catch {
-      setMsg('Sem conexão com o servidor. Tente de novo.');
+      setMsg('noServer');
     } finally {
       setBusy(false);
     }
@@ -117,12 +153,15 @@ export default function CadastroAtrativoPage() {
   return (
     <div className="flex min-h-screen flex-col">
     <main className="mx-auto w-full max-w-xl flex-1 px-4 py-10">
-      <h1 className="text-2xl font-bold">Cadastre seu atrativo no Jalapão Monitor</h1>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <Link href="/" className="text-sm font-semibold text-jalapao-primaryDeep hover:underline">
+          {dict.common.backHome}
+        </Link>
+        <AtrativosLanguageToggle />
+      </div>
+      <h1 className="text-2xl font-bold">{t.title}</h1>
       <p className="mt-2 text-stone-600">
-        Reivindique o perfil que já está no guia ou cadastre um novo. Você alimenta fotos, horários
-        e capacidade; o turista vê onde há vaga em vez de concentrar fila num lugar só. Sem conta
-        Mercado Pago própria, o recebimento cai no checkout acumulado TrioVia, com repasse em 7, 15
-        ou 30 dias.
+        {t.lead}
       </p>
 
       {!token ? (
@@ -133,63 +172,73 @@ export default function CadastroAtrativoPage() {
             disabled={busy}
             className="w-full rounded-lg bg-jalapao-primaryDeep px-4 py-3 font-semibold text-white disabled:opacity-50"
           >
-            Entrar com Google
+            {t.google}
           </button>
           <form onSubmit={criarConta} className="space-y-3">
-            <input className={input} type="email" required placeholder="Seu e-mail" value={email} onChange={(e) => setEmail(e.target.value)} />
-            <input className={input} type="password" required minLength={8} placeholder="Crie uma senha (8+ caracteres)" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <input className={input} type="email" required aria-label={t.email} placeholder={t.email} value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input className={input} type="password" required minLength={8} aria-label={t.password} placeholder={t.password} value={password} onChange={(e) => setPassword(e.target.value)} />
             <button type="submit" disabled={busy} className="w-full rounded-lg border border-stone-400 px-4 py-3 font-semibold disabled:opacity-50">
-              Criar conta com e-mail
+              {t.createAccount}
             </button>
           </form>
         </section>
       ) : (
         <form onSubmit={enviarCadastro} className="mt-6 space-y-3">
-          <select className={input} value={mode} onChange={(e) => setMode(e.target.value as typeof mode)}>
-            <option value="create_new">Meu atrativo ainda não está no guia</option>
-            <option value="claim_existing">Meu atrativo já está no guia (reivindicar perfil)</option>
+          <select className={input} aria-label={t.mode} value={mode} onChange={(e) => setMode(e.target.value as typeof mode)}>
+            <option value="create_new">{t.modeNew}</option>
+            <option value="claim_existing">{t.modeClaim}</option>
           </select>
           {mode === 'claim_existing' ? (
-            <input className={input} placeholder="Código do atrativo no guia" value={placeId} onChange={(e) => setPlaceId(e.target.value)} />
+            <input className={input} aria-label={t.placeCode} placeholder={t.placeCode} value={placeId} onChange={(e) => setPlaceId(e.target.value)} />
           ) : (
             <>
-              <input className={input} required placeholder="Nome do atrativo" value={placeName} onChange={(e) => setPlaceName(e.target.value)} />
-              <select className={input} value={placeType} onChange={(e) => setPlaceType(e.target.value)}>
-                <option value="fervedouro">Fervedouro</option>
-                <option value="cachoeira">Cachoeira</option>
-                <option value="praia_fluvial">Praia fluvial</option>
-                <option value="pousada">Pousada</option>
-                <option value="restaurante">Restaurante</option>
-                <option value="fazenda">Fazenda</option>
-                <option value="loja">Loja</option>
-                <option value="atrativo_cultural">Atrativo cultural</option>
+              <input className={input} required aria-label={t.placeName} placeholder={t.placeName} value={placeName} onChange={(e) => setPlaceName(e.target.value)} />
+              <select className={input} aria-label={t.placeType} value={placeType} onChange={(e) => setPlaceType(e.target.value)}>
+                {PLACE_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {base.placeType[type].singular}
+                  </option>
+                ))}
               </select>
-              <input className={input} required placeholder="Município" value={municipality} onChange={(e) => setMunicipality(e.target.value)} />
+              <input className={input} required aria-label={t.municipality} placeholder={t.municipality} value={municipality} onChange={(e) => setMunicipality(e.target.value)} />
             </>
           )}
-          <input className={input} required placeholder="Seu nome completo" value={ownerName} onChange={(e) => setOwnerName(e.target.value)} />
-          <input className={input} required placeholder="WhatsApp com DDD" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} />
-          <select className={input} value={declaredRole} onChange={(e) => setDeclaredRole(e.target.value)}>
-            <option value="proprietario">Sou proprietário(a)</option>
-            <option value="gerente">Sou gerente</option>
-            <option value="familia">Sou da família proprietária</option>
-            <option value="outro">Outro vínculo</option>
+          <input className={input} required aria-label={t.ownerName} placeholder={t.ownerName} value={ownerName} onChange={(e) => setOwnerName(e.target.value)} />
+          <input className={input} required aria-label={t.whatsapp} placeholder={t.whatsapp} value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} />
+          <select className={input} aria-label={t.role} value={declaredRole} onChange={(e) => setDeclaredRole(e.target.value)}>
+            {ROLES.map((role) => (
+              <option key={role} value={role}>
+                {t.roles[role]}
+              </option>
+            ))}
           </select>
-          <select className={input} value={payoutTermDays} onChange={(e) => setPayoutTermDays(Number(e.target.value))}>
-            <option value={30}>Receber em 30 dias (taxa 1%)</option>
-            <option value={15}>Receber em 15 dias (taxa 1,75%)</option>
-            <option value={7}>Receber em 7 dias (taxa 2,5%)</option>
+          <select className={input} aria-label={t.payout} value={payoutTermDays} onChange={(e) => setPayoutTermDays(Number(e.target.value))}>
+            {[...PAYOUT_TERMS].reverse().map((days) => (
+              <option key={days} value={days}>
+                {interpolate(t.payoutOption, {
+                  days,
+                  fee: new Intl.NumberFormat(atrativosLocale(lang), {
+                    style: 'percent',
+                    maximumFractionDigits: 2,
+                  }).format(payoutFeePercent(days) / 100),
+                })}
+              </option>
+            ))}
           </select>
           <label className="flex gap-2 text-sm">
             <input type="checkbox" checked={declares} onChange={(e) => setDeclares(e.target.checked)} />
-            Declaro que sou responsável por este atrativo e pelas informações do perfil.
+            {t.declaration}
           </label>
           <button type="submit" disabled={busy} className="w-full rounded-lg bg-jalapao-primaryDeep px-4 py-3 font-semibold text-white disabled:opacity-50">
-            Enviar cadastro para verificação
+            {t.submit}
           </button>
         </form>
       )}
-      {msg && <p className="mt-4 rounded-lg bg-stone-100 px-3 py-2 text-sm">{msg}</p>}
+      {msg && (
+        <p role="status" className="mt-4 rounded-lg bg-stone-100 px-3 py-2 text-sm">
+          {messageText(dict, msg)}
+        </p>
+      )}
     </main>
     <InstitutionalFooter variant="compact" showTeam={false} />
     </div>

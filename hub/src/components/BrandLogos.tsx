@@ -1,10 +1,14 @@
+'use client';
+
+import { useAtrativosLang } from '@/components/atrativos/AtrativosLang';
 import { BRAND_LOGOS, type BrandLogo } from '@/lib/brand';
 
 /** Logo estática de /public/brand, com o espaço reservado pelo arquivo real. */
 export function BrandLogoImg({ logo, className }: { logo: BrandLogo; className: string }) {
+  const { uft } = useAtrativosLang().t.institutional.logos;
   return (
     // eslint-disable-next-line @next/next/no-img-element -- logo estática local e leve, sem otimizador
-    <img src={logo.src} alt={logo.alt} width={logo.width} height={logo.height} decoding="async" className={className} />
+    <img src={logo.src} alt={logo === BRAND_LOGOS.uft ? uft : logo.alt} width={logo.width} height={logo.height} decoding="async" className={className} />
   );
 }
 

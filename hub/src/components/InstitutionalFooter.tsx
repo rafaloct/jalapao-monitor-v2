@@ -1,21 +1,26 @@
-import React from "react";
+"use client";
 
+import { useAtrativosLang } from "@/components/atrativos/AtrativosLang";
 import { BrandLogos } from "@/components/BrandLogos";
 import { PROJECT_CREDIT } from "@/lib/brand";
+import { PRIVACY_PATH, TERMS_PATH } from "@/lib/legal-identity";
+
+/** Funções da equipe; o rótulo por idioma fica em `institutional.roles`. */
+type TeamRole = "coordenador_geral" | "professor_pesquisador" | "professor_extensionista" | "discente";
 
 export interface TeamMember {
   name: string;
-  role: string;
+  role: TeamRole;
   period: string;
 }
 
 export const RESEARCH_TEAM: TeamMember[] = [
-  { name: "Cleiton Silva Ferreira Milagres", role: "Coordenador Geral", period: "26/04/2025 – 01/03/2027" },
-  { name: "Poliana Oliveira Cardoso", role: "Professor Pesquisador", period: "26/04/2025 – 01/03/2027" },
-  { name: "Rafael Luciano da Silva", role: "Discente", period: "26/04/2025 – 01/03/2027" },
-  { name: "Pedro Augusto Miranda Borges", role: "Discente", period: "26/04/2025 – 01/03/2027" },
-  { name: "Lynda Carvalho Lopes", role: "Discente", period: "26/04/2025 – 01/03/2027" },
-  { name: "Renata Rauta Petarly", role: "Professor Extensionista", period: "26/04/2025 – 01/03/2027" },
+  { name: "Cleiton Silva Ferreira Milagres", role: "coordenador_geral", period: "26/04/2025 – 01/03/2027" },
+  { name: "Poliana Oliveira Cardoso", role: "professor_pesquisador", period: "26/04/2025 – 01/03/2027" },
+  { name: "Rafael Luciano da Silva", role: "discente", period: "26/04/2025 – 01/03/2027" },
+  { name: "Pedro Augusto Miranda Borges", role: "discente", period: "26/04/2025 – 01/03/2027" },
+  { name: "Lynda Carvalho Lopes", role: "discente", period: "26/04/2025 – 01/03/2027" },
+  { name: "Renata Rauta Petarly", role: "professor_extensionista", period: "26/04/2025 – 01/03/2027" },
 ];
 
 export interface InstitutionalFooterProps {
@@ -27,10 +32,13 @@ export function InstitutionalFooter({
   variant = "full",
   showTeam = true,
 }: InstitutionalFooterProps) {
+  const { lang, t: dict } = useAtrativosLang();
+  const t = dict.institutional;
+  const supporters = `NERUDS/UFT · FAPT · SEPLAN · ${t.government} · TrioVia`;
   if (variant === "compact") {
     return (
       <footer
-        aria-label="Créditos institucionais"
+        aria-label={t.creditsLabel}
         style={{
           padding: "16px 20px",
           backgroundColor: "#141E22",
@@ -44,21 +52,21 @@ export function InstitutionalFooter({
           <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
             <BrandLogos />
             <span>
-              <strong>Jalapão Monitor</strong> · NERUDS/UFT · FAPT · SEPLAN · Governo do Tocantins · TrioVia
+              <strong>Jalapão Monitor</strong> · {supporters}
               <span style={{ display: "block", marginTop: "2px", fontSize: "0.75rem", color: "rgba(251, 249, 245, 0.72)" }}>
-                {PROJECT_CREDIT.pt}
+                {PROJECT_CREDIT[lang]}
               </span>
             </span>
           </div>
           {showTeam && (
             <details style={{ cursor: "pointer" }}>
               <summary style={{ color: "#D99B26", fontFamily: "var(--mono, 'JetBrains Mono', monospace)", fontSize: "0.75rem" }}>
-                Equipe de pesquisa (NERUDS/UFT)
+                {t.teamSummary}
               </summary>
               <ul style={{ margin: "10px 0 0", paddingLeft: "18px", lineHeight: 1.6, color: "#E6E2D8" }}>
                 {RESEARCH_TEAM.map((m) => (
                   <li key={m.name}>
-                    <strong>{m.name}</strong> — {m.role}
+                    <strong>{m.name}</strong> — {t.roles[m.role]}
                   </li>
                 ))}
               </ul>
@@ -73,7 +81,7 @@ export function InstitutionalFooter({
   // já traz as logos e o crédito — aqui ficam só texto e equipe.
   return (
     <footer
-      aria-label="Rodapé institucional e equipe de pesquisa"
+      aria-label={t.fullLabel}
       style={{
         backgroundColor: "#141E22",
         color: "#FBF9F5",
@@ -109,18 +117,18 @@ export function InstitutionalFooter({
                 borderRadius: "4px",
               }}
             >
-              Apoio institucional
+              {t.support}
             </span>
             <span style={{ fontSize: "0.92rem", fontWeight: 600 }}>
-              NERUDS/UFT · FAPT · SEPLAN · Governo do Tocantins · TrioVia
+              {supporters}
             </span>
           </div>
           {/* v1 TWA (#268): rodapé completo só aparece em /atrativos; manter
               apenas links dentro do escopo do app do turista. */}
-          <nav aria-label="Links institucionais" style={{ display: "flex", gap: "16px", flexWrap: "wrap", fontSize: "0.85rem" }}>
-            <a href="/atrativos" style={{ color: "#FBF9F5", textDecoration: "underline" }}>Atrativos agora</a>
-            <a href="/atrativos/privacidade" style={{ color: "#FBF9F5", textDecoration: "underline" }}>Privacidade</a>
-            <a href="/atrativos/termos" style={{ color: "#D99B26", textDecoration: "underline" }}>Termos</a>
+          <nav aria-label={t.linksLabel} style={{ display: "flex", gap: "16px", flexWrap: "wrap", fontSize: "0.85rem" }}>
+            <a href="/atrativos" style={{ color: "#FBF9F5", textDecoration: "underline" }}>{t.attractionsNow}</a>
+            <a href={PRIVACY_PATH} style={{ color: "#FBF9F5", textDecoration: "underline" }}>{t.privacy}</a>
+            <a href={TERMS_PATH} style={{ color: "#D99B26", textDecoration: "underline" }}>{t.terms}</a>
           </nav>
         </div>
 
@@ -138,10 +146,10 @@ export function InstitutionalFooter({
                   fontFamily: "var(--mono, 'JetBrains Mono', monospace)",
                 }}
               >
-                Equipe de Pesquisa · Projeto de Extensão NERUDS/UFT (abr/2025 – mar/2027)
+                {t.teamTitle}
               </h2>
               <span style={{ fontSize: "0.78rem", opacity: 0.72 }}>
-                Apoio FAPT e SEPLAN · Território do Jalapão, Tocantins
+                {t.teamSupport}
               </span>
             </div>
             <div
@@ -170,7 +178,7 @@ export function InstitutionalFooter({
                       fontFamily: "var(--mono, 'JetBrains Mono', monospace)",
                     }}
                   >
-                    {member.role}
+                    {t.roles[member.role]}
                   </div>
                 </div>
               ))}
@@ -180,7 +188,7 @@ export function InstitutionalFooter({
 
         {/* Privacidade & LGPD */}
         <p style={{ margin: 0, fontSize: "0.78rem", lineHeight: 1.55, color: "rgba(251, 249, 245, 0.72)" }}>
-          Privacidade: nos atrativos registramos fluxo (quantidades, horários, origem municipal declarada), sem nome, documento ou contato do turista; em pousadas e restaurantes, a reserva pode incluir nome do responsável e telefone opcional (LGPD). As sugestões de destino não substituem a orientação do condutor nem as regras do Naturatins e da prefeitura. © 2026 Jalapão Monitor.
+          {t.privacyNote}
         </p>
       </div>
     </footer>

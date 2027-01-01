@@ -1,3 +1,4 @@
+import { ATRATIVOS_I18N } from './atrativos-i18n';
 import pb from './pb';
 import type { Place } from './types';
 import { passesPublicGovernanceFilter } from './nearby-places';
@@ -21,6 +22,8 @@ export interface DailyOfferRecord {
   meeting_point?: string;
   max_pax?: number | null;
   contact_channel: string;
+  /** Modelo do app que gerou o aviso (`PlaceOfferTemplates`, lib/models/place_offer.dart). */
+  template_ref?: string;
   broadcast_channels: string[] | string;
   state: string;
   verification_status: string;
@@ -30,8 +33,15 @@ export interface DailyOfferRecord {
   updated?: string;
 }
 
+export type OfferContact = 'via_guide' | 'whatsapp_business' | 'on_site';
+
+/** Título padrão de cada modelo do app; só ele tem tradução própria. */
+const TEMPLATE_TITLES: Record<string, string> = ATRATIVOS_I18N.pt.offers.templates;
+
 export interface PublicDailyOffer {
   category: string;
+  /** Modelo do app quando o título é o padrão dele; `null` = título escrito pelo local. */
+  templateRef: string | null;
   title: string;
   body: string | null;
   priceText: string | null;
@@ -39,7 +49,7 @@ export interface PublicDailyOffer {
   validTo: string;
   meetingPoint: string | null;
   maxPax: number | null;
-  contactLabel: string;
+  contact: OfferContact;
   place: { placeId: string; name: string };
   meta: {
     sourceLabel: string;
@@ -94,6 +104,10 @@ export function projectPublicOffer(
   };
   return {
     category: record.category,
+    templateRef:
+      record.template_ref && TEMPLATE_TITLES[record.template_ref] === record.title.trim()
+        ? record.template_ref
+        : null,
     title: record.title,
     body: text(record.body),
     priceText: text(record.price_text),
@@ -101,12 +115,10 @@ export function projectPublicOffer(
     validTo: record.valid_to,
     meetingPoint: text(record.meeting_point),
     maxPax: typeof record.max_pax === 'number' ? record.max_pax : null,
-    contactLabel:
-      record.contact_channel === 'via_guide'
-        ? 'Fale com seu guia ou agência'
-        : record.contact_channel === 'whatsapp_business'
-          ? 'Fale pelo contato público do empreendimento'
-          : 'Procure a portaria ou recepção',
+    contact:
+      record.contact_channel === 'via_guide' || record.contact_channel === 'whatsapp_business'
+        ? record.contact_channel
+        : 'on_site',
     place: { placeId: place.id, name: place.name },
     meta: {
       sourceLabel: sourceLabels[record.source_role] ?? 'Gestão do local',

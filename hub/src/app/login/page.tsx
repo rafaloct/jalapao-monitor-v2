@@ -3,7 +3,21 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
+import { AtrativosLanguageToggle, useAtrativosLang } from '@/components/atrativos/AtrativosLang';
 import { InstitutionalFooter } from '@/components/InstitutionalFooter';
+import { SITE_I18N, type SiteDictionary } from '@/lib/site-i18n';
+
+type LoginError = 'badCredentials' | 'badCode' | 'codeNotSent' | 'failed' | 'noServer';
+
+/** Falha de login pelo status HTTP da rota; a tela escolhe o texto do idioma. */
+function loginError(status: number, onCode: boolean): LoginError {
+  if (status === 401) return onCode ? 'badCode' : 'badCredentials';
+  return status === 502 && !onCode ? 'codeNotSent' : 'failed';
+}
+
+function errorText(t: SiteDictionary, error: LoginError): string {
+  return error === 'noServer' ? t.common.noServer : t.login[error];
+}
 
 /**
  * PAY-7b — login email/senha contra a collection `users` do PocketBase.
@@ -13,12 +27,14 @@ import { InstitutionalFooter } from '@/components/InstitutionalFooter';
 function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
+  const dict = SITE_I18N[useAtrativosLang().lang];
+  const t = dict.login;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   // LGPD-8: desafio MFA devolvido pelo login (papel privilegiado).
   const [mfa, setMfa] = useState<{ mfaId: string; otpId: string } | null>(null);
   const [code, setCode] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<LoginError | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function onSubmit(e: React.FormEvent) {
@@ -38,15 +54,8 @@ function LoginForm() {
             body: JSON.stringify({ email, password }),
           });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
+        setError(loginError(res.status, mfa !== null));
         if (mfa) setMfa(null);
-        setError(
-          typeof data.error === 'string'
-            ? data.error
-            : res.status === 401
-              ? 'E-mail ou senha não conferem. Confira e tente de novo.'
-              : 'Não foi possível entrar. Confira o e-mail e a senha.',
-        );
         return;
       }
       const data = await res.json().catch(() => ({}));
@@ -59,7 +68,7 @@ function LoginForm() {
       router.push(next.startsWith('/') && !next.startsWith('//') ? next : '/painel');
       router.refresh();
     } catch {
-      setError('Sem conexão com o servidor. Confira a internet e tente de novo.');
+      setError('noServer');
     } finally {
       setBusy(false);
     }
@@ -73,10 +82,11 @@ function LoginForm() {
         id="conteudo-principal"
         className="flex min-h-screen flex-col bg-jalapao-ground px-4 pb-10 pt-8 text-jalapao-text"
       >
-        <div className="mx-auto w-full max-w-sm">
+        <div className="mx-auto flex w-full max-w-sm flex-wrap items-center justify-between gap-3">
           <Link href="/" className="text-sm font-semibold text-jalapao-primaryDeep hover:underline">
-            ← Início · trocar perfil
+            {dict.common.backHome}
           </Link>
+          <AtrativosLanguageToggle />
         </div>
         <div className="flex flex-1 items-center justify-center py-8">
           <form
@@ -89,20 +99,20 @@ function LoginForm() {
                 Jalapão Monitor
               </p>
               <h1 id="login-titulo" className="mt-1 font-display text-2xl font-bold">
-                Entrar no painel
+                {t.title}
               </h1>
               <p className="mt-1 text-sm text-jalapao-textMuted">
-                Para a gestão dos atrativos e a coordenação do projeto.
+                {t.lead}
               </p>
               {wrongRole && (
                 <p role="alert" className="mt-3 rounded-xl bg-jalapao-warnBg p-3 text-sm font-medium text-jalapao-warn">
-                  Esta conta não tem acesso ao painel. Entre com uma conta de gestão ou coordenação.
+                  {t.wrongRole}
                 </p>
               )}
             </div>
 
             <label className="block text-sm font-medium">
-              E-mail
+              {t.email}
               <input
                 type="email"
                 required
@@ -115,7 +125,7 @@ function LoginForm() {
             </label>
 
             <label className="block text-sm font-medium">
-              Senha
+              {t.password}
               <input
                 type="password"
                 required
@@ -128,7 +138,7 @@ function LoginForm() {
 
             {mfa && (
               <label className="block text-sm font-medium">
-                Código de verificação (enviado ao seu e-mail)
+                {t.code}
                 <input
                   type="text"
                   required
@@ -143,7 +153,7 @@ function LoginForm() {
 
             {error && (
               <p role="alert" className="rounded-xl bg-jalapao-dangerBg p-3 text-sm font-medium text-jalapao-danger">
-                {error}
+                {errorText(dict, error)}
               </p>
             )}
 
@@ -152,13 +162,13 @@ function LoginForm() {
               disabled={busy}
               className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-jalapao-primaryDeep px-6 font-semibold text-white transition hover:underline disabled:opacity-60"
             >
-              {busy ? 'Entrando…' : mfa ? 'Confirmar código' : 'Entrar'}
+              {busy ? t.submitting : mfa ? t.submitCode : t.submit}
             </button>
 
             <p className="text-xs text-jalapao-textMuted">
-              Quem trabalha no posto não precisa entrar aqui: o registro de grupos é feito no app do posto.{' '}
+              {t.fieldNote}{' '}
               <Link href="/baixar" className="font-semibold text-jalapao-primaryDeep underline">
-                Ver o app
+                {t.seeApp}
               </Link>
             </p>
           </form>

@@ -1,6 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import { AtrativosLangProvider } from "@/components/atrativos/AtrativosLang";
+import { OG_LOCALE, atrativosLocale } from "@/lib/atrativos-i18n";
+import { currentAtrativosLang } from "@/lib/atrativos-lang-server";
+import { SITE_I18N } from "@/lib/site-i18n";
 
 // Fontes servidas do próprio pacote (OFL 1.1), não baixadas do Google no
 // build: o download falhava de vez em quando e derrubava o CI.
@@ -18,29 +22,31 @@ const outfit = localFont({
   variable: "--font-display",
 });
 
-export const metadata: Metadata = {
-  title: "Jalapão Monitor — Painel Operacional do Território",
-  description:
-    "Monitoramento de capacidade de carga, filas em fervedouros e pressão diária de visitação no Território do Jalapão (BRT).",
-  openGraph: {
-    title: "Jalapão Monitor — Painel Operacional do Território",
-    description:
-      "Ocupação em tempo real, fluxo fila-água em fervedouros e indicadores ambientais de visitação no Jalapão.",
-    locale: "pt_BR",
-    type: "website",
-    images: ["/og-image.png"],
-  },
-  manifest: "/site.webmanifest",
-  icons: {
-    icon: [
-      { url: "/favicon.ico" },
-      { url: "/favicon.svg", type: "image/svg+xml" },
-      { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
-      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
-    ],
-    apple: "/apple-touch-icon.png",
-  },
-};
+export function generateMetadata(): Metadata {
+  const lang = currentAtrativosLang();
+  const t = SITE_I18N[lang].portal;
+  return {
+    title: t.metaTitle,
+    description: t.metaDescription,
+    openGraph: {
+      title: t.metaTitle,
+      description: t.metaDescription,
+      locale: OG_LOCALE[lang],
+      type: "website",
+      images: ["/og-image.png"],
+    },
+    manifest: "/site.webmanifest",
+    icons: {
+      icon: [
+        { url: "/favicon.ico" },
+        { url: "/favicon.svg", type: "image/svg+xml" },
+        { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
+        { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      ],
+      apple: "/apple-touch-icon.png",
+    },
+  };
+}
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -53,14 +59,15 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const lang = currentAtrativosLang();
   return (
     <html
-      lang="pt-BR"
+      lang={atrativosLocale(lang)}
       data-type="software"
       className={`${inter.variable} ${outfit.variable}`}
     >
       <body className="font-sans bg-jalapao-ground text-jalapao-text antialiased">
-        {children}
+        <AtrativosLangProvider lang={lang}>{children}</AtrativosLangProvider>
       </body>
     </html>
   );

@@ -32,6 +32,7 @@ export function RegiaoMapa({ markers, anchorSlug }: { markers: MapMarkerProjecti
       legend
       layerControl
       labels={territoryMapLabels(lang)}
+      lang={lang}
     />
   );
 }

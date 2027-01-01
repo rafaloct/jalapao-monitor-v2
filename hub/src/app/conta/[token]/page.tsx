@@ -1,7 +1,9 @@
 import { notFound } from 'next/navigation';
 import ContaClient from '@/components/conta/ContaClient';
 import { InstitutionalFooter } from '@/components/InstitutionalFooter';
+import { currentAtrativosLang } from '@/lib/atrativos-lang-server';
 import { isValidAccountToken } from '@/lib/conta';
+import { SITE_I18N } from '@/lib/site-i18n';
 
 /**
  * Página pública `/conta/<account_token>` — QR do check-in (FOL-01
@@ -9,10 +11,12 @@ import { isValidAccountToken } from '@/lib/conta';
  * (projeção sanitizada). Token fora do formato nem chama a API.
  * `noindex`: link pessoal nunca entra em buscador.
  */
-export const metadata = {
-  title: 'Sua conta · Atrativos do Jalapão',
-  robots: { index: false, follow: false },
-};
+export function generateMetadata() {
+  return {
+    title: SITE_I18N[currentAtrativosLang()].account.metaTitle,
+    robots: { index: false, follow: false },
+  };
+}
 
 export default function ContaTokenPage({ params }: { params: { token: string } }) {
   const token = decodeURIComponent(params.token ?? '').trim();

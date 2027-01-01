@@ -40,6 +40,8 @@ import { placeIconUrl, placeSubtitle } from '@/lib/place-media';
 import {
   interpolate,
   territoryMapLabels,
+  type FilaLang,
+  type PublicSourceId,
   type TerritoryMapLabels,
 } from '@/lib/fila-i18n';
 import { fontesPublicas, type FonteMapa } from '@/lib/mapa-fontes';
@@ -48,11 +50,8 @@ import { fontesPublicas, type FonteMapa } from '@/lib/mapa-fontes';
 // e carregadas sob demanda via arquivoLocal em /geo/ ao ligar no controle CAMADAS.
 const PUBLIC_GEO_SOURCES: readonly FonteMapa[] = fontesPublicas().filter((f) => Boolean(f.arquivoLocal));
 
-function publicSourceLabel(fonte: FonteMapa): string {
-  if (fonte.id === 'ibge-malha-municipal') return 'Malha municipal (IBGE)';
-  if (fonte.id === 'icmbio-uc') return 'Unidades de Conservação federais (ICMBio)';
-  return fonte.rotulo;
-}
+const publicSourceText = (fonte: FonteMapa, labels: TerritoryMapLabels) =>
+  labels.publicSources[fonte.id as PublicSourceId];
 
 function publicSourceStyle(id: string, dark: boolean): L.PathOptions {
   if (id === 'icmbio-uc') {
@@ -125,6 +124,8 @@ export interface TerritoryMapProps {
    * Ausente → português, como sempre foi no painel e na TV.
    */
   labels?: TerritoryMapLabels;
+  /** Idioma dos subtítulos editoriais nos marcadores. Ausente → português. */
+  lang?: FilaLang;
 }
 
 interface GeoJsonData {
@@ -326,7 +327,7 @@ function ClusterMarkers({
         const label = interpolate(labels.clusterLabel, { count: g.members.length });
         return (
           <Marker
-            key={g.clusterId}
+            key={label}
             position={[g.lat, g.lon]}
             icon={L.divIcon({
               className: '',
@@ -492,6 +493,7 @@ export default function TerritoryMapInner({
   markerPhotos,
   anchorLabel,
   labels: labelsProp,
+  lang = 'pt',
   clusterBelowZoom,
   layerControl = false,
   legend = false,
@@ -573,7 +575,7 @@ export default function TerritoryMapInner({
 
   const activePublicAttributions = PUBLIC_GEO_SOURCES.filter(
     (f) => publicSourcesOn[f.id] && Boolean(publicGeoData[f.id]),
-  ).map((f) => f.atribuicao);
+  ).map((f) => publicSourceText(f, labels).attribution);
   const [panel, setPanel] = useState<'camadas' | 'legenda' | null>(null);
   const [layerLoading, setLayerLoading] = useState(false);
   const [layerError, setLayerError] = useState<BaseLayerId | null>(null);
@@ -702,7 +704,7 @@ export default function TerritoryMapInner({
           doubleClickZoom={false}
           boxZoom={false}
           keyboard={false}
-          zoomControl={variant === 'kiosk'}
+          zoomControl={false}
           attributionControl
         >
           {layerControl ? (
@@ -747,10 +749,10 @@ export default function TerritoryMapInner({
           {PUBLIC_GEO_SOURCES.map((fonte) =>
             publicSourcesOn[fonte.id] && publicGeoData[fonte.id] ? (
               <GeoJSON
-                key={`${fonte.id}-${effectiveTiles === 'dark' ? 'dark' : 'light'}`}
+                key={`${fonte.id}-${lang}-${effectiveTiles === 'dark' ? 'dark' : 'light'}`}
                 data={publicGeoData[fonte.id] as never}
                 style={publicSourceStyle(fonte.id, effectiveTiles === 'dark')}
-                attribution={fonte.atribuicao}
+                attribution={publicSourceText(fonte, labels).attribution}
               />
             ) : null,
           )}
@@ -793,7 +795,7 @@ export default function TerritoryMapInner({
               const size = variant === 'kiosk' ? 26 : 24;
               return (
                 <Marker
-                  key={`hosp-${h.placeId}`}
+                  key={`hosp-${lang}-${h.placeId}`}
                   position={[h.lat, h.lon]}
                   icon={hospitalityIcon(h.type, size)}
                   zIndexOffset={-200}
@@ -820,7 +822,7 @@ export default function TerritoryMapInner({
             const tone = SITUATION_MARKER[m.situation] ?? SITUATION_MARKER.sem_registro;
             const iconUrl = placeIconUrl(m.placeId);
             const photoUrl = markerPhotos?.[m.placeId] ?? null;
-            const subtitle = placeSubtitle(m.placeId);
+            const subtitle = placeSubtitle(m.placeId, lang);
             const color = m.situation === 'sem_registro' ? TRIOVIA.muted : tone.fill;
             const label = (
               <Tooltip
@@ -844,7 +846,7 @@ export default function TerritoryMapInner({
               const size = (variant === 'kiosk' ? (isAnchor ? 56 : 40) : isAnchor ? 40 : 30) + bump;
               return (
                 <Marker
-                  key={m.placeId}
+                  key={`${lang}-${m.placeId}`}
                   position={[m.lat, m.lon]}
                   icon={illustratedIcon(
                     (photoUrl ?? iconUrl) as string,
@@ -875,7 +877,7 @@ export default function TerritoryMapInner({
             const glyphSize = variant === 'kiosk' ? (isAnchor ? 44 : 32) : isAnchor ? 36 : 28;
             return (
               <Marker
-                key={m.placeId}
+                key={`${lang}-${m.placeId}`}
                 position={[m.lat, m.lon]}
                 icon={situationIcon(m.situation, glyphSize, isAnchor, dimmed, effectiveTiles === 'dark')}
                 zIndexOffset={isAnchor ? 1000 : m.situation === 'lotado' ? 500 : 0}
@@ -899,7 +901,8 @@ export default function TerritoryMapInner({
               </Marker>
             );
           })}
-          {variant !== 'kiosk' && <ZoomControl position="bottomright" />}
+          {variant === 'kiosk' && <ZoomControl key={lang} zoomInTitle={labels.zoomIn} zoomOutTitle={labels.zoomOut} />}
+          {variant !== 'kiosk' && <ZoomControl key={lang} position="bottomright" zoomInTitle={labels.zoomIn} zoomOutTitle={labels.zoomOut} />}
           <FitBounds markers={markers} anchorSlug={anchorSlug} focusClusterId={focusClusterId} />
           <InteractionControl active={interactive} />
           <ZoomTracker onChange={setZoom} />
@@ -917,7 +920,7 @@ export default function TerritoryMapInner({
       */}
         {(layerControl || legend) && panel && (
           <div className="absolute right-2 top-2 z-[1001] flex max-h-[calc(100%-1rem)] flex-col items-end gap-2">
-            {panel === 'legenda' && <MapLegendPanel labels={labels} activePublicSources={PUBLIC_GEO_SOURCES.filter((s) => publicSourcesOn[s.id]).map((s) => ({ id: s.id, label: publicSourceLabel(s) }))} />}
+            {panel === 'legenda' && <MapLegendPanel labels={labels} activePublicSources={PUBLIC_GEO_SOURCES.filter((s) => publicSourcesOn[s.id]).map((s) => ({ id: s.id, label: publicSourceText(s, labels).label }))} />}
             {panel === 'camadas' && (
               <fieldset data-testid="map-panel" className="max-h-full min-h-0 w-64 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain text-[13px] leading-tight [&_label]:py-0.5 [&_li]:py-0 border-2 border-[color:var(--triovia-mineral)] bg-[color:var(--triovia-paper)] p-3 text-sm text-[color:var(--triovia-mineral)] shadow-[5px_5px_0_var(--triovia-mineral)]">
                 <legend className="sr-only">{labels.layersAria}</legend>
@@ -966,14 +969,14 @@ export default function TerritoryMapInner({
                         checked={Boolean(publicSourcesOn[fonte.id])}
                         onChange={(e) => togglePublicSource(fonte, e.target.checked)}
                       />
-                      <span>{publicSourceLabel(fonte)}</span>
+                      <span>{publicSourceText(fonte, labels).label}</span>
                     </label>
                     {publicGeoLoading[fonte.id] && (
-                      <p className="pl-6 text-xs text-[color:var(--triovia-copper)]">Carregando camada…</p>
+                      <p className="pl-6 text-xs text-[color:var(--triovia-copper)]">{labels.publicSourceLoading}</p>
                     )}
                     {publicSourcesOn[fonte.id] && publicGeoError[fonte.id] && (
                       <p className="pl-6 text-xs text-jalapao-warn" role="alert">
-                        Não foi possível carregar {publicSourceLabel(fonte)}.
+                        {interpolate(labels.publicSourceFailed, { label: publicSourceText(fonte, labels).label })}
                       </p>
                     )}
                   </div>
@@ -987,7 +990,7 @@ export default function TerritoryMapInner({
             data-testid="public-geo-attribution"
             className="pointer-events-none absolute bottom-2 left-2 z-[1000] max-w-[70%] rounded border border-[color:var(--triovia-mineral)] bg-[color-mix(in_srgb,var(--triovia-paper)_92%,transparent)] px-2 py-1 text-[11px] font-medium text-[color:var(--triovia-mineral)]"
           >
-            Fonte: {activePublicAttributions.join(' · ')}
+            {interpolate(labels.publicSourceCredit, { sources: activePublicAttributions.join(' · ') })}
           </div>
         )}
         <div

@@ -6,7 +6,8 @@
  * o componente já se posiciona no canto superior direito das páginas da fila.
  */
 
-import { FILA_LANGS, useFilaLang, type FilaLang } from '@/lib/fila-i18n';
+import { FILA_LANGS, type FilaLang } from '@/lib/fila-i18n';
+import { useFilaLang } from './useFilaLang';
 
 const SHORT_LABEL: Record<FilaLang, string> = {
   pt: 'PT',

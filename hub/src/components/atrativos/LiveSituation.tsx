@@ -203,7 +203,8 @@ function timeBRT(iso: string | null | undefined): string | null {
  */
 export function OfflineDataSeal({ onDark = false }: { onDark?: boolean }) {
   const ctx = useContext(LiveContext);
-  const label = ctx?.failed ? offlineDataLabel(ctx.updatedAt) : null;
+  const { t } = useAtrativosLang();
+  const label = ctx?.failed ? offlineDataLabel(ctx.updatedAt, t.offline.dataSeal) : null;
   if (!label) return null;
   return (
     <span

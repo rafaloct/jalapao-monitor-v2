@@ -2,88 +2,89 @@ import { climaProvavel, loadClimaSnapshot } from '@/lib/clima-data';
 import {
   avisosDeLeituraAnterior,
   avisosDoMunicipio,
-  idadeSnapshot,
   previsaoDoMunicipio,
-  rotuloDia,
   type AvisoInmet,
   type ClimaSnapshot,
+  type DiaClima,
   type PrevisaoMunicipio,
 } from '@/lib/clima';
+import { conditionLabel, inmetAlertText, snapshotAge } from '@/lib/clima-i18n';
+import { ATRATIVOS_I18N, atrativosLocale, formatDayMonth, interpolate, type AtrativosLang } from '@/lib/atrativos-i18n';
+import { currentAtrativosLang } from '@/lib/atrativos-lang-server';
 
 // Clima do viajante (#503): CPTEC/INPE + avisos INMET, por município.
 // Sem mm/probabilidade (a fonte não fornece), sem inferência de estrada.
 
-function fmtFimAviso(fim: string): string {
-  const [data, hora] = fim.split(' ');
-  return `${rotuloDia(data)} às ${hora}`;
-}
-
-function Avisos({ avisos }: { avisos: AvisoInmet[] }) {
+function Avisos({ avisos, lang }: { avisos: AvisoInmet[]; lang: AtrativosLang }) {
   if (avisos.length === 0) return null;
+  const t = ATRATIVOS_I18N[lang].weather;
   return (
     <ul className="space-y-2">
-      {avisos.map((aviso) => (
-        <li
-          key={aviso.id}
-          className="rounded-xl border-2 border-jalapao-primary bg-jalapao-terra p-3 text-sm text-jalapao-text"
-          role="alert"
-        >
-          <p className="font-bold">
-            Aviso INMET: {aviso.descricao}
-            {aviso.severidade ? ` (${aviso.severidade.toLowerCase()})` : ''} —{' '}
-            {aviso.municipios.join(', ')} · válido até {fmtFimAviso(aviso.fim)}
-          </p>
-          {aviso.riscos && <p className="mt-1">{aviso.riscos}</p>}
-          <p className="mt-1 text-jalapao-textMuted">
-            Fonte: INMET ·{' '}
-            <a
-              className="font-semibold underline"
-              href="https://avisos.inmet.gov.br/"
-              target="_blank"
-              rel="noreferrer"
-            >
-              avisos.inmet.gov.br
-            </a>
-          </p>
-        </li>
-      ))}
+      {avisos.map((aviso) => {
+        const text = inmetAlertText(aviso, lang);
+        return (
+          <li
+            key={aviso.id}
+            className="rounded-xl border-2 border-jalapao-primary bg-jalapao-terra p-3 text-sm text-jalapao-text"
+            role="alert"
+          >
+            <p className="font-bold">{text.line}</p>
+            {text.risk && <p className="mt-1">{text.risk}</p>}
+            {text.original && (
+              <p className="mt-1">
+                {t.originalText} <span lang="pt-BR">{text.original}</span>
+              </p>
+            )}
+            <p className="mt-1 text-jalapao-textMuted">
+              {t.source} ·{' '}
+              <a
+                className="font-semibold underline"
+                href="https://avisos.inmet.gov.br/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                avisos.inmet.gov.br
+              </a>
+            </p>
+          </li>
+        );
+      })}
     </ul>
   );
 }
 
-function LinhaPrevisao({ previsao }: { previsao: PrevisaoMunicipio }) {
+function uvLabel(uv: number, lang: AtrativosLang): string {
+  return interpolate(ATRATIVOS_I18N[lang].weather.uv, {
+    value: new Intl.NumberFormat(atrativosLocale(lang)).format(uv),
+  });
+}
+
+/** "01/01: parcialmente nublado · 22°–33° · UV 8,5" */
+function resumoDoDia(dia: DiaClima, lang: AtrativosLang, comUv: boolean): string {
+  const partes = [
+    `${formatDayMonth(dia.dia, lang)}: ${conditionLabel(dia.condicao, lang).toLocaleLowerCase(atrativosLocale(lang))}`,
+  ];
+  if (dia.minima != null && dia.maxima != null) partes.push(`${dia.minima}°–${dia.maxima}°`);
+  if (comUv && dia.uv != null) partes.push(uvLabel(dia.uv, lang));
+  return partes.join(' · ');
+}
+
+function LinhaPrevisao({ previsao, lang }: { previsao: PrevisaoMunicipio; lang: AtrativosLang }) {
   const hoje = previsao.dias[0];
   const amanha = previsao.dias[1];
   if (!hoje) return null;
   return (
     <li className="min-w-0">
       <p className="font-display font-bold text-jalapao-text">{previsao.municipio}</p>
-      <p className="text-sm text-jalapao-text">
-        {rotuloDia(hoje.dia)}: {hoje.condicao.toLowerCase()}
-        {hoje.minima != null && hoje.maxima != null && (
-          <>
-            {' '}
-            · {hoje.minima}°–{hoje.maxima}°
-          </>
-        )}
-        {hoje.uv != null && <> · UV {hoje.uv}</>}
-      </p>
+      <p className="text-sm text-jalapao-text">{resumoDoDia(hoje, lang, true)}</p>
       {previsao.atualizacao && (
         <p className="text-xs text-jalapao-textMuted">
-          CPTEC atualizado em {rotuloDia(previsao.atualizacao)}
+          {interpolate(ATRATIVOS_I18N[lang].weather.cptecUpdated, {
+            date: formatDayMonth(previsao.atualizacao, lang),
+          })}
         </p>
       )}
-      {amanha && (
-        <p className="text-sm text-jalapao-textMuted">
-          {rotuloDia(amanha.dia)}: {amanha.condicao.toLowerCase()}
-          {amanha.minima != null && amanha.maxima != null && (
-            <>
-              {' '}
-              · {amanha.minima}°–{amanha.maxima}°
-            </>
-          )}
-        </p>
-      )}
+      {amanha && <p className="text-sm text-jalapao-textMuted">{resumoDoDia(amanha, lang, false)}</p>}
     </li>
   );
 }
@@ -91,18 +92,24 @@ function LinhaPrevisao({ previsao }: { previsao: PrevisaoMunicipio }) {
 function Rodape({
   snapshot,
   previsao,
+  lang,
 }: {
   snapshot: ClimaSnapshot;
   previsao?: PrevisaoMunicipio | null;
+  lang: AtrativosLang;
 }) {
+  const t = ATRATIVOS_I18N[lang].weather;
+  const fonte = [
+    t.forecastSource,
+    ...(previsao?.atualizacao
+      ? [interpolate(t.updatedOn, { date: formatDayMonth(previsao.atualizacao, lang) })]
+      : []),
+    interpolate(t.fetched, { age: snapshotAge(snapshot.buscadoEm, new Date(), lang) }),
+    ...(snapshot.desatualizado ? [t.staleSource] : []),
+  ].join(' · ');
   return (
     <p className="mt-3 text-xs text-jalapao-textMuted">
-      Previsão por município: CPTEC/INPE
-      {previsao?.atualizacao && ` · atualizado em ${rotuloDia(previsao.atualizacao)}`}
-      {` · consultado ${idadeSnapshot(snapshot.buscadoEm, new Date())}`}
-      {snapshot.desatualizado && ' · fonte indisponível agora, mostrando a última leitura'}
-      . Chuva prevista não diz como está a estrada de areia/terra: confirme com guia ou condutor
-      antes de sair.
+      {fonte}. {t.roadNote}
     </p>
   );
 }
@@ -112,14 +119,14 @@ function Rodape({
  * luz. De md para cima o aviso fica na faixa regional (ClimaFaixaRegional);
  * o display:none deixa um só visível e um só na árvore de acessibilidade.
  */
-export function AvisosTopoCelular({ snapshot }: { snapshot: ClimaSnapshot }) {
+export function AvisosTopoCelular({ snapshot, lang }: { snapshot: ClimaSnapshot; lang: AtrativosLang }) {
   if (snapshot.avisos.length === 0) return null;
   return (
     <div data-testid="avisos-topo" className="mb-6 md:hidden">
-      <Avisos avisos={snapshot.avisos} />
+      <Avisos avisos={snapshot.avisos} lang={lang} />
       {avisosDeLeituraAnterior(snapshot) && (
         <p className="mt-2 text-xs text-jalapao-terra">
-          INMET indisponível agora, mostrando a última leitura.
+          {ATRATIVOS_I18N[lang].weather.inmetStale}
         </p>
       )}
     </div>
@@ -127,7 +134,7 @@ export function AvisosTopoCelular({ snapshot }: { snapshot: ClimaSnapshot }) {
 }
 
 /** Faixa regional curta acima do mapa na lista de atrativos. */
-export function ClimaFaixaRegional({ snapshot }: { snapshot: ClimaSnapshot }) {
+export function ClimaFaixaRegional({ snapshot, lang }: { snapshot: ClimaSnapshot; lang: AtrativosLang }) {
   if (snapshot.previsoes.length === 0 && snapshot.avisos.length === 0) return null;
   // Sem previsão, no celular a faixa ficaria só com o título: o aviso já está no topo.
   const soAvisos = snapshot.previsoes.length === 0;
@@ -139,19 +146,19 @@ export function ClimaFaixaRegional({ snapshot }: { snapshot: ClimaSnapshot }) {
       }`}
     >
       <h2 id="clima-regiao" className="font-display text-lg font-bold text-jalapao-text">
-        Clima na região
+        {ATRATIVOS_I18N[lang].weather.regionTitle}
       </h2>
       <div className="mt-3 hidden md:block">
-        <Avisos avisos={snapshot.avisos} />
+        <Avisos avisos={snapshot.avisos} lang={lang} />
       </div>
       {snapshot.previsoes.length > 0 && (
         <ul className="mt-3 grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-4">
           {snapshot.previsoes.map((previsao) => (
-            <LinhaPrevisao key={previsao.municipio} previsao={previsao} />
+            <LinhaPrevisao key={previsao.municipio} previsao={previsao} lang={lang} />
           ))}
         </ul>
       )}
-      <Rodape snapshot={snapshot} />
+      <Rodape snapshot={snapshot} lang={lang} />
     </section>
   );
 }
@@ -160,10 +167,13 @@ export function ClimaFaixaRegional({ snapshot }: { snapshot: ClimaSnapshot }) {
 export function ClimaDetalhe({
   snapshot,
   municipio,
+  lang,
 }: {
   snapshot: ClimaSnapshot;
   municipio: string | null;
+  lang: AtrativosLang;
 }) {
+  const t = ATRATIVOS_I18N[lang].weather;
   const previsao = previsaoDoMunicipio(snapshot, municipio);
   const avisos = avisosDoMunicipio(snapshot, municipio);
   if (!previsao && avisos.length === 0) return null;
@@ -173,28 +183,28 @@ export function ClimaDetalhe({
       className="rounded-2xl border border-jalapao-border bg-jalapao-surface p-5 sm:p-6"
     >
       <h2 id="clima" className="font-display text-xl font-bold text-jalapao-text">
-        Clima{municipio ? ` em ${municipio}` : ''}
+        {municipio ? interpolate(t.detailTitleIn, { place: municipio }) : t.detailTitle}
       </h2>
       <div className="mt-3">
-        <Avisos avisos={avisos} />
+        <Avisos avisos={avisos} lang={lang} />
       </div>
       {previsao && (
         <ul className="mt-3 space-y-2">
           {previsao.dias.slice(0, 4).map((dia) => (
             <li key={dia.dia} className="flex flex-wrap items-baseline gap-x-2 text-jalapao-text">
-              <span className="font-display font-bold">{rotuloDia(dia.dia)}</span>
-              <span>{dia.condicao}</span>
+              <span className="font-display font-bold">{formatDayMonth(dia.dia, lang)}</span>
+              <span>{conditionLabel(dia.condicao, lang)}</span>
               {dia.minima != null && dia.maxima != null && (
                 <span className="text-jalapao-textMuted">
                   {dia.minima}°–{dia.maxima}°
                 </span>
               )}
-              {dia.uv != null && <span className="text-jalapao-textMuted">UV {dia.uv}</span>}
+              {dia.uv != null && <span className="text-jalapao-textMuted">{uvLabel(dia.uv, lang)}</span>}
             </li>
           ))}
         </ul>
       )}
-      <Rodape snapshot={snapshot} previsao={previsao} />
+      <Rodape snapshot={snapshot} previsao={previsao} lang={lang} />
     </section>
   );
 }
@@ -221,13 +231,16 @@ export function ClimaFaixaRegionalReserva() {
 }
 
 export async function AvisosTopoCelularAsync() {
-  return <AvisosTopoCelular snapshot={await loadClimaSnapshot()} />;
+  const lang = currentAtrativosLang();
+  return <AvisosTopoCelular snapshot={await loadClimaSnapshot()} lang={lang} />;
 }
 
 export async function ClimaFaixaRegionalAsync() {
-  return <ClimaFaixaRegional snapshot={await loadClimaSnapshot()} />;
+  const lang = currentAtrativosLang();
+  return <ClimaFaixaRegional snapshot={await loadClimaSnapshot()} lang={lang} />;
 }
 
 export async function ClimaDetalheAsync({ municipio }: { municipio: string | null }) {
-  return <ClimaDetalhe snapshot={await loadClimaSnapshot()} municipio={municipio} />;
+  const lang = currentAtrativosLang();
+  return <ClimaDetalhe snapshot={await loadClimaSnapshot()} municipio={municipio} lang={lang} />;
 }

@@ -4,8 +4,8 @@
  * Módulo puro (sem React nem `window`), usado tanto no servidor quanto no
  * cliente. O idioma é resolvido no servidor (cookie `atrativos-lang`, depois
  * `Accept-Language`) para que o HTML já saia no idioma certo; o seletor grava
- * o cookie. Nomes próprios de atrativos e os textos editoriais de
- * `place-copy.json` permanecem como publicados.
+ * o cookie. Nomes próprios de atrativos permanecem como publicados; os textos
+ * editoriais têm tradução própria (ver `place-content.ts`).
  */
 
 import type { PlaceType } from './types';
@@ -205,7 +205,6 @@ const pt = {
     // Sem tempo de estrada confiável, o turista vê só a linha reta e este
     // aviso — nunca o jargão interno da matriz viária (#268).
     sandRoadWarn: 'Estrada de areia — confirme o caminho com o condutor.',
-    contentInPortuguese: 'Conteúdo em português.',
     ratioWarn: 'O caminho pela estrada é bem maior que a linha reta.',
     surfaceAreia: 'Estrada de areia (4×4)',
     surfaceTerra: 'Estrada de terra',
@@ -246,6 +245,130 @@ const pt = {
     loja: { singular: 'Loja', plural: 'Lojas' },
     atrativo_cultural: { singular: 'Atrativo Cultural', plural: 'Atrativos Culturais' },
   } satisfies Record<PlaceType, { singular: string; plural: string }>,
+  meta: {
+    siteTitle: 'Atrativos do Jalapão',
+    indexTitle: 'Atrativos do Jalapão — situação agora e como visitar',
+    indexDescription:
+      'Fervedouros, cachoeiras, serras e dunas do Território do Jalapão (TO): veja a situação agora, o melhor horário e como visitar com responsabilidade.',
+    ogDescription:
+      'Situação agora, melhor horário e como visitar com responsabilidade os atrativos do Território do Jalapão.',
+    attractionNotFound: 'Atrativo não encontrado',
+    offlineTitle: 'Sem conexão',
+    typeInPlace: '{type} em {place}, Território do Jalapão (TO).',
+    typeOnly: '{type}, Território do Jalapão (TO).',
+    appName: 'Atrativos do Jalapão',
+    appDescription: 'Veja como está cada atrativo do Jalapão agora e escolha a melhor hora de ir.',
+  },
+  offline: {
+    title: 'Sem conexão com a internet',
+    body:
+      'Para ver a situação de agora de cada atrativo, o app precisa de internet. Confira o sinal ou o Wi-Fi e tente de novo.',
+    retry: 'Tentar de novo',
+    dataSeal: 'dados de {time} (sem conexão)',
+  },
+  weather: {
+    regionTitle: 'Clima na região',
+    detailTitle: 'Clima',
+    detailTitleIn: 'Clima em {place}',
+    alertLine: 'Aviso INMET: {event} — {places} · válido até {until}',
+    alertUntil: '{date} às {time}',
+    unknownEvent: 'evento meteorológico',
+    source: 'Fonte: INMET',
+    originalText: 'Texto oficial do INMET, em português:',
+    uv: 'UV {value}',
+    cptecUpdated: 'CPTEC atualizado em {date}',
+    forecastSource: 'Previsão por município: CPTEC/INPE',
+    updatedOn: 'atualizado em {date}',
+    fetched: 'consultado {age}',
+    staleSource: 'fonte indisponível agora, mostrando a última leitura',
+    roadNote:
+      'Chuva prevista não diz como está a estrada de areia/terra: confirme com guia ou condutor antes de sair.',
+    inmetStale: 'INMET indisponível agora, mostrando a última leitura.',
+    justNow: 'agora há pouco',
+    minutesAgo: 'há {count} min',
+    hoursAgo: 'há {count} h',
+    daysAgo: 'há {count} d',
+  },
+  offers: {
+    viaGuide: 'Fale com seu guia ou agência',
+    businessContact: 'Fale pelo contato público do empreendimento',
+    onSite: 'Procure a portaria ou recepção',
+    templates: {
+      almoco_hoje: 'Almoço hoje',
+      jantar_hoje: 'Jantar hoje — encomendar',
+      atividade: 'Atividade',
+      evento: 'Evento',
+      day_use: 'Day use hoje',
+      transporte: 'Transporte',
+      artesanato: 'Artesanato',
+    },
+    pricePer: '{price} por {unit}',
+    priceUnits: { pessoa: 'pessoa', casal: 'casal', grupo: 'grupo', dia: 'dia', noite: 'noite' },
+    originalNote: 'Aviso publicado pelo local em português.',
+  },
+  hospitality: {
+    approxLocation: 'Localização aproximada: sede do município.',
+    registration: 'Registro no CADASTUR: {category} ({quarter}º trimestre de {year}).',
+    category: {
+      pousada: 'pousada',
+      hotel: 'hotel',
+      cama_e_cafe: 'cama e café',
+      matriz: 'estabelecimento matriz',
+      outro: 'outra categoria',
+    },
+    address: 'Endereço no cadastro: {address}',
+    source: 'Fonte: CADASTUR/Ministério do Turismo (ODbL).',
+    originalNote: 'Texto do estabelecimento, em português:',
+  },
+  institutional: {
+    creditsLabel: 'Créditos institucionais',
+    fullLabel: 'Rodapé institucional e equipe de pesquisa',
+    government: 'Governo do Tocantins',
+    support: 'Apoio institucional',
+    linksLabel: 'Links institucionais',
+    attractionsNow: 'Atrativos agora',
+    privacy: 'Privacidade',
+    terms: 'Termos',
+    teamSummary: 'Equipe de pesquisa (NERUDS/UFT)',
+    teamTitle: 'Equipe de Pesquisa · Projeto de Extensão NERUDS/UFT (abr/2025 – mar/2027)',
+    teamSupport: 'Apoio FAPT e SEPLAN · Território do Jalapão, Tocantins',
+    roles: {
+      coordenador_geral: 'Coordenador Geral',
+      professor_pesquisador: 'Professor Pesquisador',
+      professor_extensionista: 'Professor Extensionista',
+      discente: 'Discente',
+    },
+    privacyNote:
+      'Privacidade: nos atrativos registramos fluxo (quantidades, horários, origem municipal declarada), sem nome, documento ou contato do turista; em pousadas e restaurantes, a reserva pode incluir nome do responsável e telefone opcional (LGPD). As sugestões de destino não substituem a orientação do condutor nem as regras do Naturatins e da prefeitura. © 2026 Jalapão Monitor.',
+    responsible: 'Responsável pela plataforma',
+    partner: 'parceira de pesquisa',
+    privacyPolicy: 'Política de privacidade',
+    termsOfUse: 'Termos de uso',
+    logos: { uft: 'Universidade Federal do Tocantins' },
+  },
+  tips: {
+    common: [
+      'Respeite o limite de visitação e a ordem da fila.',
+      'Siga a orientação do monitor ou do condutor do local.',
+      'Leve todo o seu lixo de volta.',
+      'Fique nas trilhas e áreas indicadas; não retire plantas, pedras ou areia.',
+      'Respeite moradores e comunidades: peça licença antes de fotografar pessoas e casas.',
+    ],
+    spring: [
+      'Não use protetor solar, repelente ou cremes antes de entrar no fervedouro.',
+      'Respeite o tempo de permanência na água definido pelo local.',
+    ],
+    river: [
+      'Prefira não usar protetor solar ou repelente antes de entrar na água.',
+      'Observe a correnteza e as orientações de segurança antes do banho.',
+    ],
+    cultural: ['Valorize o trabalho de quem vive no território, como condutores e comunidades locais.'],
+    property: ['Respeite as regras da propriedade e as áreas de uso privado.'],
+  },
+  license: {
+    publicDomain: 'Domínio público',
+    municipalPortal: 'Portal oficial municipal (uso institucional; atribuição recomendada)',
+  },
   visitWindow: {
     early_morning: 'Início da manhã',
     morning: 'Manhã',
@@ -450,8 +573,6 @@ export const ATRATIVOS_I18N: Record<AtrativosLang, AtrativosDictionary> = {
       nearbyNote: 'Other public attractions along the same road. Listing is not a recommendation.',
       roadKm: '{km} km by road — approx. {minutes} min',
       sandRoadWarn: 'Sand road — check the route with your guide.',
-      contentInPortuguese:
-        'Content in Portuguese — place descriptions have not been translated yet.',
       ratioWarn: 'The road route is much longer than the straight line.',
       surfaceAreia: 'Sand road (4×4)',
       surfaceTerra: 'Dirt road',
@@ -491,6 +612,130 @@ export const ATRATIVOS_I18N: Record<AtrativosLang, AtrativosDictionary> = {
       chacaras: { singular: 'Country house', plural: 'Country houses' },
       loja: { singular: 'Shop', plural: 'Shops' },
       atrativo_cultural: { singular: 'Cultural attraction', plural: 'Cultural attractions' },
+    },
+    meta: {
+      siteTitle: 'Jalapão Attractions',
+      indexTitle: 'Jalapão Attractions — live status and how to visit',
+      indexDescription:
+        'Fervedouros (spring pools), waterfalls, mountains and dunes in the Jalapão Territory, Tocantins, Brazil: check the current status, the best time to go and how to visit responsibly.',
+      ogDescription:
+        'Live status, best time to go and how to visit the attractions of the Jalapão Territory responsibly.',
+      attractionNotFound: 'Attraction not found',
+      offlineTitle: 'No connection',
+      typeInPlace: '{type} in {place}, Jalapão Territory, Tocantins, Brazil.',
+      typeOnly: '{type}, Jalapão Territory, Tocantins, Brazil.',
+      appName: 'Jalapão Attractions',
+      appDescription: 'See how each Jalapão attraction is right now and choose the best time to go.',
+    },
+    offline: {
+      title: 'No internet connection',
+      body:
+        'The app needs internet to show how each attraction is right now. Check your signal or Wi-Fi and try again.',
+      retry: 'Try again',
+      dataSeal: 'data from {time} (offline)',
+    },
+    weather: {
+      regionTitle: 'Weather in the region',
+      detailTitle: 'Weather',
+      detailTitleIn: 'Weather in {place}',
+      alertLine: 'INMET alert: {event} — {places} · valid until {until}',
+      alertUntil: '{time} on {date}',
+      unknownEvent: 'weather event',
+      source: 'Source: INMET (Brazil’s National Institute of Meteorology)',
+      originalText: 'Official INMET wording, available only in Portuguese:',
+      uv: 'UV {value}',
+      cptecUpdated: 'CPTEC updated on {date}',
+      forecastSource: 'Forecast by municipality: CPTEC/INPE',
+      updatedOn: 'updated on {date}',
+      fetched: 'checked {age}',
+      staleSource: 'source unavailable right now, showing the last reading',
+      roadNote:
+        'A rain forecast does not tell you the condition of sand or dirt roads: check with your guide or driver before setting out.',
+      inmetStale: 'INMET is unavailable right now; showing the last reading.',
+      justNow: 'just now',
+      minutesAgo: '{count} min ago',
+      hoursAgo: '{count} h ago',
+      daysAgo: '{count} d ago',
+    },
+    offers: {
+      viaGuide: 'Ask your guide or agency',
+      businessContact: 'Use the venue’s public contact details',
+      onSite: 'Ask at the entrance or reception',
+      templates: {
+        almoco_hoje: 'Lunch today',
+        jantar_hoje: 'Dinner today — order ahead',
+        atividade: 'Activity',
+        evento: 'Event',
+        day_use: 'Day use today',
+        transporte: 'Transport',
+        artesanato: 'Handicrafts',
+      },
+      pricePer: '{price} per {unit}',
+      priceUnits: { pessoa: 'person', casal: 'couple', grupo: 'group', dia: 'day', noite: 'night' },
+      originalNote: 'Notice published by the venue in Portuguese.',
+    },
+    hospitality: {
+      approxLocation: 'Approximate location: the town centre.',
+      registration: 'CADASTUR (Brazilian tourism registry) entry: {category} (Q{quarter} {year}).',
+      category: {
+        pousada: 'guesthouse',
+        hotel: 'hotel',
+        cama_e_cafe: 'bed and breakfast',
+        matriz: 'main establishment',
+        outro: 'other category',
+      },
+      address: 'Registered address: {address}',
+      source: 'Source: CADASTUR/Brazilian Ministry of Tourism (ODbL).',
+      originalNote: 'The venue’s own text, in Portuguese:',
+    },
+    institutional: {
+      creditsLabel: 'Institutional credits',
+      fullLabel: 'Institutional footer and research team',
+      government: 'Government of Tocantins',
+      support: 'Institutional support',
+      linksLabel: 'Institutional links',
+      attractionsNow: 'Attractions now',
+      privacy: 'Privacy',
+      terms: 'Terms',
+      teamSummary: 'Research team (NERUDS/UFT)',
+      teamTitle: 'Research team · NERUDS/UFT outreach project (Apr 2025 – Mar 2027)',
+      teamSupport: 'Supported by FAPT and SEPLAN · Jalapão Territory, Tocantins, Brazil',
+      roles: {
+        coordenador_geral: 'General Coordinator',
+        professor_pesquisador: 'Research Professor',
+        professor_extensionista: 'Outreach Professor',
+        discente: 'Student',
+      },
+      privacyNote:
+        'Privacy: at attractions we record visitor flow (numbers, times, declared home municipality), without the visitor’s name, ID or contact details; at guesthouses and restaurants, a booking may include the name of the person responsible and an optional phone number (under LGPD, Brazil’s data protection law). Destination suggestions do not replace your guide’s advice or the rules set by Naturatins and the municipality. © 2026 Jalapão Monitor.',
+      responsible: 'Platform operator',
+      partner: 'research partner',
+      privacyPolicy: 'Privacy policy',
+      termsOfUse: 'Terms of use',
+      logos: { uft: 'Federal University of Tocantins' },
+    },
+    tips: {
+      common: [
+        'Respect the visitor limit and the order of the line.',
+        'Follow the instructions of the site monitor or your guide.',
+        'Take all your rubbish back with you.',
+        'Stay on the marked trails and areas; do not remove plants, stones or sand.',
+        'Respect residents and communities: ask before photographing people and homes.',
+      ],
+      spring: [
+        'Do not use sunscreen, insect repellent or creams before entering the fervedouro (spring pool).',
+        'Respect the time limit in the water set by the site.',
+      ],
+      river: [
+        'Avoid using sunscreen or insect repellent before entering the water.',
+        'Check the current and the safety instructions before swimming.',
+      ],
+      cultural: ['Value the work of the people who live in the territory, such as guides and local communities.'],
+      property: ['Respect the property’s rules and its private areas.'],
+    },
+    license: {
+      publicDomain: 'Public domain',
+      municipalPortal: 'Official municipal website (institutional use; attribution recommended)',
     },
     visitWindow: {
       early_morning: 'Early morning',
@@ -692,8 +937,6 @@ export const ATRATIVOS_I18N: Record<AtrativosLang, AtrativosDictionary> = {
       nearbyNote: 'Otros atractivos públicos del mismo corredor de carretera. Listarlos no es recomendarlos.',
       roadKm: '{km} km por carretera — aprox. {minutes} min',
       sandRoadWarn: 'Camino de arena — confirma la ruta con tu guía.',
-      contentInPortuguese:
-        'Contenido en portugués: las descripciones de los lugares aún no están traducidas.',
       ratioWarn: 'El camino por carretera es bastante más largo que la línea recta.',
       surfaceAreia: 'Camino de arena (4×4)',
       surfaceTerra: 'Camino de tierra',
@@ -733,6 +976,130 @@ export const ATRATIVOS_I18N: Record<AtrativosLang, AtrativosDictionary> = {
       chacaras: { singular: 'Chácara', plural: 'Chácaras' },
       loja: { singular: 'Tienda', plural: 'Tiendas' },
       atrativo_cultural: { singular: 'Atractivo cultural', plural: 'Atractivos culturales' },
+    },
+    meta: {
+      siteTitle: 'Atractivos del Jalapão',
+      indexTitle: 'Atractivos del Jalapão — situación ahora y cómo visitar',
+      indexDescription:
+        'Fervedouros (pozas de manantial), cascadas, sierras y dunas del Territorio del Jalapão, en Tocantins, Brasil: consulta la situación ahora, el mejor horario y cómo visitar con responsabilidad.',
+      ogDescription:
+        'Situación ahora, mejor horario y cómo visitar con responsabilidad los atractivos del Territorio del Jalapão.',
+      attractionNotFound: 'Atractivo no encontrado',
+      offlineTitle: 'Sin conexión',
+      typeInPlace: '{type} en {place}, Territorio del Jalapão, Tocantins, Brasil.',
+      typeOnly: '{type}, Territorio del Jalapão, Tocantins, Brasil.',
+      appName: 'Atractivos del Jalapão',
+      appDescription: 'Mira cómo está ahora cada atractivo del Jalapão y elige el mejor momento para ir.',
+    },
+    offline: {
+      title: 'Sin conexión a internet',
+      body:
+        'Para ver la situación actual de cada atractivo, la app necesita internet. Revisa la señal o el Wi-Fi e inténtalo de nuevo.',
+      retry: 'Intentar de nuevo',
+      dataSeal: 'datos de las {time} (sin conexión)',
+    },
+    weather: {
+      regionTitle: 'El tiempo en la región',
+      detailTitle: 'El tiempo',
+      detailTitleIn: 'El tiempo en {place}',
+      alertLine: 'Alerta del INMET: {event} — {places} · válida hasta el {until}',
+      alertUntil: '{date} a las {time}',
+      unknownEvent: 'fenómeno meteorológico',
+      source: 'Fuente: INMET (Instituto Nacional de Meteorología de Brasil)',
+      originalText: 'Texto oficial del INMET, disponible solo en portugués:',
+      uv: 'UV {value}',
+      cptecUpdated: 'CPTEC actualizado el {date}',
+      forecastSource: 'Pronóstico por municipio: CPTEC/INPE',
+      updatedOn: 'actualizado el {date}',
+      fetched: 'consultado {age}',
+      staleSource: 'fuente no disponible ahora; se muestra la última lectura',
+      roadNote:
+        'El pronóstico de lluvia no indica el estado de los caminos de arena o tierra: confírmalo con tu guía o conductor antes de salir.',
+      inmetStale: 'INMET no disponible ahora; se muestra la última lectura.',
+      justNow: 'hace un momento',
+      minutesAgo: 'hace {count} min',
+      hoursAgo: 'hace {count} h',
+      daysAgo: 'hace {count} d',
+    },
+    offers: {
+      viaGuide: 'Consulta con tu guía o agencia',
+      businessContact: 'Usa el contacto público del establecimiento',
+      onSite: 'Pregunta en la entrada o en la recepción',
+      templates: {
+        almoco_hoje: 'Almuerzo hoy',
+        jantar_hoje: 'Cena hoy — por encargo',
+        atividade: 'Actividad',
+        evento: 'Evento',
+        day_use: 'Pase de día hoy',
+        transporte: 'Transporte',
+        artesanato: 'Artesanía',
+      },
+      pricePer: '{price} por {unit}',
+      priceUnits: { pessoa: 'persona', casal: 'pareja', grupo: 'grupo', dia: 'día', noite: 'noche' },
+      originalNote: 'Aviso publicado por el establecimiento en portugués.',
+    },
+    hospitality: {
+      approxLocation: 'Ubicación aproximada: centro del municipio.',
+      registration: 'Registro en CADASTUR (registro turístico de Brasil): {category} ({quarter}.º trimestre de {year}).',
+      category: {
+        pousada: 'posada',
+        hotel: 'hotel',
+        cama_e_cafe: 'alojamiento y desayuno',
+        matriz: 'establecimiento principal',
+        outro: 'otra categoría',
+      },
+      address: 'Dirección registrada: {address}',
+      source: 'Fuente: CADASTUR/Ministerio de Turismo de Brasil (ODbL).',
+      originalNote: 'Texto del establecimiento, en portugués:',
+    },
+    institutional: {
+      creditsLabel: 'Créditos institucionales',
+      fullLabel: 'Pie de página institucional y equipo de investigación',
+      government: 'Gobierno de Tocantins',
+      support: 'Apoyo institucional',
+      linksLabel: 'Enlaces institucionales',
+      attractionsNow: 'Atractivos ahora',
+      privacy: 'Privacidad',
+      terms: 'Términos',
+      teamSummary: 'Equipo de investigación (NERUDS/UFT)',
+      teamTitle: 'Equipo de investigación · Proyecto de extensión NERUDS/UFT (abr. 2025 – mar. 2027)',
+      teamSupport: 'Con el apoyo de FAPT y SEPLAN · Territorio del Jalapão, Tocantins, Brasil',
+      roles: {
+        coordenador_geral: 'Coordinador general',
+        professor_pesquisador: 'Docente investigador',
+        professor_extensionista: 'Docente extensionista',
+        discente: 'Estudiante',
+      },
+      privacyNote:
+        'Privacidad: en los atractivos registramos el flujo (cantidades, horarios, municipio de origen declarado), sin nombre, documento ni contacto del turista; en posadas y restaurantes, la reserva puede incluir el nombre del responsable y un teléfono opcional (LGPD, ley brasileña de protección de datos). Las sugerencias de destino no sustituyen la orientación del guía ni las normas de Naturatins y del municipio. © 2026 Jalapão Monitor.',
+      responsible: 'Responsable de la plataforma',
+      partner: 'socia de investigación',
+      privacyPolicy: 'Política de privacidad',
+      termsOfUse: 'Términos de uso',
+      logos: { uft: 'Universidad Federal de Tocantins' },
+    },
+    tips: {
+      common: [
+        'Respeta el límite de visitantes y el orden de la fila.',
+        'Sigue las indicaciones del monitor o del guía del lugar.',
+        'Llévate toda tu basura.',
+        'Quédate en los senderos y zonas señalizadas; no te lleves plantas, piedras ni arena.',
+        'Respeta a los habitantes y las comunidades: pide permiso antes de fotografiar personas y casas.',
+      ],
+      spring: [
+        'No uses protector solar, repelente ni cremas antes de entrar en el fervedouro (poza de manantial).',
+        'Respeta el tiempo de permanencia en el agua que define el lugar.',
+      ],
+      river: [
+        'Evita usar protector solar o repelente antes de entrar en el agua.',
+        'Observa la corriente y las indicaciones de seguridad antes de bañarte.',
+      ],
+      cultural: ['Valora el trabajo de quienes viven en el territorio, como guías y comunidades locales.'],
+      property: ['Respeta las normas de la propiedad y las zonas de uso privado.'],
+    },
+    license: {
+      publicDomain: 'Dominio público',
+      municipalPortal: 'Portal oficial municipal (uso institucional; se recomienda la atribución)',
     },
     visitWindow: {
       early_morning: 'Primeras horas de la mañana',
@@ -776,6 +1143,26 @@ export function resolveAtrativosLang(
 
 export function atrativosLocale(lang: AtrativosLang): string {
   return lang === 'pt' ? 'pt-BR' : lang;
+}
+
+/** `og:locale` do idioma da página. */
+export const OG_LOCALE: Record<AtrativosLang, string> = { pt: 'pt_BR', en: 'en_US', es: 'es_LA' };
+
+/** "2027-01-02" → "02/01", "Jan 2", "2 ene": sem a ambiguidade de 02/01 em inglês. */
+export function formatDayMonth(isoDay: string, lang: AtrativosLang): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDay);
+  if (!m) return isoDay;
+  if (lang === 'pt') return `${m[3]}/${m[2]}`;
+  return new Intl.DateTimeFormat(atrativosLocale(lang), {
+    timeZone: 'UTC',
+    day: 'numeric',
+    month: 'short',
+  }).format(new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))));
+}
+
+/** Centavos de real no formato do idioma; a moeda é sempre BRL. */
+export function formatBRL(cents: number, lang: AtrativosLang): string {
+  return new Intl.NumberFormat(atrativosLocale(lang), { style: 'currency', currency: 'BRL' }).format(cents / 100);
 }
 
 export function interpolate(template: string, values: Record<string, string | number>): string {
