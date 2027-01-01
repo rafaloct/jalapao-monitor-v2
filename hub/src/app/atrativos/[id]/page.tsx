@@ -46,6 +46,8 @@ import { currentAtrativosLang } from '@/lib/atrativos-lang-server';
 import { RecentPhotos } from '@/components/atrativos/RecentPhotos';
 import { publicContribSiteKey } from '@/lib/contrib/config';
 import { listApproved } from '@/lib/contrib/store';
+import { Suspense } from 'react';
+import { ClimaDetalheAsync } from '@/components/atrativos/ClimaViajante';
 
 export const dynamic = 'force-dynamic';
 
@@ -298,6 +300,10 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
               isFervedouro={place.type === 'fervedouro'}
             />
           </div>
+
+          <Suspense fallback={null}>
+            <ClimaDetalheAsync municipio={municipio} />
+          </Suspense>
 
           <RecentPhotos
             photos={recentPhotos}

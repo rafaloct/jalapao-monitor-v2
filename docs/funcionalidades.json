@@ -784,6 +784,24 @@
         }
       ],
       "desde": "WA-1"
+    },
+    {
+      "id": "hub.clima-viajante",
+      "superficie": "hub",
+      "nome": "Clima do viajante (CPTEC + INMET)",
+      "onde": "Lista de atrativos (faixa regional) e detalhe do atrativo (município)",
+      "status": "ativa",
+      "desde": "#503",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/components/atrativos/ClimaViajante.tsx",
+          "contem": "ClimaFaixaRegional"
+        },
+        {
+          "arquivo": "hub/src/app/atrativos/page.tsx",
+          "contem": "ClimaFaixaRegional"
+        }
+      ]
     }
   ]
 }

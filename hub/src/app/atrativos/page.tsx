@@ -17,6 +17,8 @@ import { HospedagemListClient } from '@/components/atrativos/HospedagemListClien
 import { fmtTimeBRT } from '@/lib/tz';
 import { ATRATIVOS_I18N, interpolate } from '@/lib/atrativos-i18n';
 import { currentAtrativosLang } from '@/lib/atrativos-lang-server';
+import { Suspense } from 'react';
+import { ClimaFaixaRegionalAsync } from '@/components/atrativos/ClimaViajante';
 
 // Situação ao vivo: sem cache de página.
 export const dynamic = 'force-dynamic';
@@ -126,6 +128,10 @@ export default async function AtrativosIndexPage({
             </ul>
           </section>
         )}
+
+        <Suspense fallback={null}>
+          <ClimaFaixaRegionalAsync />
+        </Suspense>
 
         <AtrativosMapa
           markers={mapMarkers}

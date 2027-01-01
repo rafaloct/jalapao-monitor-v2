@@ -62,6 +62,18 @@ test.describe('páginas do turista (celular)', () => {
     await semRolagemLateral(page);
   });
 
+  test('clima CPTEC/INMET: faixa regional ou degradação sem quebrar (#503)', async ({ page }) => {
+    await page.goto('/atrativos');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const clima = page.getByRole('heading', { name: 'Clima na região' });
+    if ((await clima.count()) > 0) {
+      await expect(clima).toBeVisible();
+      await expect(page.getByText('CPTEC/INPE', { exact: false }).first()).toBeVisible();
+      await expect(page.getByText(/transitável|intransitável/i)).toHaveCount(0);
+    }
+    await semRolagemLateral(page);
+  });
+
   test('detalhe do fervedouro: grupo espelhado conta uma vez (4, não 8)', async ({ page }) => {
     await page.goto(`/atrativos/${CEICA}`);
     const agua = page.locator('dt', { hasText: 'Na água agora' }).locator('xpath=following-sibling::dd[1]');
