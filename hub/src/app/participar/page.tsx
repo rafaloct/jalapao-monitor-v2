@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { InstitutionalFooter } from '@/components/InstitutionalFooter';
+import { TrioPesquisadores } from '@/components/TrioPesquisadores';
 import { AtrativosLanguageToggle } from '@/components/atrativos/AtrativosLang';
 import { Rich } from '@/components/Rich';
 import { OG_LOCALE, interpolate } from '@/lib/atrativos-i18n';
@@ -476,7 +477,10 @@ export default function ParticiparPage() {
             </div>
           </section>
 
-          {/* 7. Chamada final */}
+          {/* 7. Trio de pesquisadores (referência NERUDS, Lattes conferido) */}
+          <TrioPesquisadores lang={lang} />
+
+          {/* 8. Chamada final */}
           <section
             id="participar"
             aria-labelledby="chamada-final-titulo"

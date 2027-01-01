@@ -61,7 +61,7 @@ const NOMES = new RegExp(
     'Rubens de Camargo Vianna Filho',
     'Amanda Santiago|Alexandre Marino from Brasilia, Brasil',
     'Cleiton Silva Ferreira Milagres|Poliana Oliveira Cardoso|Rafael Luciano da Silva',
-    'Pedro Augusto Miranda Borges|Lynda Carvalho Lopes|Renata Rauta Petarly|Rafael|Cleiton|Juliana',
+    'Pedro Augusto Miranda Borges|Lynda Carvalho Lopes|Renata Rauta Petarly|Juliana Aguiar de Melo|Rafael|Cleiton|Juliana',
     'Mais detalhes|Instalar sem análise|Conta do posto|posto-NN|adb install -r jalapao-monitor.apk|device owner',
     'TrioVia|NERUDS|UFT|FAPT|SEPLAN|REDE DESER|CNPJ|CADASTUR|INMET|CPTEC/INPE|CPTEC|IBGE|ICMBio|Headwind MDM',
     'Leaflet|OpenStreetMap|CARTO|Google|Mercado Pago|WhatsApp|CC BY(-SA)? 4\\.0|Sync OK|Offline',
