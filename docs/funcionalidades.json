@@ -802,6 +802,24 @@
           "contem": "ClimaFaixaRegional"
         }
       ]
+    },
+    {
+      "id": "hub.luz-do-dia",
+      "superficie": "hub",
+      "nome": "O Jalapão pela luz do dia (cinco lugares e horário do sol)",
+      "onde": "Topo da lista de atrativos; frase do sol também na capa do portal",
+      "status": "ativa",
+      "desde": "#507",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/app/atrativos/page.tsx",
+          "contem": "<LuzDoDia"
+        },
+        {
+          "arquivo": "hub/src/app/page.tsx",
+          "contem": "<LuzNoPortal"
+        }
+      ]
     }
   ]
 }
