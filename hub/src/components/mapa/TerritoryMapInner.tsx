@@ -911,7 +911,7 @@ export default function TerritoryMapInner({
             );
           })}
           {variant === 'kiosk' && <ZoomControl key={lang} zoomInTitle={labels.zoomIn} zoomOutTitle={labels.zoomOut} />}
-          {variant !== 'kiosk' && <ZoomControl key={lang} position="bottomright" zoomInTitle={labels.zoomIn} zoomOutTitle={labels.zoomOut} />}
+          {variant !== 'kiosk' && <ZoomControl key={lang} position="bottomleft" zoomInTitle={labels.zoomIn} zoomOutTitle={labels.zoomOut} />}
           <FitBounds markers={markers} anchorSlug={anchorSlug} focusClusterId={focusClusterId} />
           <InteractionControl active={interactive} />
           <LibraryCredit title={labels.mapLibrary} />
@@ -998,7 +998,7 @@ export default function TerritoryMapInner({
         {activePublicAttributions.length > 0 && (
           <div
             data-testid="public-geo-attribution"
-            className="pointer-events-none absolute bottom-2 left-2 z-[1000] max-w-[70%] rounded border border-[color:var(--triovia-mineral)] bg-[color-mix(in_srgb,var(--triovia-paper)_92%,transparent)] px-2 py-1 text-[11px] font-medium text-[color:var(--triovia-mineral)]"
+            className="pointer-events-none absolute bottom-2 left-16 z-[1000] max-w-[calc(100%-5rem)] rounded border border-[color:var(--triovia-mineral)] bg-[color-mix(in_srgb,var(--triovia-paper)_92%,transparent)] px-2 py-1 text-[11px] font-medium text-[color:var(--triovia-mineral)]"
           >
             {interpolate(labels.publicSourceCredit, { sources: activePublicAttributions.join(' · ') })}
           </div>
