@@ -1,5 +1,6 @@
 import { climaProvavel, loadClimaSnapshot } from '@/lib/clima-data';
 import {
+  avisosDeLeituraAnterior,
   avisosDoMunicipio,
   idadeSnapshot,
   previsaoDoMunicipio,
@@ -106,18 +107,41 @@ function Rodape({
   );
 }
 
+/**
+ * Só no celular: avisos INMET no topo da capa de /atrativos, antes da faixa de
+ * luz. De md para cima o aviso fica na faixa regional (ClimaFaixaRegional);
+ * o display:none deixa um só visível e um só na árvore de acessibilidade.
+ */
+export function AvisosTopoCelular({ snapshot }: { snapshot: ClimaSnapshot }) {
+  if (snapshot.avisos.length === 0) return null;
+  return (
+    <div data-testid="avisos-topo" className="mb-6 md:hidden">
+      <Avisos avisos={snapshot.avisos} />
+      {avisosDeLeituraAnterior(snapshot) && (
+        <p className="mt-2 text-xs text-jalapao-terra">
+          INMET indisponível agora, mostrando a última leitura.
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** Faixa regional curta acima do mapa na lista de atrativos. */
 export function ClimaFaixaRegional({ snapshot }: { snapshot: ClimaSnapshot }) {
   if (snapshot.previsoes.length === 0 && snapshot.avisos.length === 0) return null;
+  // Sem previsão, no celular a faixa ficaria só com o título: o aviso já está no topo.
+  const soAvisos = snapshot.previsoes.length === 0;
   return (
     <section
       aria-labelledby="clima-regiao"
-      className="mb-6 rounded-2xl border border-jalapao-border bg-jalapao-surface p-4 sm:p-5"
+      className={`mb-6 rounded-2xl border border-jalapao-border bg-jalapao-surface p-4 sm:p-5 ${
+        soAvisos ? 'hidden md:block' : ''
+      }`}
     >
       <h2 id="clima-regiao" className="font-display text-lg font-bold text-jalapao-text">
         Clima na região
       </h2>
-      <div className="mt-3">
+      <div className="mt-3 hidden md:block">
         <Avisos avisos={snapshot.avisos} />
       </div>
       {snapshot.previsoes.length > 0 && (
@@ -179,7 +203,7 @@ export function ClimaDetalhe({
 /**
  * Espaço da faixa enquanto CPTEC/INMET respondem (até 5 s com o cache frio):
  * sem ele a faixa entra depois e empurra o mapa para baixo. Alturas medidas
- * na faixa real por largura de tela.
+ * na faixa real por largura de tela (abaixo de md, sem o aviso INMET).
  */
 export function ClimaFaixaRegionalReserva() {
   if (!climaProvavel()) return null;
@@ -187,13 +211,17 @@ export function ClimaFaixaRegionalReserva() {
     <div
       aria-hidden="true"
       data-testid="clima-reserva"
-      className="mb-6 min-h-[600px] rounded-2xl border border-jalapao-border bg-jalapao-surface p-4 min-[480px]:min-h-[340px] sm:p-5 lg:min-h-[220px]"
+      className="mb-6 min-h-[500px] rounded-2xl border border-jalapao-border bg-jalapao-surface p-4 min-[480px]:min-h-[290px] sm:p-5 md:min-h-[340px] lg:min-h-[220px]"
     >
       <div className="h-6 w-40 rounded bg-jalapao-terra motion-safe:animate-pulse" />
       <div className="mt-4 h-4 w-3/4 rounded bg-jalapao-terra motion-safe:animate-pulse" />
       <div className="mt-2 h-4 w-1/2 rounded bg-jalapao-terra motion-safe:animate-pulse" />
     </div>
   );
+}
+
+export async function AvisosTopoCelularAsync() {
+  return <AvisosTopoCelular snapshot={await loadClimaSnapshot()} />;
 }
 
 export async function ClimaFaixaRegionalAsync() {
