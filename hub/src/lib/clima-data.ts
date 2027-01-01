@@ -12,7 +12,7 @@ import {
 // Sem snapshot nenhum, devolve vazio e a tela simplesmente não mostra clima.
 
 const TTL_MS = 60 * 60 * 1000;
-const TIMEOUT_MS = 8000;
+const TIMEOUT_MS = 5000;
 
 let cache: { snapshot: ClimaSnapshot; expiraEm: number } | null = null;
 let emVoo: Promise<ClimaSnapshot> | null = null;
@@ -46,7 +46,7 @@ function agoraBrasilia(): string {
 async function buscarSnapshot(): Promise<ClimaSnapshot> {
   const falhas: string[] = [];
   const previsoes: PrevisaoMunicipio[] = [];
-  await Promise.all(
+  const buscarCptec = Promise.all(
     MUNICIPIOS_CLIMA.map(async (m) => {
       try {
         const xml = await buscarTexto(
@@ -60,30 +60,31 @@ async function buscarSnapshot(): Promise<ClimaSnapshot> {
       }
     }),
   );
+  const buscarInmet = (async (): Promise<ClimaSnapshot['avisos']> => {
+    try {
+      const resp = await fetch('https://apiprevmet3.inmet.gov.br/avisos/ativos', {
+        headers: {
+          'user-agent':
+            'Mozilla/5.0 (compatible; JalapaoMonitor/1.0; +https://jalapao.ipexdesenvolvimento.cloud)',
+          accept: 'application/json',
+        },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+        cache: 'no-store',
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      return avisosVigentes(await resp.json(), agoraBrasilia());
+    } catch {
+      falhas.push('INMET avisos');
+      return [];
+    }
+  })();
+  const [, avisos] = await Promise.all([buscarCptec, buscarInmet]);
   previsoes.sort(
     (a, b) =>
       MUNICIPIOS_CLIMA.findIndex((m) => m.nome === a.municipio) -
       MUNICIPIOS_CLIMA.findIndex((m) => m.nome === b.municipio),
   );
 
-  let avisos: ClimaSnapshot['avisos'] = [];
-  try {
-    // Endpoint oficial do INMET (avisos vigentes). Sem User-Agent de navegador
-    // o servidor já respondeu vazio em teste; manter cabeçalho explícito.
-    const resp = await fetch('https://apiprevmet3.inmet.gov.br/avisos/ativos', {
-      headers: {
-        'user-agent':
-          'Mozilla/5.0 (compatible; JalapaoMonitor/1.0; +https://jalapao.ipexdesenvolvimento.cloud)',
-        accept: 'application/json',
-      },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-      cache: 'no-store',
-    });
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    avisos = avisosVigentes(await resp.json(), agoraBrasilia());
-  } catch {
-    falhas.push('INMET avisos');
-  }
 
   return {
     buscadoEm: new Date().toISOString(),

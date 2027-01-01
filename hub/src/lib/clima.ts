@@ -100,7 +100,7 @@ function numero(valor: string | null): number | null {
 export function parsePrevisaoCptec(xml: string, municipio: string): PrevisaoMunicipio | null {
   if (!xml.includes('<cidade>')) return null;
   const dias: DiaClima[] = [];
-  for (const bloco of xml.matchAll(/<previsao>([\s\S]*?)<\/previsao>/g)) {
+  for (const bloco of Array.from(xml.matchAll(/<previsao>([\s\S]*?)<\/previsao>/g))) {
     const b = bloco[1];
     const dia = tag(b, 'dia');
     const tempo = tag(b, 'tempo');
