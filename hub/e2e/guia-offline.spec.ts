@@ -1,0 +1,188 @@
+import { expect, test } from '@playwright/test';
+import { PAGINAS, conhecida, copiaPronta, primeiraVisita, recarregarSemRede } from './guia-sem-sinal';
+
+/** Visão do guia sem sinal: aberta uma vez com internet, continua valendo na estrada. */
+const CEICA = 'gc8g1v2cvo6kj82';
+const VELHA = 'szmnj01fymt9rxn';
+
+test('recarregar sem rede: abre com o último dado, a hora dele e a lista funcionando', async ({ page, context }) => {
+  const erros: string[] = [];
+  page.on('pageerror', (e) => erros.push(e.message));
+  await primeiraVisita(page);
+  await recarregarSemRede(page, context);
+
+  await expect(conhecida(page).getByRole('status')).toContainText(/Sem conexão\. Dados de hoje às \d{2}:\d{2}\./);
+  await expect(conhecida(page)).toContainText('Fila em 1 atrativo');
+  await expect(page.getByText(/Atualizado às/)).toHaveCount(0);
+  await expect(page.getByText('Resumo de agora')).toHaveCount(0);
+
+  const lista = page.getByRole('region', { name: 'Todos os atrativos' });
+  await page.getByLabel('Buscar por nome').fill('ceica');
+  await expect(lista.getByRole('listitem')).toHaveCount(1);
+  // O filtro vai para a URL: recarregar com ele abre a mesma cópia.
+  await page.reload();
+  await expect(page.getByLabel('Buscar por nome')).toHaveValue('ceica');
+  await expect(lista.getByRole('listitem')).toHaveCount(1);
+  expect(erros).toEqual([]);
+});
+
+test('sinal de volta: atualiza sozinho, sem recarregar', async ({ page, context, request }) => {
+  const dados = await (await request.get('/api/atrativos/situacao')).json();
+  Object.assign(dados.situacoes[VELHA], { level: 'lotado', occupancy: 40, limit: 40, queueGroups: 3, queuePax: 21 });
+  await primeiraVisita(page);
+  await recarregarSemRede(page, context);
+  await expect(conhecida(page)).toBeVisible();
+
+  await page.route('**/api/atrativos/situacao', (r) =>
+    r.fulfill({ json: { ...dados, generatedAt: new Date().toISOString() } }),
+  );
+  await context.setOffline(false);
+  const resumo = page.getByRole('region', { name: 'Resumo de agora' });
+  await expect(resumo).toContainText('Fila em 2 atrativos');
+  await expect(resumo).toContainText(/Atualizado às \d{2}:\d{2}/);
+  await expect(page.getByText(/Sem conexão/)).toHaveCount(0);
+});
+
+test('vale o último dado recebido com a página aberta, não o da hora em que ela foi guardada', async ({ page, context, request }) => {
+  const dados = await (await request.get('/api/atrativos/situacao')).json();
+  Object.assign(dados.situacoes[VELHA], { level: 'lotado', occupancy: 40, limit: 40, queueGroups: 3, queuePax: 21 });
+  await primeiraVisita(page);
+  await page.route('**/api/atrativos/situacao', (r) =>
+    r.fulfill({ json: { ...dados, generatedAt: new Date().toISOString() } }),
+  );
+  await page.getByRole('button', { name: 'Atualizar agora' }).click();
+  await expect(page.getByRole('region', { name: 'Resumo de agora' })).toContainText('Fila em 2 atrativos');
+  await page.unroute('**/api/atrativos/situacao');
+  await recarregarSemRede(page, context);
+  await expect(conhecida(page)).toContainText('Fila em 2 atrativos');
+  await expect(conhecida(page)).toContainText('21 pessoas');
+});
+
+test('dado de ontem traz o dia, e a oferta vencida some', async ({ page, context }) => {
+  await primeiraVisita(page);
+  await expect(page.getByRole('heading', { name: 'Almoço hoje' })).toBeVisible();
+  await page.clock.setFixedTime(new Date(Date.now() + 24 * 3600_000));
+  await recarregarSemRede(page, context);
+  await expect(conhecida(page).getByRole('status')).toContainText(/Dados de \d{2}\/\d{2} às \d{2}:\d{2}/);
+  await expect(page.getByRole('heading', { name: 'Almoço hoje' })).toHaveCount(0);
+  await expect(page.getByText('Sem oferta válida no último dado recebido.')).toBeVisible();
+});
+
+for (const [idioma, botao, senha, aviso, inicio] of [
+  ['pt', null, 'Consultar senha de um grupo', 'precisa de internet', /Início/],
+  ['en', 'Inglês', 'Look up a group’s ticket', 'needs internet', /Home/],
+  ['es', 'Espanhol', 'Consultar el turno de un grupo', 'necesita internet', /Inicio/],
+] as const) {
+  test(`o que exige internet avisa e não sai da página (${idioma})`, async ({ page, context }) => {
+    await primeiraVisita(page);
+    if (botao) {
+      await page.getByRole('button', { name: botao, exact: true }).click();
+      await expect(page.getByRole('link', { name: senha })).toBeVisible();
+      // A troca de idioma apaga as cópias; a do guia precisa voltar, já traduzida.
+      await expect
+        .poll(() =>
+          page.evaluate(async ([c, s]) => (await (await (await caches.open(c)).match('/guia'))?.text())?.includes(s) ?? false, [PAGINAS, senha]),
+        )
+        .toBe(true);
+    }
+    await recarregarSemRede(page, context);
+    for (const nome of [senha, inicio]) {
+      await page.getByRole('link', { name: nome }).click();
+      await expect(page.getByText(aviso)).toBeVisible();
+      await expect(page).toHaveURL(/\/guia$/);
+      await page.getByRole('button', { name: /Fechar aviso|Close notice|Cerrar aviso/ }).click();
+      await expect(page.getByText(aviso)).toHaveCount(0);
+    }
+  });
+}
+
+test('ficha já aberta funciona sem rede; a que não foi guardada explica e volta ao guia', async ({ page, context }) => {
+  await primeiraVisita(page);
+  const lista = page.getByRole('region', { name: 'Todos os atrativos' });
+  await lista.getByRole('link', { name: /Ceiça/ }).click();
+  await expect(page).toHaveURL(/de=guia/);
+  await copiaPronta(page, `/atrativos/${CEICA}?de=guia`);
+  await page.getByRole('link', { name: 'Voltar à visão do guia' }).click();
+  await expect(page.getByRole('region', { name: 'Resumo de agora' })).toBeVisible();
+  await recarregarSemRede(page, context);
+
+  await lista.getByRole('link', { name: /Ceiça/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: /Ceiça/ })).toBeVisible();
+  await expect(page.getByText(/\(sem conexão\)/).first()).toBeVisible();
+  await page.getByRole('link', { name: 'Voltar à visão do guia' }).click();
+  await expect(conhecida(page)).toBeVisible();
+
+  await lista.getByRole('link', { name: /Cachoeira da Velha/ }).click();
+  await expect(page.getByRole('heading', { name: 'Sem conexão com a internet' })).toBeVisible();
+  await page.getByRole('link', { name: 'Voltar à visão do guia' }).click();
+  await expect(conhecida(page)).toBeVisible();
+});
+
+test('senha: aberta com sinal e enviada sem sinal, avisa e a volta ao guia funciona', async ({ page, context }) => {
+  await primeiraVisita(page);
+  await page.getByRole('link', { name: 'Consultar senha de um grupo' }).click();
+  await page.getByLabel('Código do grupo').fill('9');
+  await page.getByLabel('Atrativo').selectOption({ index: 1 });
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'Ver minha posição' }).click();
+  await expect(page.getByText(/conex|internet/i).first()).toBeVisible();
+  await page.getByRole('link', { name: 'Voltar à visão do guia' }).click();
+  await expect(conhecida(page)).toBeVisible();
+});
+
+test('versão nova do site não fica presa atrás da cópia antiga', async ({ page, context }) => {
+  await primeiraVisita(page);
+  const por = (html: string) =>
+    page.evaluate(
+      async ([c, h]) => (await caches.open(c)).put('/guia', new Response(h, { headers: { 'content-type': 'text/html' } })),
+      [PAGINAS, html],
+    );
+  await por('<!doctype html><html><body><h1>Versão antiga</h1></body></html>');
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: 'Visão do guia' })).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(async (c) => (await (await (await caches.open(c)).match('/guia'))!.text()).includes('Versão antiga'), PAGINAS))
+    .toBe(false);
+  await recarregarSemRede(page, context);
+  await expect(conhecida(page)).toBeVisible();
+});
+
+test('cópia que faltou é pedida de novo com a página aberta', async ({ page }) => {
+  await primeiraVisita(page);
+  await page.evaluate(async (c) => (await caches.open(c)).delete('/guia'), PAGINAS);
+  await page.getByRole('button', { name: 'Atualizar agora' }).click();
+  await copiaPronta(page, '/guia');
+});
+
+test('arquivos de versões antigas saem do cache sem levar os que a cópia usa', async ({ page, context }) => {
+  await primeiraVisita(page);
+  const antigos = () =>
+    page.evaluate(async () =>
+      (await (await caches.open('jalapao-estaticos-v1')).keys()).filter((r) => r.url.includes('/versao-antiga-')).length,
+    );
+  await page.evaluate(async (c) => {
+    const estaticos = await caches.open('jalapao-estaticos-v1');
+    for (const r of await estaticos.keys()) await estaticos.delete(r);
+    for (let i = 0; i < 210; i++) await estaticos.put(`/_next/static/chunks/versao-antiga-${i}.js`, new Response(''));
+    await (await caches.open(c)).delete('/guia');
+  }, PAGINAS);
+  expect(await antigos()).toBe(210);
+  await page.getByRole('button', { name: 'Atualizar agora' }).click();
+  await copiaPronta(page, '/guia');
+  await expect.poll(antigos).toBe(0);
+  await recarregarSemRede(page, context);
+  await expect(conhecida(page)).toBeVisible();
+});
+
+test('/atrativos continua abrindo sem rede, com o selo do dado', async ({ page, context }) => {
+  await page.goto('/atrativos');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await copiaPronta(page, '/atrativos');
+  await recarregarSemRede(page, context);
+  await expect(page.getByText(/dados de \d{2}:\d{2} \(sem conexão\)/).first()).toBeVisible();
+  await expect(page.getByText('Cachoeira da Velha').first()).toBeVisible();
+  await page.goto('/atrativos/termos');
+  await expect(page.getByRole('heading', { name: 'Sem conexão com a internet' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Voltar à visão do guia' })).toHaveCount(0);
+});

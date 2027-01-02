@@ -15,18 +15,28 @@ import {
   type AttractionSituation,
   type SituationLevel,
 } from '@/lib/public-attractions';
-import { fmtTimeBRT, offlineDataLabel } from '@/lib/tz';
+import { lastKnownSituation, rememberSituation } from '@/lib/sw-atrativos-cache';
+import { dateBRTStr, fmtTimeBRT, offlineDataLabel, todayBRT } from '@/lib/tz';
 import { situationMarkerSvg } from '@/lib/situation-colors';
-import { atrativosUnitLabel, interpolate } from '@/lib/atrativos-i18n';
+import { atrativosUnitLabel, formatDayMonth, interpolate, type AtrativosLang } from '@/lib/atrativos-i18n';
 import { useAtrativosLang } from './AtrativosLang';
 
 const REFRESH_MS = 60_000;
+/** Sinal que conecta e não entrega: desiste, para o dado velho ganhar o aviso. */
+const FETCH_TIMEOUT_MS = 10_000;
+/** Dado que perdeu três ciclos não é mais "agora", mesmo antes de a busca falhar. */
+const STALE_MS = 3 * REFRESH_MS;
 
 interface LiveState {
   situacoes: Record<string, AttractionSituation>;
   updatedAt: string;
   /** A última tentativa de atualizar falhou (sem rede ou servidor fora). */
   failed: boolean;
+  /**
+   * O dado da tela não é o de agora: a atualização falhou ou a página veio de
+   * uma cópia e a primeira busca ainda não voltou.
+   */
+  stale: boolean;
 }
 
 interface LiveContextValue extends LiveState {
@@ -45,7 +55,7 @@ export function LiveSituationProvider({
   initialUpdatedAt: string;
   children: ReactNode;
 }) {
-  const [state, setState] = useState<LiveState>({ situacoes: initial, updatedAt: initialUpdatedAt, failed: false });
+  const [state, setState] = useState<LiveState>({ situacoes: initial, updatedAt: initialUpdatedAt, failed: false, stale: false });
   const loadRef = useRef<() => Promise<void>>(async () => {});
   const refresh = useCallback(() => loadRef.current(), []);
 
@@ -53,19 +63,37 @@ export function LiveSituationProvider({
     let cancelled = false;
     const load = async () => {
       try {
-        const res = await fetch('/api/atrativos/situacao', { cache: 'no-store' });
+        const res = await fetch('/api/atrativos/situacao', {
+          cache: 'no-store',
+          ...(typeof AbortSignal.timeout === 'function' ? { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) } : {}),
+        });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const body = (await res.json()) as {
           generatedAt?: string;
           situacoes?: Record<string, AttractionSituation>;
         };
         if (!body.situacoes || !body.generatedAt) throw new Error('resposta incompleta');
-        if (!cancelled) setState({ situacoes: body.situacoes, updatedAt: body.generatedAt, failed: false });
+        if (cancelled) return;
+        setState({ situacoes: body.situacoes, updatedAt: body.generatedAt, failed: false, stale: false });
+        void rememberSituation({ situacoes: body.situacoes, generatedAt: body.generatedAt });
       } catch {
         // Sem rede: mantém o último dado e o horário dele (nunca finge
         // atualização) e avisa que a atualização falhou.
-        if (!cancelled) setState((prev) => (prev.failed ? prev : { ...prev, failed: true }));
+        markFailed();
       }
+    };
+    const markFailed = () => {
+      if (cancelled) return;
+      setState((prev) => (prev.failed ? prev : { ...prev, failed: true, stale: true }));
+      // A cópia da página pode ser mais velha que o último dado que chegou com ela aberta.
+      void lastKnownSituation().then((known) => {
+        if (cancelled || !known) return;
+        setState((prev) =>
+          prev.failed && Date.parse(known.generatedAt) > Date.parse(prev.updatedAt)
+            ? { situacoes: known.situacoes, updatedAt: known.generatedAt, failed: true, stale: true }
+            : prev,
+        );
+      });
     };
     loadRef.current = load;
     let id: ReturnType<typeof setInterval> | null = setInterval(() => void load(), REFRESH_MS);
@@ -81,9 +109,7 @@ export function LiveSituationProvider({
     document.addEventListener('visibilitychange', onVisibility);
     // Sem conexão o selo aparece na hora, sem esperar o próximo ciclo; ao
     // voltar o sinal, tenta atualizar já em vez de esperar o minuto.
-    const onOffline = () => {
-      if (!cancelled) setState((prev) => (prev.failed ? prev : { ...prev, failed: true }));
-    };
+    const onOffline = markFailed;
     const onOnline = () => void load();
     window.addEventListener('offline', onOffline);
     window.addEventListener('online', onOnline);
@@ -92,8 +118,17 @@ export function LiveSituationProvider({
     // <hora velha>" por até um minuto, e sem conexão o selo nunca chegaria
     // antes do primeiro ciclo. Página fresca do servidor não paga a busca.
     const initialMs = Date.parse(initialUpdatedAt);
+    if (Date.now() - initialMs > STALE_MS) setState((prev) => ({ ...prev, stale: true }));
     if (!navigator.onLine) onOffline();
-    else if (!Number.isFinite(initialMs) || Date.now() - initialMs > REFRESH_MS) void load();
+    // Com o worker no controle, até a página "fresca" pode ser cópia: o aparelho
+    // se diz conectado e nada passa.
+    else if (
+      !Number.isFinite(initialMs) ||
+      Date.now() - initialMs > REFRESH_MS ||
+      navigator.serviceWorker?.controller
+    ) {
+      void load();
+    }
     return () => {
       cancelled = true;
       document.removeEventListener('visibilitychange', onVisibility);
@@ -162,6 +197,7 @@ export function SituationBadge({
 }) {
   const s = useSituation(id, fallback);
   const hasAnyLive = useHasAnyLiveTelemetry();
+  const stale = useContext(LiveContext)?.stale ?? false;
   const { t } = useAtrativosLang();
   if (hideWhenNoLive && !hasAnyLive && s.level === 'sem_registro') {
     return null;
@@ -176,7 +212,7 @@ export function SituationBadge({
     >
       <SituationGlyph level={s.level} />
       <span>
-        <span className="sr-only">{t.situation.srPrefix}</span>
+        <span className="sr-only">{stale ? t.situation.srPrefixStale : t.situation.srPrefix}</span>
         {t.situation[s.level]}
       </span>
     </span>
@@ -205,6 +241,13 @@ function timeBRT(iso: string | null | undefined): string | null {
   return Number.isNaN(d.getTime()) ? null : fmtTimeBRT(d);
 }
 
+/** "01/01" quando o dado não é de hoje (BRT): só a hora faria o de ontem passar por recente. */
+export function dayIfNotToday(iso: string | null | undefined, lang: AtrativosLang): string | null {
+  const d = new Date(iso ?? '');
+  if (Number.isNaN(d.getTime()) || dateBRTStr(d) === todayBRT()) return null;
+  return formatDayMonth(dateBRTStr(d), lang);
+}
+
 /**
  * Selo "dados de hh:mm (sem conexão)" (#268): só quando a atualização
  * falhou ou o aparelho está sem rede. A hora é a do último dado que chegou
@@ -212,8 +255,11 @@ function timeBRT(iso: string | null | undefined): string | null {
  */
 export function OfflineDataSeal({ onDark = false }: { onDark?: boolean }) {
   const ctx = useContext(LiveContext);
-  const { t } = useAtrativosLang();
-  const label = ctx?.failed ? offlineDataLabel(ctx.updatedAt, t.offline.dataSeal) : null;
+  const { t, lang } = useAtrativosLang();
+  const day = dayIfNotToday(ctx?.updatedAt, lang);
+  const label = ctx?.failed
+    ? offlineDataLabel(ctx.updatedAt, day ? t.offline.dataSealDate : t.offline.dataSeal, day ?? undefined)
+    : null;
   if (!label) return null;
   return (
     <span

@@ -5,6 +5,7 @@
  * vence some com a atualização ao vivo, sem esperar recarregar.
  */
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAtrativosLang } from '@/components/atrativos/AtrativosLang';
 import { useLiveSituations } from '@/components/atrativos/LiveSituation';
@@ -29,7 +30,16 @@ export function GuideOffers({
 }) {
   const { lang, t: a } = useAtrativosLang();
   const t = SITE_I18N[lang].guide;
-  const now = Date.parse(useLiveSituations()?.updatedAt ?? '');
+  const live = useLiveSituations();
+  // Sem sinal o dado para, mas o relógio do aparelho segue: a oferta vence do mesmo jeito.
+  const [clock, setClock] = useState(0);
+  useEffect(() => {
+    const tick = () => setClock(Date.now());
+    tick();
+    const id = setInterval(tick, 60_000);
+    return () => clearInterval(id);
+  }, []);
+  const now = Math.max(clock, Date.parse(live?.updatedAt ?? '') || 0);
   const active = offers?.filter((o) => !(pbTime(o.validTo).getTime() < now)) ?? [];
 
   return (
@@ -38,7 +48,7 @@ export function GuideOffers({
         {t.offersTitle}
       </h2>
       {active.length === 0 ? (
-        <p className="mt-1 text-sm text-jalapao-textMuted">{offers === null ? t.offersFailed : t.offersNone}</p>
+        <p className="mt-1 text-sm text-jalapao-textMuted">{offers === null ? t.offersFailed : live?.stale ? t.offersNoneStale : t.offersNone}</p>
       ) : (
         <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
           {active.map((o) => {

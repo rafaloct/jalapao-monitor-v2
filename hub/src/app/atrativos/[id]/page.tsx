@@ -41,7 +41,8 @@ import {
 } from '@/lib/place-content';
 import { loadPublicAttractionsSnapshot } from '@/lib/public-attractions-data';
 import { placeSubtitle } from '@/lib/place-media';
-import { cameFromGuide } from '@/lib/portal';
+import { KeepPageOffline } from '@/components/atrativos/AtrativosServiceWorker';
+import { GUIDE_ORIGIN, cameFromGuide } from '@/lib/portal';
 import { SITE_I18N } from '@/lib/site-i18n';
 import { requestSiteUrl } from '@/lib/site-url';
 import { PLACE_TYPE_CONFIG } from '@/lib/types';
@@ -164,6 +165,8 @@ export default async function AtrativoPage({
       initial={initial}
       initialUpdatedAt={snap.generatedAt.toISOString()}
     >
+      {/* Ficha aberta pelo guia: fica disponível na estrada. */}
+      {fromGuide && <KeepPageOffline path={`/atrativos/${encodeURIComponent(params.id)}?de=${GUIDE_ORIGIN}`} />}
       {jsonLd && (
         <script
           type="application/ld+json"

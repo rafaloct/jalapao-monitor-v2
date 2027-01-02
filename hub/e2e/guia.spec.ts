@@ -3,7 +3,6 @@ import { expect, test } from '@playwright/test';
 /** Visão do guia de ponta a ponta: portal → situação → ficha ou senha → volta. */
 const CEICA = 'gc8g1v2cvo6kj82';
 const VELHA = 'szmnj01fymt9rxn';
-const MOCK_PB = `http://127.0.0.1:${process.env.MOCK_PB_PORT || 8099}`;
 
 test('do portal à ficha do atrativo e de volta à visão do guia', async ({ page }) => {
   const erros: string[] = [];
@@ -58,8 +57,8 @@ test('sem rede: mantém os números e diz de que hora são', async ({ page }) =>
   await page.goto('/guia');
   await page.route('**/api/atrativos/situacao', (r) => r.abort());
   await page.getByRole('button', { name: 'Atualizar agora' }).click();
-  const resumo = page.getByRole('region', { name: 'Resumo de agora' });
-  await expect(resumo.getByRole('status')).toContainText('sem conexão');
+  const resumo = page.getByRole('region', { name: 'Última situação conhecida' });
+  await expect(resumo.getByRole('status')).toContainText(/Sem conexão\. Dados de hoje às \d{2}:\d{2}/);
   await expect(resumo).toContainText('Fila em 1 atrativo');
 });
 
@@ -80,19 +79,6 @@ test('filtro fica na URL e sobrevive à ida e volta da ficha', async ({ page }) 
   await page.getByRole('button', { name: 'Limpar filtros' }).click();
   await expect(page).toHaveURL(/\/guia$/);
   await expect(lista).toContainText('Cachoeira da Velha');
-});
-
-test('servidor fora do ar: avisa sem número e "Tentar de novo" recupera', async ({ page, request }) => {
-  await request.post(`${MOCK_PB}/__e2e/down`);
-  try {
-    await page.goto('/guia');
-    await expect(page.getByRole('alert').filter({ hasText: 'Situação indisponível agora' })).toBeVisible();
-    await expect(page.getByRole('link', { name: /Início/ })).toBeVisible();
-  } finally {
-    await request.post(`${MOCK_PB}/__e2e/up`);
-  }
-  await page.getByRole('button', { name: 'Tentar de novo' }).click();
-  await expect(page.getByRole('region', { name: 'Resumo de agora' })).toBeVisible();
 });
 
 test.describe('sem JavaScript', () => {

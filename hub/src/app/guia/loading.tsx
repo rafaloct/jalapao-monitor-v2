@@ -14,7 +14,7 @@ export default function GuiaLoading() {
         }}
       />
       <div className="mx-auto max-w-6xl px-4 pb-14 pt-4 sm:px-6 sm:pt-6">
-        <GuideHeader lang={lang} />
+        <GuideHeader />
         <p id="atrativos" role="status" className="mt-5 rounded-2xl bg-jalapao-secondaryDeep p-5 text-base text-white sm:p-6">
           {SITE_I18N[lang].guide.loading}
         </p>
