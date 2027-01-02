@@ -27,11 +27,13 @@ async function fetchBackupBundle(startDate: string, endDate: string): Promise<Ba
   const [, utcEnd] = dateBRTRange(endDate);
   const rangeFilter = (field: string) => `${field} >= "${utcStart}" && ${field} <= "${utcEnd}"`;
 
+  // Registros e cadastro sem rede sobem como erro: um CSV vazio com cara de
+  // backup pronto é pior que nenhum. As fontes de apoio podem faltar.
   const [placeVisits, reservations, legacyVisits, rawPlaces, estimatedIds, deviceStatus] = await Promise.all([
-    pb.collection('place_visits').getFullList<PlaceVisit>({ filter: rangeFilter('arrival_time'), sort: 'arrival_time' }).catch(() => [] as PlaceVisit[]),
-    pb.collection('reservations').getFullList<Reservation>({ filter: `(${rangeFilter('scheduled_time')}) || (${rangeFilter('arrival_time')})`, sort: 'scheduled_time' }).catch(() => [] as Reservation[]),
-    pb.collection('visits').getFullList<LegacyVisit>({ filter: rangeFilter('arrival_time'), sort: 'arrival_time' }).catch(() => [] as LegacyVisit[]),
-    pb.collection('places').getFullList<Place>({ filter: 'status = "active"' }).catch(() => [] as Place[]),
+    pb.collection('place_visits').getFullList<PlaceVisit>({ filter: rangeFilter('arrival_time'), sort: 'arrival_time' }),
+    pb.collection('reservations').getFullList<Reservation>({ filter: `(${rangeFilter('scheduled_time')}) || (${rangeFilter('arrival_time')})`, sort: 'scheduled_time' }),
+    pb.collection('visits').getFullList<LegacyVisit>({ filter: rangeFilter('arrival_time'), sort: 'arrival_time' }),
+    pb.collection('places').getFullList<Place>({ filter: 'status = "active"' }),
     fetchEstimatedExitVisitIds(startDate),
     pb.collection('device_status').getFullList<DeviceStatusRecord>({ sort: '-updated', batch: 200 }).catch(() => [] as DeviceStatusRecord[]),
   ]);
@@ -78,6 +80,7 @@ export function BackupModal({ onClose }: BackupModalProps) {
   const [endDate, setEndDate] = useState(today);
   const [loading, setLoading] = useState<'visits' | 'coverage' | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     function handleKey(e: KeyboardEvent) {
@@ -89,10 +92,14 @@ export function BackupModal({ onClose }: BackupModalProps) {
 
   async function handleExportVisits() {
     setLoading('visits');
+    setFailed(false);
+    setFeedback(null);
     try {
       const { visits } = await fetchBackupBundle(startDate, endDate);
       setFeedback(`${visits.length} registros de visita exportados em UTF-8.`);
       downloadCsvFile(`jalapao_backup_${startDate}_${endDate}.csv`, visitsToCsv(visits));
+    } catch {
+      setFailed(true);
     } finally {
       setLoading(null);
     }
@@ -100,10 +107,14 @@ export function BackupModal({ onClose }: BackupModalProps) {
 
   async function handleExportCoverage() {
     setLoading('coverage');
+    setFailed(false);
+    setFeedback(null);
     try {
       const { coverage } = await fetchBackupBundle(startDate, endDate);
       setFeedback(`${coverage.length} linhas de cobertura (posto × dia) exportadas em UTF-8.`);
       downloadCsvFile(`jalapao_cobertura_${startDate}_${endDate}.csv`, coverageToCsv(coverage));
+    } catch {
+      setFailed(true);
     } finally {
       setLoading(null);
     }
@@ -167,6 +178,11 @@ export function BackupModal({ onClose }: BackupModalProps) {
           </div>
         </div>
 
+        {failed && loading === null && (
+          <p role="alert" className="text-sm text-jalapao-danger font-semibold">
+            Não foi possível ler os registros, e nenhum arquivo foi gerado. Confira a conexão e tente de novo.
+          </p>
+        )}
         {feedback && loading === null && (
           <p className="flex items-center gap-2 text-sm text-jalapao-ok font-semibold">
             <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />

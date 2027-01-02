@@ -44,7 +44,7 @@
 
 | Integração / API | Finalidade | Onde vive no repo | Variáveis / Segredos (nomes) | Status de configuração |
 |---|---|---|---|---|
-| **GitHub Releases (APK)** | Build e publicação de APK Android de campo (`/baixar`) | `.github/workflows/release-apk.yml`, `hub/src/app/baixar/` | `APP_APK_URL`, `APP_APK_VERSION`, `PAY_API_URL`, `PAY_DEVICE_KEY` | **Configurado** (disparo controlado por workflow `release-apk`) |
+| **GitHub Releases (APK)** | Build e publicação de APK Android de campo (`/baixar`) | `.github/workflows/release-apk.yml`, `hub/src/app/baixar/` | `APP_APK_URL`, `APP_APK_VERSION`, `PAY_API_URL`, `PAY_DEVICE_KEY` | **Configurado** (disparo controlado por workflow `release-apk`). `/baixar` lê versão, data, tamanho e SHA-256 da própria release pela API pública do GitHub (`hub/src/lib/apk-release.ts`: sem chave, 3 s de limite, no máximo uma consulta a cada 10 min; sem resposta, mostra só o botão) |
 | **Google Play / TWA** | `assetlinks.json` e publicação do guia turista na Play Store | `.github/workflows/twa-release.yml`, `hub/src/lib/tourist-twa.ts` | `TWA_PUBLIC_HOST`, `TWA_PACKAGE`, `TWA_SHA256_FINGERPRINTS`, `PLAY_RELEASE_STATUS` | **Configurado** (draft por padrão) |
 | **Firebase Test Lab** | E2E em nuvem fora do caminho bloqueante de PR | `.github/workflows/e2e-testlab-release.yml` | Secret GH configurado: `E2E_MANAGER_PASSWORD` | **Configurado** (tag `app-v*`, manual ou nightly) |
 | **Gitleaks** (`ci/secrets-scan`) | Varredura automática de vazamento de segredos em PR/push | `.github/workflows/ci.yml` | `GITHUB_TOKEN` (nativo) | **Ativo e obrigatório no CI** |

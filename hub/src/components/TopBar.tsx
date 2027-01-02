@@ -19,6 +19,11 @@ const NAV_ITEMS = [
   { href: '/painel/fontes', label: 'Fontes do mapa' },
 ];
 
+async function signOut() {
+  await fetch('/api/auth/logout', { method: 'POST' }).catch(() => undefined);
+  window.location.href = '/';
+}
+
 export function TopBar({ onRefresh, onOpenBackup, refreshing = false }: TopBarProps) {
   // Abaixo de 1280 px (xl — inclui celular, tablet em retrato e tablet em
   // paisagem a 1024 px) a barra de 6 links colidiria com a marca: o botão
@@ -60,7 +65,7 @@ export function TopBar({ onRefresh, onOpenBackup, refreshing = false }: TopBarPr
             <a
               key={item.href}
               href={item.href}
-              className="px-2.5 min-h-[44px] inline-flex items-center whitespace-nowrap text-sm font-medium text-jalapao-textMuted hover:text-jalapao-text hover:bg-jalapao-terra/70 rounded-lg transition-colors"
+              className="px-1.5 min-h-[44px] inline-flex items-center whitespace-nowrap text-sm font-medium text-jalapao-textMuted hover:text-jalapao-text hover:bg-jalapao-terra/70 rounded-lg transition-colors"
             >
               {item.label}
             </a>
@@ -75,7 +80,11 @@ export function TopBar({ onRefresh, onOpenBackup, refreshing = false }: TopBarPr
             aria-controls="menu-painel"
             className="xl:hidden px-3 min-h-[44px] inline-flex items-center gap-1.5 text-sm font-semibold text-jalapao-primaryDeep rounded-lg hover:bg-jalapao-terra/70"
           >
-            {menuOpen ? <X className="w-4 h-4" aria-hidden="true" /> : <Menu className="w-4 h-4" aria-hidden="true" />}
+            {menuOpen ? (
+              <X className="hidden sm:block w-4 h-4" aria-hidden="true" />
+            ) : (
+              <Menu className="hidden sm:block w-4 h-4" aria-hidden="true" />
+            )}
             Menu
           </button>
           <a
@@ -86,11 +95,8 @@ export function TopBar({ onRefresh, onOpenBackup, refreshing = false }: TopBarPr
           </a>
           <button
             type="button"
-            onClick={async () => {
-              await fetch('/api/auth/logout', { method: 'POST' }).catch(() => undefined);
-              window.location.href = '/';
-            }}
-            className="px-3 min-h-[44px] inline-flex items-center text-sm font-medium text-jalapao-textMuted hover:text-jalapao-text rounded-lg"
+            onClick={signOut}
+            className="hidden sm:inline-flex px-3 min-h-[44px] items-center text-sm font-medium text-jalapao-textMuted hover:text-jalapao-text rounded-lg"
           >
             Sair
           </button>
@@ -105,15 +111,17 @@ export function TopBar({ onRefresh, onOpenBackup, refreshing = false }: TopBarPr
               className={`w-4 h-4 text-jalapao-primaryDeep ${refreshing ? 'animate-spin' : ''}`}
               aria-hidden="true"
             />
-            <span className="hidden sm:inline">Atualizar</span>
+            <span className="hidden sm:inline xl:hidden">Atualizar</span>
           </button>
           <button
             type="button"
             onClick={onOpenBackup}
+            aria-label="Exportar CSV"
+            title="Exportar CSV"
             className="btn-primary px-3 sm:px-3.5 text-xs sm:text-sm whitespace-nowrap"
           >
             <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>Exportar CSV</span>
+            <span className="hidden sm:inline">Exportar CSV</span>
           </button>
         </div>
       </div>
@@ -131,6 +139,15 @@ export function TopBar({ onRefresh, onOpenBackup, refreshing = false }: TopBarPr
                 </a>
               </li>
             ))}
+            <li className="sm:hidden">
+              <button
+                type="button"
+                onClick={signOut}
+                className="flex w-full min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-jalapao-text hover:bg-jalapao-terra/70"
+              >
+                Sair
+              </button>
+            </li>
           </ul>
         </nav>
       )}
