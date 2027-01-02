@@ -1,3 +1,4 @@
+import { cameFromGuide } from './portal';
 import type { AttractionSituation } from './public-attractions';
 import { TWA_OFFLINE_PATH, TWA_SCOPE, TWA_SERVICE_WORKER_PATH } from './tourist-twa';
 
@@ -141,6 +142,10 @@ export async function dropCachedPages(lang: string): Promise<boolean> {
       if (!name.startsWith(CACHE_PREFIX)) continue;
       const cache = await caches.open(name);
       for (const request of await cache.keys()) {
+        // As do guia são trocadas uma a uma: até lá, na estrada, a do idioma
+        // anterior ainda é melhor que nenhuma.
+        const url = new URL(request.url);
+        if (url.pathname === GUIDE_SCOPE || cameFromGuide(url.searchParams.get('de') ?? undefined)) continue;
         if ((await cache.match(request))?.headers.get(LANG_HEADER) !== lang) await cache.delete(request);
       }
       await cache.put(TWA_OFFLINE_PATH, offlinePage.clone());
