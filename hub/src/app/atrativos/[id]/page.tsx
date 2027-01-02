@@ -41,6 +41,8 @@ import {
 } from '@/lib/place-content';
 import { loadPublicAttractionsSnapshot } from '@/lib/public-attractions-data';
 import { placeSubtitle } from '@/lib/place-media';
+import { cameFromGuide } from '@/lib/portal';
+import { SITE_I18N } from '@/lib/site-i18n';
 import { requestSiteUrl } from '@/lib/site-url';
 import { PLACE_TYPE_CONFIG } from '@/lib/types';
 import { fmtTimeBRT } from '@/lib/tz';
@@ -94,13 +96,20 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
   };
 }
 
-export default async function AtrativoPage({ params }: { params: { id: string } }) {
+export default async function AtrativoPage({
+  params,
+  searchParams,
+}: {
+  params: { id: string };
+  searchParams: Record<string, string | string[] | undefined>;
+}) {
   const snap = await loadSnapshot();
   const place = findPublicAttraction(snap.places, params.id);
   if (!place) notFound();
 
   const lang = currentAtrativosLang();
   const t = ATRATIVOS_I18N[lang];
+  const fromGuide = cameFromGuide(searchParams.de);
   // Contribuições públicas (CTB-1): fotos aprovadas + envio sem login.
   const contribSiteKey = publicContribSiteKey();
   const recentPhotos = await listApproved(place.id);
@@ -219,10 +228,11 @@ export default async function AtrativoPage({ params }: { params: { id: string } 
         <div className="mx-auto max-w-4xl space-y-8 px-4 py-8 sm:px-6">
           <nav aria-label={t.common.navigation}>
             <Link
-              href="/atrativos"
+              href={fromGuide ? '/guia' : '/atrativos'}
               className="inline-flex min-h-[44px] items-center gap-1 rounded-lg text-sm font-semibold text-jalapao-primaryDeep underline-offset-4 hover:underline"
             >
-              <span aria-hidden="true">←</span> {t.common.allAttractions}
+              <span aria-hidden="true">←</span>{' '}
+              {fromGuide ? SITE_I18N[lang].guide.back : t.common.allAttractions}
             </Link>
           </nav>
 

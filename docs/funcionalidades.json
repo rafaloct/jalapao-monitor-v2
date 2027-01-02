@@ -548,7 +548,24 @@
         {
           "arquivo": "hub/src/app/guia/page.tsx",
           "contem": "export default"
+        },
+        {
+          "arquivo": "hub/src/app/guia/page.tsx",
+          "contem": "<GuideList"
+        },
+        {
+          "arquivo": "hub/src/app/guia/page.tsx",
+          "contem": "<GuideOffers"
+        },
+        {
+          "arquivo": "hub/src/components/guia/GuideActions.tsx",
+          "contem": "/atrativos?aba=hospedagem#lista"
         }
+      ],
+      "links_visiveis": [
+        "Consultar senha de um grupo",
+        "Mapa dos atrativos",
+        "Pousadas e restaurantes"
       ],
       "desde": "#267"
     },

@@ -3,8 +3,13 @@ import assert from 'node:assert/strict';
 import {
   PORTAL_PROFILES,
   apkDownloadUrl,
+  cameFromGuide,
+  groupByMunicipio,
   guideOrder,
   guideSummary,
+  isMeasured,
+  toGuideCard,
+  withLiveSituations,
   parseStoredProfile,
   isTouristAppHost,
 } from '../src/lib/portal';
@@ -101,6 +106,42 @@ describe('portal: visão do guia', () => {
       card('E', 'livre'),
     ]);
     assert.deepEqual(s, { total: 5, withQueue: 2, queuePax: 12, full: 1, unmeasured: 2 });
+  });
+});
+
+describe('portal: visão do guia ao vivo', () => {
+  it('a atualização muda número, ordem e seção juntos', () => {
+    const cards = [card('A', 'movimentado', 4), card('B', 'sem_registro')].map(toGuideCard);
+    assert.equal(isMeasured(cards[1]), false);
+    const lotado = { ...cards[1].situation, level: 'lotado' as const, queueGroups: 3, queuePax: 21 };
+    const live = guideOrder(withLiveSituations(cards, { b: lotado }));
+    assert.deepEqual(live.map((c) => c.title), ['B', 'A']);
+    assert.ok(isMeasured(live[0]));
+    assert.deepEqual(guideSummary(live), { total: 2, withQueue: 2, queuePax: 25, full: 1, unmeasured: 0 });
+    // Quem não veio na resposta mantém a última situação conhecida.
+    assert.equal(live[1].situation.queuePax, 4);
+  });
+
+  it('o cartão do guia não leva foto nem texto longo para o navegador', () => {
+    assert.ok(!('visual' in toGuideCard(card('A', 'livre'))));
+  });
+
+  it('agrupa por município em ordem alfabética, sem município no fim', () => {
+    const groups = groupByMunicipio([
+      { municipio: null },
+      { municipio: 'São Félix do Tocantins' },
+      { municipio: 'Mateiros' },
+      { municipio: 'Mateiros' },
+    ]);
+    assert.deepEqual(groups.map((g) => [g.municipio, g.cards.length]), [
+      ['Mateiros', 2], ['São Félix do Tocantins', 1], [null, 1],
+    ]);
+  });
+
+  it('só ?de=guia oferece a volta à visão do guia', () => {
+    assert.equal(cameFromGuide('guia'), true);
+    assert.equal(cameFromGuide(['guia', 'x']), true);
+    for (const v of [undefined, '', 'turista', '//exemplo.org']) assert.equal(cameFromGuide(v), false);
   });
 });
 

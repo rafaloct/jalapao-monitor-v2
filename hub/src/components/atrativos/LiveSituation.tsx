@@ -9,7 +9,7 @@
  * bateria e dados — mesmo padrão do visor da fila.
  */
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   hasMeasurementToday,
   type AttractionSituation,
@@ -29,7 +29,12 @@ interface LiveState {
   failed: boolean;
 }
 
-const LiveContext = createContext<LiveState | null>(null);
+interface LiveContextValue extends LiveState {
+  /** Busca agora, sem esperar o próximo ciclo; falha vira `failed`, nunca exceção. */
+  refresh: () => Promise<void>;
+}
+
+const LiveContext = createContext<LiveContextValue | null>(null);
 
 export function LiveSituationProvider({
   initial,
@@ -41,6 +46,8 @@ export function LiveSituationProvider({
   children: ReactNode;
 }) {
   const [state, setState] = useState<LiveState>({ situacoes: initial, updatedAt: initialUpdatedAt, failed: false });
+  const loadRef = useRef<() => Promise<void>>(async () => {});
+  const refresh = useCallback(() => loadRef.current(), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -60,6 +67,7 @@ export function LiveSituationProvider({
         if (!cancelled) setState((prev) => (prev.failed ? prev : { ...prev, failed: true }));
       }
     };
+    loadRef.current = load;
     let id: ReturnType<typeof setInterval> | null = setInterval(() => void load(), REFRESH_MS);
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
@@ -97,11 +105,12 @@ export function LiveSituationProvider({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return <LiveContext.Provider value={state}>{children}</LiveContext.Provider>;
+  const value = useMemo(() => ({ ...state, refresh }), [state, refresh]);
+  return <LiveContext.Provider value={value}>{children}</LiveContext.Provider>;
 }
 
 /** Estado ao vivo inteiro — o mapa recolore os marcadores com a mesma atualização da lista. */
-export function useLiveSituations(): LiveState | null {
+export function useLiveSituations(): LiveContextValue | null {
   return useContext(LiveContext);
 }
 
@@ -224,14 +233,14 @@ export function OfflineDataSeal({ onDark = false }: { onDark?: boolean }) {
  * Hora da última atualização que deu certo. Com sinal fraco a busca falha e
  * o dado fica velho: o selo sem conexão é o aviso disso para o turista.
  */
-export function UpdatedAt() {
+export function UpdatedAt({ onDark = false }: { onDark?: boolean } = {}) {
   const ctx = useContext(LiveContext);
   const { t } = useAtrativosLang();
   const time = timeBRT(ctx?.updatedAt);
   if (!time) return null;
-  if (ctx?.failed) return <OfflineDataSeal />;
+  if (ctx?.failed) return <OfflineDataSeal onDark={onDark} />;
   return (
-    <p className="text-xs text-jalapao-textMuted" aria-live="polite">
+    <p className={`text-xs ${onDark ? 'text-white/85' : 'text-jalapao-textMuted'}`} aria-live="polite">
       {interpolate(t.situation.updatedAt, { time })}
     </p>
   );

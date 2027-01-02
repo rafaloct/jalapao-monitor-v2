@@ -5,7 +5,7 @@
  * situação pública, quem trabalha num posto baixa o app, a coordenação vai
  * ao painel. Funções puras, testadas em tests/portal.test.ts.
  */
-import type { AttractionCard, SituationLevel } from './public-attractions';
+import type { AttractionCard, AttractionSituation, SituationLevel } from './public-attractions';
 
 export type PortalProfileId = 'turista' | 'guia' | 'posto' | 'gestao' | 'telao';
 
@@ -73,17 +73,59 @@ const GUIDE_LEVEL_ORDER: Record<SituationLevel, number> = {
   fechado: 4,
 };
 
+/** O que a visão do guia leva ao navegador por atrativo: sem foto nem texto longo (4G fraco). */
+export type GuideCard = Pick<AttractionCard, 'id' | 'name' | 'title' | 'type' | 'municipio' | 'situation'>;
+
+export function toGuideCard(c: AttractionCard): GuideCard {
+  return { id: c.id, name: c.name, title: c.title, type: c.type, municipio: c.municipio, situation: c.situation };
+}
+
+/** Sem registro recente e fechado não são medida: nunca contam como "sem fila". */
+export function isMeasured(c: Pick<AttractionCard, 'situation'>): boolean {
+  return GUIDE_LEVEL_ORDER[c.situation.level] <= 2;
+}
+
+/** Cartões com a situação da última atualização; quem não veio nela mantém a que tinha. */
+export function withLiveSituations(
+  cards: readonly GuideCard[],
+  live: Readonly<Record<string, AttractionSituation>> | undefined,
+): GuideCard[] {
+  return cards.map((c) => (live?.[c.id] ? { ...c, situation: live[c.id] } : c));
+}
+
+/** Grupos por município em ordem alfabética; sem município por último. */
+export function groupByMunicipio<T extends Pick<AttractionCard, 'municipio'>>(
+  cards: readonly T[],
+): { municipio: string | null; cards: T[] }[] {
+  const groups = new Map<string | null, T[]>();
+  for (const c of cards) groups.set(c.municipio, [...(groups.get(c.municipio) ?? []), c]);
+  return Array.from(groups, ([municipio, list]) => ({ municipio, cards: list })).sort((a, b) => {
+    if (a.municipio === null || b.municipio === null) return a.municipio === b.municipio ? 0 : a.municipio === null ? 1 : -1;
+    return a.municipio.localeCompare(b.municipio, 'pt-BR');
+  });
+}
+
+/**
+ * Quem sai da visão do guia leva `?de=guia` para a tela de destino oferecer
+ * a volta; sem isso ficha e fila devolvem o guia à lista do turista.
+ */
+export const GUIDE_ORIGIN = 'guia';
+
+export function cameFromGuide(de: string | string[] | undefined): boolean {
+  return (Array.isArray(de) ? de[0] : de) === GUIDE_ORIGIN;
+}
+
 /**
  * Ordem da visão do guia: primeiro onde a fila é maior (é o que muda o
  * roteiro), depois pela situação, e por fim pelo nome. Locais sem registro e
  * fechados ficam no fim para não parecerem opção boa.
  */
-export function guideOrder(cards: readonly AttractionCard[]): AttractionCard[] {
+export function guideOrder<T extends Pick<AttractionCard, 'title' | 'situation'>>(cards: readonly T[]): T[] {
   return [...cards].sort((a, b) => {
     const la = GUIDE_LEVEL_ORDER[a.situation.level];
     const lb = GUIDE_LEVEL_ORDER[b.situation.level];
-    const aMeasured = la <= 2;
-    const bMeasured = lb <= 2;
+    const aMeasured = isMeasured(a);
+    const bMeasured = isMeasured(b);
     if (aMeasured !== bMeasured) return aMeasured ? -1 : 1;
     if (aMeasured && b.situation.queuePax !== a.situation.queuePax) {
       return b.situation.queuePax - a.situation.queuePax;
@@ -101,7 +143,7 @@ export interface GuideSummary {
   unmeasured: number;
 }
 
-export function guideSummary(cards: readonly AttractionCard[]): GuideSummary {
+export function guideSummary(cards: readonly Pick<AttractionCard, 'situation'>[]): GuideSummary {
   let withQueue = 0;
   let queuePax = 0;
   let full = 0;
@@ -110,7 +152,7 @@ export function guideSummary(cards: readonly AttractionCard[]): GuideSummary {
     if (c.situation.queueGroups > 0) withQueue++;
     queuePax += c.situation.queuePax;
     if (c.situation.level === 'lotado') full++;
-    if (c.situation.level === 'sem_registro' || c.situation.level === 'fechado') unmeasured++;
+    if (!isMeasured(c)) unmeasured++;
   }
   return { total: cards.length, withQueue, queuePax, full, unmeasured };
 }
