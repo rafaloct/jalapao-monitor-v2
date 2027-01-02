@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { PAGINAS, conhecida, copiaPronta, primeiraVisita, recarregarSemRede } from './guia-sem-sinal';
+import { PAGINAS, conhecida, copiaPronta, diaDeTeste, primeiraVisita, primeiraVisitaCom, recarregarSemRede } from './guia-sem-sinal';
 
 /** Visão do guia sem sinal: aberta uma vez com internet, continua valendo na estrada. */
 const CEICA = 'gc8g1v2cvo6kj82';
@@ -8,10 +8,11 @@ const VELHA = 'szmnj01fymt9rxn';
 test('recarregar sem rede: abre com o último dado, a hora dele e a lista funcionando', async ({ page, context }) => {
   const erros: string[] = [];
   page.on('pageerror', (e) => erros.push(e.message));
-  await primeiraVisita(page);
+  const dia = diaDeTeste();
+  await primeiraVisitaCom(page, `${dia}T12:00:00`, `${dia}T12:10:00`);
   await recarregarSemRede(page, context);
 
-  await expect(conhecida(page).getByRole('status')).toContainText(/Sem conexão\. Dados de hoje às \d{2}:\d{2}\./);
+  await expect(conhecida(page).getByRole('status')).toContainText('Sem conexão. Dados de hoje às 12:00.');
   await expect(conhecida(page)).toContainText('Fila em 1 atrativo');
   await expect(page.getByText(/Atualizado às/)).toHaveCount(0);
   await expect(page.getByText('Resumo de agora')).toHaveCount(0);
@@ -56,6 +57,21 @@ test('vale o último dado recebido com a página aberta, não o da hora em que e
   await recarregarSemRede(page, context);
   await expect(conhecida(page)).toContainText('Fila em 2 atrativos');
   await expect(conhecida(page)).toContainText('21 pessoas');
+});
+
+test('dia do dado: muda à meia-noite de Brasília, não à de UTC', async ({ page, context }) => {
+  const dia = diaDeTeste();
+  const [, mes, d] = dia.split('-');
+  const selo = conhecida(page).getByRole('status');
+  // Dez minutos entre o dado e o relógio, com a meia-noite no meio: outro dia.
+  await primeiraVisitaCom(page, `${dia}T23:54:00`, `${diaDeTeste(1)}T00:04:00`);
+  await recarregarSemRede(page, context);
+  await expect(selo).toContainText(`Sem conexão. Dados de ${d}/${mes} às 23:54.`);
+
+  // Um minuto antes da virada ainda é hoje, e em UTC já é o dia seguinte.
+  await page.clock.setFixedTime(new Date(`${dia}T23:59:00-03:00`));
+  await page.reload();
+  await expect(selo).toContainText('Sem conexão. Dados de hoje às 23:54.');
 });
 
 test('dado de ontem traz o dia, e a oferta vencida some', async ({ page, context }) => {
@@ -206,7 +222,7 @@ test('/atrativos continua abrindo sem rede, com o selo do dado', async ({ page, 
   await page.reload();
   await copiaPronta(page, '/atrativos');
   await recarregarSemRede(page, context);
-  await expect(page.getByText(/dados de \d{2}:\d{2} \(sem conexão\)/).first()).toBeVisible();
+  await expect(page.getByText(/dados de (\d{2}\/\d{2} às )?\d{2}:\d{2} \(sem conexão\)/).first()).toBeVisible();
   await expect(page.getByText('Cachoeira da Velha').first()).toBeVisible();
   await page.goto('/atrativos/termos');
   await expect(page.getByRole('heading', { name: 'Sem conexão com a internet' })).toBeVisible();

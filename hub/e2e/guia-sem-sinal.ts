@@ -25,3 +25,34 @@ export async function recarregarSemRede(page: Page, context: BrowserContext) {
 }
 
 export const conhecida = (page: Page) => page.getByRole('region', { name: 'Última situação conhecida' });
+
+/** Dia futuro em Brasília, "2027-01-04": sempre depois do dado que o servidor pôs na página. */
+export function diaDeTeste(mais = 0): string {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(Date.now() + (2 + mais) * 24 * 3600_000);
+}
+
+/**
+ * Escolhe a hora do último dado e a do relógio do aparelho. Com a hora real, o
+ * mesmo teste dizia "hoje" ou "01/01" conforme a hora em que rodava.
+ */
+export async function dadoERelogio(page: Page, dado: string, relogio: string) {
+  const { situacoes } = await (await page.request.get('/api/atrativos/situacao')).json();
+  await page.clock.setFixedTime(new Date(`${relogio}-03:00`));
+  await page.route('**/api/atrativos/situacao', (r) =>
+    r.fulfill({ json: { situacoes, generatedAt: new Date(`${dado}-03:00`).toISOString() } }),
+  );
+}
+
+/** Primeira visita com a hora do dado e a do aparelho escolhidas; volta com o dado já guardado. */
+export async function primeiraVisitaCom(page: Page, dado: string, relogio: string) {
+  await dadoERelogio(page, dado, relogio);
+  await primeiraVisita(page);
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const guardado = await (await caches.open('jalapao-situacao-v1')).match('/api/atrativos/situacao');
+        return guardado ? (await guardado.json()).generatedAt : null;
+      }),
+    )
+    .toBe(new Date(`${dado}-03:00`).toISOString());
+}

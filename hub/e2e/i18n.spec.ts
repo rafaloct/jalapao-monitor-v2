@@ -91,7 +91,10 @@ async function abrir(page: Page, rota: string, lang: Lang, base = '') {
   await page.goto(url.toString());
   await page.evaluate(() => document.fonts.ready);
   if (rota.startsWith('/tv')) await expect(page.locator('main')).toBeVisible({ timeout: 15_000 });
-  else if (rota.startsWith('/fila/')) await expect(page.locator('main')).toBeVisible();
+  else if (rota.startsWith('/fila/')) {
+    // O bloco "na região" chega depois da posição: sem esperar, o texto dele só era conferido às vezes.
+    await expect(page.locator('main .leaflet-container')).toBeVisible({ timeout: 15_000 });
+  }
   else if (rota.startsWith('/conta/')) await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   else if (/^\/atrativos(\/(gc8|\?|$)|$)/.test(rota) && !rota.includes('hospedagem')) {
     await expect(page.locator('.leaflet-container').first()).toBeVisible({ timeout: 15_000 });

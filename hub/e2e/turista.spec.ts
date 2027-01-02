@@ -139,7 +139,7 @@ test.describe('páginas do turista (celular)', () => {
     // Voltar para a aba força uma atualização imediata.
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     // Selo (#268): a hora do último dado que chegou, denunciando o cache.
-    await expect(page.getByText(/dados de \d{2}:\d{2} \(sem conexão\)/).first()).toBeVisible();
+    await expect(page.getByText(/dados de (\d{2}\/\d{2} às )?\d{2}:\d{2} \(sem conexão\)/).first()).toBeVisible();
     await expect(page.locator('dt', { hasText: 'Na água agora' }).locator('xpath=following-sibling::dd[1]')).toContainText(
       /^\s*4\s*banhistas/,
     );
@@ -543,7 +543,7 @@ test.describe('servidor de dados fora do ar: falha não é vazio', () => {
     await esperarAtualizacaoAoVivo(page);
     await pocketbase(request, 'down');
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-    await expect(page.getByText(/dados de \d{2}:\d{2} \(sem conexão\)/).first()).toBeVisible();
+    await expect(page.getByText(/dados de (\d{2}\/\d{2} às )?\d{2}:\d{2} \(sem conexão\)/).first()).toBeVisible();
     await expect(page.getByText(/^Atualizado às/)).toHaveCount(0);
     await expect(page.locator('dt', { hasText: 'Na água agora' }).locator('xpath=following-sibling::dd[1]')).toContainText(
       /^\s*4\s*banhistas/,
@@ -742,7 +742,7 @@ test.describe('capa e luz do dia (#507)', () => {
       // Rede cortada no navegador, sem busca antes: com page.route, uma resposta
       // boa ainda em curso (ou fora da interceptação) apagava o selo às vezes.
       await context.setOffline(true);
-      await expect(faixa.getByText(/dados de \d{2}:\d{2} \(sem conexão\)/)).toBeVisible();
+      await expect(faixa.getByText(/dados de (\d{2}\/\d{2} às )?\d{2}:\d{2} \(sem conexão\)/)).toBeVisible();
     });
 
     test('abre o atrativo e não aparece na aba de hospedagem', async ({ page }) => {

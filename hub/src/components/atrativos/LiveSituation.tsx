@@ -16,7 +16,7 @@ import {
   type SituationLevel,
 } from '@/lib/public-attractions';
 import { lastKnownSituation, rememberSituation } from '@/lib/sw-atrativos-cache';
-import { dateBRTStr, fmtTimeBRT, offlineDataLabel, todayBRT } from '@/lib/tz';
+import { dateBRTStr, fmtTimeBRT, isTodayBRT, offlineDataLabel } from '@/lib/tz';
 import { situationMarkerSvg } from '@/lib/situation-colors';
 import { atrativosUnitLabel, formatDayMonth, interpolate, type AtrativosLang } from '@/lib/atrativos-i18n';
 import { useAtrativosLang } from './AtrativosLang';
@@ -87,15 +87,17 @@ export function LiveSituationProvider({
     const markFailed = () => {
       if (cancelled) return;
       setState((prev) => (prev.failed ? prev : { ...prev, failed: true, stale: true }));
-      // A cópia da página pode ser mais velha que o último dado que chegou com ela aberta.
-      void lastKnownSituation().then((known) => {
-        if (cancelled || !known) return;
-        setState((prev) =>
-          prev.failed && Date.parse(known.generatedAt) > Date.parse(prev.updatedAt)
-            ? { situacoes: known.situacoes, updatedAt: known.generatedAt, failed: true, stale: true }
-            : prev,
-        );
-      });
+      void showLastKnown();
+    };
+    // A cópia da página pode ser mais velha que o último dado que chegou com ela aberta.
+    const showLastKnown = async () => {
+      const known = await lastKnownSituation();
+      if (cancelled || !known) return;
+      setState((prev) =>
+        prev.stale && Date.parse(known.generatedAt) > Date.parse(prev.updatedAt)
+          ? { ...prev, situacoes: known.situacoes, updatedAt: known.generatedAt }
+          : prev,
+      );
     };
     loadRef.current = load;
     let id: ReturnType<typeof setInterval> | null = setInterval(() => void load(), REFRESH_MS);
@@ -120,7 +122,10 @@ export function LiveSituationProvider({
     // <hora velha>" por até um minuto, e sem conexão o selo nunca chegaria
     // antes do primeiro ciclo. Página fresca do servidor não paga a busca.
     const initialMs = Date.parse(initialUpdatedAt);
-    if (Date.now() - initialMs > STALE_MS) setState((prev) => ({ ...prev, stale: true }));
+    if (Date.now() - initialMs > STALE_MS) {
+      setState((prev) => ({ ...prev, stale: true }));
+      void showLastKnown();
+    }
     if (!navigator.onLine) onOffline();
     // Com o worker no controle, até a página "fresca" pode ser cópia: o aparelho
     // se diz conectado e nada passa.
@@ -255,7 +260,7 @@ function timeBRT(iso: string | null | undefined): string | null {
 /** "01/01" quando o dado não é de hoje (BRT): só a hora faria o de ontem passar por recente. */
 export function dayIfNotToday(iso: string | null | undefined, lang: AtrativosLang): string | null {
   const d = new Date(iso ?? '');
-  if (Number.isNaN(d.getTime()) || dateBRTStr(d) === todayBRT()) return null;
+  if (Number.isNaN(d.getTime()) || isTodayBRT(d)) return null;
   return formatDayMonth(dateBRTStr(d), lang);
 }
 

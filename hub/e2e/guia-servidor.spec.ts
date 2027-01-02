@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { conhecida, primeiraVisita, recarregarSemRede } from './guia-sem-sinal';
+import { conhecida, diaDeTeste, primeiraVisita, primeiraVisitaCom, recarregarSemRede } from './guia-sem-sinal';
 
 /**
  * Visão do guia com o servidor de dados fora do ar ou lento. O PocketBase falso
@@ -35,13 +35,15 @@ test('servidor fora do ar não apaga a cópia com dados', async ({ page, context
 });
 
 test('sinal que conecta e não entrega: a cópia entra em segundos, com a hora do dado', async ({ page, request }) => {
-  await primeiraVisita(page);
-  await page.clock.setFixedTime(new Date(Date.now() + 10 * 60_000));
+  const dia = diaDeTeste();
+  await primeiraVisitaCom(page, `${dia}T12:00:00`, `${dia}T12:10:00`);
+  // Daqui em diante a situação também vem do servidor lento.
+  await page.unroute('**/api/atrativos/situacao');
   await request.post(`${MOCK_PB}/__e2e/lento`);
   try {
     const inicio = Date.now();
     await page.reload({ waitUntil: 'commit' });
-    await expect(conhecida(page).getByRole('status')).toContainText(/Dados de hoje às \d{2}:\d{2}/, { timeout: 9_000 });
+    await expect(conhecida(page).getByRole('status')).toContainText('Dados de hoje às 12:00', { timeout: 9_000 });
     expect(Date.now() - inicio).toBeLessThan(9_000);
   } finally {
     await request.post(`${MOCK_PB}/__e2e/rapido`);
