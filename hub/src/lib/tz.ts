@@ -117,6 +117,14 @@ export function fmtTimeBRT(d: Date | null | undefined): string {
 }
 
 /**
+ * O instante cai no dia de hoje em Brasília? A virada é à meia-noite BRT
+ * (03:00 UTC), seja qual for o fuso do servidor ou do aparelho.
+ */
+export function isTodayBRT(d: Date, now: Date = new Date()): boolean {
+  return dateBRTStr(d) === dateBRTStr(now);
+}
+
+/**
  * Selo de dado velho sem conexão (#268): "dados de 14:32 (sem conexão)".
  * A hora é a da última atualização que deu certo, em BRT — nunca a de agora,
  * para a cópia em cache não parecer medida ao vivo. null sem hora válida.

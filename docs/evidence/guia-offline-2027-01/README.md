@@ -9,7 +9,7 @@ e a hora dele. Estende o worker de `/atrativos` (`hub/public/sw-atrativos.js`,
 
 | Cache | Conteúdo | Quando muda |
 |---|---|---|
-| `jalapao-atrativos-v2` | Páginas: o guia, fichas abertas a partir dele e as de `/atrativos` já visitadas | Guia: a cada abertura com rede e a cada 10 min com a página aberta. Troca de idioma apaga e refaz |
+| `jalapao-atrativos-v2` | Páginas: o guia, fichas abertas a partir dele e as de `/atrativos` já visitadas | Guia: a cada abertura com rede e a cada 10 min com a página aberta. Troca de idioma apaga e refaz, só se o servidor responder |
 | `jalapao-estaticos-v1` | JavaScript, estilos, fontes e logos | Arquivo com hash não muda. Passando de 200, saem os que nenhuma página guardada usa |
 | `jalapao-situacao-v1` | Última resposta de `/api/atrativos/situacao` | A cada resposta boa (1 min com a página aberta) |
 
@@ -28,7 +28,7 @@ Cerca de 1 MB depois da primeira visita ao guia.
   200 e fica fora; página incompleta ou sem todos os arquivos também.
 - **O que exige rede avisa no lugar** (senha, início) em PT/EN/ES, sem sair da
   página. Ficha que não foi guardada mostra a página sem conexão, com a volta.
-- **Sinal de volta:** busca na hora, troca o dado, pede ofertas e lista ao
+- **Sinal de volta:** busca na hora (ou em até 15 s, se o aparelho não avisar), troca o dado, pede ofertas e lista ao
   servidor e renova a cópia. Se o site mudou de versão, a página passa para a nova.
 
 ## Evidência

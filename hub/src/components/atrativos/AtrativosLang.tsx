@@ -59,10 +59,12 @@ export function AtrativosLangProvider({
       document.cookie = `${ATRATIVOS_LANG_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
       document.documentElement.lang = atrativosLocale(next);
       setLangState(next);
-      // As cópias offline foram guardadas no idioma anterior.
-      void dropCachedPages();
-      // Sem rede o refresh viraria navegação para a tela de erro do navegador.
-      if (navigator.onLine) router.refresh();
+      // As cópias offline foram guardadas no idioma anterior. Sem resposta do
+      // servidor o refresh viraria navegação: cairia no erro do navegador ou, com
+      // cópia no idioma antigo, recarregaria a página sem parar.
+      void dropCachedPages().then((reached) => {
+        if (reached) router.refresh();
+      });
     },
     [fixed, router],
   );

@@ -144,7 +144,8 @@ async function guideResponse(event, cache, url) {
 }
 
 async function touristResponse(event, cache, url) {
-  const cached = await matchPage(cache, url);
+  // Aberta pelo endereço, com rede, vale a do servidor: a cópia pode estar em outro idioma.
+  const cached = url.pathname === OFFLINE_URL ? undefined : await matchPage(cache, url);
   const network = fetch(event.request).then((response) => {
     if (url.pathname !== OFFLINE_URL) event.waitUntil(putPage(cache, url, response.clone()).catch(() => {}));
     return response;

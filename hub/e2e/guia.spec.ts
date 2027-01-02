@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { dadoERelogio, diaDeTeste } from './guia-sem-sinal';
 
 /** Visão do guia de ponta a ponta: portal → situação → ficha ou senha → volta. */
 const CEICA = 'gc8g1v2cvo6kj82';
@@ -54,11 +55,14 @@ test('atualização ao vivo muda resumo, seção, fila e ordem juntos', async ({
 });
 
 test('sem rede: mantém os números e diz de que hora são', async ({ page }) => {
+  const dia = diaDeTeste();
+  await dadoERelogio(page, `${dia}T12:00:00`, `${dia}T12:10:00`);
   await page.goto('/guia');
+  await expect(page.getByText(/Atualizado às 12:00/)).toBeVisible();
   await page.route('**/api/atrativos/situacao', (r) => r.abort());
   await page.getByRole('button', { name: 'Atualizar agora' }).click();
   const resumo = page.getByRole('region', { name: 'Última situação conhecida' });
-  await expect(resumo.getByRole('status')).toContainText(/Sem conexão\. Dados de hoje às \d{2}:\d{2}/);
+  await expect(resumo.getByRole('status')).toContainText('Sem conexão. Dados de hoje às 12:00.');
   await expect(resumo).toContainText('Fila em 1 atrativo');
 });
 

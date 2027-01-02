@@ -385,7 +385,7 @@ export const FILA_I18N: Record<FilaLang, FilaDictionary> = {
     offerSpots: '{count} cupos informativos',
     viewAttractionPage: 'Ver la página del atractivo',
     eventsOriginalNote: 'Programación publicada por el lugar en portugués.',
-    clusterMateirosFervedouros: 'Corredor de fervedouros de Mateiros',
+    clusterMateirosFervedouros: 'Corredor de los fervedouros de Mateiros',
     clusterMateirosDunas: 'Dunas y Parque Estatal del Jalapão',
     clusterSaoFelix: 'São Félix y los fervedouros del sur',
     clusterLizarda: 'Área protegida Rio Novo y norte de Lizarda',
