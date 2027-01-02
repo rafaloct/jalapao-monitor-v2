@@ -1,4 +1,4 @@
-// Pré-carregado no `next start` do e2e (node --import): CPTEC e INMET falsos,
+// Pré-carregado no `next start` do e2e (node --import): CPTEC, INMET e GitHub falsos,
 // para o teste não depender da rede nem do tempo de verdade.
 // E2E_AVISO=1 publica um aviso vigente do INMET; sem ela, nenhum aviso.
 const real = globalThis.fetch;
@@ -31,9 +31,25 @@ const avisos = () => ({
   futuro: [],
 });
 
+// GitHub Release do APK de /baixar: mesma forma da API, valores de teste.
+const release = {
+  tag_name: 'app-v9.8.7',
+  html_url: 'https://github.com/rafaloct/jalapao-monitor-v2/releases/tag/app-v9.8.7',
+  published_at: '2026-12-17T17:38:37Z',
+  assets: [
+    {
+      name: 'jalapao-monitor.apk',
+      size: 92604737,
+      digest: `sha256:${'ab12'.repeat(16)}`,
+      browser_download_url: 'https://github.com/rafaloct/jalapao-monitor-v2/releases/download/app-v9.8.7/jalapao-monitor.apk',
+    },
+  ],
+};
+
 globalThis.fetch = (input, init) => {
   const url = String(input?.url ?? input);
   if (url.startsWith('https://servicos.cptec.inpe.br/')) return Promise.resolve(new Response(previsao()));
   if (url.startsWith('https://apiprevmet3.inmet.gov.br/')) return Promise.resolve(Response.json(avisos()));
+  if (url.startsWith('https://api.github.com/')) return Promise.resolve(Response.json(release));
   return real(input, init);
 };

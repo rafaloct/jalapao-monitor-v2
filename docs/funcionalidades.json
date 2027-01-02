@@ -850,6 +850,34 @@
           "contem": "setLang(option)"
         }
       ]
+    },
+    {
+      "id": "hub.pagina-nao-encontrada",
+      "superficie": "hub",
+      "nome": "404 no idioma da pessoa, com caminhos que funcionam",
+      "onde": "Qualquer endereço inexistente e QR com código em formato inválido",
+      "status": "ativa",
+      "desde": "lote de 02/01/2027",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/app/not-found.tsx",
+          "contem": "export default"
+        }
+      ]
+    },
+    {
+      "id": "hub.baixar.conferencia",
+      "superficie": "hub",
+      "nome": "Versão, data, tamanho e SHA-256 do APK em /baixar",
+      "rota": "/baixar",
+      "status": "ativa",
+      "desde": "lote de 02/01/2027",
+      "ancoras": [
+        {
+          "arquivo": "hub/src/app/baixar/page.tsx",
+          "contem": "data-testid=\"apk-sha256\""
+        }
+      ]
     }
   ]
 }

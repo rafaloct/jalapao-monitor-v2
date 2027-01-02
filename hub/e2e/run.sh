@@ -8,6 +8,8 @@ PORT="${E2E_PORT:-3100}"
 # Segundo hub, mesmo build, com um aviso do INMET vigente (e2e/mock-clima.mjs).
 AVISO_PORT="${E2E_AVISO_PORT:-3101}"
 export NEXT_PUBLIC_PB_URL="http://127.0.0.1:${MOCK_PB_PORT}"
+# Mesmo formato da produção; a resposta do GitHub é falsa (mock-clima.mjs).
+export APP_APK_URL="https://github.com/rafaloct/jalapao-monitor-v2/releases/latest/download/jalapao-monitor.apk"
 LOG="${TMPDIR:-/tmp}"
 
 # Porta ocupada = servidor de outra rodada: os testes falariam com o build

@@ -11,6 +11,16 @@ const pt = {
     backHome: '← Início · trocar perfil',
     noServer: 'Sem conexão com o servidor. Confira a internet e tente de novo.',
   },
+  notFound: {
+    metaTitle: 'Página não encontrada — Jalapão Monitor',
+    title: 'Esta página não existe',
+    body: 'O endereço pode ter mudado ou ter sido digitado errado. Um destes caminhos deve servir:',
+    attractions: 'Ver os atrativos agora',
+    queue: 'Consultar senha da fila',
+    download: 'Baixar o app do posto',
+    home: 'Ir para o início',
+    qr: 'Chegou por um QR do ticket ou da conta? O código pode ter vencido ou saído incompleto: leia de novo ou peça ajuda no local.',
+  },
   portal: {
     metaTitle: 'Jalapão Monitor — situação dos atrativos, fila e app de campo',
     metaDescription:
@@ -236,6 +246,16 @@ const en: SiteDictionary = {
     backHome: '← Home · switch profile',
     noServer: 'No connection to the server. Check your internet and try again.',
   },
+  notFound: {
+    metaTitle: 'Page not found — Jalapão Monitor',
+    title: 'This page does not exist',
+    body: 'The address may have changed or been mistyped. One of these should help:',
+    attractions: 'See the attractions now',
+    queue: 'Check a line ticket',
+    download: 'Download the field app',
+    home: 'Go to the home page',
+    qr: 'Did you scan a QR code on a ticket or a bill? It may have expired or been read incompletely: scan it again or ask for help on site.',
+  },
   portal: {
     metaTitle: 'Jalapão Monitor — attraction status, lines and field app',
     metaDescription:
@@ -456,6 +476,16 @@ const es: SiteDictionary = {
   common: {
     backHome: '← Inicio · cambiar de perfil',
     noServer: 'Sin conexión con el servidor. Revisa internet e inténtalo de nuevo.',
+  },
+  notFound: {
+    metaTitle: 'Página no encontrada — Jalapão Monitor',
+    title: 'Esta página no existe',
+    body: 'La dirección pudo haber cambiado o estar mal escrita. Uno de estos caminos puede servirte:',
+    attractions: 'Ver los atractivos ahora',
+    queue: 'Consultar turno de la fila',
+    download: 'Descargar la app del puesto',
+    home: 'Ir al inicio',
+    qr: '¿Llegaste por un QR del ticket o de la cuenta? El código pudo haber vencido o leerse incompleto: escanéalo otra vez o pide ayuda en el lugar.',
   },
   portal: {
     metaTitle: 'Jalapão Monitor — situación de los atractivos, fila y app de campo',

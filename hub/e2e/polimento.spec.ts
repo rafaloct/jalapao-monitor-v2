@@ -48,4 +48,12 @@ test('TopBar do /painel não colide em tablet paisagem (1024px) nem notebook (12
   const navBox1280 = await nav.boundingBox();
   expect(brandBox1280 && navBox1280).toBeTruthy();
   expect(brandBox1280!.x + brandBox1280!.width).toBeLessThanOrEqual(navBox1280!.x);
+
+  // O último item do menu não pode ficar debaixo de "Início".
+  for (const width of [1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const last = await nav.getByRole('link').last().boundingBox();
+    const home = await page.getByRole('link', { name: 'Início', exact: true }).boundingBox();
+    expect(last!.x + last!.width, `${width}px`).toBeLessThanOrEqual(home!.x);
+  }
 });
