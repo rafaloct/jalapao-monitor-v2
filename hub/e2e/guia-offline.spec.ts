@@ -96,6 +96,32 @@ for (const [idioma, botao, senha, aviso, inicio] of [
   });
 }
 
+test('aparelho se diz conectado e nada passa: trocar de idioma traduz, não recarrega e não perde a cópia', async ({ page, context }) => {
+  await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'onLine', { get: () => true }));
+  await primeiraVisita(page);
+  await recarregarSemRede(page, context);
+  await expect(conhecida(page)).toBeVisible();
+  // Marca na janela: some se a página recarregar por conta própria.
+  const marcar = () => page.evaluate(() => { (window as { marca?: boolean }).marca = true; });
+  const marcada = () => page.evaluate(() => (window as { marca?: boolean }).marca === true);
+  await marcar();
+
+  await page.getByRole('button', { name: 'Inglês', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Guide view' })).toBeVisible();
+  await page.getByRole('link', { name: 'Look up a group’s ticket' }).click();
+  await expect(page.getByText('needs internet')).toBeVisible();
+  await page.waitForTimeout(1500);
+  expect(await marcada()).toBe(true);
+
+  // A cópia está em português e a escolha é inglês: abre traduzida, sem laço.
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: 'Guide view' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Last known status' })).toBeVisible();
+  await marcar();
+  await page.waitForTimeout(1500);
+  expect(await marcada()).toBe(true);
+});
+
 test('ficha já aberta funciona sem rede; a que não foi guardada explica e volta ao guia', async ({ page, context }) => {
   await primeiraVisita(page);
   const lista = page.getByRole('region', { name: 'Todos os atrativos' });

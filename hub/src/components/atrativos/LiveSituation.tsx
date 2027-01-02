@@ -22,6 +22,8 @@ import { atrativosUnitLabel, formatDayMonth, interpolate, type AtrativosLang } f
 import { useAtrativosLang } from './AtrativosLang';
 
 const REFRESH_MS = 60_000;
+/** Sem sinal, tenta mais vezes: nem todo aparelho avisa quando a rede volta. */
+const RETRY_MS = 15_000;
 /** Sinal que conecta e não entrega: desiste, para o dado velho ganhar o aviso. */
 const FETCH_TIMEOUT_MS = 10_000;
 /** Dado que perdeu três ciclos não é mais "agora", mesmo antes de a busca falhar. */
@@ -139,6 +141,15 @@ export function LiveSituationProvider({
     // initialUpdatedAt é o carimbo da entrega do servidor; só vale na abertura.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const { failed } = state;
+  useEffect(() => {
+    if (!failed) return;
+    const id = setInterval(() => {
+      if (document.visibilityState === 'visible') void loadRef.current();
+    }, RETRY_MS);
+    return () => clearInterval(id);
+  }, [failed]);
 
   const value = useMemo(() => ({ ...state, refresh }), [state, refresh]);
   return <LiveContext.Provider value={value}>{children}</LiveContext.Provider>;

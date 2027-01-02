@@ -7,6 +7,8 @@ export const GUIDE_SCOPE = '/guia';
 
 /** Última situação recebida, sempre com a hora dela. Fora do prefixo: não depende do idioma. */
 const SITUATION_CACHE = 'jalapao-situacao-v1';
+/** Espera por uma resposta do servidor antes de tratar o sinal como ausente. */
+const PROBE_MS = 10_000;
 const SITUATION_URL = '/api/atrativos/situacao';
 
 export interface KnownSituation {
@@ -89,20 +91,34 @@ export async function keepPageOffline(path: string, maxAgeMs = 60_000): Promise<
  * primeiro com a cópia guardada: sem isto, a próxima visita abriria no idioma
  * anterior. A página offline é buscada de novo, já no idioma escolhido, e o
  * guia aberto volta a ter cópia.
+ *
+ * Só apaga depois que o servidor responde: na estrada o aparelho pode se dizer
+ * conectado sem nada passar, e as cópias são tudo o que há para mostrar.
+ * Devolve se o servidor respondeu.
  */
-export async function dropCachedPages(): Promise<void> {
-  if (typeof caches === 'undefined') return;
+export async function dropCachedPages(): Promise<boolean> {
+  if (!navigator.onLine) return false;
+  let offlinePage: Response;
   try {
-    // Sem rede as cópias são tudo o que há para mostrar: ficam.
-    if (!navigator.onLine) return;
+    offlinePage = await fetch(TWA_OFFLINE_PATH, {
+      cache: 'reload',
+      ...(typeof AbortSignal.timeout === 'function' ? { signal: AbortSignal.timeout(PROBE_MS) } : {}),
+    });
+    if (!offlinePage.ok) return false;
+  } catch {
+    return false;
+  }
+  if (typeof caches === 'undefined') return true;
+  try {
     for (const name of await caches.keys()) {
       if (!name.startsWith(CACHE_PREFIX)) continue;
       const cache = await caches.open(name);
       for (const request of await cache.keys()) await cache.delete(request);
-      await cache.add(new Request(TWA_OFFLINE_PATH, { cache: 'reload' }));
+      await cache.put(TWA_OFFLINE_PATH, offlinePage.clone());
     }
     if (window.location.pathname === GUIDE_SCOPE) await keepPageOffline(GUIDE_SCOPE);
   } catch {
     // Cache indisponível (modo privado): nada a limpar.
   }
+  return true;
 }

@@ -479,7 +479,9 @@ function FitBounds({
     fittedKeyRef.current = key;
     if (!kiosk && !anchorSlug && !focusClusterId) { const w = window.innerWidth; map.setView([-10.46, -46.95], w >= 900 ? 10 : w >= 600 ? 9 : 8, { animate: false }); return; } const territory = L.latLngBounds([-10.95, -47.7], [-10.0, -46.25]); const inTerritory = scoped.filter((m) => territory.contains([m.lat, m.lon])); const framed = focusClusterId || inTerritory.length < 2 ? scoped : inTerritory; const bounds = L.latLngBounds(framed.map((m) => [m.lat, m.lon] as [number, number]));
     // Âncora fora do cluster continua visível no enquadramento com folga fixa em pixels.
-    map.fitBounds(bounds, { padding: [32, 32], maxZoom: 13 });
+    // Sem animação fora do telão: sair da ficha no meio dela quebrava o Leaflet
+    // (o fim da transição procura um mapa que já saiu da página).
+    map.fitBounds(bounds, { padding: [32, 32], maxZoom: 13, ...(kiosk ? {} : { animate: false }) });
   }, [map, markers, anchorSlug, focusClusterId, kiosk]);
   return null;
 }
