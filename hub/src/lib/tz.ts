@@ -124,11 +124,13 @@ export function fmtTimeBRT(d: Date | null | undefined): string {
 export function offlineDataLabel(
   d: Date | string | null | undefined,
   template = 'dados de {time} (sem conexão)',
+  /** Dia do dado já no idioma da página, para modelos com `{date}`. */
+  day = '',
 ): string | null {
   if (!d) return null;
   const date = typeof d === 'string' ? new Date(d) : d;
   if (Number.isNaN(date.getTime())) return null;
-  return template.replace('{time}', fmtTimeBRT(date));
+  return template.replace('{date}', day).replace('{time}', fmtTimeBRT(date));
 }
 
 /** Formata data em BRT: "2026-03-20". */

@@ -26,7 +26,7 @@ Após o teste de campo (25/03/2026), novas observações devem ser adicionadas a
 ## Prioridade Média
 
 - [ ] **Histórico de capacidade:** Registrar quando a capacidade de um local foi alterada pelo gestor, para análise histórica correta.
-- [ ] **Modo offline do Hub:** service workers só nas páginas públicas (`/atrativos`, fila); painel do coordenador offline segue pendente.
+- [ ] **Modo offline do Hub:** service workers só nas páginas públicas (`/atrativos`, `/guia`, fila); painel do coordenador offline segue pendente.
 - [ ] **Configuração de ciclo de banho por fervedouro:** Atualmente hardcoded em 20min. Tornar configurável por local via GestorScreen.
 - [ ] **Internacionalização:** Hub público pt/en/es (`/atrativos`, fila); EN para operador de tablet segue pendente.
 

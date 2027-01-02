@@ -44,6 +44,7 @@ const pt = {
   situation: {
     label: 'Situação agora',
     srPrefix: 'Situação agora: ',
+    srPrefixStale: 'Última situação conhecida: ',
     livre: 'Livre',
     movimentado: 'Movimentado',
     lotado: 'Lotado',
@@ -265,6 +266,7 @@ const pt = {
       'Para ver a situação de agora de cada atrativo, o app precisa de internet. Confira o sinal ou o Wi-Fi e tente de novo.',
     retry: 'Tentar de novo',
     dataSeal: 'dados de {time} (sem conexão)',
+    dataSealDate: 'dados de {date} às {time} (sem conexão)',
   },
   weather: {
     regionTitle: 'Clima na região',
@@ -415,6 +417,7 @@ export const ATRATIVOS_I18N: Record<AtrativosLang, AtrativosDictionary> = {
     situation: {
       label: 'Status now',
       srPrefix: 'Status now: ',
+      srPrefixStale: 'Last known status: ',
       livre: 'Available',
       movimentado: 'Busy',
       lotado: 'Full',
@@ -635,6 +638,7 @@ export const ATRATIVOS_I18N: Record<AtrativosLang, AtrativosDictionary> = {
         'The app needs internet to show how each attraction is right now. Check your signal or Wi-Fi and try again.',
       retry: 'Try again',
       dataSeal: 'data from {time} (offline)',
+      dataSealDate: 'data from {date}, {time} (offline)',
     },
     weather: {
       regionTitle: 'Weather in the region',
@@ -780,6 +784,7 @@ export const ATRATIVOS_I18N: Record<AtrativosLang, AtrativosDictionary> = {
     situation: {
       label: 'Situación ahora',
       srPrefix: 'Situación ahora: ',
+      srPrefixStale: 'Última situación conocida: ',
       livre: 'Libre',
       movimentado: 'Concurrido',
       lotado: 'Lleno',
@@ -1001,6 +1006,7 @@ export const ATRATIVOS_I18N: Record<AtrativosLang, AtrativosDictionary> = {
         'Para ver la situación actual de cada atractivo, la app necesita internet. Revisa la señal o el Wi-Fi e inténtalo de nuevo.',
       retry: 'Intentar de nuevo',
       dataSeal: 'datos de las {time} (sin conexión)',
+      dataSealDate: 'datos del {date} a las {time} (sin conexión)',
     },
     weather: {
       regionTitle: 'El tiempo en la región',

@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 import { InstitutionalFooter } from '@/components/InstitutionalFooter';
+import { AtrativosServiceWorker } from '@/components/atrativos/AtrativosServiceWorker';
 import { LiveSituationProvider } from '@/components/atrativos/LiveSituation';
 import { GuideActions } from '@/components/guia/GuideActions';
 import { GuideList, GuideVerdict } from '@/components/guia/GuideBoard';
 import { GuideHeader } from '@/components/guia/GuideHeader';
 import { GuideOffers } from '@/components/guia/GuideOffers';
+import { GuideOfflineCopy } from '@/components/guia/GuideOfflineCopy';
 import { GuideRetry } from '@/components/guia/GuideRetry';
 import { currentAtrativosLang } from '@/lib/atrativos-lang-server';
 import { fetchActivePublicOffers, type PublicDailyOffer } from '@/lib/daily-offers';
@@ -34,7 +36,7 @@ export default async function GuiaPage() {
       <>
         <main id="conteudo-principal" className={MAIN}>
           <div className={WRAP}>
-            <GuideHeader lang={lang} />
+            <GuideHeader />
             <section id="atrativos" role="alert" className="panel mt-6 max-w-2xl p-5 sm:p-6">
               <h2 className="font-display text-xl font-bold">{t.offlineTitle}</h2>
               <p className="mt-2">{t.offline}</p>
@@ -58,14 +60,17 @@ export default async function GuiaPage() {
 
   return (
     <LiveSituationProvider initial={initial} initialUpdatedAt={snap.generatedAt.toISOString()}>
-      <main id="conteudo-principal" className={MAIN}>
+      <AtrativosServiceWorker />
+      <GuideOfflineCopy />
+      {/* A marca libera a cópia sem sinal; o aviso de servidor fora do ar não a tem (public/sw-atrativos.js). */}
+      <main id="conteudo-principal" className={MAIN} data-copia-offline="guia">
         <div className={WRAP}>
-          <GuideHeader lang={lang} />
+          <GuideHeader />
           {/* Celular: resumo, ações, ofertas e lista. Em tela larga, ações e ofertas viram coluna ao lado. */}
           <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr] lg:gap-x-8">
             <GuideVerdict cards={cards} />
             <div className="space-y-6 lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
-              <GuideActions lang={lang} />
+              <GuideActions />
               <GuideOffers offers={offers} linkable={cards.map((c) => c.id)} />
             </div>
             <GuideList cards={cards} />

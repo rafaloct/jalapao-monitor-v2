@@ -559,7 +559,11 @@
         },
         {
           "arquivo": "hub/src/components/guia/GuideActions.tsx",
-          "contem": "/atrativos?aba=hospedagem#lista"
+          "contem": "/atrativos?aba=hospedagem&de="
+        },
+        {
+          "arquivo": "hub/public/sw-atrativos.js",
+          "contem": "function guideResponse"
         }
       ],
       "links_visiveis": [

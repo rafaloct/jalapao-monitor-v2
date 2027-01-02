@@ -8,9 +8,9 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ChevronRight, RefreshCw } from 'lucide-react';
+import { ChevronRight, RefreshCw, WifiOff } from 'lucide-react';
 import { useAtrativosLang } from '@/components/atrativos/AtrativosLang';
-import { SituationBadge, UpdatedAt, useLiveSituations } from '@/components/atrativos/LiveSituation';
+import { SituationBadge, UpdatedAt, dayIfNotToday, useLiveSituations } from '@/components/atrativos/LiveSituation';
 import { interpolate } from '@/lib/atrativos-i18n';
 import {
   GUIDE_ORIGIN,
@@ -40,6 +40,27 @@ function useGuideText() {
   return { a, t: SITE_I18N[lang].guide };
 }
 
+/**
+ * Topo do resumo quando o dado não é de agora: diz isso antes de qualquer
+ * número, com o dia e a hora em que ele chegou.
+ */
+function LastKnown({ updatedAt, failed }: { updatedAt: string; failed: boolean }) {
+  const { lang } = useAtrativosLang();
+  const t = SITE_I18N[lang].guide;
+  const date = dayIfNotToday(updatedAt, lang);
+  const time = fmtTimeBRT(new Date(updatedAt));
+  const known = date ? interpolate(t.knownDate, { date, time }) : interpolate(t.knownToday, { time });
+  return (
+    <div role="status" className="mb-4 rounded-lg bg-jalapao-warnBg p-3 text-jalapao-warn">
+      <p className="flex items-start gap-2 font-semibold">
+        {failed && <WifiOff aria-hidden="true" size={20} className="mt-0.5 shrink-0" />}
+        <span>{interpolate(failed ? t.offlineNow : t.checkingNow, { known })}</span>
+      </p>
+      {failed && <p className="mt-1 text-sm">{t.offlineNote}</p>}
+    </div>
+  );
+}
+
 export function GuideVerdict({ cards }: { cards: GuideCard[] }) {
   const { a, t } = useGuideText();
   const live = useLiveSituations();
@@ -49,6 +70,7 @@ export function GuideVerdict({ cards }: { cards: GuideCard[] }) {
   const pressing = ordered.filter((c) => c.situation.queueGroups > 0 || c.situation.level === 'lotado').slice(0, 3);
   const measured = s.total - s.unmeasured;
   const [busy, setBusy] = useState(false);
+  const stale = live?.stale ?? false;
 
   const onRefresh = async () => {
     setBusy(true);
@@ -59,16 +81,24 @@ export function GuideVerdict({ cards }: { cards: GuideCard[] }) {
   const details = [
     s.queuePax > 0 ? plural(s.queuePax, t.waitingOne, t.waitingMany) : null,
     s.full > 0 ? plural(s.full, t.fullOne, t.fullMany) : null,
-    measured > 0 ? interpolate(t.coverage, { measured, total: s.total }) : null,
+    measured > 0 ? interpolate(stale ? t.coverageStale : t.coverage, { measured, total: s.total }) : null,
   ].filter(Boolean);
 
   return (
-    <section aria-label={t.verdictLabel} className="rounded-2xl bg-jalapao-secondaryDeep p-5 text-white sm:p-6">
+    <section
+      aria-label={stale ? t.lastKnownLabel : t.verdictLabel}
+      className="rounded-2xl bg-jalapao-secondaryDeep p-5 text-white sm:p-6"
+    >
+      {live && stale && <LastKnown updatedAt={live.updatedAt} failed={live.failed} />}
       <p className="font-display text-2xl font-bold leading-tight sm:text-3xl">
         {measured === 0
-          ? t.verdictNone
+          ? stale
+            ? t.verdictNoneStale
+            : t.verdictNone
           : s.withQueue === 0
-            ? t.verdictClear
+            ? stale
+              ? t.verdictClearStale
+              : t.verdictClear
             : plural(s.withQueue, t.verdictQueueOne, t.verdictQueueMany)}
       </p>
       <p className="mt-2 text-base text-white/90">{measured === 0 ? t.verdictNoneBody : details.join(' · ')}</p>
@@ -93,7 +123,7 @@ export function GuideVerdict({ cards }: { cards: GuideCard[] }) {
       )}
       <div className={`${pressing.length > 0 ? '' : 'mt-4 '}flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-white/20 pt-3`}>
         <div className="min-w-0 flex-1 basis-48">
-          <UpdatedAt onDark />
+          {!stale && <UpdatedAt onDark />}
         </div>
         <button
           type="button"
@@ -208,6 +238,7 @@ export function GuideList({ cards }: { cards: GuideCard[] }) {
   const [municipio, setMunicipio] = useState('');
   const [query, setQuery] = useState('');
   const all = useGuideCards(cards);
+  const stale = useLiveSituations()?.stale ?? false;
 
   const municipios = useMemo(
     () => groupByMunicipio(cards).flatMap((g) => (g.municipio ? [{ name: g.municipio, count: g.cards.length }] : [])),
@@ -295,7 +326,7 @@ export function GuideList({ cards }: { cards: GuideCard[] }) {
       {measured.length > 0 && (
         <section aria-labelledby="com-registro" className="mt-6">
           <h3 id="com-registro" className="font-display text-xl font-bold">
-            {t.measuredTitle}
+            {stale ? t.measuredTitleStale : t.measuredTitle}
           </h3>
           <p className="text-sm text-jalapao-textMuted">{t.measuredOrder}</p>
           <ul className="panel mt-3 divide-y divide-jalapao-border overflow-hidden">
@@ -309,7 +340,7 @@ export function GuideList({ cards }: { cards: GuideCard[] }) {
       {unmeasured.length > 0 && (
         <section aria-labelledby="sem-registro" className="mt-8">
           <h3 id="sem-registro" className="font-display text-xl font-bold">
-            {t.unmeasuredTitle}
+            {stale ? t.unmeasuredTitleStale : t.unmeasuredTitle}
           </h3>
           <p className="max-w-2xl text-sm text-jalapao-textMuted">{t.unmeasuredNote}</p>
           {groupByMunicipio(unmeasured).map((g) => (

@@ -16,6 +16,13 @@ describe('tz.ts — selo de dado sem conexão (#268)', () => {
     );
   });
 
+  it('dado de outro dia leva o dia junto', () => {
+    assert.equal(
+      offlineDataLabel('2026-12-19T17:32:00.000Z', 'dados de {date} às {time} (sem conexão)', '19/12'),
+      'dados de 19/12 às 14:32 (sem conexão)',
+    );
+  });
+
   it('sem hora válida não inventa selo', () => {
     assert.equal(offlineDataLabel(null), null);
     assert.equal(offlineDataLabel(undefined), null);

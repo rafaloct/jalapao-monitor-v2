@@ -71,6 +71,8 @@ function scenario() {
 // Interruptor dos testes: POST /__e2e/down simula o servidor fora do ar
 // (503 em toda coleção) até POST /__e2e/up.
 let down = false;
+// POST /__e2e/lento segura toda coleção por 12 s (sinal que conecta e não entrega) até /__e2e/rapido.
+let lento = false;
 // POST /__e2e/luz-on acrescenta os lugares da faixa "pela luz do dia" (#507);
 // desligado por padrão para não mudar as contagens dos outros testes.
 // Estado global do processo, como o /__e2e/down: só turista.spec.ts usa, e o
@@ -105,6 +107,11 @@ http.createServer((req, res) => {
     res.statusCode = 204;
     return res.end();
   }
+  if (url.pathname === '/__e2e/lento' || url.pathname === '/__e2e/rapido') {
+    lento = url.pathname === '/__e2e/lento';
+    res.statusCode = 204;
+    return res.end();
+  }
   const m = url.pathname.match(/^\/api\/collections\/([^/]+)\/records\/?$/);
   res.setHeader('Content-Type', 'application/json');
   // O telão e o SDK no navegador chamam o PB direto (outra origem).
@@ -123,5 +130,6 @@ http.createServer((req, res) => {
   const items = scenario()[m[1]] ?? [];
   if (luz && m[1] === 'places') items.push(...LUZ.map(([id, name, type]) => ({ ...place(id, name, type, 30), image: 'foto.gif' })), ...HOSPEDAGEM);
   const perPage = Number(url.searchParams.get('perPage') || 30);
-  res.end(JSON.stringify({ page: 1, perPage, totalItems: items.length, totalPages: 1, items: items.slice(0, perPage) }));
+  const body = JSON.stringify({ page: 1, perPage, totalItems: items.length, totalPages: 1, items: items.slice(0, perPage) });
+  setTimeout(() => res.end(body), lento ? 12_000 : 0);
 }).listen(PORT, '127.0.0.1', () => console.log(`mock-pb on :${PORT}`));

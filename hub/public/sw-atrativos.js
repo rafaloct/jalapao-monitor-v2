@@ -1,28 +1,194 @@
-/* Service worker do app do turista "Atrativos do Jalapão" (#268).
- * Escopo /atrativos. Navegações visitadas usam stale-while-revalidate:
- * mostra a última cópia imediatamente e atualiza em background; sem cópia,
- * tenta rede e cai para /atrativos/offline. API/imagens/scripts não são
- * interceptados, para situação ao vivo nunca vir de cache por este worker.
+/* Service worker das páginas públicas que precisam abrir sem sinal:
+ * /atrativos (#268) e /guia. Um arquivo só, registrado uma vez por escopo; os
+ * dois registros dividem os mesmos caches.
+ *
+ * /atrativos: stale-while-revalidate. Mostra a última cópia e atualiza em
+ *   background; sem cópia, tenta a rede e cai para /atrativos/offline.
+ * /guia: rede primeiro, para versão nova do site e situação nova aparecerem na
+ *   hora. A cópia entra quando a rede falha ou passa de GUIDE_WAIT_MS.
+ *
+ * Arquivos de /_next/static têm hash no nome e nunca mudam: ficam guardados
+ * junto, porque sem eles a cópia abriria sem busca e sem o aviso de offline.
+ * API não é interceptada: situação de cache nunca chega à página
+ * como se fosse ao vivo. Quem guarda o último dado é a própria página, com a
+ * hora dele (src/lib/sw-atrativos-cache.ts).
  */
 const CACHE_PREFIX = 'jalapao-atrativos-';
 const CACHE_NAME = `${CACHE_PREFIX}v2`;
+// Fora do prefixo: trocar de idioma apaga páginas, não arquivos.
+const STATIC_CACHE = 'jalapao-estaticos-v1';
+const STATIC_LIMIT = 200;
 const OFFLINE_URL = '/atrativos/offline';
+const GUIDE_URL = '/guia';
+// Só a página com dados leva esta marca: o aviso de servidor fora do ar também
+// responde 200 e apagaria a última situação conhecida.
+const GUIDE_MARK = 'data-copia-offline="guia"';
+const GUIDE_WAIT_MS = 4000;
 const PAGE_LIMIT = 50;
+const STATIC_RE = /(?:\/_next\/)?static\/(?:chunks|css|media)\/[^"'\\\s<>()?]+\.[a-z0-9]+/g;
+
+const isStatic = (path) => path.startsWith('/_next/static/');
+/** Logos do rodapé: mudam sem mudar de nome, então a rede vem primeiro. */
+const isBrand = (path) => path.startsWith('/brand/');
+const isGuide = (url) => url.pathname === GUIDE_URL;
+/** O filtro do guia mora na URL e é lido pela página: todas são a mesma cópia. */
+const pageKey = (url) => (isGuide(url) ? GUIDE_URL : url.pathname + url.search);
 
 async function trim(cache) {
   const keys = await cache.keys();
-  const pages = keys.filter((r) => new URL(r.url).pathname !== OFFLINE_URL);
+  const pages = keys.filter((r) => ![OFFLINE_URL, GUIDE_URL].includes(new URL(r.url).pathname));
   const overflow = pages.length - PAGE_LIMIT;
   if (overflow > 0) await Promise.all(pages.slice(0, overflow).map((r) => cache.delete(r)));
 }
-async function putPage(cache, request, response) {
-  if (!response.ok) return;
-  await cache.put(request, response);
-  await trim(cache);
+
+function staticPaths(html) {
+  const found = html.match(STATIC_RE) || [];
+  return new Set(found.map((p) => (p.startsWith('/_next/') ? p : `/_next/${p}`)));
 }
+
+/** Arquivo sem `immutable` (ex.: `next dev`) pode mudar com o mesmo nome: fica fora. */
+function isImmutable(response) {
+  return response.ok && (response.headers.get('cache-control') || '').includes('immutable');
+}
+
+/** Apaga arquivos de versões antigas que nenhuma página guardada usa mais; `keep` é da que está entrando. */
+async function trimStatic(cache, keep) {
+  const keys = await cache.keys();
+  if (keys.length <= STATIC_LIMIT) return;
+  const pages = await caches.open(CACHE_NAME);
+  const used = new Set(keep);
+  for (const key of await pages.keys()) {
+    const page = await pages.match(key);
+    if (page) for (const p of staticPaths(await page.text())) used.add(p);
+  }
+  await Promise.all(keys
+    .map((r) => new URL(r.url).pathname)
+    .filter((p) => isStatic(p) && !used.has(p))
+    .map((p) => cache.delete(p)));
+}
+
+/** Guarda os arquivos que faltam; false se algum não pôde ser guardado. */
+async function putStatic(paths) {
+  const cache = await caches.open(STATIC_CACHE);
+  let added = false;
+  const results = await Promise.all(
+    Array.from(paths, async (path) => {
+      if (await cache.match(path)) return true;
+      try {
+        const response = await fetch(path);
+        if (!(isBrand(path) ? response.ok : isImmutable(response))) return false;
+        await cache.put(path, response);
+        added = true;
+        return true;
+      } catch {
+        return false;
+      }
+    }),
+  );
+  if (added) await trimStatic(cache, paths).catch(() => {});
+  return results.every(Boolean);
+}
+
+async function putPage(cache, url, response) {
+  if (!response.ok || response.redirected) return;
+  const html = await response.clone().text();
+  if (isGuide(url)) {
+    // Página incompleta ou sem todos os arquivos não substitui uma cópia boa.
+    if (!html.includes(GUIDE_MARK) || !html.includes('</html>')) return;
+    if (!(await putStatic(staticPaths(html)))) return;
+    await cache.put(GUIDE_URL, response);
+    return;
+  }
+  await cache.put(pageKey(url), response);
+  await trim(cache);
+  await putStatic(staticPaths(html));
+}
+
+/** A ficha aberta pelo guia (`?de=guia`) e a aberta pelo turista são a mesma página. */
+async function matchPage(cache, url) {
+  const exact = await cache.match(pageKey(url));
+  if (exact || isGuide(url)) return exact;
+  const other = new URL(url);
+  if (other.searchParams.has('de')) other.searchParams.delete('de');
+  else other.searchParams.set('de', 'guia');
+  return cache.match(other.pathname + other.search);
+}
+
+async function offlinePage(cache) {
+  return (await cache.match(OFFLINE_URL)) || Response.error();
+}
+
+async function guideResponse(event, cache, url) {
+  const cached = await matchPage(cache, url);
+  const network = fetch(event.request);
+  const store = (response) => event.waitUntil(putPage(cache, url, response).catch(() => {}));
+  if (!cached) {
+    try {
+      const response = await network;
+      store(response.clone());
+      return response;
+    } catch {
+      return offlinePage(cache);
+    }
+  }
+  // Espera o corpo inteiro: com sinal fraco o começo chega e o resto não, e a
+  // página ficaria presa em "Carregando" com uma cópia boa guardada.
+  const complete = network.then(async (response) => {
+    await response.clone().arrayBuffer();
+    store(response.clone());
+    return response.status >= 500 ? cached : response;
+  });
+  event.waitUntil(complete.catch(() => {}));
+  const timeout = new Promise((resolve) => setTimeout(() => resolve(cached), GUIDE_WAIT_MS));
+  return Promise.race([complete.catch(() => cached), timeout]);
+}
+
+async function touristResponse(event, cache, url) {
+  const cached = await matchPage(cache, url);
+  const network = fetch(event.request).then((response) => {
+    if (url.pathname !== OFFLINE_URL) event.waitUntil(putPage(cache, url, response.clone()).catch(() => {}));
+    return response;
+  });
+  if (cached) {
+    event.waitUntil(network.catch(() => {}));
+    return cached;
+  }
+  try { return await network; } catch { return offlinePage(cache); }
+}
+
+async function staticResponse(request) {
+  const cache = await caches.open(STATIC_CACHE);
+  const cached = await cache.match(new URL(request.url).pathname);
+  if (cached) return cached;
+  const response = await fetch(request);
+  if (isImmutable(response)) {
+    const copy = response.clone();
+    cache.put(new URL(request.url).pathname, copy).catch(() => {});
+  }
+  return response;
+}
+
+async function brandResponse(request) {
+  const cache = await caches.open(STATIC_CACHE);
+  const path = new URL(request.url).pathname;
+  try {
+    const response = await fetch(request);
+    if (response.ok) cache.put(path, response.clone()).catch(() => {});
+    return response;
+  } catch {
+    return (await cache.match(path)) || Response.error();
+  }
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME)
-    .then((cache) => cache.add(new Request(OFFLINE_URL, { cache: 'reload' })))
+    .then(async (cache) => {
+      const response = await fetch(new Request(OFFLINE_URL, { cache: 'reload' }));
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const html = await response.clone().text();
+      await cache.put(OFFLINE_URL, response);
+      await putStatic(staticPaths(html));
+    })
     .then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (event) => {
@@ -32,22 +198,37 @@ self.addEventListener('activate', (event) => {
 });
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== 'GET' || request.mode !== 'navigate') return;
+  if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin || !url.pathname.startsWith('/atrativos')) return;
-  event.respondWith((async () => {
+  if (url.origin !== self.location.origin) return;
+  if (isStatic(url.pathname)) {
+    event.respondWith(staticResponse(request));
+    return;
+  }
+  if (isBrand(url.pathname)) {
+    event.respondWith(brandResponse(request));
+    return;
+  }
+  if (request.mode !== 'navigate') return;
+  if (isGuide(url)) {
+    event.respondWith(caches.open(CACHE_NAME).then((cache) => guideResponse(event, cache, url)));
+  } else if (url.pathname.startsWith('/atrativos')) {
+    event.respondWith(caches.open(CACHE_NAME).then((cache) => touristResponse(event, cache, url)));
+  }
+});
+// A primeira visita e a navegação interna do site não passam pelo `fetch` como
+// página inteira: a página aberta pede a própria cópia.
+self.addEventListener('message', (event) => {
+  const { type, url: href, maxAgeMs, assets } = event.data || {};
+  if (type !== 'guardar-pagina' || typeof href !== 'string') return;
+  const url = new URL(href, self.location.origin);
+  if (url.origin !== self.location.origin || !(isGuide(url) || url.pathname.startsWith('/atrativos'))) return;
+  event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    const cached = await cache.match(request);
-    const network = fetch(request).then(async (response) => {
-      if (url.pathname !== OFFLINE_URL) event.waitUntil(putPage(cache, request, response.clone()).catch(() => {}));
-      return response;
-    });
-    if (cached) {
-      event.waitUntil(network.catch(() => {}));
-      return cached;
-    }
-    try { return await network; } catch {
-      return (await cache.match(OFFLINE_URL)) || Response.error();
-    }
-  })());
+    const copy = await cache.match(pageKey(url));
+    const age = copy ? Date.now() - Date.parse(copy.headers.get('date') || '') : Infinity;
+    if (!(age < maxAgeMs)) await putPage(cache, url, await fetch(pageKey(url), { cache: 'no-store' }));
+    // Fontes, logos e partes carregadas depois não aparecem entre os arquivos do HTML.
+    if (Array.isArray(assets)) await putStatic(assets.filter((p) => typeof p === 'string' && (isStatic(p) || isBrand(p))));
+  })().catch(() => {}));
 });

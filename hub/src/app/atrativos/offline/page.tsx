@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import { BackToGuide } from '@/components/guia/BackToGuide';
 import { currentAtrativosLang } from '@/lib/atrativos-lang-server';
 import { ATRATIVOS_I18N } from '@/lib/atrativos-i18n';
 
@@ -22,7 +23,7 @@ export default function AtrativosOfflinePage() {
     <section className="mx-auto max-w-xl px-4 py-16 text-center" role="alert">
       <h1 className="font-display text-2xl font-bold text-jalapao-text">{t.title}</h1>
       <p className="mt-3 text-base text-jalapao-textMuted">{t.body}</p>
-      <div className="mt-6 flex justify-center">
+      <div className="mt-6 flex flex-wrap justify-center gap-3">
         {/* <a> comum: força uma navegação nova, que tenta a rede de novo. */}
         <a
           href="/atrativos"
@@ -30,6 +31,7 @@ export default function AtrativosOfflinePage() {
         >
           {t.retry}
         </a>
+        <BackToGuide />
       </div>
     </section>
   );

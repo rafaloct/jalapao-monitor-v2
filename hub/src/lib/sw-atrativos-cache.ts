@@ -1,12 +1,94 @@
-import { TWA_OFFLINE_PATH } from './tourist-twa';
+import type { AttractionSituation } from './public-attractions';
+import { TWA_OFFLINE_PATH, TWA_SCOPE, TWA_SERVICE_WORKER_PATH } from './tourist-twa';
 
 /** Mesmo prefixo de `public/sw-atrativos.js`. */
 const CACHE_PREFIX = 'jalapao-atrativos-';
+export const GUIDE_SCOPE = '/guia';
+
+/** Última situação recebida, sempre com a hora dela. Fora do prefixo: não depende do idioma. */
+const SITUATION_CACHE = 'jalapao-situacao-v1';
+const SITUATION_URL = '/api/atrativos/situacao';
+
+export interface KnownSituation {
+  generatedAt: string;
+  situacoes: Record<string, AttractionSituation>;
+}
+
+/** Guarda a situação que acabou de chegar, para a página reaberta sem sinal não voltar a um dado mais velho. */
+export async function rememberSituation(known: KnownSituation): Promise<void> {
+  if (typeof caches === 'undefined') return;
+  try {
+    const cache = await caches.open(SITUATION_CACHE);
+    await cache.put(SITUATION_URL, new Response(JSON.stringify(known)));
+  } catch {
+    // Cache indisponível (modo privado, sem espaço): segue só com a memória da página.
+  }
+}
+
+export async function lastKnownSituation(): Promise<KnownSituation | null> {
+  if (typeof caches === 'undefined') return null;
+  try {
+    const cache = await caches.open(SITUATION_CACHE);
+    const known = (await (await cache.match(SITUATION_URL))?.json()) as Partial<KnownSituation> | undefined;
+    if (!known?.situacoes || !Number.isFinite(Date.parse(known.generatedAt ?? ''))) return null;
+    return known as KnownSituation;
+  } catch {
+    return null;
+  }
+}
+
+function activeWorker(registration: ServiceWorkerRegistration): Promise<ServiceWorker | null> {
+  if (registration.active) return Promise.resolve(registration.active);
+  const worker = registration.installing ?? registration.waiting;
+  if (!worker) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    worker.addEventListener('statechange', () => {
+      if (worker.state === 'activated') resolve(worker);
+      if (worker.state === 'redundant') resolve(registration.active);
+    });
+  });
+}
+
+/**
+ * Registra o worker das páginas públicas. O mesmo arquivo atende os dois
+ * escopos; `/fila` fica de fora porque tem o worker das notificações.
+ */
+export async function registerPublicWorker(scope: string): Promise<ServiceWorkerRegistration | null> {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return null;
+  try {
+    return await navigator.serviceWorker.register(TWA_SERVICE_WORKER_PATH, { scope });
+  } catch {
+    // Sem worker o site funciona igual; só perde a página sem conexão.
+    return null;
+  }
+}
+
+/**
+ * Pede ao worker uma cópia da página aberta. Necessário na primeira visita e
+ * quando se chega por um link do próprio site: nos dois casos o navegador não
+ * faz uma navegação que o worker veja. Cópia mais nova que `maxAgeMs` fica.
+ */
+export async function keepPageOffline(path: string, maxAgeMs = 60_000): Promise<void> {
+  if (typeof navigator === 'undefined' || !navigator.onLine) return;
+  const registration = await registerPublicWorker(path.startsWith(TWA_SCOPE) ? TWA_SCOPE : GUIDE_SCOPE);
+  const worker = registration && (await activeWorker(registration));
+  worker?.postMessage({
+    type: 'guardar-pagina',
+    url: path,
+    maxAgeMs,
+    assets: performance
+      .getEntriesByType('resource')
+      .map((r) => new URL(r.name))
+      .filter((u) => u.origin === window.location.origin && /^\/(_next\/static|brand)\//.test(u.pathname))
+      .map((u) => u.pathname),
+  });
+}
 
 /**
  * Apaga as páginas guardadas pelo service worker do turista. Ele responde
  * primeiro com a cópia guardada: sem isto, a próxima visita abriria no idioma
- * anterior. A página offline é buscada de novo, já no idioma escolhido.
+ * anterior. A página offline é buscada de novo, já no idioma escolhido, e o
+ * guia aberto volta a ter cópia.
  */
 export async function dropCachedPages(): Promise<void> {
   if (typeof caches === 'undefined') return;
@@ -19,6 +101,7 @@ export async function dropCachedPages(): Promise<void> {
       for (const request of await cache.keys()) await cache.delete(request);
       await cache.add(new Request(TWA_OFFLINE_PATH, { cache: 'reload' }));
     }
+    if (window.location.pathname === GUIDE_SCOPE) await keepPageOffline(GUIDE_SCOPE);
   } catch {
     // Cache indisponível (modo privado): nada a limpar.
   }
