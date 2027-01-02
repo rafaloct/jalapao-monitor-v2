@@ -31,6 +31,7 @@ import {
   type VisitWindowHint,
 } from './jalapao-clusters';
 import { resolveCommunityApprovalStatus } from './ecological-redirect';
+import { isSyntheticPlace } from './synthetic';
 import type { Place, PlaceWithStats } from './types';
 import type { SituationLevel } from './public-attractions';
 import { PB_URL } from './pb';
@@ -268,37 +269,29 @@ export function deriveFlowBand(place: PlaceWithStats): NearbyFlowBand {
 const PUBLIC_VIS_BLOCKLIST = new Set(['restricted_community', 'blocked_private_residence']);
 
 /**
- * Filtro de governança pública sem noção de âncora — compartilhado pelo
- * motor PROX-01 e pela projeção do mapa MAP-01 (mesma fonte, zero divergência).
+ * Governança de tudo que aparece em tela pública, telão incluído: ativo, sem
+ * bloqueio de visibilidade e sem aprovação comunitária pendente ou negada
+ * (CLPI). Não trata de sintético nem de tipo.
  */
-const SYNTHETIC_NAME_RE =
-  /sintetic|\b(?:teste|test|smoke|e2e|dummy|fixture|mock|qa|staging|sandbox)\b|\bmuse\s*20\d{6}\b/i;
-
-/**
- * Oculta registros sintéticos/de teste/homologação das superfícies públicas
- * sem apagar nada do banco (issue #495).
- */
-export function isSyntheticPlace(candidate: { id?: string | null; name?: string | null }): boolean {
-  const rawName = (candidate.name ?? '').trim();
-  if (!rawName) return false;
-  const normalized = rawName
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
-  return SYNTHETIC_NAME_RE.test(normalized);
-}
-
-export function passesPublicGovernanceFilter(candidate: Place | PlaceWithStats): boolean {
+export function passesCommunityGovernance(candidate: Place | PlaceWithStats): boolean {
   if (candidate.status !== 'active') return false;
-  if (candidate.type === 'barreira_controle') return false;
-  if (isSyntheticPlace(candidate)) return false;
   const vis = candidate.public_layer_visibility;
   if (vis && PUBLIC_VIS_BLOCKLIST.has(vis)) return false;
   const managingAuthority =
     'managingAuthority' in candidate ? candidate.managingAuthority : undefined;
   const approval = resolveCommunityApprovalStatus(candidate, managingAuthority);
-  if (approval === 'rejected' || approval === 'pending') return false;
-  return true;
+  return approval !== 'rejected' && approval !== 'pending';
+}
+
+/**
+ * Filtro de governança pública sem noção de âncora — compartilhado pelo
+ * motor PROX-01 e pela projeção do mapa MAP-01 (mesma fonte, zero divergência).
+ * Oculta também barreira de controle e registros sintéticos (issue #495).
+ */
+export function passesPublicGovernanceFilter(candidate: Place | PlaceWithStats): boolean {
+  if (candidate.type === 'barreira_controle') return false;
+  if (isSyntheticPlace(candidate)) return false;
+  return passesCommunityGovernance(candidate);
 }
 
 export function passesHardFilter(candidate: PlaceWithStats, anchorId: string): boolean {

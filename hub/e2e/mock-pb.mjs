@@ -37,6 +37,9 @@ function scenario() {
     { id: 'e2eg9aaaaaaaaaa', group_id: 'e2eg9aaaaaaaaaa', atrativo: 'Fervedouro do Ceiça', tablet_id: 'TAB-E2E',
       pax_qty: 4, status: 'fila', arrival_time: pbDate(5 * min), entry_time: '', exit_time: '',
       capacity_limit: 10, group_name: 'G-009' },
+    { id: 'e2egsaaaaaaaaaa', group_id: 'e2egsaaaaaaaaaa', atrativo: 'Fervedouro Sintetico E2E', tablet_id: 'TAB-E2E',
+      pax_qty: 77, status: 'fila', arrival_time: pbDate(5 * min), entry_time: '', exit_time: '',
+      capacity_limit: 500, group_name: 'G-077' },
   ];
   const place_visits = [
     { id: 'e2eg8aaaaaaaaaa', place_id: CEICA, pax_qty: 4, arrival_time: pbDate(12 * min), exit_time: '',
@@ -44,7 +47,10 @@ function scenario() {
   ];
   return {
     // Ceiça com horário cadastrado em texto livre; tem gente, nunca "fechado".
-    places: [{ ...place(CEICA, 'Fervedouro do Ceiça', 'fervedouro', 10), operating_hours: '8h às 17h' }, place(VELHA, 'Cachoeira da Velha', 'cachoeira', 40), place(BURITIS, 'Fervedouro dos Buritis', 'fervedouro', 10)],
+    places: [{ ...place(CEICA, 'Fervedouro do Ceiça', 'fervedouro', 10), operating_hours: '8h às 17h' }, place(VELHA, 'Cachoeira da Velha', 'cachoeira', 40), place(BURITIS, 'Fervedouro dos Buritis', 'fervedouro', 10),
+      // Nunca podem aparecer em tela pública nem entrar em conta nenhuma:
+      // cadastro de teste e praia sem aprovação comunitária (CLPI).
+      place('e2esintetico001', 'Fervedouro Sintetico E2E', 'fervedouro', 500), place('e2eprainha00001', 'Prainha Sem Aprovacao', 'praia_fluvial', 30)],
     visits, place_visits,
     reservations: [], normative_capacities: [], manual_adjustment_events: [], place_events: [],
     place_offers: [{

@@ -29,6 +29,7 @@ import {
   tabletState,
   type DeviceStatusRecord,
 } from './device-status';
+import { isSyntheticPlace } from './synthetic';
 import { dateBRTStr, fmtDateBRT, fmtTimeBRT, hourBRT } from './tz';
 
 export type CoverageStatus =
@@ -52,6 +53,8 @@ export interface ResearchVisitRow {
   public_id: string;
   saida_estimada: string;
   cobertura_dia: 'completa' | 'pendencias_no_tablet';
+  /** Registro de local de teste: fica no backup, rotulado, e sai da análise. */
+  sintetico: 'sim' | 'nao';
 }
 
 export interface DailyCoverageRow {
@@ -64,6 +67,7 @@ export interface DailyCoverageRow {
   visitantes: number | null;
   tablets_ativos: number;
   pendencias_tablet: number;
+  sintetico: 'sim' | 'nao';
 }
 
 export interface DayCoverageSummary {
@@ -213,6 +217,7 @@ export function buildResearchVisitRows(params: {
       public_id: publicRecordId(v.id),
       saida_estimada: estimatedIds.has(v.id) ? 'sim' : '',
       cobertura_dia: hasPendingForTabletDate(v.tablet_id, day) ? 'pendencias_no_tablet' : 'completa',
+      sintetico: isSyntheticPlace({ name: p?.name ?? v.place_id }) ? 'sim' : 'nao',
     });
   }
 
@@ -242,6 +247,7 @@ export function buildResearchVisitRows(params: {
       public_id: publicRecordId(r.id),
       saida_estimada: r.is_estimated ? 'sim' : '',
       cobertura_dia: hasPendingForTabletDate(r.tablet_id, day) ? 'pendencias_no_tablet' : 'completa',
+      sintetico: isSyntheticPlace({ name: p?.name ?? r.place_id }) ? 'sim' : 'nao',
     });
   }
 
@@ -269,6 +275,7 @@ export function buildResearchVisitRows(params: {
       public_id: publicRecordId(v.id),
       saida_estimada: estimatedIds.has(v.id) ? 'sim' : '',
       cobertura_dia: hasPendingForTabletDate(v.tablet_id, day) ? 'pendencias_no_tablet' : 'completa',
+      sintetico: isSyntheticPlace({ name: resolved.place?.name ?? v.atrativo }) ? 'sim' : 'nao',
     });
   }
 
@@ -278,7 +285,7 @@ export function buildResearchVisitRows(params: {
 
 export function visitsToCsv(rows: readonly ResearchVisitRow[]): string {
   const header =
-    'Data,Hora_Entrada,Local,Tipo,Colecao,Grupo,Origem,Pax,Hora_Saida,Duracao_min,Status,Public_Id,Saida_Estimada,Cobertura_Dia';
+    'Data,Hora_Entrada,Local,Tipo,Colecao,Grupo,Origem,Pax,Hora_Saida,Duracao_min,Status,Public_Id,Saida_Estimada,Cobertura_Dia,Sintetico';
   const esc = (s: string) => `"${s.replace(/"/g, '""')}"`;
   const lines = rows.map((r) =>
     [
@@ -296,6 +303,7 @@ export function visitsToCsv(rows: readonly ResearchVisitRow[]): string {
       r.public_id,
       r.saida_estimada,
       r.cobertura_dia,
+      r.sintetico,
     ].join(','),
   );
   return [header, ...lines].join('\n');
@@ -439,6 +447,7 @@ export function buildDailyCoverageRows(params: {
         visitantes,
         tablets_ativos: activeOnDay.length,
         pendencias_tablet: pendingCount,
+        sintetico: isSyntheticPlace(place) ? 'sim' : 'nao',
       });
     }
   }
@@ -448,7 +457,7 @@ export function buildDailyCoverageRows(params: {
 
 export function coverageToCsv(rows: readonly DailyCoverageRow[]): string {
   const header =
-    'Data,Local,Tipo,Cobertura,Horas_Com_Registro,Registros,Visitantes,Tablets_Ativos,Pendencias_Tablet';
+    'Data,Local,Tipo,Cobertura,Horas_Com_Registro,Registros,Visitantes,Tablets_Ativos,Pendencias_Tablet,Sintetico';
   const esc = (s: string) => `"${s.replace(/"/g, '""')}"`;
   const lines = rows.map((r) =>
     [
@@ -461,6 +470,7 @@ export function coverageToCsv(rows: readonly DailyCoverageRow[]): string {
       r.visitantes === null ? '' : String(r.visitantes),
       r.tablets_ativos,
       r.pendencias_tablet,
+      r.sintetico,
     ].join(','),
   );
   return [header, ...lines].join('\n');

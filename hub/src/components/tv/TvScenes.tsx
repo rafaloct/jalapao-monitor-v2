@@ -90,7 +90,7 @@ export function TvPressureScene({ rows }: { rows: TvPlaceSummary[] }) {
   const s = useMemo(
     () =>
       summarizePressure(
-        rows.map(({ place }) => ({
+        rows.map(({ place, situation }) => ({
           id: place.id,
           name: place.name,
           type: place.type,
@@ -102,11 +102,14 @@ export function TvPressureScene({ rows }: { rows: TvPlaceSummary[] }) {
           avgDurationMinutes: place.avgDurationMinutes,
           avgDurationSamples: place.avgDurationSamples,
           currentOccupancy: place.currentOccupancy,
+          measured: situation.level !== 'sem_registro' && situation.level !== 'fechado',
         })),
       ),
     [rows],
   );
   const maxTurn = Math.max(1, ...s.pressed.map((p) => p.dailyTurnover));
+  // Sem nenhuma medição não dá para dizer que está tudo cheio nem vazio.
+  const anyMeasured = rows.some((r) => r.situation.level !== 'sem_registro' && r.situation.level !== 'fechado');
   return (
     <div className="h-full grid grid-cols-[1fr_1fr_420px] gap-6">
       <Panel title={t.pressedTitle} hint={t.pressedHint}>
@@ -145,7 +148,10 @@ export function TvPressureScene({ rows }: { rows: TvPlaceSummary[] }) {
 
       <Panel title={t.relaxedTitle} hint={t.relaxedHint}>
         {s.relaxed.length === 0 ? (
-          <Quiet title={t.noRelaxedTitle} text={t.noRelaxedBody} />
+          <Quiet
+            title={anyMeasured ? t.noRelaxedTitle : t.noDataTitle}
+            text={anyMeasured ? t.noRelaxedBody : t.noDataBody}
+          />
         ) : (
           <ul className="divide-y divide-[#1E2024]">
             {s.relaxed.map((p) => {
@@ -237,7 +243,14 @@ function TotalsTable({ title, rows }: { title: string; rows: { label: string; no
   );
 }
 
-export function TvNumbersScene({ rows }: { rows: TvPlaceSummary[] }) {
+export function TvNumbersScene({
+  rows,
+  townRows,
+}: {
+  rows: TvPlaceSummary[];
+  /** Locais somados por município: os mesmos dos totais do rodapé. */
+  townRows: TvPlaceSummary[];
+}) {
   const { lang } = useAtrativosLang();
   const t = TV_I18N[lang].numbers;
   const byType = useMemo(
@@ -249,10 +262,10 @@ export function TvNumbersScene({ rows }: { rows: TvPlaceSummary[] }) {
   );
   const byTown = useMemo(
     () =>
-      totalsBy(rows, (r) => placeRegion(r.place.id), (r) => r.insidePax, (r) => r.place.todayPax)
+      totalsBy(townRows, (r) => placeRegion(r.place.id), (r) => r.insidePax, (r) => r.place.todayPax)
         .map((g) => ({ ...g, label: regionShortLabel(g.key, TV_I18N[lang].otherRegions) }))
         .slice(0, 8),
-    [rows, lang],
+    [townRows, lang],
   );
   if (rows.length === 0) {
     return <Quiet title={t.noneTitle} text={t.noneBody} />;

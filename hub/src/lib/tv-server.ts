@@ -22,12 +22,16 @@ import {
   toPublicGroupCode,
   type LegacyVisit,
 } from './places-service';
+import { passesCommunityGovernance } from './nearby-places';
+import { isolateSynthetic, type IsolatedPlaces } from './synthetic';
 import type { Place, PlaceVisit, PlaceWithStats, Reservation } from './types';
 
 const STRICT = { strict: true } as const;
 
 export interface TvSnapshotPayload {
   generatedAt: string;
+  /** Base só com dados sintéticos (staging, teste): o telão avisa na tela. */
+  demo: boolean;
   rawPlaces: Place[];
   places: PlaceWithStats[];
   todayVisits: PlaceVisit[];
@@ -36,6 +40,15 @@ export interface TvSnapshotPayload {
   todayReservations: Reservation[];
   legacyToday: LegacyVisit[];
   offers: PublicDailyOffer[];
+}
+
+/**
+ * Locais do telão: a mesma governança comunitária das páginas públicas e os
+ * sintéticos isolados. Pousada, restaurante e barreira continuam, porque o
+ * telão pode ser configurado para eles.
+ */
+export function selectTvPlaces(places: readonly Place[]): IsolatedPlaces<Place> {
+  return isolateSynthetic(places.filter(passesCommunityGovernance));
 }
 
 export function sanitizePlaceForTv(place: Place): Place {
@@ -85,18 +98,25 @@ export async function loadTvSnapshot(): Promise<TvSnapshotPayload> {
       fetchTodayLegacyVisits(undefined, STRICT),
     ]);
 
-  const rawPlaces = rawPlacesRaw.map(sanitizePlaceForTv);
+  const { places: tvPlaces, demo } = selectTvPlaces(rawPlacesRaw);
+  const rawPlaces = tvPlaces.map(sanitizePlaceForTv);
+  // Registro de local fora do telão não viaja para o navegador.
+  const shownIds = new Set(rawPlaces.map((p) => p.id));
+  const shown = (r: { place_id: string }) => shownIds.has(r.place_id);
   const { today: mergedTodayRaw, active: mergedActiveRaw } = mergeDayVisits(
     todayPvRaw,
     legacyRaw,
     rawPlaces,
   );
 
-  const todayVisits = mergedTodayRaw.map(sanitizePlaceVisitForTv);
-  const activeVisits = mergedActiveRaw.map(sanitizePlaceVisitForTv);
-  const activeReservations = activeResRaw.map(sanitizeReservationForTv);
-  const todayReservations = todayResRaw.map(sanitizeReservationForTv);
-  const legacyToday = legacyRaw.map(sanitizeLegacyVisitForTv);
+  const todayVisits = mergedTodayRaw.filter(shown).map(sanitizePlaceVisitForTv);
+  const activeVisits = mergedActiveRaw.filter(shown).map(sanitizePlaceVisitForTv);
+  const activeReservations = activeResRaw.filter(shown).map(sanitizeReservationForTv);
+  const todayReservations = todayResRaw.filter(shown).map(sanitizeReservationForTv);
+  const shownVisitIds = new Set(todayVisits.map((v) => v.id));
+  const legacyToday = legacyRaw
+    .filter((v) => shownVisitIds.has(`legacy_${v.id}`))
+    .map(sanitizeLegacyVisitForTv);
 
   let offers: PublicDailyOffer[] = [];
   try {
@@ -117,6 +137,7 @@ export async function loadTvSnapshot(): Promise<TvSnapshotPayload> {
 
   return {
     generatedAt: new Date().toISOString(),
+    demo,
     rawPlaces,
     places,
     todayVisits,

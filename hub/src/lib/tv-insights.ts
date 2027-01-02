@@ -205,12 +205,14 @@ export interface PressurePlace {
   /** Permanências medidas por trás da média (peso); ausente = 1. */
   avgDurationSamples?: number;
   currentOccupancy: number;
+  /** `false` = sem registro recente ou fechado: capacidade vazia não é vaga. */
+  measured?: boolean;
 }
 
 export interface PressureSummary {
   /** Mais pressionados (maior giro diário), só quem recebeu gente hoje. */
   pressed: (PressurePlace & { dailyTurnover: number })[];
-  /** Com folga: menor ocupação agora, para onde redistribuir o fluxo. */
+  /** Com folga: menor ocupação MEDIDA agora, para onde redistribuir o fluxo. */
   relaxed: PressurePlace[];
   /** Locais com cota diária normativa e quanto dela já foi usada. */
   quotas: PressurePlace[];
@@ -229,7 +231,7 @@ export function summarizePressure(places: readonly PressurePlace[], top = 6): Pr
     .slice(0, top);
   const pressedIds = new Set(pressed.map((p) => p.id));
   const relaxed = withCap
-    .filter((p) => !pressedIds.has(p.id))
+    .filter((p) => !pressedIds.has(p.id) && p.measured !== false)
     .sort(
       (a, b) =>
         a.currentOccupancy / a.capacity_total - b.currentOccupancy / b.capacity_total ||

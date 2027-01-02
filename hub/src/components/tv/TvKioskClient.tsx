@@ -98,6 +98,7 @@ export function TvKioskClient() {
   const [clockNow, setClockNow] = useState<Date>(() => new Date());
 
   const [arrivals, setArrivals] = useState<ArrivalRecord[]>([]);
+  const [demo, setDemo] = useState(false);
   const [offers, setOffers] = useState<PublicDailyOffer[]>([]);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mountedRef = useRef(true);
@@ -111,6 +112,7 @@ export function TvKioskClient() {
       const data = (await res.json()) as TvSnapshotPayload;
       if (!mountedRef.current) return;
 
+      setDemo(data.demo === true);
       setRawPlaces(data.rawPlaces);
       setOffers(data.offers);
       setTodayVisits(data.todayVisits);
@@ -299,6 +301,7 @@ export function TvKioskClient() {
         lastUpdate={lastUpdate}
         realtimeConnected={realtimeConnected}
         syncError={syncError}
+        demo={demo}
         pollIntervalSeconds={pollIntervalSeconds}
       />
 

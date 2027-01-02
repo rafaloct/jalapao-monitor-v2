@@ -1,6 +1,7 @@
 'use client';
 
 import { buildSituationMap } from '@/lib/public-attractions';
+import { isolateSynthetic } from '@/lib/synthetic';
 import { attractionTotals, isAttraction } from '@/lib/territory-totals';
 import { summarizePressure } from '@/lib/tv-insights';
 import { resolveFervedouroCycle } from '@/lib/tv-metrics';
@@ -251,7 +252,10 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
 
   // Indicador oficial: lotação dos ATRATIVOS (pousada/restaurante são
   // segmentos independentes e não entram no total — ver territory-totals.ts).
-  const attractionsTotals = useMemo(() => attractionTotals(places), [places]);
+  // Cadastro de teste continua visível nas listas, mas não entra nas somas.
+  const countedPlaces = useMemo(() => isolateSynthetic(places).places, [places]);
+  const countedRawPlaces = useMemo(() => isolateSynthetic(rawPlaces).places, [rawPlaces]);
+  const attractionsTotals = useMemo(() => attractionTotals(countedPlaces), [countedPlaces]);
   const totalCapacity = attractionsTotals.capacity;
   const visitorsNow = useMemo(
     () => attractionsTotals.now,
@@ -260,8 +264,8 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
   const visitsToday = attractionsTotals.today;
 
   const avgCompletedStayMin = useMemo(
-    () => summarizePressure(places).avgStayMin,
-    [places],
+    () => summarizePressure(countedPlaces).avgStayMin,
+    [countedPlaces],
   );
 
   const fervedouroData = useMemo(() => {
@@ -315,18 +319,22 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
       .filter((d) => d.inQueue.length > 0 || d.inWater.length > 0);
   }, [rawPlaces, legacyToday]);
 
+  const countedFervedouros = useMemo(() => {
+    const ids = new Set(countedRawPlaces.map((p) => p.id));
+    return fervedouroData.filter((d) => ids.has(d.place.id));
+  }, [fervedouroData, countedRawPlaces]);
   const fervedouroQueuePax = useMemo(
-    () => fervedouroData.reduce((s, d) => s + d.queuePax, 0),
-    [fervedouroData],
+    () => countedFervedouros.reduce((s, d) => s + d.queuePax, 0),
+    [countedFervedouros],
   );
   const fervedouroQueueGroups = useMemo(
-    () => fervedouroData.reduce((s, d) => s + d.inQueue.length, 0),
-    [fervedouroData],
+    () => countedFervedouros.reduce((s, d) => s + d.inQueue.length, 0),
+    [countedFervedouros],
   );
   const maxQueueWaitMin = useMemo(() => {
-    const waits = fervedouroData.flatMap((d) => d.inQueue.map((g) => g.waitMin));
+    const waits = countedFervedouros.flatMap((d) => d.inQueue.map((g) => g.waitMin));
     return waits.length > 0 ? Math.max(...waits) : 0;
-  }, [fervedouroData]);
+  }, [countedFervedouros]);
 
   const historyVisits = historyDate === today ? todayVisits : otherDateVisits;
   const historyReservations = historyDate === today ? todayReservations : otherDateReservations;
@@ -407,7 +415,7 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
   );
 
   const attractionCoverage = useMemo(() => {
-    const attractions = rawPlaces.filter((p) => isAttraction(p.type));
+    const attractions = countedRawPlaces.filter((p) => isAttraction(p.type));
     const summary = summarizeDayCoverage({
       places: attractions,
       visits: todayVisits,
@@ -422,7 +430,7 @@ export function PlacesTab({ onRefreshingChange }: PlacesTabProps) {
       activeTablets: summary.activeTablets,
       pendingTablets: summary.pendingTablets,
     };
-  }, [rawPlaces, todayVisits, todayReservations, deviceStatus, today, lastUpdate]);
+  }, [countedRawPlaces, todayVisits, todayReservations, deviceStatus, today, lastUpdate]);
 
   const flowCoverageNote = useMemo(() => {
     const scopedPlaces = rawPlaces.filter((p) => {

@@ -360,15 +360,24 @@ export function TvTerritoryView({
     return () => clearTimeout(t);
   }, [next, scene, scenes.length, pages, filters.ritmo, page, sceneIdx, choosing]);
 
-  // Totais do recorte filtrado (é o que a TV está mostrando).
+  // Sem tipo escolhido, tudo que é soma conta só atrativos (pousada e
+  // restaurante são segmentos à parte); com tipo escolhido, o que a TV mostra.
+  const counted = useMemo(
+    () => (filters.tipos.length ? rows : rows.filter((r) => isAttraction(r.place.type))),
+    [rows, filters.tipos],
+  );
+  const others = rows.length - counted.length;
+  const othersOnSite = useMemo(() => {
+    const ids = new Set(counted.map((r) => r.place.id));
+    return rows.reduce((s, r) => (ids.has(r.place.id) ? s : s + r.insidePax + r.queuePax), 0);
+  }, [rows, counted]);
+
+  // Totais do recorte filtrado.
   const totals = useMemo(() => {
     let onSite = 0;
     let queue = 0;
     let today = 0;
     let full = 0;
-    // Sem tipo escolhido, o total é só de atrativos (pousada/restaurante são
-    // segmentos à parte); com tipo escolhido, soma o que a TV está mostrando.
-    const counted = filters.tipos.length ? rows : rows.filter((r) => isAttraction(r.place.type));
     for (const r of counted) {
       // Lotação = no recurso + na fila do local (decisão 12/12).
       onSite += r.insidePax + r.queuePax;
@@ -377,7 +386,7 @@ export function TvTerritoryView({
       if (r.situation.level === 'lotado') full += 1;
     }
     return { onSite, queue, today, full };
-  }, [rows, filters.tipos]);
+  }, [counted]);
 
   const ticker = useMemo(() => {
     const tick = TV_I18N[lang].ticker;
@@ -418,8 +427,19 @@ export function TvTerritoryView({
   }, [rows, offers, lang]);
 
   const visibleIds = useMemo(() => new Set(rows.map((r) => r.place.id)), [rows]);
-  const scopedArrivals = useMemo(() => arrivals.filter((a) => visibleIds.has(a.placeId)), [arrivals, visibleIds]);
+  const scopedArrivals = useMemo(() => {
+    const ids = new Set(counted.map((r) => r.place.id));
+    return arrivals.filter((a) => ids.has(a.placeId));
+  }, [arrivals, counted]);
   const sceneLabel = t.scenes[scene];
+  const boardCount = [
+    filters.tipos.length
+      ? interpolate(counted.length === 1 ? t.board.placesOne : t.board.places, { count: counted.length })
+      : String(counted.length),
+    others > 0 && interpolate(others === 1 ? t.board.othersOne : t.board.othersMany, { count: others }),
+  ]
+    .filter(Boolean)
+    .join(' ');
   const filteredMarkers = useMemo(
     () => mapMarkers.filter((m) => visibleIds.has(m.placeId)),
     [mapMarkers, visibleIds],
@@ -487,11 +507,11 @@ export function TvTerritoryView({
       )}
       {scene === 'pressao' ? (
         <div key="pressao" className="flex-1 min-h-0 px-8 pt-5 motion-safe:animate-[tvfade_.5s_ease-out]">
-          <TvPressureScene rows={rows} />
+          <TvPressureScene rows={counted} />
         </div>
       ) : scene === 'numeros' ? (
         <div key="numeros" className="flex-1 min-h-0 px-8 pt-5 motion-safe:animate-[tvfade_.5s_ease-out]">
-          <TvNumbersScene rows={rows} />
+          <TvNumbersScene rows={rows} townRows={counted} />
         </div>
       ) : scene === 'origem' ? (
         <div key="origem" className="flex-1 min-h-0 px-8 pt-5 motion-safe:animate-[tvfade_.5s_ease-out]">
@@ -513,7 +533,7 @@ export function TvTerritoryView({
           <div className="flex items-center justify-between gap-6 px-6 h-[50px] bg-[#0B0B0C]">
             <p className="text-[22px] font-semibold text-[#ECEAE6] truncate">
               <span className="text-[#FFC83D]">▸</span> {describeFilters(filters, lang)}
-              <span className="ml-3 text-[#8B8A86] tabular-nums">{interpolate(rows.length === 1 ? t.board.placesOne : t.board.places, { count: rows.length })}</span>
+              <span className="ml-3 text-[#8B8A86] tabular-nums">{boardCount}</span>
               <span className="ml-3 text-[#FFC83D]/85 font-medium">{t.board.tapHint}</span>
             </p>
             {scenes.length > 1 && <SceneDots scenes={scenes} active={sceneIdx % scenes.length} />}
@@ -614,7 +634,12 @@ export function TvTerritoryView({
 
       {/* Totais + avisos */}
       <footer className="shrink-0 mt-4 border-t border-[#24262B] bg-[#0B0B0C]">
-        <div className="flex items-center gap-12 px-8 h-[74px]">
+        <div className="flex items-center gap-10 px-8 h-[74px]">
+          {filters.tipos.length === 0 && (
+            <span className="shrink-0 rounded-md bg-[#232428] px-3 py-1.5 text-[17px] font-bold text-[#ECEAE6]">
+              {t.totals.attractionsOnly}
+            </span>
+          )}
           <Total
             label={t.totals.onSite}
             value={totals.onSite}
@@ -634,6 +659,7 @@ export function TvTerritoryView({
             unit={totals.full === 1 ? t.totals.place : t.totals.places}
             tone={totals.full > 0 ? 'text-[#FF5A4E]' : undefined}
           />
+          {others > 0 && <Total label={t.totals.others} value={othersOnSite} unit={t.totals.people} />}
         </div>
         <div className="relative h-[50px] overflow-hidden bg-[#FFC83D] text-[#14110A]">
           <span className="absolute left-0 top-0 bottom-0 z-10 flex items-center px-6 bg-[#14110A] text-[#FFC83D] text-[16px] font-bold uppercase tracking-[0.22em]">

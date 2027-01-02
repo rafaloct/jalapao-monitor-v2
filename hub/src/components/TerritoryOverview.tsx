@@ -19,6 +19,7 @@ import { useMemo } from 'react';
 import { fmtTimeBRT } from '@/lib/tz';
 import { VISITAS_HOJE_CAPACIDADE_LABEL, pessoasLabel } from '@/lib/glossario';
 import { hospitalityNeedingCoordinates, projectHospitalityMarkers, projectMapMarkers } from '@/lib/map-projection';
+import { describePlaceCounts } from '@/lib/place-counts';
 import TerritoryMap from '@/components/mapa/TerritoryMap';
 
 interface TerritoryOverviewProps {
@@ -118,7 +119,7 @@ export function TerritoryOverview({
             <span className="tabular-nums">
               Atualizado às {fmtTimeBRT(lastUpdate)} (BRT)
             </span>
-            <span>· {places.length} atrativos monitorados</span>
+            <span data-testid="contagem-locais">· {describePlaceCounts(places)}</span>
             {coverage && (
               <span
                 className="tabular-nums"

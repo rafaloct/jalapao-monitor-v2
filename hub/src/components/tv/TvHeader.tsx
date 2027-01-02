@@ -12,6 +12,8 @@ interface TvHeaderProps {
   lastUpdate: Date | null;
   realtimeConnected: boolean;
   syncError: boolean;
+  /** Base só com dados sintéticos: aviso permanente na tela. */
+  demo: boolean;
   pollIntervalSeconds: number;
 }
 
@@ -50,6 +52,7 @@ export function TvHeader({
   lastUpdate,
   realtimeConnected,
   syncError,
+  demo,
   pollIntervalSeconds,
 }: TvHeaderProps) {
   const { lang } = useAtrativosLang();
@@ -79,6 +82,12 @@ export function TvHeader({
             </p>
           </div>
         </div>
+
+        {demo && (
+          <p className="shrink-0 rounded-lg border-2 border-dashed border-[#FFC83D] px-5 py-3 text-[22px] font-bold text-[#FFC83D]">
+            {t.demo}
+          </p>
+        )}
 
         <div className="flex items-center gap-8 shrink-0">
           <div role="status" aria-live="polite" className="text-right">
