@@ -21,7 +21,8 @@
 import media from '../data/place-media.json';
 import municipios from '../data/place-municipio.json';
 import copy from '../data/place-copy.json';
-import { isSyntheticPlace, passesPublicGovernanceFilter } from './nearby-places';
+import { passesPublicGovernanceFilter } from './nearby-places';
+import { isSyntheticPlace } from './synthetic';
 import { resolveCanonicalRoadSlug, isValidJalapaoCoordinate } from './jalapao-roads';
 import { JALAPAO_PLACE_CLUSTER_ENTRIES, type VisitWindowHint } from './jalapao-clusters';
 import { parseHospitalityDescription, type HospitalityDescription } from './hospitality-description';

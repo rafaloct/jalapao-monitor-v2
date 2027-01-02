@@ -111,3 +111,22 @@ três vezes.
 3. Grupo-do-dia no app (fecha G2, G4, G7) — mudança de modelo Hive/PocketBase com migração.
 4. Perfil e regras de acesso no servidor (G3, D1).
 5. Política de encerramento por modo (G5) e capacidade por unidade/propriedade (G6).
+
+## Quantos atrativos existem: o mesmo número em toda tela
+
+| Cadastro ativo | `/atrativos`, `/guia`, mapa | `/fila` | `/tv` | `/painel` |
+|---|---|---|---|---|
+| Atrativo de visita publicado | conta | se for fervedouro | conta | conta |
+| Atrativo sem aprovação comunitária (CLPI) | fora | fora¹ | fora | conta, com a diferença escrita ("N na página pública") |
+| Pousada, restaurante, loja, barreira | fora | fora | à parte: "+ N outros locais com gente agora" | à parte: "N outros locais" |
+| Cadastro de teste (`lib/synthetic.ts`) | fora | fora | fora | aparece nas listas, "fora das contas" |
+
+¹ Só volta ao select se houver visita registrada hoje: quem tem o ticket na mão
+precisa achar o local.
+
+- Numa base só de teste (staging, cadeia local) o telão mostra os locais com o
+  aviso permanente "Demonstração · dados sintéticos".
+- Nos CSVs do painel o registro de teste sai rotulado na coluna `Sintetico`
+  (`sim`/`nao`): nada some do backup e a análise filtra por ela.
+- "Com folga agora", no telão, só lista atrativo com registro recente. Sem
+  registro não é vaga.

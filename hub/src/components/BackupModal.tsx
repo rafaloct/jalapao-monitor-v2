@@ -136,6 +136,7 @@ export function BackupModal({ onClose }: BackupModalProps) {
           <code className="bg-jalapao-ground px-1.5 py-0.5 rounded text-xs">reservations</code> e{' '}
           <code className="bg-jalapao-ground px-1.5 py-0.5 rounded text-xs">visits</code> no intervalo BRT selecionado (sem duplicar fervedouros).
           Na planilha de cobertura por posto e dia, <code className="bg-jalapao-ground px-1.5 py-0.5 rounded text-xs">sem_cobertura</code> deixa <code className="bg-jalapao-ground px-1.5 py-0.5 rounded text-xs">Visitantes</code> vazio (lacuna, não zero).
+          Registro de local de teste sai com <code className="bg-jalapao-ground px-1.5 py-0.5 rounded text-xs">Sintetico = sim</code>.
           Dados comunitários segregados permanecem isolados no cofre CLPI/WORM.
         </p>
 

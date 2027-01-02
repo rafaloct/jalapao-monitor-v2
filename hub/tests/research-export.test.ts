@@ -142,7 +142,8 @@ describe('research-export · limpeza de pesquisa e cobertura por posto/dia (#206
     assert.equal(rows[0].cobertura_dia, 'pendencias_no_tablet');
 
     const csv = visitsToCsv(rows);
-    assert.ok(csv.includes('Cobertura_Dia'));
+    assert.ok(csv.includes('Cobertura_Dia,Sintetico'));
+    assert.ok(csv.split('\n')[1].endsWith(',nao'));
     assert.ok(!csv.includes('Comunidade Privada'));
   });
 
@@ -207,5 +208,26 @@ describe('research-export · limpeza de pesquisa e cobertura por posto/dia (#206
     assert.equal(summary.activeTablets, 2);
     assert.equal(summary.pendingTablets, 1);
     assert.equal(summary.coveredPlaceIds.has('plc_dunas'), false);
+  });
+
+  it('registro de local de teste sai rotulado, nunca misturado ao real', () => {
+    const rawPlaces = [
+      { id: 'plc_real', name: 'Fervedouro do Ceiça', type: 'fervedouro', status: 'active', capacity_total: 10 },
+      { id: 'plc_sint', name: 'Fervedouro Sintetico OP', type: 'fervedouro', status: 'active', capacity_total: 10 },
+    ] as unknown as Place[];
+    const visit = (id: string, place_id: string) =>
+      ({ id, place_id, pax_qty: 2, arrival_time: '2026-12-15 13:00:00.000Z', status: 'exited', tablet_id: '' }) as unknown as PlaceVisit;
+    const params = {
+      placeVisits: [visit('v1', 'plc_real'), visit('v2', 'plc_sint')],
+      reservations: [], legacyVisits: [], rawPlaces,
+    };
+    const rows = buildResearchVisitRows({ ...params, estimatedIds: new Set<string>() });
+    assert.deepEqual(Object.fromEntries(rows.map((r) => [r.local, r.sintetico])), {
+      'Fervedouro do Ceiça': 'nao',
+      'Fervedouro Sintetico OP': 'sim',
+    });
+    const coverage = buildDailyCoverageRows({ ...params, startDate: '2026-12-15', endDate: '2026-12-15', deviceStatus: [] });
+    assert.deepEqual(coverage.map((r) => r.sintetico), ['nao', 'sim']);
+    assert.ok(coverageToCsv(coverage).split('\n')[0].endsWith(',Sintetico'));
   });
 });

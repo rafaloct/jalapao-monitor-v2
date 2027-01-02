@@ -107,6 +107,20 @@ describe('summarizePressure', () => {
   });
 });
 
+describe('summarizePressure · folga só com medição', () => {
+  it('sem registro recente não vira "vagas livres"', () => {
+    const base: PressurePlace = {
+      id: 'x', name: 'X', type: 'fervedouro', capacity_total: 50, todayPax: 0, dailyTurnover: 0,
+      dailyQuotaRatio: null, capacityDaily: null, avgDurationMinutes: null, currentOccupancy: 0,
+    };
+    const s = summarizePressure([
+      { ...base, id: 'sem-registro', measured: false },
+      { ...base, id: 'livre', capacity_total: 10, measured: true },
+    ]);
+    assert.deepEqual(s.relaxed.map((p) => p.id), ['livre']);
+  });
+});
+
 describe('summarizePressure · permanência média (#206)', () => {
   const base: PressurePlace = {
     id: '', name: '', type: 'fervedouro', capacity_total: 10, todayPax: 5, dailyTurnover: 0.5,

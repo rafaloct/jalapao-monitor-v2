@@ -436,10 +436,13 @@ function FitBounds({
   markers,
   anchorSlug,
   focusClusterId,
+  kiosk = false,
 }: {
   markers: MapMarkerProjection[];
   anchorSlug?: string;
   focusClusterId?: string;
+  /** Telão: o mapa é uma coluna estreita numa tela larga e ninguém arrasta. */
+  kiosk?: boolean;
 }) {
   const map = useMap();
   const fittedKeyRef = useRef<string | null>(null);
@@ -465,16 +468,19 @@ function FitBounds({
     // refresh periódico do bloco de proximidade recria o array `markers` com
     // os mesmos pontos — sem esta trava, cada ciclo roubaria o pan/zoom de
     // quem já desbloqueou e está explorando o mapa.
-    const key = `${anchorSlug ?? ''}|${focusClusterId ?? ''}`;
+    // No telão, outro conjunto de pontos (filtro trocado) pede novo enquadramento.
+    const key = `${anchorSlug ?? ''}|${focusClusterId ?? ''}${
+      kiosk ? `|${scoped.map((m) => m.placeId).sort().join(',')}` : ''
+    }`;
       // issue 497: marcador que chega depois não reenquadra nem rouba a câmera.
 
 
     if (key === fittedKeyRef.current) return;
     fittedKeyRef.current = key;
-    if (!anchorSlug && !focusClusterId) { const w = window.innerWidth; map.setView([-10.46, -46.95], w >= 900 ? 10 : w >= 600 ? 9 : 8, { animate: false }); return; } const territory = L.latLngBounds([-10.95, -47.7], [-10.0, -46.25]); const inTerritory = scoped.filter((m) => territory.contains([m.lat, m.lon])); const framed = focusClusterId || inTerritory.length < 2 ? scoped : inTerritory; const bounds = L.latLngBounds(framed.map((m) => [m.lat, m.lon] as [number, number]));
+    if (!kiosk && !anchorSlug && !focusClusterId) { const w = window.innerWidth; map.setView([-10.46, -46.95], w >= 900 ? 10 : w >= 600 ? 9 : 8, { animate: false }); return; } const territory = L.latLngBounds([-10.95, -47.7], [-10.0, -46.25]); const inTerritory = scoped.filter((m) => territory.contains([m.lat, m.lon])); const framed = focusClusterId || inTerritory.length < 2 ? scoped : inTerritory; const bounds = L.latLngBounds(framed.map((m) => [m.lat, m.lon] as [number, number]));
     // Âncora fora do cluster continua visível no enquadramento com folga fixa em pixels.
     map.fitBounds(bounds, { padding: [32, 32], maxZoom: 13 });
-  }, [map, markers, anchorSlug, focusClusterId]);
+  }, [map, markers, anchorSlug, focusClusterId, kiosk]);
   return null;
 }
 
@@ -912,7 +918,7 @@ export default function TerritoryMapInner({
           })}
           {variant === 'kiosk' && <ZoomControl key={lang} zoomInTitle={labels.zoomIn} zoomOutTitle={labels.zoomOut} />}
           {variant !== 'kiosk' && <ZoomControl key={lang} position="bottomleft" zoomInTitle={labels.zoomIn} zoomOutTitle={labels.zoomOut} />}
-          <FitBounds markers={markers} anchorSlug={anchorSlug} focusClusterId={focusClusterId} />
+          <FitBounds markers={markers} anchorSlug={anchorSlug} focusClusterId={focusClusterId} kiosk={variant === 'kiosk'} />
           <InteractionControl active={interactive} />
           <LibraryCredit title={labels.mapLibrary} />
           <ZoomTracker onChange={setZoom} />

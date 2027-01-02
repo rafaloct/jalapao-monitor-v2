@@ -9,7 +9,8 @@
 import { NextResponse } from 'next/server';
 import pb from '@/lib/pb';
 import { todayBRTRange } from '@/lib/tz';
-import { buildFilaLocais } from '@/lib/fila-locais';
+import { buildFilaLocais, selectFilaPlaces } from '@/lib/fila-locais';
+import { fetchActivePlaces } from '@/lib/places-service';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,19 +18,14 @@ export async function GET() {
   try {
     const [start, end] = todayBRTRange();
     const [active, visits] = await Promise.all([
-      pb.collection('places').getFullList<{ name: string }>({
-        filter: 'status = "active" && type = "fervedouro"',
-        fields: 'name',
-      }),
+      fetchActivePlaces({ strict: true }),
       pb.collection('visits').getFullList<{ atrativo: string }>({
         filter: `arrival_time >= "${start}" && arrival_time <= "${end}"`,
         fields: 'atrativo',
       }),
     ]);
-    const places = buildFilaLocais(
-      active.map((p) => p.name).filter(Boolean),
-      visits.map((v) => v.atrativo).filter(Boolean),
-    );
+    const { names, demo } = selectFilaPlaces(active);
+    const places = buildFilaLocais(names, visits.map((v) => v.atrativo).filter(Boolean), demo);
     return NextResponse.json(
       { places },
       { headers: { 'Cache-Control': 'no-store' } },
