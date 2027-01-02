@@ -70,7 +70,7 @@ export function GuideRoadKit({ ids }: { ids: string[] }) {
     if (mine !== round.current) return;
     if (ok === paths.length) doneFor.current = `${lang}|${key}`;
     setRunning(false);
-    setSaved(await countSavedPages(paths));
+    setSaved(await countSavedPages(paths, !navigator.onLine));
   }, [paths, key, lang]);
 
   // A cada situação que chega, retoma o que faltou; sem sinal, só conta o que há.
@@ -79,7 +79,7 @@ export function GuideRoadKit({ ids }: { ids: string[] }) {
   useEffect(() => {
     let cancelled = false;
     const timer = setTimeout(async () => {
-      const count = await countSavedPages(paths);
+      const count = await countSavedPages(paths, stale || !navigator.onLine);
       if (cancelled || count === null || busy.current) return;
       setSaved(count);
       if (stale || !navigator.onLine || doneFor.current === `${lang}|${key}`) return;

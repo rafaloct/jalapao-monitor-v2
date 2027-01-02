@@ -38,6 +38,8 @@ guardadas, uma por vez, e a lista diz "Pronto para a estrada: 33 fichas guardada
 neste aparelho". Antes só abria sem sinal a ficha já visitada.
 
 - Custo medido em produção: 376 KB comprimidos para as 33. Renova depois de 24 h.
+- Cada cópia registra o idioma. Trocar de idioma apaga só as do anterior, e só conta
+  como pronta a do atual, mesmo se o servidor demorar a responder.
 - Com economia de dados ligada ou rede 2G, só guarda se a pessoa tocar no botão.
 - O arquivo do mapa vai junto; o fundo do mapa (de terceiros) e as fotos, não.
 - Na ficha guardada, a idade da consulta do clima e o fim das ofertas seguem o

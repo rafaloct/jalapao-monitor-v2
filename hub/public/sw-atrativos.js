@@ -18,6 +18,7 @@ const CACHE_NAME = `${CACHE_PREFIX}v2`;
 // Fora do prefixo: trocar de idioma apaga páginas, não arquivos.
 const STATIC_CACHE = 'jalapao-estaticos-v1';
 const STATIC_LIMIT = 200;
+const LANG_HEADER = 'x-copia-idioma';
 const OFFLINE_URL = '/atrativos/offline';
 const GUIDE_URL = '/guia';
 // Só a página com dados leva esta marca: o aviso de servidor fora do ar também
@@ -95,9 +96,23 @@ async function putStatic(paths) {
   return results.every(Boolean);
 }
 
-async function putPage(cache, url, response) {
-  if (!response.ok || response.redirected) return;
-  const html = await response.clone().text();
+/**
+ * A cópia leva o idioma dela num cabeçalho: trocar de idioma apaga as antigas
+ * enquanto as novas chegam, e sem isso uma ficha velha passaria por pronta.
+ */
+function withLang(html, response) {
+  const headers = new Headers(response.headers);
+  // O corpo guardado já está descomprimido.
+  headers.delete('content-encoding');
+  headers.delete('content-length');
+  headers.set(LANG_HEADER, (/<html[^>]*\slang="([^"]+)"/.exec(html) || [])[1] || '');
+  return new Response(html, { status: response.status, headers });
+}
+
+async function putPage(cache, url, original) {
+  if (!original.ok || original.redirected) return;
+  const html = await original.text();
+  const response = withLang(html, original);
   if (isGuide(url)) {
     // Página incompleta ou sem todos os arquivos não substitui uma cópia boa.
     if (!html.includes(GUIDE_MARK) || !html.includes('</html>')) return;
@@ -235,7 +250,7 @@ self.addEventListener('fetch', (event) => {
 // A primeira visita e a navegação interna do site não passam pelo `fetch` como
 // página inteira: a página aberta pede a própria cópia.
 self.addEventListener('message', (event) => {
-  const { type, url: href, maxAgeMs, assets } = event.data || {};
+  const { type, url: href, maxAgeMs, lang, assets } = event.data || {};
   if (type !== 'guardar-pagina' || typeof href !== 'string') return;
   const url = new URL(href, self.location.origin);
   if (url.origin !== self.location.origin || !(isGuide(url) || url.pathname.startsWith('/atrativos'))) return;
@@ -244,9 +259,10 @@ self.addEventListener('message', (event) => {
     const cache = await caches.open(CACHE_NAME);
     const copy = await cache.match(pageKey(url));
     const age = copy ? Date.now() - Date.parse(copy.headers.get('date') || '') : Infinity;
-    if (!(age < maxAgeMs)) await putPage(cache, url, await fetch(pageKey(url), { cache: 'no-store' }));
+    const valid = age < maxAgeMs && copy.headers.get(LANG_HEADER) === lang;
+    if (!valid) await putPage(cache, url, await fetch(pageKey(url), { cache: 'no-store' }));
     // Fontes, logos e partes carregadas depois não aparecem entre os arquivos do HTML.
     if (Array.isArray(assets)) await putStatic(assets.filter((p) => typeof p === 'string' && (isStatic(p) || isBrand(p))));
-    reply(Boolean(await cache.match(pageKey(url))));
+    reply((await cache.match(pageKey(url)))?.headers.get(LANG_HEADER) === lang);
   })().catch(() => reply(false)));
 });

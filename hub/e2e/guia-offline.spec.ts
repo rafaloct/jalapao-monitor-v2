@@ -186,9 +186,14 @@ test('economia de dados: fichas só são guardadas quando a pessoa pede', async 
   expect(await fichas()).toBe(3);
 });
 
-test('trocar de idioma guarda as fichas de novo, já traduzidas', async ({ page, context }) => {
+for (const demora of [0, 4_000]) test(`trocar de idioma guarda as fichas de novo, já traduzidas (servidor responde em ${demora} ms)`, async ({ page, context }) => {
   await primeiraVisita(page);
   await expect(page.getByText(/Pronto para a estrada/)).toBeVisible({ timeout: 15_000 });
+  // A confirmação do servidor pode chegar depois de as fichas novas começarem.
+  await page.route('**/atrativos/offline', async (r) => {
+    await new Promise((ok) => setTimeout(ok, demora));
+    await r.continue();
+  });
   await page.getByRole('button', { name: 'Inglês', exact: true }).click();
   await expect
     .poll(
