@@ -139,6 +139,10 @@ const pt = {
     needsNetwork: '“{link}” precisa de internet. Tente de novo quando tiver sinal.',
     testingNetwork: 'Testando a conexão…',
     dismiss: 'Fechar aviso',
+    roadSaving: 'Guardando fichas para usar sem sinal: {saved} de {total}',
+    roadReady: 'Pronto para a estrada: {total} fichas guardadas neste aparelho.',
+    roadPartial: '{saved} de {total} fichas guardadas para usar sem sinal.',
+    roadAsk: 'Guardar {total} fichas para usar sem sinal (cerca de {kb} KB)',
   },
   login: {
     metaTitle: 'Entrar no painel — Jalapão Monitor',
@@ -411,6 +415,10 @@ const en: SiteDictionary = {
     needsNetwork: '“{link}” needs internet. Try again when you have signal.',
     testingNetwork: 'Checking the connection…',
     dismiss: 'Close notice',
+    roadSaving: 'Saving attraction pages to use offline: {saved} of {total}',
+    roadReady: 'Ready for the road: {total} attraction pages saved on this device.',
+    roadPartial: '{saved} of {total} attraction pages saved to use offline.',
+    roadAsk: 'Save {total} attraction pages to use offline (about {kb} KB)',
   },
   login: {
     metaTitle: 'Sign in to the dashboard — Jalapão Monitor',
@@ -681,6 +689,10 @@ const es: SiteDictionary = {
     needsNetwork: '“{link}” necesita internet. Inténtalo de nuevo cuando tengas señal.',
     testingNetwork: 'Probando la conexión…',
     dismiss: 'Cerrar aviso',
+    roadSaving: 'Guardando las fichas para usar sin señal: {saved} de {total}',
+    roadReady: 'Listo para la ruta: {total} fichas guardadas en este dispositivo.',
+    roadPartial: '{saved} de {total} fichas guardadas para usar sin señal.',
+    roadAsk: 'Guardar {total} fichas para usar sin señal (cerca de {kb} KB)',
   },
   login: {
     metaTitle: 'Entrar al panel — Jalapão Monitor',

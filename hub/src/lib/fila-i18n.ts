@@ -411,6 +411,8 @@ export function interpolate(
 /** Rótulos do mapa territorial no idioma da página. */
 export interface TerritoryMapLabels {
   loadingMap: string;
+  /** O arquivo do mapa não chegou (sem sinal). */
+  mapNeedsNetwork: string;
   title: string;
   legend: string;
   layers: string;
@@ -460,6 +462,7 @@ export type PublicSourceId = 'ibge-malha-municipal' | 'icmbio-uc';
 export const TERRITORY_MAP_I18N: Record<FilaLang, TerritoryMapLabels> = {
   pt: {
     loadingMap: 'Carregando mapa do território…',
+    mapNeedsNetwork: 'Este mapa precisa de internet para abrir.',
     title: 'Mapa do território',
     legend: 'Legenda',
     layers: 'Camadas',
@@ -514,6 +517,7 @@ export const TERRITORY_MAP_I18N: Record<FilaLang, TerritoryMapLabels> = {
   },
   en: {
     loadingMap: 'Loading the territory map…',
+    mapNeedsNetwork: 'This map needs internet to open.',
     title: 'Territory map',
     legend: 'Legend',
     layers: 'Layers',
@@ -568,6 +572,7 @@ export const TERRITORY_MAP_I18N: Record<FilaLang, TerritoryMapLabels> = {
   },
   es: {
     loadingMap: 'Cargando el mapa del territorio…',
+    mapNeedsNetwork: 'Este mapa necesita internet para abrir.',
     title: 'Mapa del territorio',
     legend: 'Leyenda',
     layers: 'Capas',

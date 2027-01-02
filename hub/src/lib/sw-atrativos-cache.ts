@@ -3,12 +3,16 @@ import { TWA_OFFLINE_PATH, TWA_SCOPE, TWA_SERVICE_WORKER_PATH } from './tourist-
 
 /** Mesmo prefixo de `public/sw-atrativos.js`. */
 const CACHE_PREFIX = 'jalapao-atrativos-';
+/** Idioma da cópia (`<html lang>`), gravado pelo worker. */
+const LANG_HEADER = 'x-copia-idioma';
 export const GUIDE_SCOPE = '/guia';
 
 /** Última situação recebida, sempre com a hora dela. Fora do prefixo: não depende do idioma. */
 const SITUATION_CACHE = 'jalapao-situacao-v1';
 /** Espera por uma resposta do servidor antes de tratar o sinal como ausente. */
 const PROBE_MS = 10_000;
+/** Espera pela resposta do worker a cada página pedida. */
+const REPLY_MS = 30_000;
 const SITUATION_URL = '/api/atrativos/situacao';
 
 export interface KnownSituation {
@@ -69,21 +73,42 @@ export async function registerPublicWorker(scope: string): Promise<ServiceWorker
  * Pede ao worker uma cópia da página aberta. Necessário na primeira visita e
  * quando se chega por um link do próprio site: nos dois casos o navegador não
  * faz uma navegação que o worker veja. Cópia mais nova que `maxAgeMs` fica.
+ * Devolve se há cópia, no idioma da página, ao final.
  */
-export async function keepPageOffline(path: string, maxAgeMs = 60_000): Promise<void> {
-  if (typeof navigator === 'undefined' || !navigator.onLine) return;
+export async function keepPageOffline(path: string, maxAgeMs = 60_000): Promise<boolean> {
+  if (typeof navigator === 'undefined' || !navigator.onLine) return false;
   const registration = await registerPublicWorker(path.startsWith(TWA_SCOPE) ? TWA_SCOPE : GUIDE_SCOPE);
   const worker = registration && (await activeWorker(registration));
-  worker?.postMessage({
-    type: 'guardar-pagina',
-    url: path,
-    maxAgeMs,
-    assets: performance
-      .getEntriesByType('resource')
-      .map((r) => new URL(r.name))
-      .filter((u) => u.origin === window.location.origin && /^\/(_next\/static|brand)\//.test(u.pathname))
-      .map((u) => u.pathname),
+  if (!worker) return false;
+  const assets = performance
+    .getEntriesByType('resource')
+    .map((r) => new URL(r.name))
+    .filter((u) => u.origin === window.location.origin && /^\/(_next\/static|brand)\//.test(u.pathname))
+    .map((u) => u.pathname);
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    // O navegador pode encerrar o worker no meio: sem resposta, conta como não guardada.
+    const timer = setTimeout(() => resolve(false), REPLY_MS);
+    channel.port1.onmessage = (e: MessageEvent<{ ok?: boolean }>) => {
+      clearTimeout(timer);
+      resolve(Boolean(e.data?.ok));
+    };
+    worker.postMessage({ type: 'guardar-pagina', url: path, maxAgeMs, lang: document.documentElement.lang, assets }, [channel.port2]);
   });
+}
+
+/**
+ * Quantas destas páginas já têm cópia; `null` quando o navegador não guarda
+ * nada. Sem sinal vale qualquer idioma: é o que há para abrir.
+ */
+export async function countSavedPages(paths: readonly string[], anyLang: boolean): Promise<number | null> {
+  if (typeof caches === 'undefined' || !('serviceWorker' in navigator)) return null;
+  try {
+    const found = await Promise.all(paths.map((p) => caches.match(p)));
+    return found.filter((r) => r && (anyLang || r.headers.get(LANG_HEADER) === document.documentElement.lang)).length;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -92,11 +117,13 @@ export async function keepPageOffline(path: string, maxAgeMs = 60_000): Promise<
  * anterior. A página offline é buscada de novo, já no idioma escolhido, e o
  * guia aberto volta a ter cópia.
  *
+ * Apaga só as de outro idioma: as novas podem já estar chegando.
+ *
  * Só apaga depois que o servidor responde: na estrada o aparelho pode se dizer
  * conectado sem nada passar, e as cópias são tudo o que há para mostrar.
  * Devolve se o servidor respondeu.
  */
-export async function dropCachedPages(): Promise<boolean> {
+export async function dropCachedPages(lang: string): Promise<boolean> {
   if (!navigator.onLine) return false;
   let offlinePage: Response;
   try {
@@ -113,7 +140,9 @@ export async function dropCachedPages(): Promise<boolean> {
     for (const name of await caches.keys()) {
       if (!name.startsWith(CACHE_PREFIX)) continue;
       const cache = await caches.open(name);
-      for (const request of await cache.keys()) await cache.delete(request);
+      for (const request of await cache.keys()) {
+        if ((await cache.match(request))?.headers.get(LANG_HEADER) !== lang) await cache.delete(request);
+      }
       await cache.put(TWA_OFFLINE_PATH, offlinePage.clone());
     }
     if (window.location.pathname === GUIDE_SCOPE) await keepPageOffline(GUIDE_SCOPE);

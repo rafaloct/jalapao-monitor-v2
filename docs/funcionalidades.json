@@ -564,6 +564,10 @@
         {
           "arquivo": "hub/public/sw-atrativos.js",
           "contem": "function guideResponse"
+        },
+        {
+          "arquivo": "hub/src/components/guia/GuideBoard.tsx",
+          "contem": "<GuideRoadKit"
         }
       ],
       "links_visiveis": [

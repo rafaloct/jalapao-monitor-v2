@@ -111,6 +111,11 @@ export function groupByMunicipio<T extends Pick<AttractionCard, 'municipio'>>(
  */
 export const GUIDE_ORIGIN = 'guia';
 
+/** Ficha do atrativo aberta pelo guia; é também o endereço da cópia para a estrada. */
+export function guideCardHref(id: string): string {
+  return `/atrativos/${encodeURIComponent(id)}?de=${GUIDE_ORIGIN}`;
+}
+
 export function cameFromGuide(de: string | string[] | undefined): boolean {
   return (Array.isArray(de) ? de[0] : de) === GUIDE_ORIGIN;
 }

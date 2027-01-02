@@ -75,9 +75,8 @@ let down = false;
 let lento = false;
 // POST /__e2e/luz-on acrescenta os lugares da faixa "pela luz do dia" (#507);
 // desligado por padrão para não mudar as contagens dos outros testes.
-// Estado global do processo, como o /__e2e/down: só turista.spec.ts usa, e o
-// Playwright roda cada arquivo num único worker. Não ligue fullyParallel nem
-// use --repeat-each com mais de um worker: um teste desligaria o do outro.
+// Estado global do processo, como o /__e2e/down: teste que usa qualquer um deles
+// leva a marca `@servidor`, que roda sozinha (playwright.config.ts).
 let luz = false;
 const LUZ = [
   ['rs09rjb3k1ftpb7', 'Serra do Espírito Santo', 'atrativo_cultural'],

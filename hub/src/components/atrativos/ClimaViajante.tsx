@@ -11,6 +11,7 @@ import {
 import { conditionLabel, inmetAlertText, snapshotAge } from '@/lib/clima-i18n';
 import { ATRATIVOS_I18N, atrativosLocale, formatDayMonth, interpolate, type AtrativosLang } from '@/lib/atrativos-i18n';
 import { currentAtrativosLang } from '@/lib/atrativos-lang-server';
+import { FetchedAgo } from './NaHoraDoAparelho';
 
 // Clima do viajante (#503): CPTEC/INPE + avisos INMET, por município.
 // Sem mm/probabilidade (a fonte não fornece), sem inferência de estrada.
@@ -104,12 +105,12 @@ function Rodape({
     ...(previsao?.atualizacao
       ? [interpolate(t.updatedOn, { date: formatDayMonth(previsao.atualizacao, lang) })]
       : []),
-    interpolate(t.fetched, { age: snapshotAge(snapshot.buscadoEm, new Date(), lang) }),
-    ...(snapshot.desatualizado ? [t.staleSource] : []),
   ].join(' · ');
+  const consulta = interpolate(t.fetched, { age: snapshotAge(snapshot.buscadoEm, new Date(), lang) });
   return (
     <p className="mt-3 text-xs text-jalapao-textMuted">
-      {fonte}. {t.roadNote}
+      {fonte} · <FetchedAgo since={snapshot.buscadoEm} initial={consulta} />
+      {snapshot.desatualizado && ` · ${t.staleSource}`}. {t.roadNote}
     </p>
   );
 }

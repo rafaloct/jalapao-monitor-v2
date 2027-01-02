@@ -18,6 +18,7 @@ describe('service worker das páginas públicas', () => {
     assert.equal(constant(sw, 'GUIDE_URL'), GUIDE_SCOPE);
     assert.equal(constant(sw, 'OFFLINE_URL'), TWA_OFFLINE_PATH);
     assert.equal(constant(sw, 'CACHE_PREFIX'), constant(lib, 'CACHE_PREFIX'));
+    assert.equal(constant(sw, 'LANG_HEADER'), constant(lib, 'LANG_HEADER'));
   });
 
   it('só a página do guia com dados leva a marca que libera a cópia', () => {

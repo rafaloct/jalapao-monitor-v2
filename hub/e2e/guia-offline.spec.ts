@@ -138,19 +138,19 @@ test('aparelho se diz conectado e nada passa: trocar de idioma traduz, não reca
   expect(await marcada()).toBe(true);
 });
 
-test('ficha já aberta funciona sem rede; a que não foi guardada explica e volta ao guia', async ({ page, context }) => {
+test('fichas nunca abertas funcionam sem rede; a que faltou explica e volta ao guia', async ({ page, context }) => {
   await primeiraVisita(page);
+  await expect(page.getByText('Pronto para a estrada: 3 fichas guardadas neste aparelho.')).toBeVisible({ timeout: 15_000 });
   const lista = page.getByRole('region', { name: 'Todos os atrativos' });
-  await lista.getByRole('link', { name: /Ceiça/ }).click();
-  await expect(page).toHaveURL(/de=guia/);
-  await copiaPronta(page, `/atrativos/${CEICA}?de=guia`);
-  await page.getByRole('link', { name: 'Voltar à visão do guia' }).click();
-  await expect(page.getByRole('region', { name: 'Resumo de agora' })).toBeVisible();
+  await page.evaluate(async ([c, u]) => (await caches.open(c)).delete(u), [PAGINAS, `/atrativos/${VELHA}?de=guia`]);
   await recarregarSemRede(page, context);
+  await expect(page.getByText('2 de 3 fichas guardadas para usar sem sinal.')).toBeVisible();
 
   await lista.getByRole('link', { name: /Ceiça/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: /Ceiça/ })).toBeVisible();
   await expect(page.getByText(/\(sem conexão\)/).first()).toBeVisible();
+  // O mapa também: o arquivo dele não aparece no HTML da ficha.
+  await expect(page.locator('.leaflet-container')).toBeVisible();
   await page.getByRole('link', { name: 'Voltar à visão do guia' }).click();
   await expect(conhecida(page)).toBeVisible();
 
@@ -158,6 +158,57 @@ test('ficha já aberta funciona sem rede; a que não foi guardada explica e volt
   await expect(page.getByRole('heading', { name: 'Sem conexão com a internet' })).toBeVisible();
   await page.getByRole('link', { name: 'Voltar à visão do guia' }).click();
   await expect(conhecida(page)).toBeVisible();
+});
+
+test('ficha guardada não envelhece calada: clima diz há quanto tempo foi consultado e oferta vencida sai', async ({ page, context }) => {
+  await primeiraVisita(page);
+  await expect(page.getByText(/Pronto para a estrada/)).toBeVisible({ timeout: 15_000 });
+  await page.clock.setFixedTime(new Date(Date.now() + 5 * 3600_000));
+  await context.setOffline(true);
+  await page.goto(`/atrativos/${CEICA}?de=guia`);
+  await expect(page.getByRole('heading', { level: 1, name: /Ceiça/ })).toBeVisible();
+  await expect(page.getByText(/consultado há \d+ h/)).toBeVisible();
+  await expect(page.getByText('Almoço hoje')).toHaveCount(0);
+});
+
+test('economia de dados: fichas só são guardadas quando a pessoa pede', async ({ page }) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(Navigator.prototype, 'connection', { get: () => ({ saveData: true, effectiveType: '4g' }) }),
+  );
+  await primeiraVisita(page);
+  const guardar = page.getByRole('button', { name: /Guardar 3 fichas para usar sem sinal/ });
+  await expect(guardar).toBeVisible({ timeout: 10_000 });
+  const fichas = () =>
+    page.evaluate(async (c) => (await (await caches.open(c)).keys()).filter((r) => r.url.includes('?de=guia')).length, PAGINAS);
+  expect(await fichas()).toBe(0);
+  await guardar.click();
+  await expect(page.getByText(/Pronto para a estrada/)).toBeVisible({ timeout: 15_000 });
+  expect(await fichas()).toBe(3);
+});
+
+for (const demora of [0, 4_000]) test(`trocar de idioma guarda as fichas de novo, já traduzidas (servidor responde em ${demora} ms)`, async ({ page, context }) => {
+  await primeiraVisita(page);
+  await expect(page.getByText(/Pronto para a estrada/)).toBeVisible({ timeout: 15_000 });
+  // A confirmação do servidor pode chegar depois de as fichas novas começarem.
+  await page.route('**/atrativos/offline', async (r) => {
+    await new Promise((ok) => setTimeout(ok, demora));
+    await r.continue();
+  });
+  await page.getByRole('button', { name: 'Inglês', exact: true }).click();
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          async ([c, u]) => (await (await (await caches.open(c)).match(u))?.text())?.includes('<html lang="en"') ?? false,
+          [PAGINAS, `/atrativos/${VELHA}?de=guia`],
+        ),
+      { timeout: 15_000 },
+    )
+    .toBe(true);
+  await expect(page.getByText('Ready for the road: 3 attraction pages saved on this device.')).toBeVisible({ timeout: 15_000 });
+  await context.setOffline(true);
+  await page.getByRole('link', { name: /Cachoeira da Velha/ }).click();
+  await expect(page.getByRole('link', { name: 'Back to the guide view' })).toBeVisible();
 });
 
 test('senha: aberta com sinal e enviada sem sinal, avisa e a volta ao guia funciona', async ({ page, context }) => {

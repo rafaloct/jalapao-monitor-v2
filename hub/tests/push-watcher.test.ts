@@ -33,6 +33,17 @@ function sseResponse(chunks: string[], keepOpen = false): Response {
 
 const tick = (ms = 30) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/**
+ * Espera acontecer, em vez de um tempo fixo: numa máquina ocupada 60 ms não
+ * bastavam e a conferência vinha antes da varredura. Depois espera mais uma
+ * janela, para uma varredura a mais ainda ser pega.
+ */
+async function settled(happened: () => boolean): Promise<void> {
+  const limit = Date.now() + 5_000;
+  while (!happened() && Date.now() < limit) await tick(5);
+  await tick(60);
+}
+
 describe('PUSH-02 · parser SSE e filtro de evento', () => {
   it('monta frames partidos entre chunks e ignora keepalive', () => {
     const parser = new SseFrameParser();
@@ -71,7 +82,7 @@ describe('PUSH-02 · watcher realtime (PocketBase falso)', () => {
       sleep: async () => {},
       log: () => {},
     });
-    await tick(60);
+    await settled(() => dispatches > 0);
     watcher.stop();
     await watcher.done;
 
@@ -110,7 +121,7 @@ describe('PUSH-02 · watcher realtime (PocketBase falso)', () => {
       sleep: async () => {},
       log: () => {},
     });
-    await tick(60);
+    await settled(() => dispatches > 0);
     watcher.stop();
     await watcher.done;
     assert.equal(dispatches, 1); // só a reconciliação do PB_CONNECT
@@ -138,7 +149,7 @@ describe('PUSH-02 · watcher realtime (PocketBase falso)', () => {
       },
       log: () => {},
     });
-    await tick(60);
+    await settled(() => connects > 1);
     watcher.stop();
     await watcher.done;
     assert.equal(connects, 2);
@@ -162,7 +173,7 @@ describe('PUSH-02 · watcher realtime (PocketBase falso)', () => {
       sleep: async () => {},
       log: (message) => logs.push(message),
     });
-    await tick(60);
+    await settled(() => logs.some((l) => l.includes('varredura acionada falhou')));
     watcher.stop();
     await watcher.done;
     assert.ok(logs.some((l) => l.includes('varredura acionada falhou')));

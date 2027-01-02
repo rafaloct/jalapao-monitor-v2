@@ -18,6 +18,7 @@ const CACHE_NAME = `${CACHE_PREFIX}v2`;
 // Fora do prefixo: trocar de idioma apaga páginas, não arquivos.
 const STATIC_CACHE = 'jalapao-estaticos-v1';
 const STATIC_LIMIT = 200;
+const LANG_HEADER = 'x-copia-idioma';
 const OFFLINE_URL = '/atrativos/offline';
 const GUIDE_URL = '/guia';
 // Só a página com dados leva esta marca: o aviso de servidor fora do ar também
@@ -34,9 +35,15 @@ const isGuide = (url) => url.pathname === GUIDE_URL;
 /** O filtro do guia mora na URL e é lido pela página: todas são a mesma cópia. */
 const pageKey = (url) => (isGuide(url) ? GUIDE_URL : url.pathname + url.search);
 
+/** Fichas guardadas pelo guia: uma por atrativo, fora do limite das páginas que o turista visita. */
+const isGuideCard = (url) => url.searchParams.get('de') === 'guia';
+
 async function trim(cache) {
   const keys = await cache.keys();
-  const pages = keys.filter((r) => ![OFFLINE_URL, GUIDE_URL].includes(new URL(r.url).pathname));
+  const pages = keys.filter((r) => {
+    const url = new URL(r.url);
+    return ![OFFLINE_URL, GUIDE_URL].includes(url.pathname) && !isGuideCard(url);
+  });
   const overflow = pages.length - PAGE_LIMIT;
   if (overflow > 0) await Promise.all(pages.slice(0, overflow).map((r) => cache.delete(r)));
 }
@@ -89,9 +96,23 @@ async function putStatic(paths) {
   return results.every(Boolean);
 }
 
-async function putPage(cache, url, response) {
-  if (!response.ok || response.redirected) return;
-  const html = await response.clone().text();
+/**
+ * A cópia leva o idioma dela num cabeçalho: trocar de idioma apaga as antigas
+ * enquanto as novas chegam, e sem isso uma ficha velha passaria por pronta.
+ */
+function withLang(html, response) {
+  const headers = new Headers(response.headers);
+  // O corpo guardado já está descomprimido.
+  headers.delete('content-encoding');
+  headers.delete('content-length');
+  headers.set(LANG_HEADER, (/<html[^>]*\slang="([^"]+)"/.exec(html) || [])[1] || '');
+  return new Response(html, { status: response.status, headers });
+}
+
+async function putPage(cache, url, original) {
+  if (!original.ok || original.redirected) return;
+  const html = await original.text();
+  const response = withLang(html, original);
   if (isGuide(url)) {
     // Página incompleta ou sem todos os arquivos não substitui uma cópia boa.
     if (!html.includes(GUIDE_MARK) || !html.includes('</html>')) return;
@@ -104,10 +125,11 @@ async function putPage(cache, url, response) {
   await putStatic(staticPaths(html));
 }
 
-/** A ficha aberta pelo guia (`?de=guia`) e a aberta pelo turista são a mesma página. */
-async function matchPage(cache, url) {
-  const exact = await cache.match(pageKey(url));
-  if (exact || isGuide(url)) return exact;
+/**
+ * Sem rede, a ficha do guia (`?de=guia`) e a do turista servem uma pela outra.
+ * Com rede não: cada uma tem a sua volta.
+ */
+async function matchOther(cache, url) {
   const other = new URL(url);
   if (other.searchParams.has('de')) other.searchParams.delete('de');
   else other.searchParams.set('de', 'guia');
@@ -119,7 +141,7 @@ async function offlinePage(cache) {
 }
 
 async function guideResponse(event, cache, url) {
-  const cached = await matchPage(cache, url);
+  const cached = await cache.match(GUIDE_URL);
   const network = fetch(event.request);
   const store = (response) => event.waitUntil(putPage(cache, url, response).catch(() => {}));
   if (!cached) {
@@ -145,16 +167,24 @@ async function guideResponse(event, cache, url) {
 
 async function touristResponse(event, cache, url) {
   // Aberta pelo endereço, com rede, vale a do servidor: a cópia pode estar em outro idioma.
-  const cached = url.pathname === OFFLINE_URL ? undefined : await matchPage(cache, url);
-  const network = fetch(event.request).then((response) => {
-    if (url.pathname !== OFFLINE_URL) event.waitUntil(putPage(cache, url, response.clone()).catch(() => {}));
-    return response;
-  });
+  const cached = url.pathname === OFFLINE_URL ? undefined : await cache.match(pageKey(url));
   if (cached) {
-    event.waitUntil(network.catch(() => {}));
+    // Pedido próprio, não o da navegação: respondida a página, o navegador às
+    // vezes cancela aquele, e a cópia ficava velha sem ninguém notar.
+    event.waitUntil(
+      fetch(pageKey(url), { cache: 'no-store' })
+        .then((response) => putPage(cache, url, response))
+        .catch(() => {}),
+    );
     return cached;
   }
-  try { return await network; } catch { return offlinePage(cache); }
+  try {
+    const response = await fetch(event.request);
+    if (url.pathname !== OFFLINE_URL) event.waitUntil(putPage(cache, url, response.clone()).catch(() => {}));
+    return response;
+  } catch {
+    return (await matchOther(cache, url)) || offlinePage(cache);
+  }
 }
 
 async function staticResponse(request) {
@@ -220,16 +250,19 @@ self.addEventListener('fetch', (event) => {
 // A primeira visita e a navegação interna do site não passam pelo `fetch` como
 // página inteira: a página aberta pede a própria cópia.
 self.addEventListener('message', (event) => {
-  const { type, url: href, maxAgeMs, assets } = event.data || {};
+  const { type, url: href, maxAgeMs, lang, assets } = event.data || {};
   if (type !== 'guardar-pagina' || typeof href !== 'string') return;
   const url = new URL(href, self.location.origin);
   if (url.origin !== self.location.origin || !(isGuide(url) || url.pathname.startsWith('/atrativos'))) return;
+  const reply = (ok) => event.ports[0]?.postMessage({ ok });
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     const copy = await cache.match(pageKey(url));
     const age = copy ? Date.now() - Date.parse(copy.headers.get('date') || '') : Infinity;
-    if (!(age < maxAgeMs)) await putPage(cache, url, await fetch(pageKey(url), { cache: 'no-store' }));
+    const valid = age < maxAgeMs && copy.headers.get(LANG_HEADER) === lang;
+    if (!valid) await putPage(cache, url, await fetch(pageKey(url), { cache: 'no-store' }));
     // Fontes, logos e partes carregadas depois não aparecem entre os arquivos do HTML.
     if (Array.isArray(assets)) await putStatic(assets.filter((p) => typeof p === 'string' && (isStatic(p) || isBrand(p))));
-  })().catch(() => {}));
+    reply((await cache.match(pageKey(url)))?.headers.get(LANG_HEADER) === lang);
+  })().catch(() => reply(false)));
 });

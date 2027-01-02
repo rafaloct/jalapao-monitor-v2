@@ -23,9 +23,11 @@ export default defineConfig({
   projects: chain
     ? [{ name: 'celular', use: { browserName: 'chromium' } }]
     : [
-        { name: 'celular', testIgnore: ['cadeia.spec.ts', 'i18n.spec.ts', 'guia-servidor.spec.ts'], use: { browserName: 'chromium' } },
-        // Derruba e atrasa o PocketBase falso: sozinho, para não atingir outro arquivo.
-        { name: 'servidor', testMatch: 'guia-servidor.spec.ts', dependencies: ['celular'], use: { browserName: 'chromium' } },
+        { name: 'celular', testIgnore: ['cadeia.spec.ts', 'i18n.spec.ts'], grepInvert: /@servidor/, use: { browserName: 'chromium' } },
+        // Quem derruba, atrasa ou muda os dados do PocketBase falso (POST /__e2e/…)
+        // leva a marca `@servidor`: ele é um só, e em paralelo o teste de um
+        // arquivo via o servidor caído pelo de outro. Aqui vai um de cada vez.
+        { name: 'servidor', testIgnore: ['cadeia.spec.ts', 'i18n.spec.ts'], grep: /@servidor/, workers: 1, dependencies: ['celular'], use: { browserName: 'chromium' } },
         // Depois dos outros: eles ligam e desligam o PocketBase falso, e a
         // varredura de idioma precisa do cenário completo do começo ao fim.
         // Sozinho: bash e2e/run.sh --project i18n --no-deps

@@ -9,11 +9,11 @@ e a hora dele. Estende o worker de `/atrativos` (`hub/public/sw-atrativos.js`,
 
 | Cache | Conteúdo | Quando muda |
 |---|---|---|
-| `jalapao-atrativos-v2` | Páginas: o guia, fichas abertas a partir dele e as de `/atrativos` já visitadas | Guia: a cada abertura com rede e a cada 10 min com a página aberta. Troca de idioma apaga e refaz, só se o servidor responder |
+| `jalapao-atrativos-v2` | Páginas: o guia, as fichas de todos os atrativos e as de `/atrativos` já visitadas | Guia: a cada abertura com rede e a cada 10 min com a página aberta. Troca de idioma apaga e refaz, só se o servidor responder |
 | `jalapao-estaticos-v1` | JavaScript, estilos, fontes e logos | Arquivo com hash não muda. Passando de 200, saem os que nenhuma página guardada usa |
 | `jalapao-situacao-v1` | Última resposta de `/api/atrativos/situacao` | A cada resposta boa (1 min com a página aberta) |
 
-Cerca de 1 MB depois da primeira visita ao guia.
+Cerca de 1 MB depois da primeira visita ao guia e 3 MB com as 33 fichas.
 
 ## Regras
 
@@ -31,14 +31,36 @@ Cerca de 1 MB depois da primeira visita ao guia.
 - **Sinal de volta:** busca na hora (ou em até 15 s, se o aparelho não avisar), troca o dado, pede ofertas e lista ao
   servidor e renova a cópia. Se o site mudou de versão, a página passa para a nova.
 
+## Fichas para a estrada
+
+Com a página do guia aberta e com rede, as fichas de todos os atrativos são
+guardadas, uma por vez, e a lista diz "Pronto para a estrada: 33 fichas guardadas
+neste aparelho". Antes só abria sem sinal a ficha já visitada.
+
+- Custo medido em produção: 376 KB comprimidos para as 33. Renova depois de 24 h.
+- Cada cópia registra o idioma. Trocar de idioma apaga só as do anterior, e só conta
+  como pronta a do atual, mesmo se o servidor demorar a responder.
+- Com economia de dados ligada ou rede 2G, só guarda se a pessoa tocar no botão.
+- O arquivo do mapa vai junto; o fundo do mapa (de terceiros) e as fotos, não.
+- Na ficha guardada, a idade da consulta do clima e o fim das ofertas seguem o
+  relógio do aparelho.
+- Com a página sem sinal, os links fazem a navegação inteira, que a cópia atende
+  na hora.
+
+No Chrome puro, a cópia de `/atrativos` deixava de se renovar em 1 de 12
+aberturas a frio: o navegador cancelava o pedido em segundo plano, preso à
+navegação já respondida. Com pedido próprio, 0 de 12.
+
 ## Evidência
 
 | | Celular, 390 px | Desktop, 1440 px |
 |---|---|---|
 | Com rede | `online-390.webp` | `online-1440.webp` |
 | Sem rede, depois de recarregar | `offline-390.webp` | `offline-1440.webp` |
+| Fichas guardadas | `fichas-prontas-390.webp` | |
+| Ficha nunca aberta, sem rede | `ficha-sem-rede-390.webp` | `ficha-sem-rede-1440.webp` |
 
-As capturas sem rede foram feitas com o servidor encerrado e o cache comum do
+As capturas do guia sem rede foram feitas com o servidor encerrado e o cache comum do
 navegador vazio. Dados sintéticos.
 
 Testes: `hub/e2e/guia-offline.spec.ts`, `hub/e2e/guia-servidor.spec.ts` e

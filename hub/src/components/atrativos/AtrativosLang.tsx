@@ -62,7 +62,7 @@ export function AtrativosLangProvider({
       // As cópias offline foram guardadas no idioma anterior. Sem resposta do
       // servidor o refresh viraria navegação: cairia no erro do navegador ou, com
       // cópia no idioma antigo, recarregaria a página sem parar.
-      void dropCachedPages().then((reached) => {
+      void dropCachedPages(atrativosLocale(next)).then((reached) => {
         if (reached) router.refresh();
       });
     },
