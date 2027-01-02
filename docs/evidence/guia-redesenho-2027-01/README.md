@@ -26,11 +26,20 @@ traduções PT/EN/ES.
 
 ## Crítica do Gemini: tentada, não obtida
 
-O caminho do projeto é o Antigravity CLI (`agy`, `loop-agy.sh`). Nesta sessão:
-`agy` não está instalado, não há credencial em `~/.gemini`, e a API
-`generativelanguage.googleapis.com` respondeu `403 PERMISSION_DENIED`.
-**O Gemini não avaliou esta página.** A crítica abaixo é do próprio executor
-(Claude) sobre as capturas, antes e depois do primeiro rascunho.
+**O Gemini não avaliou esta página.** Tentativas de 02/01/2027:
+
+| Caminho | Resultado |
+|---|---|
+| CLI do projeto, `agy` (`loop-agy.sh`) | Não instalado no ambiente, sem login em `~/.gemini` |
+| API `generativelanguage.googleapis.com`, sem credencial | `403 PERMISSION_DENIED`, devolvido pelo Google (a rede do ambiente é irrestrita) |
+| Formulário seguro de credencial, `x-goog-api-key` | Cabeçalho não aceito pelo formulário |
+| Formulário seguro de credencial, `Authorization: Bearer` | Recusado; o mantenedor confirmou a decisão de não fornecer chave nova nesta entrega |
+| Modelos do Figma Weave | Conta do Figma não vinculada ao Weave |
+| Servidores AnythingLLM (dois) | Responderam HTML em vez de JSON |
+| Chave citada no repositório | Só `GOOGLE_VISION_API_KEY`, restrita à Vision API; o cofre não foi consultado |
+
+Substituta declarada: a crítica abaixo é do próprio executor (Claude) sobre as
+capturas, antes e depois do primeiro rascunho.
 
 | Ponto | Decisão |
 |---|---|
