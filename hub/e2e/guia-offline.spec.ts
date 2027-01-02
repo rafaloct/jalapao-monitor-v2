@@ -195,6 +195,9 @@ for (const demora of [0, 4_000]) test(`trocar de idioma guarda as fichas de novo
     await r.continue();
   });
   await page.getByRole('button', { name: 'Inglês', exact: true }).click();
+  // Até as novas chegarem, não diz que está pronto.
+  await expect(page.getByText(/attraction pages (saved )?to use offline/)).toBeVisible();
+  await expect(page.getByText(/Ready for the road/)).toHaveCount(0);
   await expect
     .poll(
       () =>
@@ -209,6 +212,17 @@ for (const demora of [0, 4_000]) test(`trocar de idioma guarda as fichas de novo
   await context.setOffline(true);
   await page.getByRole('link', { name: /Cachoeira da Velha/ }).click();
   await expect(page.getByRole('link', { name: 'Back to the guide view' })).toBeVisible();
+});
+
+test('sinal cai logo depois de trocar de idioma: as fichas do idioma anterior ainda abrem', async ({ page, context }) => {
+  await primeiraVisita(page);
+  await expect(page.getByText(/Pronto para a estrada/)).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Inglês', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Guide view' })).toBeVisible();
+  await page.waitForTimeout(700);
+  await context.setOffline(true);
+  await page.goto(`/atrativos/${VELHA}?de=guia`);
+  await expect(page.getByRole('heading', { level: 1, name: /Cachoeira da Velha/ })).toBeVisible();
 });
 
 test('senha: aberta com sinal e enviada sem sinal, avisa e a volta ao guia funciona', async ({ page, context }) => {
@@ -249,6 +263,8 @@ test('cópia que faltou é pedida de novo com a página aberta', async ({ page }
 
 test('arquivos de versões antigas saem do cache sem levar os que a cópia usa', async ({ page, context }) => {
   await primeiraVisita(page);
+  // As fichas guardadas em segundo plano também limpam o cache: primeiro elas terminam.
+  await expect(page.getByText(/Pronto para a estrada/)).toBeVisible({ timeout: 15_000 });
   const antigos = () =>
     page.evaluate(async () =>
       (await (await caches.open('jalapao-estaticos-v1')).keys()).filter((r) => r.url.includes('/versao-antiga-')).length,

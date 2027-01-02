@@ -40,7 +40,10 @@ export function GuideRoadKit({ ids }: { ids: string[] }) {
   const key = ids.join(',');
   const paths = useMemo(() => key.split(',').filter(Boolean).map(guideCardHref), [key]);
   const total = paths.length;
-  const [saved, setSaved] = useState<number | null>(null);
+  // A contagem vale para o idioma em que foi feita: trocar de idioma recomeça do zero,
+  // em vez de dizer "pronto" com fichas que ainda vão chegar.
+  const [count, setCount] = useState<{ lang: string; saved: number } | null>(null);
+  const saved = count === null ? null : count.lang === lang ? count.saved : 0;
   const [asking, setAsking] = useState(false);
   const [running, setRunning] = useState(false);
   /** Rodada em curso; trocar de idioma ou sair da página invalida a anterior. */
@@ -64,13 +67,14 @@ export function GuideRoadKit({ ids }: { ids: string[] }) {
         failures = 0;
       } else failures++;
       if (mine !== round.current) return;
-      setSaved((prev) => Math.max(prev ?? 0, ok));
+      setCount((prev) => ({ lang, saved: Math.max(prev?.lang === lang ? prev.saved : 0, ok) }));
       await pause(PAUSE_MS);
     }
     if (mine !== round.current) return;
     if (ok === paths.length) doneFor.current = `${lang}|${key}`;
     setRunning(false);
-    setSaved(await countSavedPages(paths, !navigator.onLine));
+    const final = await countSavedPages(paths, !navigator.onLine);
+    if (final !== null && mine === round.current) setCount({ lang, saved: final });
   }, [paths, key, lang]);
 
   // A cada situação que chega, retoma o que faltou; sem sinal, só conta o que há.
@@ -79,11 +83,11 @@ export function GuideRoadKit({ ids }: { ids: string[] }) {
   useEffect(() => {
     let cancelled = false;
     const timer = setTimeout(async () => {
-      const count = await countSavedPages(paths, stale || !navigator.onLine);
-      if (cancelled || count === null || busy.current) return;
-      setSaved(count);
+      const found = await countSavedPages(paths, stale || !navigator.onLine);
+      if (cancelled || found === null || busy.current) return;
+      setCount({ lang, saved: found });
       if (stale || !navigator.onLine || doneFor.current === `${lang}|${key}`) return;
-      if (count < paths.length && shouldAsk()) {
+      if (found < paths.length && shouldAsk()) {
         setAsking(true);
         return;
       }
