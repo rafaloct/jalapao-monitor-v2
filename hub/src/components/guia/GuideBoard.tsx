@@ -7,14 +7,15 @@
  */
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { ChevronRight, RefreshCw, WifiOff } from 'lucide-react';
+import { GuideLink } from '@/components/guia/GuideLink';
+import { GuideRoadKit } from '@/components/guia/GuideRoadKit';
 import { useAtrativosLang } from '@/components/atrativos/AtrativosLang';
 import { SituationBadge, UpdatedAt, dayIfNotToday, useLiveSituations } from '@/components/atrativos/LiveSituation';
 import { interpolate } from '@/lib/atrativos-i18n';
 import {
-  GUIDE_ORIGIN,
   groupByMunicipio,
+  guideCardHref,
   guideOrder,
   guideSummary,
   isMeasured,
@@ -106,8 +107,8 @@ export function GuideVerdict({ cards }: { cards: GuideCard[] }) {
         <ul className="mt-3">
           {pressing.map((c) => (
             <li key={c.id} className="border-t border-white/20">
-              <Link
-                href={`/atrativos/${c.id}?de=${GUIDE_ORIGIN}`}
+              <GuideLink
+                href={guideCardHref(c.id)}
                 className="flex min-h-[44px] items-center justify-between gap-3 py-1 font-semibold underline-offset-4 hover:underline focus-visible:outline-white"
               >
                 <span className="min-w-0">{c.title}</span>
@@ -116,7 +117,7 @@ export function GuideVerdict({ cards }: { cards: GuideCard[] }) {
                     ? plural(c.situation.queuePax, t.personOne, t.personMany)
                     : a.situation.lotado}
                 </span>
-              </Link>
+              </GuideLink>
             </li>
           ))}
         </ul>
@@ -155,8 +156,8 @@ function MeasuredRow({ card }: { card: GuideCard }) {
       : interpolate(water ? t.inWater : t.onSite, { count: s.occupancy });
   return (
     <li>
-      <Link
-        href={`/atrativos/${card.id}?de=${GUIDE_ORIGIN}`}
+      <GuideLink
+        href={guideCardHref(card.id)}
         className="group flex items-center gap-2 p-4 hover:bg-jalapao-ground focus-visible:-outline-offset-2"
       >
         <span className="min-w-0 flex-1">
@@ -199,7 +200,7 @@ function MeasuredRow({ card }: { card: GuideCard }) {
           </span>
         </span>
         <ChevronRight aria-hidden="true" size={20} className="shrink-0 text-jalapao-textMuted" />
-      </Link>
+      </GuideLink>
     </li>
   );
 }
@@ -210,8 +211,8 @@ function UnmeasuredRow({ card }: { card: GuideCard }) {
   const s = card.situation;
   return (
     <li className="border-b border-jalapao-border">
-      <Link
-        href={`/atrativos/${card.id}?de=${GUIDE_ORIGIN}`}
+      <GuideLink
+        href={guideCardHref(card.id)}
         className="group flex min-h-[56px] items-center gap-2 py-2 hover:bg-jalapao-surface"
       >
         <span className="min-w-0 flex-1">
@@ -225,7 +226,7 @@ function UnmeasuredRow({ card }: { card: GuideCard }) {
         </span>
         {s.level === 'fechado' && <SituationBadge id={card.id} fallback={s} />}
         <ChevronRight aria-hidden="true" size={18} className="shrink-0 text-jalapao-textMuted" />
-      </Link>
+      </GuideLink>
     </li>
   );
 }
@@ -283,6 +284,8 @@ export function GuideList({ cards }: { cards: GuideCard[] }) {
           {shown.length === 1 ? a.index.oneAttraction : interpolate(a.index.manyAttractions, { count: shown.length })}
         </p>
       </div>
+
+      <GuideRoadKit ids={cards.map((c) => c.id)} />
 
       <div role="search" className="mt-3 grid gap-3 sm:grid-cols-2">
         <div>

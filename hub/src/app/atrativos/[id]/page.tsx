@@ -42,7 +42,9 @@ import {
 import { loadPublicAttractionsSnapshot } from '@/lib/public-attractions-data';
 import { placeSubtitle } from '@/lib/place-media';
 import { KeepPageOffline } from '@/components/atrativos/AtrativosServiceWorker';
-import { GUIDE_ORIGIN, cameFromGuide } from '@/lib/portal';
+import { UntilTime } from '@/components/atrativos/NaHoraDoAparelho';
+import { GuideLink } from '@/components/guia/GuideLink';
+import { cameFromGuide, guideCardHref } from '@/lib/portal';
 import { SITE_I18N } from '@/lib/site-i18n';
 import { requestSiteUrl } from '@/lib/site-url';
 import { PLACE_TYPE_CONFIG } from '@/lib/types';
@@ -166,7 +168,7 @@ export default async function AtrativoPage({
       initialUpdatedAt={snap.generatedAt.toISOString()}
     >
       {/* Ficha aberta pelo guia: fica disponível na estrada. */}
-      {fromGuide && <KeepPageOffline path={`/atrativos/${encodeURIComponent(params.id)}?de=${GUIDE_ORIGIN}`} />}
+      {fromGuide && <KeepPageOffline path={guideCardHref(params.id)} />}
       {jsonLd && (
         <script
           type="application/ld+json"
@@ -230,13 +232,13 @@ export default async function AtrativoPage({
 
         <div className="mx-auto max-w-4xl space-y-8 px-4 py-8 sm:px-6">
           <nav aria-label={t.common.navigation}>
-            <Link
+            <GuideLink
               href={fromGuide ? '/guia' : '/atrativos'}
               className="inline-flex min-h-[44px] items-center gap-1 rounded-lg text-sm font-semibold text-jalapao-primaryDeep underline-offset-4 hover:underline"
             >
               <span aria-hidden="true">←</span>{' '}
               {fromGuide ? SITE_I18N[lang].guide.back : t.common.allAttractions}
-            </Link>
+            </GuideLink>
           </nav>
 
           {/* Texto convidativo (AIDA) */}
@@ -329,6 +331,7 @@ export default async function AtrativoPage({
           />
 
           {offers.length > 0 && (
+            <UntilTime at={offers.map(({ offer }) => offer.validTo).sort().at(-1)!}>
             <section
               aria-labelledby="avisos-do-dia"
               className="rounded-2xl border border-amber-200 bg-amber-50 p-5 sm:p-6"
@@ -341,8 +344,8 @@ export default async function AtrativoPage({
               </h2>
               <ul className="mt-3 divide-y divide-amber-200">
                 {offers.map(({ offer, text }, index) => (
+                  <UntilTime key={`${offer.validTo}-${index}`} at={offer.validTo}>
                   <li
-                    key={`${offer.validTo}-${index}`}
                     className="py-3 first:pt-0 last:pb-0"
                   >
                     <p className="font-display text-lg font-bold text-jalapao-text">
@@ -363,9 +366,11 @@ export default async function AtrativoPage({
                       <p className="mt-1 text-xs text-jalapao-textMuted">{t.offers.originalNote}</p>
                     )}
                   </li>
+                  </UntilTime>
                 ))}
               </ul>
             </section>
+            </UntilTime>
           )}
 
           {/* Horário de funcionamento cadastrado: o mesmo que decide "Fechado

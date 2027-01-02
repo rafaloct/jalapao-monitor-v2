@@ -15,15 +15,40 @@ export default function TerritoryMap(props: TerritoryMapProps) {
   const labels = props.labels ?? territoryMapLabels('pt');
   const [Inner, setInner] = useState<ComponentType<TerritoryMapProps> | null>(null);
 
+  const [failed, setFailed] = useState(false);
+
   useEffect(() => {
     let alive = true;
-    import('./TerritoryMapInner').then((m) => {
-      if (alive) setInner(() => m.default);
-    });
+    const load = () => {
+      import('./TerritoryMapInner').then(
+        (m) => {
+          if (alive) setInner(() => m.default);
+        },
+        // Sem sinal e sem o arquivo guardado: dizer isso é melhor que carregar para sempre.
+        () => {
+          if (alive) setFailed(true);
+        },
+      );
+    };
+    const retry = () => {
+      setFailed(false);
+      load();
+    };
+    load();
+    window.addEventListener('online', retry);
     return () => {
       alive = false;
+      window.removeEventListener('online', retry);
     };
   }, []);
+
+  if (!Inner && failed) {
+    return (
+      <p role="status" className="flex h-full min-h-[120px] items-center justify-center rounded-xl bg-jalapao-terra p-4 text-center text-sm text-jalapao-text">
+        {labels.mapNeedsNetwork}
+      </p>
+    );
+  }
 
   if (!Inner) {
     return (

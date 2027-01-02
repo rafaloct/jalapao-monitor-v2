@@ -6,13 +6,13 @@
  */
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import { GuideLink } from '@/components/guia/GuideLink';
 import { useAtrativosLang } from '@/components/atrativos/AtrativosLang';
 import { useLiveSituations } from '@/components/atrativos/LiveSituation';
 import { interpolate } from '@/lib/atrativos-i18n';
 import type { PublicDailyOffer } from '@/lib/daily-offers';
 import { localizeOffer } from '@/lib/offer-i18n';
-import { GUIDE_ORIGIN } from '@/lib/portal';
+import { guideCardHref } from '@/lib/portal';
 import { SITE_I18N } from '@/lib/site-i18n';
 import { fmtTimeBRT } from '@/lib/tz';
 
@@ -64,12 +64,12 @@ export function GuideOffers({
                   </p>
                 </div>
                 {linkable.includes(o.place.placeId) ? (
-                  <Link
-                    href={`/atrativos/${o.place.placeId}?de=${GUIDE_ORIGIN}`}
+                  <GuideLink
+                    href={guideCardHref(o.place.placeId)}
                     className="inline-flex min-h-[44px] items-center text-sm font-semibold text-jalapao-primaryDeep underline underline-offset-4"
                   >
                     {o.place.name}
-                  </Link>
+                  </GuideLink>
                 ) : (
                   <p className="mt-1 text-sm">{o.place.name}</p>
                 )}
