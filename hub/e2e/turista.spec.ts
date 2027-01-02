@@ -520,7 +520,7 @@ test.describe('uma só situação: mapa, região e lista concordam', () => {
   });
 });
 
-test.describe('servidor de dados fora do ar: falha não é vazio', () => {
+test.describe('servidor de dados fora do ar: falha não é vazio', { tag: '@servidor' }, () => {
   test.afterEach(async ({ request }) => pocketbase(request, 'up'));
 
   test('API de situação responde 503, não 200 com lista vazia', async ({ request }) => {
@@ -551,7 +551,7 @@ test.describe('servidor de dados fora do ar: falha não é vazio', () => {
   });
 });
 
-test.describe('fila honesta: falha de conexão não é código errado', () => {
+test.describe('fila honesta: falha de conexão não é código errado', { tag: '@servidor' }, () => {
   test.afterEach(async ({ request }) => pocketbase(request, 'up'));
 
   test('QR com o servidor fora: "tente de novo", nunca "Grupo não encontrado"', async ({ page, request }) => {
@@ -713,7 +713,7 @@ test.describe('capa e luz do dia (#507)', () => {
     await semRolagemLateral(page);
   });
 
-  test.describe('com os lugares da faixa publicados', () => {
+  test.describe('com os lugares da faixa publicados', { tag: '@servidor' }, () => {
     test.beforeEach(async ({ request }) => luz(request, 'luz-on'));
     test.afterEach(async ({ request }) => luz(request, 'luz-off'));
 
@@ -761,7 +761,7 @@ test.describe('capa e luz do dia (#507)', () => {
   });
 });
 
-test.describe('aviso INMET no topo do celular', () => {
+test.describe('aviso INMET no topo do celular', { tag: '@servidor' }, () => {
   // Hub com aviso vigente: e2e/run.sh sobe um segundo servidor para isso.
   const COM_AVISO = `${process.env.E2E_AVISO_URL ?? 'http://127.0.0.1:3101'}/atrativos`;
   const topo = async (l: Locator) => (await l.boundingBox())!.y;
